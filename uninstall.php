@@ -44,6 +44,7 @@ $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE
 // Rollen.
 remove_role( 'lw16_manager' );
 remove_role( 'lw16_betrieb' );
+remove_role( 'lw16_lagerhub' );
 
 foreach ( array( 'administrator' ) as $role_name ) {
 	$role = get_role( $role_name );

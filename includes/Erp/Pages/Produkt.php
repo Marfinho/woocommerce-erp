@@ -412,7 +412,26 @@ class Produkt {
 				'blockers' => ArticleRepository::delete_blockers( (int) $article['id'] ),
 				'active'   => ArticleRepository::is_active( $article ),
 				'money'    => Access::can( 'finanzen.kosten' ),
+				'regal'    => self::regal_links( (string) $article['sku'] ),
 			)
+		);
+	}
+
+	/**
+	 * Links in den Lager-Hub (nur wenn das Modul an ist; nur im Heimnetz
+	 * erreichbar). Das ERP ruft den Hub nicht selbst auf.
+	 *
+	 * @param string $sku Artikelnummer.
+	 * @return array|null {zeigen, behaelter}
+	 */
+	protected static function regal_links( $sku ) {
+		if ( '' === $sku || ! \Lindenweg16\Modules\Lager\Einstellungen::aktiv() ) {
+			return null;
+		}
+
+		return array(
+			'zeigen'    => \Lindenweg16\Modules\Lager\Einstellungen::hub_link( 'zeigen?sku=' . rawurlencode( $sku ) ),
+			'behaelter' => \Lindenweg16\Modules\Lager\Einstellungen::hub_link( 'etiketten?sku=' . rawurlencode( $sku ) ),
 		);
 	}
 

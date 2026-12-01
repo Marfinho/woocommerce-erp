@@ -153,6 +153,8 @@ class Permissions {
 			'lager.inventur'          => self::def( 'lager', __( 'Inventur', 'lindenweg16' ), __( 'Inventur zum Stichtag anlegen und zählen (auch am Handy). Den Bestandswert sieht nur, wer auch „Preise, Kosten und Löhne sehen“ hat.', 'lindenweg16' ), array( $capture ), $page, array( 'lager.bestand' ) ),
 			'lager.inventur.abschliessen' => self::def( 'lager', __( 'Inventur abschließen', 'lindenweg16' ), __( 'Eine Inventur abschließen: Alle Zähldifferenzen werden als Korrektur gebucht. Ändert den Bestand.', 'lindenweg16' ), array( $production ), $cap, array( 'lager.inventur' ) ),
 			'lager.bestellungen'      => self::def( 'lager', __( 'Bestellungen an Lieferanten', 'lindenweg16' ), __( 'Offene Einkäufe je Lieferant zu einem Bestellschein (PDF) bündeln, per Mail schicken und Bestätigung sowie Lieferstand verfolgen.', 'lindenweg16' ), array( $production ), $page, array( 'lager.einkauf' ) ),
+			'lager.hub'               => self::def( 'lager', __( 'Lager-Hub', 'lindenweg16' ), __( 'Picklisten für das Lager mit LED-Regal ansehen, Sammelpicklisten anlegen und drucken.', 'lindenweg16' ), array( $capture ), $page ),
+			'lager.hub.einstellungen' => self::def( 'lager', __( 'Lager-Hub einrichten', 'lindenweg16' ), __( 'Modul ein- und ausschalten, Hub-Adresse, Auslöser, Zugang des Hubs (Anwendungspasswort) und Rückbau.', 'lindenweg16' ), array( $settings ), $cap, array( 'lager.hub' ) ),
 
 			// Finanzen.
 			'finanzen.berichte'       => self::def( 'finanzen', __( 'Berichte', 'lindenweg16' ), __( 'Kennzahlen und Auswertungen.', 'lindenweg16' ), array( $reports ), $page ),
@@ -346,7 +348,7 @@ class Permissions {
 			'packtisch'   => array(
 				'label' => __( 'Packtisch', 'lindenweg16' ),
 				'hint'  => __( 'Picken, packen, versenden und Etiketten drucken.', 'lindenweg16' ),
-				'keys'  => array( 'verkauf.versand', 'verkauf.versand.etikett', 'verkauf.picken', 'lager.bestand', 'lager.scannen', 'lager.lagerplaetze', 'verwaltung.etiketten', 'verwaltung.zeit' ),
+				'keys'  => array( 'verkauf.versand', 'verkauf.versand.etikett', 'verkauf.picken', 'lager.bestand', 'lager.scannen', 'lager.lagerplaetze', 'lager.hub', 'verwaltung.etiketten', 'verwaltung.zeit' ),
 			),
 			'fertigung'   => array(
 				'label' => __( 'Fertigung', 'lindenweg16' ),
@@ -360,7 +362,7 @@ class Permissions {
 					$shop,
 					array( 'verkauf.orders', 'verkauf.orders.status', 'verkauf.versand', 'verkauf.versand.etikett', 'verkauf.picken', 'verkauf.kontakte' ),
 					array( 'fertigung.workflow', 'fertigung.workflow.plan', 'fertigung.sollist', 'fertigung.tagesplan', 'fertigung.artikel', 'fertigung.konfigurator', 'fertigung.kapazitaet', 'fertigung.qualitaet', 'fertigung.druckjournal', 'fertigung.drucker', 'fertigung.bambu', 'fertigung.druckfarm', 'fertigung.auftraege.start', 'fertigung.stammdaten.edit' ),
-					array( 'lager.bestand', 'lager.scannen', 'lager.lagerplaetze', 'lager.material', 'lager.bedarf', 'lager.einkauf', 'lager.buchen' ),
+					array( 'lager.bestand', 'lager.scannen', 'lager.lagerplaetze', 'lager.hub', 'lager.material', 'lager.bedarf', 'lager.einkauf', 'lager.buchen' ),
 					array( 'finanzen.berichte', 'finanzen.prognose', 'finanzen.kosten', 'finanzen.export' ),
 					array( 'verwaltung.zeit', 'verwaltung.etiketten' )
 				),

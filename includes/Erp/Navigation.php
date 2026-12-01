@@ -105,6 +105,7 @@ class Navigation {
 
 			'lager'            => array( 'lager', __( 'Bestand', 'lindenweg16' ) ),
 			'lagerplaetze'     => array( 'lager', __( 'Bestand', 'lindenweg16' ) ),
+			'lagerhub'         => array( 'lager', __( 'Bestand', 'lindenweg16' ) ),
 			'scannen'          => array( 'lager', __( 'Bestand', 'lindenweg16' ) ),
 			'inventur'         => array( 'lager', __( 'Bestand', 'lindenweg16' ) ),
 			'material'         => array( 'lager', __( 'Material', 'lindenweg16' ) ),
@@ -254,6 +255,7 @@ class Navigation {
 			self::item( 'scannen', 'lager', __( 'Scannen', 'lindenweg16' ), 'lager.scannen', '', 'native' ),
 			self::item( 'lager', 'lager', __( 'Lager', 'lindenweg16' ), 'lager.bestand', '', 'native', '', 'lw16-betrieb-lager' ),
 			self::item( 'lagerplaetze', 'lager', __( 'Lagerplätze & Picklisten', 'lindenweg16' ), 'lager.lagerplaetze', '', 'native', '', 'lw16-betrieb-lagerplaetze' ),
+			self::item( 'lagerhub', 'lager', __( 'Lager-Hub', 'lindenweg16' ), 'lager.hub', '', 'native' ),
 			self::item( 'material', 'lager', __( 'Material', 'lindenweg16' ), 'lager.material', '', 'native', '', 'lw16-betrieb-material' ),
 			self::item( 'einkauf', 'lager', __( 'Einkauf', 'lindenweg16' ), 'lager.einkauf', '', 'native' ),
 			self::item( 'bedarf', 'lager', __( 'Bedarf', 'lindenweg16' ), 'lager.bedarf', '', 'native', '', 'lw16-betrieb-bedarf' ),

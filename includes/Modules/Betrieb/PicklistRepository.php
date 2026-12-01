@@ -513,6 +513,7 @@ class PicklistRepository {
 			array( 'id' => (int) $item_id )
 		);
 
+		self::hub_beruehren( (int) $item['picklist_id'] );
 		self::maybe_finish( (int) $item['picklist_id'] );
 
 		return array(
@@ -576,7 +577,26 @@ class PicklistRepository {
 		);
 
 		BetriebAudit::record( 'update', 'picklists', (int) $picklist_id, null, array( 'status' => 'erledigt' ) );
+		self::hub_beruehren( (int) $picklist_id );
 
 		return true;
+	}
+
+	/**
+	 * Listen des Lager-Hubs: Version hochzählen, damit der Hub die Änderung
+	 * bemerkt (ETag, ?seit=). Nur bei eingeschaltetem Modul – zurückgebaut
+	 * fehlen die Spalten.
+	 *
+	 * @param int $picklist_id Liste.
+	 */
+	protected static function hub_beruehren( $picklist_id ) {
+		global $wpdb;
+
+		if ( ! \Lindenweg16\Modules\Lager\Einstellungen::aktiv() ) {
+			return;
+		}
+
+		$table = self::table();
+		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET version = version + 1, updated_at = %s WHERE id = %d AND typ IN ('auftrag','sammel')", gmdate( 'Y-m-d H:i:s' ), (int) $picklist_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 }

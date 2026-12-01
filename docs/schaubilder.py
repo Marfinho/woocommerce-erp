@@ -289,6 +289,14 @@ sb('vers-picken', 'Picken: Handy oder Computer',
    warn('Ware nicht da?', 'mitnehmen, was da ist, sofort melden und korrigieren'),
    ok('„0 offen“', ''))
 
+sb('vers-lagerhub', 'Picken mit dem Lager-Hub (LED-Regal)',
+   erp('Pickliste entsteht', 'bei „In Bearbeitung“, einmal je Bestellung, Sets aufgelöst'),
+   du('„Im Lager picken“', 'in der Bestellung oder unter Lager → Lager-Hub'),
+   ext('Hub holt die Liste', 'LEDs zeigen den Behälter, Waage zählt'),
+   ext('Hub meldet zurück', 'Ergebnis und Lagerorte, gebündelt'),
+   erp('Liste „fertig“', 'noch kein Lagerabgang – der kommt beim Kommissionieren'),
+   warn('Bestellung geändert?', 'offene Liste wird neu berechnet, Liste in Arbeit bekommt einen Hinweis'))
+
 sb('vers-kommissionieren', 'Kommissionieren: scannen, dann „Kommissioniert ✓“',
    du('Karte öffnen', 'Verkauf → Bestellungen → Versand, Spalte „Zu kommissionieren“'),
    du('Jede Position scannen', 'Artikelnummer oder EAN; Handscanner oder Kamera'),

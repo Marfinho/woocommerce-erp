@@ -7,6 +7,26 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.106.0] – 2026-12-01
+
+### Neu: Modul „Lager-Hub“ – Schnittstelle zum Lager mit LED-Regal und Waage
+- **Neue Schnittstelle `/wp-json/lw16/v1/lager/…`** nach der Schnittstellenbeschreibung `docs/lager-api.md` (API 1.0): `GET status`, `GET artikel`, `GET picklisten`, `GET picklisten/{id}`, `POST picklisten/{id}/status`, `POST sync`, `POST etiketten`. Der Lager-Hub im Heimnetz ruft an, das ERP antwortet nur – es ruft den Hub nie auf.
+- **Keine Mehrlast für den Shop:** Die REST-Teile laden nur bei Anfragen unter `/lw16/v1/lager/`, das Backend nur auf den Bestellseiten. Kein Cron, kein Action Scheduler, keine Assets im Shop. Einstellungen in einer Option mit `autoload = no`. GET-Antworten mit ETag; passt `If-None-Match`, kommt 304 aus einer einzigen indizierten Abfrage, ohne Daten aufzubauen. Jede Antwort trägt `Server-Timing`.
+- **Picklisten automatisch:** Beim Wechsel auf „In Bearbeitung“ (einstellbar) entsteht genau eine Pickliste je Bestellung. Sets werden mit derselben Regel wie die Lagerbuchung in Einzelteile aufgelöst (Sets in Sets rekursiv), gleiche Teile zusammengefasst, je Position die Herkunft je Bestellung („2 × aus Set GARAGE, 1 × einzeln“). Nur Lagergeführtes, je Farbe getrennt. Ändert sich die Bestellung, wird eine offene Liste neu berechnet (Version + 1); eine Liste in Arbeit wird nie still geändert, sondern bekommt einen Hinweis. Storniert → Liste storniert.
+- **Sammelpickliste:** Bestellungen markieren → „Sammelpickliste erstellen“ (ERP-Seite Lager → Lager-Hub und Mehrfachaktion in der WooCommerce-Bestellliste). Summierte Mengen, jede Position kennt ihre Bestellungen.
+- **Metabox „Pickliste“** in der Bestellung mit Lagerort („A3 · 420 mm, Karton L16-B-000123“), Status und Knopf **Im Lager picken** (Link in den Hub, neuer Tab), dazu eine **Druckansicht** als Rückfall (HTML, ohne Bibliothek). Am Produkt: **Im Regal zeigen** und **Behälter anlegen**.
+- **Sync idempotent und in einer Transaktion:** UUID je Buchung mit eindeutigem Index; Bekanntes kommt als „doppelt“ zurück. Kein doppelter Lagerabgang: `kommission` (Alias `pick`) und jede Buchung mit Bestellung ändern den Bestand nicht – den Abgang bucht das ERP wie bisher beim Kommissionieren/Abschließen. Zugang, Entnahme, Inventur und Korrektur werden je Artikel, Farbe und Sync zu einer Bewegung im Bewegungskonto; den Shop-Bestand zieht WooStockSync einmal je Artikel nach. Welche Arten buchen, ist einstellbar (Vorsicht bei „Zugang“, siehe Anleitung).
+- **Behälteretiketten** DK-11201 (QR 22 × 22 mm, ECC M, Inhalt nur die Behälter-ID) als ein PDF und ein Job in der Druckwarteschlange (`source = lager_label`).
+- **Zugang:** Rolle `lw16_lagerhub` mit genau dem Recht `lw16_lager_sync`; Benutzer „lagerhub“ und Anwendungspasswort per Knopf. Administratoren dürfen lesen.
+- **ERP-Seite Lager → Lager-Hub** mit Picklisten (Filter nach Status), Sammellisten, „Fehlende Listen nachholen“, Einstellungen, Testverbindung (zeigt den letzten Kontakt des Hubs) und Rückbau. Neue Rechte „Lager-Hub“ und „Lager-Hub einrichten“.
+- Datenbank (DB-Version 63): neue Tabellen `lager_ort`, `lager_buchung`, `lager_aenderung`, `picklist_orders`; `picklists` um `wc_order_id`, `typ`, `version`, `updated_at`, `flag`; `picklist_items` um `origin`, `orders_json`. Rückbau per Knopf (nur bei ausgeschaltetem Modul).
+- Das Modul ist nach dem Update **ausgeschaltet**, bis es unter Lager → Lager-Hub eingeschaltet wird.
+- Betriebsanleitung: neues Kapitel B.19 „Picken mit dem Lager-Hub“. Tests: `tests/LagerHubTest.php`.
+
+### Geändert
+- **Etiketten-Client am Pi:** Empfehlung jetzt klassisches Abfragen mit Türklingel statt Long Polling (`raspberry-pi/.env.example`: `LONG_POLL_ENABLED=false`, `IDLE_POLL_MAX=60`). Long Polling hielt auf dem Webspace dauerhaft einen PHP-Worker belegt und fragte jede Sekunde die Datenbank. Nur Konfiguration; bestehende Pis ändern ihre `.env` selbst.
+- `BetriebAudit::record()` meldet Änderungen zusätzlich über `do_action( 'lw16_betrieb_audit', … )` (Änderungsmarken des Lager-Hubs).
+
 ## [0.105.1] – 2026-11-24
 
 ### Behoben

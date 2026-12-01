@@ -411,6 +411,9 @@ class Schema {
 			PRIMARY KEY  (article_id, color, location)
 		) {$charset_collate};";
 
+		// wc_order_id … flag sowie origin/orders_json der Positionen gehören
+		// dem Modul Lager-Hub (Modules\Lager): Listen je Bestellung bzw.
+		// Sammellisten, die der Hub per REST abholt (typ, version, updated_at).
 		$t[] = "CREATE TABLE {$p}picklists (
 			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			code VARCHAR(32) NOT NULL,
@@ -422,9 +425,17 @@ class Schema {
 			finished_at DATETIME NULL,
 			created_at DATETIME NOT NULL,
 			created_by BIGINT UNSIGNED NULL,
+			wc_order_id BIGINT UNSIGNED NULL,
+			typ VARCHAR(10) NULL,
+			version INT UNSIGNED NOT NULL DEFAULT 1,
+			updated_at DATETIME NULL,
+			flag VARCHAR(40) NULL,
 			PRIMARY KEY  (id),
 			UNIQUE KEY code (code),
-			KEY status (status)
+			KEY status (status),
+			KEY status_updated (status, updated_at),
+			KEY typ_updated (typ, updated_at),
+			KEY wc_order_id (wc_order_id)
 		) {$charset_collate};";
 
 		$t[] = "CREATE TABLE {$p}picklist_items (
@@ -440,6 +451,8 @@ class Schema {
 			picked_at DATETIME NULL,
 			picked_by BIGINT UNSIGNED NULL,
 			sort_order SMALLINT NOT NULL DEFAULT 0,
+			origin VARCHAR(255) NULL,
+			orders_json TEXT NULL,
 			PRIMARY KEY  (id),
 			KEY picklist_id (picklist_id),
 			KEY article_id (article_id),

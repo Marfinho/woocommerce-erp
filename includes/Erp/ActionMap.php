@@ -47,6 +47,7 @@ class ActionMap {
 		$rules = array(
 			// Artikel & Revisionen.
 			'lw16_betrieb_model_get'      => array( 'fertigung.artikel' ),
+			'lw16_lager_druck'            => array( 'lager.hub' ),
 			'lw16_betrieb_article_state'  => $artikel,
 			'lw16_betrieb_price_adopt'    => $artikel,
 			'lw16_betrieb_price_push_all' => $artikel,

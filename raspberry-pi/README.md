@@ -195,9 +195,15 @@ VERSENDUNG" – es entsteht dabei keine echte DHL-Sendung.
 
 ## Betrieb
 
-### Long Polling statt Intervall-Polling
+### Long Polling oder Intervall-Polling
 
-Der Client hält (Standard: `LONG_POLL_ENABLED=true`) eine Anfrage
+**Empfehlung (seit 0.106.0):** `LONG_POLL_ENABLED=false`, `FALLBACK_POLL_INTERVAL=10`,
+`IDLE_POLL_MAX=60` und die Türklingel über Home Assistant (`DOORBELL_MQTT_HOST`, siehe
+`.env.example`). Long Polling hält auf dem Webspace dauerhaft einen PHP-Worker belegt und
+fragt dabei jede Sekunde die Datenbank – Last neben dem Shop. Mit Klingel kommt ein neuer
+Job trotzdem sofort an; ohne Klingel spätestens nach `IDLE_POLL_MAX` Sekunden.
+
+Mit Long Polling hält der Client (`LONG_POLL_ENABLED=true`, Vorgabe im Code) eine Anfrage
 `GET /jobs?wait=25` offen, bis entweder ein Job verfügbar wird oder der
 Server nach der Wartezeit mit `204 No Content` antwortet – danach öffnet
 der Client sofort die nächste Anfrage. Es gibt kein festes
@@ -219,7 +225,7 @@ LONG_POLL_ENABLED=false
 FALLBACK_POLL_INTERVAL=10
 ```
 
-Das ist ausdrücklich ein Fallback, kein normaler Betriebsmodus.
+Zusammen mit der Türklingel ist das der empfohlene Betrieb (siehe oben).
 
 ### Netzwerkfehler und Backoff
 
