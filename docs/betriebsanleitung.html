@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.105.0">
+<meta name="anleitung-stand" content="0.106.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.105.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.106.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.105.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.106.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -319,8 +319,9 @@ svg.sv{display:block;width:100%;height:auto}
 		<li><a href="#vers-affiliates"><span class="nr">B.16</span> Affiliates: Influencer mit eigenem Rabattcode</a></li>
 		<li><a href="#vers-plaetze"><span class="nr">B.17</span> Lagerplätze, Etiketten und Scannen</a></li>
 		<li><a href="#vers-bestand"><span class="nr">B.18</span> Bestand prüfen und korrigieren</a></li>
-		<li><a href="#vers-fehler"><span class="nr">B.19</span> Wenn etwas nicht geht</a></li>
-		<li><a href="#vers-spickzettel"><span class="nr">B.20</span> Spickzettel für den Packtisch</a></li>
+		<li><a href="#vers-lagerhub"><span class="nr">B.19</span> Picken mit dem Lager-Hub (LED-Regal)</a></li>
+		<li><a href="#vers-fehler"><span class="nr">B.20</span> Wenn etwas nicht geht</a></li>
+		<li><a href="#vers-spickzettel"><span class="nr">B.21</span> Spickzettel für den Packtisch</a></li>
 	</ol>
 	<p class="teilkopf"><a href="#teil-personal">Teil C – Personal</a> <span class="fuer">Für Personal &amp; Zeit</span></p>
 	<ol class="flach">
@@ -2772,7 +2773,67 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Wenn beim Picken im Fach weniger lag als auf der Liste: Klick beim Artikel auf <strong>Buchen</strong>, wähle <strong>Korrektur</strong>, trag die Differenz ein – lagen 18 statt 20 Stück da, trägst du <code>-2</code> ein –, schreib eine <strong>Begründung</strong> (Pflicht: „Fach A-01-01 nachgezählt, zwei Stück fehlten“) und klick auf <strong>Buchen</strong>. Die Einzelheiten stehen in Kapitel A.13.</p>
 
-<h2 id="vers-fehler"><span class="nr">B.19</span> Wenn etwas nicht geht</h2>
+<h2 id="vers-lagerhub"><span class="nr">B.19</span> Picken mit dem Lager-Hub (LED-Regal)</h2>
+
+<p><span class="weg">Lager → Lager-Hub</span></p>
+<!-- schaubild:vers-lagerhub -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Picken mit dem Lager-Hub (LED-Regal)">
+<div class="sb-kopf">Schaubild · Picken mit dem Lager-Hub (LED-Regal)</div>
+<ol class="fluss c3">
+	<li class="erp"><b>Pickliste entsteht</b><span>bei „In Bearbeitung“, einmal je Bestellung, Sets aufgelöst</span></li>
+	<li class="du"><b>„Im Lager picken“</b><span>in der Bestellung oder unter Lager → Lager-Hub</span></li>
+	<li class="ext"><b>Hub holt die Liste</b><span>LEDs zeigen den Behälter, Waage zählt</span></li>
+	<li class="ext"><b>Hub meldet zurück</b><span>Ergebnis und Lagerorte, gebündelt</span></li>
+	<li class="erp"><b>Liste „fertig“</b><span>noch kein Lagerabgang – der kommt beim Kommissionieren</span></li>
+	<li class="warn"><b>Bestellung geändert?</b><span>offene Liste wird neu berechnet, Liste in Arbeit bekommt einen Hinweis</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span> <span class="warn">Pflicht oder Ausnahme</span></p>
+</figure>
+<!-- /schaubild:vers-lagerhub -->
+
+<p>Im Lager steht ein Regal mit LEDs und eine Waage. Gesteuert wird beides vom <strong>Lager-Hub</strong>, einem kleinen Rechner im Heimnetz. Der Hub holt sich die Picklisten selbst aus dem ERP und meldet das Ergebnis zurück. Das ERP ruft den Hub nie an – deshalb funktionieren die Knöpfe zum Hub nur, wenn du im Heimnetz bist.</p>
+
+<h3>Wo die Pickliste herkommt</h3>
+<ul>
+	<li>Sobald eine Bestellung auf <strong>In Bearbeitung</strong> wechselt (bezahlt), legt das ERP genau eine Pickliste dafür an. Sets wie GARAGE stehen darauf schon in Einzelteilen, gleiche Teile zusammengefasst. In der Spalte <strong>Herkunft</strong> steht, woher die Menge kommt, zum Beispiel „2 × aus Set GARAGE, 1 × einzeln“.</li>
+	<li>Auf der Liste steht nur, was im Regal liegt. Versand, Dienstleistungen und Sets selbst stehen nicht darauf.</li>
+	<li>Ändert sich die Bestellung, solange die Liste noch offen ist, rechnet das ERP sie neu. Wird schon gepickt, ändert das ERP nichts still, sondern zeigt einen <strong>Hinweis</strong>. Wird die Bestellung storniert, wird die Liste storniert.</li>
+</ul>
+
+<h3>Picken</h3>
+<ol class="schritte">
+	<li>Öffne die Bestellung. Im Kasten <strong>Pickliste</strong> stehen die Teile, der Lagerort (zum Beispiel „A3 · 420 mm, Karton L16-B-000123“) und der Status.</li>
+	<li>Klick auf <strong>Im Lager picken</strong>. Der Hub öffnet sich in einem neuen Tab und lässt die Behälter leuchten.</li>
+	<li>Nimm die Teile, die Waage zählt mit. Am Ende meldet der Hub die Liste als <strong>fertig</strong> oder mit <strong>Fehlmenge</strong>.</li>
+	<li>Danach geht es weiter wie gewohnt mit dem Kommissionieren (<a href="#vers-kommissionieren">Kapitel B.5</a>). Erst dort bucht das ERP den Lagerabgang – das Picken am Regal bucht ihn nicht noch einmal.</li>
+</ol>
+
+<h3>Mehrere Bestellungen auf einmal: Sammelpickliste</h3>
+<p>Unter <span class="weg">Lager → Lager-Hub</span> stehen die Bestellungen, die gerade gepickt werden müssen. Markier mehrere und klick auf <strong>Sammelpickliste erstellen</strong>. Gleiche Teile werden addiert, jede Position weiß, zu welcher Bestellung sie gehört. Die einzelnen Listen dieser Bestellungen gehen in der Sammelliste auf. In der klassischen Bestellübersicht gibt es dieselbe Aktion im Menü „Mehrfachaktionen“.</p>
+
+<h3>Kein Hub erreichbar?</h3>
+<p>Jede Liste hat eine <strong>Druckansicht</strong>: eine einfache Seite zum Ausdrucken mit Lagerort, Artikel, Farbe, Menge und einem Kästchen zum Abhaken. Damit pickst du wie früher von Hand.</p>
+
+<h3>Am Produkt</h3>
+<p>In den Stammdaten eines Produkts gibt es die Knöpfe <strong>Im Regal zeigen</strong> (der Behälter leuchtet eine Minute) und <strong>Behälter anlegen</strong> (neuer Behälter im Hub, Etikett wird gedruckt).</p>
+
+<h3>Einrichten (nur mit dem Recht „Lager-Hub einrichten“)</h3>
+<ul>
+	<li><strong>Modul eingeschaltet:</strong> Ohne Haken entstehen keine Picklisten, und der Hub bekommt keine Antwort.</li>
+	<li><strong>Adresse des Hubs:</strong> Standard ist <code>http://lager.local</code>.</li>
+	<li><strong>Pickliste entsteht beim Wechsel in:</strong> Standard „In Bearbeitung“.</li>
+	<li><strong>Lagergeführt sind:</strong> Fertigprodukte und Halbzeuge.</li>
+	<li><strong>Diese Hub-Buchungen ändern den Bestand:</strong> Zugang, Entnahme, Inventur, Korrektur. Vorsicht bei „Zugang“: Gedrucktes bucht das ERP schon beim Fertigmelden zu, Zukaufware beim Wareneingang. Bucht der Hub dieselbe Ware beim Einräumen noch einmal als Zugang, zählt sie doppelt – dann „Zugang“ abwählen.</li>
+	<li><strong>Anwendungspasswort erstellen:</strong> legt den Benutzer „lagerhub“ an (eigene Rolle, genau ein Recht) und zeigt das Passwort einmal an. Trag es gleich im Hub ein.</li>
+	<li><strong>Testverbindung</strong> zeigt, wann sich der Hub zuletzt gemeldet hat.</li>
+</ul>
+
+<div class="kasten info">
+	<span class="titel">Für Technik-Interessierte</span>
+	<p>Die Schnittstelle zum Hub ist in <code>docs/lager-api.md</code> beschrieben. Der Shop merkt davon nichts: Das Modul lädt nur, wenn der Hub anfragt.</p>
+</div>
+
+<h2 id="vers-fehler"><span class="nr">B.20</span> Wenn etwas nicht geht</h2>
 <!-- schaubild:vers-fehler -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Wenn am Packtisch etwas nicht geht">
 <div class="sb-kopf">Schaubild · Wenn am Packtisch etwas nicht geht</div>
@@ -2804,7 +2865,7 @@ svg.sv{display:block;width:100%;height:auto}
 </table>
 </div>
 
-<h2 id="vers-spickzettel"><span class="nr">B.20</span> Spickzettel für den Packtisch</h2>
+<h2 id="vers-spickzettel"><span class="nr">B.21</span> Spickzettel für den Packtisch</h2>
 <!-- schaubild:vers-spickzettel -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Eine Runde Versand">
 <div class="sb-kopf">Schaubild · Eine Runde Versand</div>
@@ -5589,7 +5650,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.105.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.106.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

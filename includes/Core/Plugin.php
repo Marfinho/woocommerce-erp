@@ -34,6 +34,7 @@ use Lindenweg16\Modules\Mailbox\MailboxModule;
 use Lindenweg16\Modules\Gutschein\GutscheinModule;
 use Lindenweg16\Modules\Kurzlinks\KurzlinksModule;
 use Lindenweg16\Modules\Affiliate\AffiliateModule;
+use Lindenweg16\Modules\Lager\LagerModule;
 
 /**
  * Singleton, das den Lebenszyklus des Plugins verwaltet.
@@ -138,6 +139,8 @@ class Plugin {
 			'gutschein'    => GutscheinModule::class,
 			'kurzlinks'    => KurzlinksModule::class,
 			'affiliate'    => AffiliateModule::class,
+			// Lager-Hub: lädt REST-Teile nur unter /lw16/v1/lager/, schaltbar im ERP.
+			'lager'        => LagerModule::class,
 		);
 
 		foreach ( $classes as $key => $class ) {

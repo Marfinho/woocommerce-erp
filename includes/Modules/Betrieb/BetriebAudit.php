@@ -58,6 +58,10 @@ class BetriebAudit {
 		$table  = sanitize_key( $table );
 		$reason = $reason ? sanitize_text_field( $reason ) : '';
 
+		// Für Zuhörer, die nur wissen müssen, *dass* sich etwas geändert hat
+		// (Lager-Hub: Änderungsmarke je Artikel). Kein Einfluss aufs Protokoll.
+		do_action( 'lw16_betrieb_audit', $table, (int) $record_id, $before, $after );
+
 		$before_json = null === $before ? null : wp_json_encode( self::scrub( $before ) );
 		$after_json  = null === $after ? null : wp_json_encode( self::scrub( $after ) );
 

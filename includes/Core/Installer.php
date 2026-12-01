@@ -147,8 +147,13 @@ class Installer {
 	 *
 	 * DB_VERSION 60: warteliste um bestaetigt (Double-Opt-in, siehe Modules\Retention\Waitlist). Vorbelegung 1:
 	 * Anmeldungen von vor der Umstellung gelten als bestätigt, neue trägt das Formular ausdrücklich mit 0 ein.
+	 *
+	 * DB_VERSION 63: Modul Lager-Hub (siehe Modules\Lager\Schema): Tabellen lager_ort, lager_buchung,
+	 * lager_aenderung und picklist_orders; picklists um wc_order_id, typ, version, updated_at, flag
+	 * (Indizes status_updated, typ_updated, wc_order_id); picklist_items um origin und orders_json.
+	 * Erstbefüllung der Änderungsmarken mit allen Artikeln.
 	 */
-	const DB_VERSION = '62';
+	const DB_VERSION = '63';
 
 	/**
 	 * Aktivierungsroutine.
@@ -972,6 +977,9 @@ class Installer {
 		// --- Modul Mailbox ------------------------------------------------
 		$tables = array_merge( $tables, \Lindenweg16\Modules\Mailbox\Schema::tables( $p, $charset_collate ) );
 
+		// --- Modul Lager-Hub ----------------------------------------------
+		$tables = array_merge( $tables, \Lindenweg16\Modules\Lager\Schema::tables( $p, $charset_collate ) );
+
 		// ERP-Oberfläche: Platten (Arbeitseinheiten der Werkstatt).
 		$tables = array_merge( $tables, \Lindenweg16\Erp\Schema::tables( $p, $charset_collate ) );
 
@@ -983,6 +991,10 @@ class Installer {
 		foreach ( $tables as $sql ) {
 			dbDelta( $sql );
 		}
+
+		// Änderungsmarken des Lager-Hubs für vorhandene Artikel, Rolle des Hub-Zugangs.
+		\Lindenweg16\Modules\Lager\Schema::seed();
+		\Lindenweg16\Modules\Lager\Einstellungen::ensure_role();
 
 		// Startlinks der Kurzlinks (nur wenn es noch keine gibt).
 		\Lindenweg16\Modules\Kurzlinks\Links::seed_defaults();

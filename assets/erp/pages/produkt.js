@@ -275,6 +275,12 @@
 				ui.api('produkte/' + d.id + '/stamm').then(function (r) {
 					var out = h('div');
 					out.appendChild(h('h3', { class: 'pf-h' }, 'Stammdaten'));
+					if (r.regal) {
+						// Lager-Hub: nur im Heimnetz erreichbar, öffnet im neuen Tab.
+						out.appendChild(h('p', null,
+							h('a', { class: 'btn', href: r.regal.zeigen, target: '_blank', rel: 'noopener' }, 'Im Regal zeigen'), ' ',
+							h('a', { class: 'btn', href: r.regal.behaelter, target: '_blank', rel: 'noopener' }, 'Behälter anlegen')));
+					}
 					out.appendChild(h('div', { class: 'card' }, articleForm(ui, kit, r.article, r.options, false, function (res) {
 						ui.toast(res.message);
 						ui.reload();
