@@ -28,13 +28,15 @@ class PicklisteErzeugenTest extends TestCase {
 	}
 
 	/**
-	 * Die Seite bietet den Knopf an und fragt bei einer offenen Liste nach.
+	 * Listen entstehen je Bestellung von selbst; der Knopf holt nur fehlende nach.
 	 */
-	public function test_seite_bietet_knopf_und_rueckfrage() {
-		$js = (string) file_get_contents( dirname( __DIR__ ) . '/assets/erp/erp.js' );
+	public function test_seite_holt_nur_fehlende_listen_nach() {
+		$js  = (string) file_get_contents( dirname( __DIR__ ) . '/assets/erp/erp.js' );
+		$php = (string) file_get_contents( dirname( __DIR__ ) . '/includes/Erp/Pages/Lager.php' );
 
 		$this->assertStringContainsString( "api('picklisten/erzeugen'", $js );
-		$this->assertStringContainsString( 'open_lists', $js );
-		$this->assertStringContainsString( 'window.confirm', $js );
+		$this->assertStringContainsString( 'Fehlende Pickliste anlegen', $js );
+		$this->assertStringContainsString( 'if (!d.lines) { return; }', $js, 'Ohne Bestellung ohne Liste kein Kasten.' );
+		$this->assertSame( 2, substr_count( $php, 'AutoPickliste::offene_zeilen_ohne_liste()' ), 'Vorschau und Erzeugen nehmen nur Bestellungen ohne Liste – sonst stünde Ware doppelt auf Listen.' );
 	}
 }

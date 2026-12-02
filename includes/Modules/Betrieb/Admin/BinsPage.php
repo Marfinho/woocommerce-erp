@@ -27,7 +27,6 @@ use Lindenweg16\Modules\Betrieb\WageRepository;
 use Lindenweg16\Modules\Betrieb\ScanResolver;
 use Lindenweg16\Modules\Betrieb\WorkOrderRepository;
 use Lindenweg16\Modules\Betrieb\StockRepository;
-use Lindenweg16\Modules\Betrieb\WooIntegration;
 
 /**
  * Verwaltung der Lagerplätze samt Etiketten und Picklisten.
@@ -150,10 +149,10 @@ class BinsPage {
 		$this->require_cap( 'lw16_capture' );
 		check_admin_referer( self::NONCE . '_pick' );
 
-		$lines = WooIntegration::open_order_lines();
+		$lines = \Lindenweg16\Modules\Betrieb\AutoPickliste::offene_zeilen_ohne_liste();
 
 		if ( ! $lines ) {
-			$this->redirect( __( 'Keine offenen Bestellungen – es gibt nichts zu picken.', 'lindenweg16' ), 'error', array( 'view' => 'picklisten' ) );
+			$this->redirect( __( 'Jede offene Bestellung hat schon eine Pickliste.', 'lindenweg16' ), 'error', array( 'view' => 'picklisten' ) );
 		}
 
 		$rows = PicklistRepository::condense( $lines, BinRepository::article_hints(), BinRepository::component_hints() );

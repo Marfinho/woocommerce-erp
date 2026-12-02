@@ -1376,10 +1376,11 @@
 		function loadMake() {
 			return api('picklisten/bestellungen').then(function (d) {
 				make.textContent = '';
-				var go = h('button', { class: 'btn primary', type: 'button' }, 'Pickliste erzeugen');
-				go.disabled = !d.lines;
+				// Listen entstehen je Bestellung von selbst. Der Block erscheint nur, wenn
+				// eine offene Bestellung noch keine Liste hat (z. B. älter als die Automatik).
+				if (!d.lines) { return; }
+				var go = h('button', { class: 'btn primary', type: 'button' }, 'Fehlende Pickliste anlegen');
 				go.addEventListener('click', function () {
-					if (d.open_lists && !window.confirm('Es gibt schon ' + d.open_lists + ' offene Pickliste(n) aus Bestellungen. Eine neue enthält wieder alle offenen Bestellungen – Positionen können doppelt auf Listen stehen. Trotzdem erzeugen?')) { return; }
 					go.disabled = true;
 					api('picklisten/erzeugen', { method: 'POST', body: {} }).then(function (r) {
 						toast(r.message);
@@ -1388,10 +1389,8 @@
 					}).catch(function (e) { go.disabled = false; toast(e.message, true); });
 				});
 				make.appendChild(h('div', { class: 'card', style: 'margin-bottom:14px' },
-					h('h3', null, 'Neue Pickliste aus Bestellungen'),
-					h('p', { class: 'muted' }, d.lines
-						? d.orders + ' offene Bestellung(en) mit ' + d.lines + ' Position(en) – zusammengefasst und nach Lagerplatz sortiert. Gebucht wird erst beim Abhaken.'
-						: 'Keine offenen Bestellungen – es gibt nichts zu picken.'),
+					h('h3', null, 'Bestellungen ohne Pickliste'),
+					h('p', { class: 'muted' }, d.orders + ' offene Bestellung(en) mit ' + d.lines + ' Position(en) haben noch keine Liste. Neue Bestellungen bekommen ihre Liste automatisch, sobald sie bezahlt sind.'),
 					go));
 			}).catch(function () { make.textContent = ''; });
 		}

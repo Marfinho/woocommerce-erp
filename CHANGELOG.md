@@ -7,6 +7,18 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.108.0] – 2026-12-02
+
+### Neu: Pickliste je Bestellung automatisch – auch ohne Lager-Hub
+- **Keine Pickliste mehr von Hand:** Wechselt eine Bestellung auf „In Bearbeitung“ (bezahlt), legt das ERP für sie genau eine Pickliste an – zusammengefasst und nach Lagerplatz sortiert wie bisher (`PicklistRepository::condense`). Notiz mit dem Listencode in der Bestellung. Sperre gegen doppelte Zahlungsrückrufe; Fehler werden protokolliert und lassen die Zahlung nie scheitern. Die Karton-Aufkleber (0.107.0) gehen auch für diese Listen an den Etikettendrucker.
+- **Lager-Hub eingeschaltet:** Dann legt wie bisher der Hub die Liste an, und die Automatik hält still – keine Bestellung bekommt zwei Listen.
+- **Storno:** Storniert, erstattet oder fehlgeschlagen → die offene Liste der Bestellung wird storniert, solange nichts abgehakt ist und sie keine fremden Positionen trägt.
+- **„Pickliste erzeugen“ heißt jetzt „Fehlende Pickliste anlegen“** und erscheint nur, wenn eine offene Bestellung noch keine Liste hat (ältere Bestellungen, „In Wartestellung“). Vorschau und Erzeugen nehmen nur diese Bestellungen – Ware steht nie doppelt auf Listen; die Rückfrage „schon eine offene Liste“ entfällt. Gilt auch für die klassische Seite „Lagerplätze & Picklisten“.
+- Einstellung `pickliste_auto` (Vorgabe an) in den Einstellungen bei der DHL.
+- `WooIntegration::order_lines()` liefert die Pickzeilen einer einzelnen Bestellung (dieselbe Auflösung wie `open_order_lines()`).
+- Aufkleber: Kleinteil-Positionen (`item_type = komponente`) bekommen keinen Aufkleber.
+- Betriebsanleitung: B.3 „Die Pickliste entsteht von selbst“, B.1, B.20 und B.21 angepasst. Tests: `tests/AutoPicklisteTest.php`, `tests/PicklisteErzeugenTest.php` angepasst.
+
 ## [0.107.0] – 2026-12-02
 
 ### Neu: Versand im Stapel, Versandmail mit Sendungsnummer, Karton-Aufkleber in Pickreihenfolge

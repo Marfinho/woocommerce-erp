@@ -376,16 +376,34 @@ class WooIntegration {
 				continue;
 			}
 
-			foreach ( $order->get_items() as $item ) {
-				foreach ( OrderLines::for_item( $item, $ctx ) as $line ) {
-					$lines[] = array(
-						'article_id'  => (int) $line['article_id'],
-						'color'       => $line['color'],
-						'qty'         => (float) $line['qty'],
-						'wc_order_id' => (int) $order->get_id(),
-						'set_id'      => (int) $line['set_id'],
-					);
-				}
+			$lines = array_merge( $lines, self::order_lines( $order, $ctx ) );
+		}
+
+		return $lines;
+	}
+
+	/**
+	 * Pickzeilen einer einzelnen Bestellung.
+	 *
+	 * Dieselbe Auflösung wie für alle offenen Bestellungen (Variante, Set
+	 * mit wählbaren Modulen); Grundlage der automatischen Pickliste.
+	 *
+	 * @param \WC_Order $order Bestellung.
+	 * @param array     $ctx   Kontext aus OrderLines::context().
+	 * @return array Zeilen mit article_id, color, qty, wc_order_id, set_id.
+	 */
+	public static function order_lines( $order, array $ctx ) {
+		$lines = array();
+
+		foreach ( $order->get_items() as $item ) {
+			foreach ( OrderLines::for_item( $item, $ctx ) as $line ) {
+				$lines[] = array(
+					'article_id'  => (int) $line['article_id'],
+					'color'       => $line['color'],
+					'qty'         => (float) $line['qty'],
+					'wc_order_id' => (int) $order->get_id(),
+					'set_id'      => (int) $line['set_id'],
+				);
 			}
 		}
 
