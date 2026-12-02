@@ -29,6 +29,19 @@
 			return unix ? ui.when(unix) + ' (' + ui.ago(unix, jetzt) + ')' : 'noch nie';
 		}
 
+		// Karton-Aufkleber der Liste in Pickreihenfolge (nach-)drucken.
+		function aufkleberKnopf(id) {
+			var b = h('button', { class: 'btn', type: 'button' }, 'Aufkleber drucken');
+			b.addEventListener('click', function () {
+				b.disabled = true;
+				ui.api('lagerhub/liste/' + id + '/aufkleber', { method: 'POST' })
+					.then(function (r) { ui.toast(r.message); })
+					.catch(function (err) { ui.toast(err.message, true); })
+					.then(function () { b.disabled = false; });
+			});
+			return b;
+		}
+
 		function details(id) {
 			ui.api('lagerhub/liste/' + id).then(function (l) {
 				var t = h('table', { class: 'list' });
@@ -47,7 +60,8 @@
 					h('div', { style: 'overflow-x:auto' }, t),
 					h('p', null,
 						h('a', { class: 'btn primary', href: l.hub_link, target: '_blank', rel: 'noopener' }, 'Im Lager picken'), ' ',
-						h('a', { class: 'btn', href: l.druck_url, target: '_blank', rel: 'noopener' }, 'Druckansicht'))
+						h('a', { class: 'btn', href: l.druck_url, target: '_blank', rel: 'noopener' }, 'Druckansicht'), ' ',
+						aufkleberKnopf(l.id))
 				), true);
 			}).catch(function (e) { ui.toast(e.message, true); });
 		}
@@ -98,7 +112,8 @@
 					h('td', null, l.geaendert ? ui.when(Date.parse(l.geaendert) / 1000) : ''),
 					h('td', null, detail, ' ',
 						h('a', { class: 'btn primary', href: l.hub_link, target: '_blank', rel: 'noopener' }, 'Im Lager picken'), ' ',
-						h('a', { class: 'btn', href: l.druck_url, target: '_blank', rel: 'noopener' }, 'Drucken'))));
+						h('a', { class: 'btn', href: l.druck_url, target: '_blank', rel: 'noopener' }, 'Drucken'), ' ',
+						aufkleberKnopf(l.id))));
 			});
 			t.appendChild(tb);
 			pl.appendChild(h('div', { style: 'overflow-x:auto' }, t));
@@ -160,11 +175,13 @@
 			var aus = checks(d.statuses, e.ausloeser);
 			var typen = checks(d.typen, e.typen);
 			var arten = checks(d.arten, e.bestand_arten);
+			var aufkleber = h('input', { type: 'checkbox', checked: !!e.aufkleber_auto });
 
 			c.appendChild(h('label', { style: 'display:block;min-height:44px' }, aktiv, ' Modul eingeschaltet'));
 			c.appendChild(h('label', null, 'Adresse des Hubs (für die Links „Im Lager picken“ und „Im Regal zeigen“)', url));
 			c.appendChild(h('h4', null, 'Pickliste entsteht beim Wechsel in'));
 			c.appendChild(aus.el);
+			c.appendChild(h('label', { style: 'display:block;min-height:44px' }, aufkleber, ' Karton-Aufkleber automatisch drucken, sobald eine Auftrags-Pickliste entsteht (in Pickreihenfolge, an den Etikettendrucker aus Profilmenü → Etikettendrucker)'));
 			c.appendChild(h('h4', null, 'Lagergeführt sind'));
 			c.appendChild(typen.el);
 			c.appendChild(h('h4', null, 'Diese Hub-Buchungen ändern den Bestand'));
@@ -174,7 +191,7 @@
 			var save = h('button', { class: 'btn primary', type: 'button' }, 'Speichern');
 			save.addEventListener('click', function () {
 				save.disabled = true;
-				ui.api('lagerhub/einstellungen', { method: 'POST', body: { aktiv: aktiv.checked, hub_url: url.value, ausloeser: aus.werte(), typen: typen.werte(), bestand_arten: arten.werte() } })
+				ui.api('lagerhub/einstellungen', { method: 'POST', body: { aktiv: aktiv.checked, hub_url: url.value, ausloeser: aus.werte(), typen: typen.werte(), bestand_arten: arten.werte(), aufkleber_auto: aufkleber.checked } })
 					.then(function (r) { ui.toast(r.message); return load(); })
 					.catch(function (err) { ui.toast(err.message, true); })
 					.then(function () { save.disabled = false; });

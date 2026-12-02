@@ -1895,6 +1895,38 @@
 
 	var SHIP_COLS = [['pick', 'Zu kommissionieren'], ['pack', 'Zu packen'], ['send', 'Label da – zu versenden'], ['done', 'Heute versendet']];
 
+	// Stapel: alle Labels der Spalte „Zu packen“ bzw. alle Karten „Label da“ als versendet – je Bestellung derselbe Weg wie der Einzelknopf.
+	function shipBatchButton(stage, list, d, reload) {
+		var n, text, ask, path;
+		if (stage === 'pack') {
+			if (!d.dhl.configured || !d.label) { return null; }
+			n = list.filter(function (o) { return o.suggested && o.suggested.weight > 0; }).length;
+			if (n < 2) { return null; }
+			text = 'Alle ' + n + ' Labels erzeugen';
+			ask = n + ' DHL-Labels mit dem vorgeschlagenen Produkt und Gewicht erzeugen? Jedes Label kostet Porto.';
+			path = 'versand/stapel/labels';
+		} else if (stage === 'send') {
+			n = list.length;
+			if (n < 2) { return null; }
+			text = 'Alle ' + n + ' versendet ✓';
+			ask = n + ' Bestellungen als versendet melden? Der Lagerabgang wird gebucht, die Kunden bekommen ihre Sendungsnummer per Mail.';
+			path = 'versand/stapel/versendet';
+		} else {
+			return null;
+		}
+		return h('button', {
+			class: 'btn primary', type: 'button', style: 'width:100%;margin:0 0 8px',
+			onclick: function (e) {
+				if (!window.confirm(ask)) { return; }
+				e.target.disabled = true;
+				e.target.textContent = 'Läuft …';
+				api(path, { method: 'POST' })
+					.then(function (r) { toast(r.message, !!(r.fehler && r.fehler.length)); reload(); })
+					.catch(function (er) { toast(er.message, true); reload(); });
+			}
+		}, text);
+	}
+
 	function viewShipping(item) {
 		var beilBtn = h('button', { class: 'btn', type: 'button', onclick: function () { if (UI.beilagenEditor) { UI.beilagenEditor(UI, load); } } }, 'Beileger');
 		var priceBtn = can('finanzen.kosten') ? h('button', { class: 'btn', type: 'button', onclick: function () { if (UI.versandpreise) { UI.versandpreise(UI, load); } } }, 'Versandpreise') : null;
@@ -1951,6 +1983,8 @@
 			SHIP_COLS.forEach(function (c) {
 				var list = d.orders.filter(function (o) { return o.stage === c[0]; });
 				var col = h('section', { class: 'col' }, h('h3', null, c[1], ' ', h('span', { class: 'count' }, String(list.length))));
+				var batch = shipBatchButton(c[0], list, d, load);
+				if (batch) { col.appendChild(batch); }
 				if (!list.length) { col.appendChild(h('div', { class: 'muted', style: 'padding:8px 2px' }, c[0] === 'done' ? 'Noch nichts versendet.' : 'Nichts offen.')); }
 				list.forEach(function (o) { col.appendChild(card(o, d)); });
 				board.appendChild(col);

@@ -7,6 +7,15 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.107.0] – 2026-12-02
+
+### Neu: Versand im Stapel, Versandmail mit Sendungsnummer, Karton-Aufkleber in Pickreihenfolge
+- **„Alle N Labels erzeugen“** über der Spalte „Zu packen“ (ab zwei Karten, Recht „Versandetiketten erzeugen“, mit Rückfrage): je Bestellung ein DHL-Label mit dem vorgeschlagenen Produkt und Gewicht, über denselben Weg wie der Einzelknopf (gleiche Prüfungen, gleiche Ablage, gleicher automatischer Druckjob). Höchstens 20 je Lauf; Karten ohne Gewicht und Fehler der DHL bleiben stehen und werden mit Bestellnummer gemeldet. Neue Route `POST /erp/versand/stapel/labels`.
+- **„Alle N versendet ✓“** über der Spalte „Label da – zu versenden“: jede Bestellung wie mit dem Einzelknopf (Lagerabgang, Abschluss). Neue Route `POST /erp/versand/stapel/versendet`.
+- **Versandmail:** Nach „Versendet“ (einzeln oder im Stapel) bekommt der Kunde genau einmal eine Mail mit jeder Sendungsnummer und dem Link zur DHL-Sendungsverfolgung (neue Vorlage „Versandbestätigung mit Sendungsnummer“, im Layout aller Shop-Mails). Ohne Sendungsnummer keine Mail; eine Marke an der Bestellung verhindert eine zweite; Notiz in der Bestellung und Eintrag im Ereignisprotokoll. Abschaltbar in den Einstellungen bei der DHL (`versandmail_aktiv`, Vorgabe an). Ein Fehler beim Versand der Mail lässt „Versendet“ nie scheitern.
+- **Karton-Aufkleber automatisch:** Entsteht eine Auftrags-Pickliste des Lager-Hubs, geht je Stück mit Shop-Produkt ein Produktetikett (wie auf der Produktseite) an den Etikettendrucker – ein Druckjob je Liste, in der Reihenfolge der Liste (`source = pick_aufkleber`, höchstens 50). Das PDF entsteht im Hintergrund (Action Scheduler), nie im Statuswechsel der Bestellung. Jede Liste wird automatisch höchstens einmal bedruckt (Option `lw16_lager_aufkleber_gedruckt`, autoload = no); Sammellisten nicht automatisch. Nachdrucken über „Aufkleber drucken“ auf der ERP-Seite Lager → Lager-Hub (neue Route `POST /erp/lagerhub/liste/{id}/aufkleber`). Abschaltbar in den Einstellungen des Lager-Hubs (`aufkleber_auto`, Vorgabe an).
+- Betriebsanleitung: B.8 „Alle auf einmal: Stapel“ und „Versandmail mit Sendungsnummer“, B.19 „Karton-Aufkleber automatisch“, je mit Schaubild. Tests: `tests/VersandStapelTest.php`.
+
 ## [0.106.0] – 2026-12-01
 
 ### Neu: Modul „Lager-Hub“ – Schnittstelle zum Lager mit LED-Regal und Waage

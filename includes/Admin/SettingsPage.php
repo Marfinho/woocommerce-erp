@@ -126,6 +126,7 @@ class SettingsPage {
 				'dhl_versand_warenpost'    => array( __( 'Warenpost/Kleinpaket ist gebucht', 'lindenweg16' ), 'checkbox' ),
 				'dhl_versand_vorabmeldung' => array( __( 'Kunden per E-Mail vorab benachrichtigen', 'lindenweg16' ), 'checkbox' ),
 				'dhl_versand_sandbox'      => array( __( 'Sandbox-Modus (erzeugt keine echten Labels)', 'lindenweg16' ), 'checkbox' ),
+				'versandmail_aktiv'        => array( __( 'Nach „Versendet“ eine Versandbestätigung mit Sendungsnummer an den Kunden schicken', 'lindenweg16' ), 'checkbox' ),
 			),
 			__( 'Automatischer DHL-Druck (Raspberry Pi)', 'lindenweg16' ) => array(
 				'dhl_print_automatisch'       => array( __( 'Nach erfolgreicher Label-Erzeugung automatisch einen Druckjob anlegen', 'lindenweg16' ), 'checkbox' ),
