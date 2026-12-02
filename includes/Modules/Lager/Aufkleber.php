@@ -1,6 +1,7 @@
 <?php
 /**
- * Karton-Aufkleber in Pickreihenfolge, sobald eine Pickliste entsteht.
+ * Karton-Aufkleber in Pickreihenfolge, sobald eine Auftrags-Pickliste entsteht
+ * (Lager-Hub oder automatische Pickliste je Bestellung).
  *
  * @package Lindenweg16
  */
@@ -90,6 +91,11 @@ class Aufkleber {
 
 		foreach ( $positionen as $p ) {
 			$aid = (int) $p['article_id'];
+
+			// Kleinteile tragen eine Komponenten-ID, keine Artikel-ID.
+			if ( isset( $p['item_type'] ) && 'komponente' === $p['item_type'] ) {
+				continue;
+			}
 
 			if ( ! isset( $artikel[ $aid ] ) || (int) $artikel[ $aid ]['wc_product_id'] < 1 ) {
 				continue;
@@ -200,7 +206,7 @@ class Aufkleber {
 
 		foreach ( $positionen as $p ) {
 			$aid = (int) $p['article_id'];
-			if ( $aid > 0 && ! isset( $artikel[ $aid ] ) ) {
+			if ( $aid > 0 && ! isset( $artikel[ $aid ] ) && ( ! isset( $p['item_type'] ) || 'komponente' !== $p['item_type'] ) ) {
 				$a               = ArticleRepository::find( $aid );
 				$artikel[ $aid ] = $a ? array( 'wc_product_id' => (int) $a['wc_product_id'] ) : array( 'wc_product_id' => 0 );
 			}

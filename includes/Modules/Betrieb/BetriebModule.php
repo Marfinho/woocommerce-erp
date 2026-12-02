@@ -141,6 +141,8 @@ class BetriebModule {
 		( new MobileCapture() )->register();
 		( new ReorderPage() )->register();
 		( new WooIntegration() )->register();
+		// Pickliste je Bestellung beim Zahlungseingang; die Klasse lädt erst beim Feuern.
+		add_action( 'woocommerce_order_status_changed', array( AutoPickliste::class, 'bei_statuswechsel' ), 31, 3 );
 		( new WooStockSync() )->register();
 		( new ForecastHooks() )->register();
 		( new VariantGallery() )->register();

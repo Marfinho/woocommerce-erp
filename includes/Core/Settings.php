@@ -141,6 +141,8 @@ class Settings {
 			'dhl_versand_verpackung_g'  => 150,
 			'dhl_versand_land'          => 'DE',
 			// DHL Druck-Warteschlange (Raspberry-Pi-Client).
+			// Pickliste je Bestellung automatisch beim Wechsel auf „In Bearbeitung“.
+			'pickliste_auto'            => 1,
 			// Versandbestätigung mit Sendungsnummer nach „Versendet“.
 			'versandmail_aktiv'         => 1,
 			'dhl_print_automatisch'     => 0,

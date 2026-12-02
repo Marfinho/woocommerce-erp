@@ -2096,7 +2096,8 @@ class Lager {
 	 * @return WP_REST_Response
 	 */
 	public static function pickliste_vorschau() {
-		$lines  = \Lindenweg16\Modules\Betrieb\WooIntegration::open_order_lines();
+		// Nur Bestellungen ohne Liste: Die übrigen haben ihre Liste schon automatisch bekommen.
+		$lines  = \Lindenweg16\Modules\Betrieb\AutoPickliste::offene_zeilen_ohne_liste();
 		$orders = array();
 		$qty    = 0.0;
 
@@ -2129,10 +2130,10 @@ class Lager {
 	 */
 	public static function pickliste_erzeugen() {
 		$repo  = '\Lindenweg16\Modules\Betrieb\PicklistRepository';
-		$lines = \Lindenweg16\Modules\Betrieb\WooIntegration::open_order_lines();
+		$lines = \Lindenweg16\Modules\Betrieb\AutoPickliste::offene_zeilen_ohne_liste();
 
 		if ( ! $lines ) {
-			return self::fail( __( 'Keine offenen Bestellungen – es gibt nichts zu picken.', 'lindenweg16' ), 422 );
+			return self::fail( __( 'Jede offene Bestellung hat schon eine Pickliste.', 'lindenweg16' ), 422 );
 		}
 
 		$rows = $repo::condense(

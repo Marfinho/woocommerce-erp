@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.107.0">
+<meta name="anleitung-stand" content="0.108.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.107.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.108.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.107.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.108.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -303,7 +303,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<ol class="flach">
 		<li><a href="#vers-ablauf"><span class="nr">B.1</span> Der Ablauf auf einer Seite</a></li>
 		<li><a href="#vers-anmelden"><span class="nr">B.2</span> Anmelden und den Weg finden</a></li>
-		<li><a href="#vers-pickliste"><span class="nr">B.3</span> Schritt 1: Pickliste erzeugen</a></li>
+		<li><a href="#vers-pickliste"><span class="nr">B.3</span> Schritt 1: Die Pickliste entsteht von selbst</a></li>
 		<li><a href="#vers-picken"><span class="nr">B.4</span> Schritt 2: Picken</a></li>
 		<li><a href="#vers-kommissionieren"><span class="nr">B.5</span> Schritt 3: Kommissionieren</a></li>
 		<li><a href="#vers-packen"><span class="nr">B.6</span> Schritt 4: Packen</a></li>
@@ -1888,7 +1888,7 @@ svg.sv{display:block;width:100%;height:auto}
 <figure class="schaubild" role="group" aria-label="Schaubild: Ein Paket in sechs Schritten">
 <div class="sb-kopf">Schaubild · Ein Paket in sechs Schritten</div>
 <ol class="fluss c4">
-	<li class="du"><b>Pickliste erzeugen</b><span>sortiert nach Lagerplatz</span></li>
+	<li class="erp"><b>Pickliste entsteht</b><span>von selbst, sobald die Bestellung bezahlt ist</span></li>
 	<li class="du"><b>Picken</b><span>Handy, ein Gang durchs Regal</span></li>
 	<li class="du"><b>Kommissionieren</b><span>jede Position scannen, „Kommissioniert ✓“</span><ul class="alt"><li>Bestand wird gebucht</li></ul></li>
 	<li class="du"><b>Packen</b><span>Ware auf Bestellungen verteilen</span></li>
@@ -1896,7 +1896,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<li class="du"><b>Label + Versendet ✓</b><span>DHL-Label, Rechnung</span></li>
 	<li class="ok"><b>Paket in der Abholkiste</b></li>
 </ol>
-<p class="sb-leg"><span class="du">Das tust du</span> <span class="ok">Ergebnis</span></p>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ok">Ergebnis</span></p>
 <p class="sb-unter">Nach Lagerplatz sortiert: einmal durchs Regal statt fünfmal.</p>
 </figure>
 <!-- /schaubild:vers-ablauf -->
@@ -1908,7 +1908,7 @@ svg.sv{display:block;width:100%;height:auto}
 <table>
 <thead><tr><th>#</th><th>Schritt</th><th>Wo</th><th>Ergebnis</th></tr></thead>
 <tbody>
-<tr><td>1</td><td>Pickliste erzeugen</td><td>Computer, <em>Verkauf → Bestellungen → Picklisten</em></td><td>Eine Liste, sortiert nach Lagerplatz</td></tr>
+<tr><td>1</td><td>Pickliste öffnen (entsteht von selbst)</td><td>Handy oder Computer, <em>Verkauf → Bestellungen → Picklisten</em></td><td>Eine Liste je bezahlter Bestellung, sortiert nach Lagerplatz</td></tr>
 <tr><td>2</td><td>Picken</td><td>Handy oder Computer, <em>Verkauf → Bestellungen → Picklisten</em></td><td>Ware auf dem Packtisch</td></tr>
 <tr><td>3</td><td>Kommissionieren</td><td>Handy oder Computer, <em>Verkauf → Bestellungen → Versand</em></td><td>Jede Position gescannt, Bestellung ist <em>Kommissioniert</em>; der Lagerabgang ist gebucht</td></tr>
 <tr><td>4</td><td>Packen</td><td>Packtisch</td><td>Karton mit Ware und Beipackzettel</td></tr>
@@ -1946,34 +1946,29 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p><span class="weg">Verkauf → Bestellungen → Versand</span> heißt: links auf <strong>Verkauf</strong>, oben auf den Reiter <strong>Bestellungen</strong>, darunter auf den runden Knopf <strong>Versand</strong> (Kapitel 2 erklärt die Wegangaben).</p>
 
-<h2 id="vers-pickliste"><span class="nr">B.3</span> Schritt 1: Pickliste erzeugen</h2>
+<h2 id="vers-pickliste"><span class="nr">B.3</span> Schritt 1: Die Pickliste entsteht von selbst</h2>
 
 <p><span class="weg">Verkauf → Bestellungen → Picklisten</span></p>
 <!-- schaubild:vers-pickliste -->
-<figure class="schaubild" role="group" aria-label="Schaubild: Pickliste erzeugen">
-<div class="sb-kopf">Schaubild · Pickliste erzeugen</div>
+<figure class="schaubild" role="group" aria-label="Schaubild: Die Pickliste entsteht von selbst">
+<div class="sb-kopf">Schaubild · Die Pickliste entsteht von selbst</div>
 <ol class="fluss c5">
-	<li class="erp"><b>Zählt offene Bestellungen</b><span>und Positionen</span></li>
-	<li class="du"><b>Pickliste erzeugen</b></li>
-	<li class="erp"><b>Fasst zusammen</b><span>gleiche Artikel in gleicher Farbe</span></li>
-	<li class="erp"><b>Sortiert nach Platz</b><span>deine Laufreihenfolge, Code PL…</span></li>
-	<li class="warn"><b>Nicht zweimal hintereinander</b><span>sonst pickst du alles doppelt</span></li>
+	<li class="ext"><b>Kunde bezahlt</b><span>Bestellung wechselt auf „In Bearbeitung“</span></li>
+	<li class="erp"><b>Pickliste je Bestellung</b><span>genau eine, sortiert nach Lagerplatz, Code PL…</span></li>
+	<li class="erp"><b>Aufkleber</b><span>je Stück ein Produktetikett, in Pickreihenfolge</span></li>
+	<li class="du"><b>Liste öffnen</b><span>Verkauf → Bestellungen → Picklisten</span></li>
+	<li class="warn"><b>Bestellung ohne Liste?</b><span>„Fehlende Pickliste anlegen“ – erscheint nur dann</span></li>
 </ol>
-<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="warn">Pflicht oder Ausnahme</span></p>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span> <span class="warn">Pflicht oder Ausnahme</span></p>
 </figure>
 <!-- /schaubild:vers-pickliste -->
 
 
-<figure>
-	<img src="bilder/picklisten-erzeugen.png" alt="Die Seite Picklisten mit dem Kasten Neue Pickliste aus Bestellungen, dem Knopf Pickliste erzeugen und einer vorhandenen Liste">
-	<figcaption>Oben der Kasten zum Erzeugen, darunter die offenen Listen.</figcaption>
-</figure>
-
 <ol class="schritte">
-	<li>Öffne <span class="weg">Verkauf → Bestellungen → Picklisten</span>. Oben steht, wie viele offene Bestellungen und Positionen die neue Liste enthielte.</li>
-	<li>Klick auf <strong>Pickliste erzeugen</strong>. Eine kurze Meldung bestätigt die Liste, und sie öffnet sich sofort.</li>
-	<li>Sie hat einen Code wie <code>PL261020-01</code> und ist nach der Spalte <strong>Platz</strong> sortiert – das ist deine Laufreihenfolge.</li>
-	<li>Der Knopf ist grau, wenn es keine offenen Bestellungen gibt. Ihn sehen nur Personen mit dem Recht, Picklisten zu erzeugen.</li>
+	<li>Sobald eine Bestellung bezahlt ist (Status <em>In Bearbeitung</em>), legt das ERP für sie genau eine Pickliste an. Du musst nichts klicken.</li>
+	<li>Öffne <span class="weg">Verkauf → Bestellungen → Picklisten</span>. Jede Bestellung hat ihre eigene Liste mit einem Code wie <code>PL261020-01</code>. Die Liste ist nach der Spalte <strong>Platz</strong> sortiert – das ist deine Laufreihenfolge. In der Bestellung steht eine Notiz mit dem Code.</li>
+	<li>Zugleich gehen die Karton-Aufkleber an den Etikettendrucker, in der Reihenfolge der Liste (Kapitel B.19).</li>
+	<li>Hat eine offene Bestellung noch keine Liste, erscheint oben der Kasten <strong>Bestellungen ohne Pickliste</strong> mit dem Knopf <strong>Fehlende Pickliste anlegen</strong>. Das passiert bei Bestellungen von vor der Automatik und bei Bestellungen <em>In Wartestellung</em> (noch nicht bezahlt). Die neue Liste enthält nur diese Bestellungen, nie eine zweite Zeile für eine Bestellung mit Liste.</li>
 </ol>
 
 <p>Die Liste fasst gleiche Artikel in gleicher Farbe zusammen; die Spalte <em>Bestellung</em> sagt weiter, zu welcher Bestellung eine Zeile gehört.</p>
@@ -1992,9 +1987,9 @@ svg.sv{display:block;width:100%;height:auto}
 </table>
 </div>
 
-<div class="kasten achtung">
-	<span class="titel">Erzeug nicht zweimal hintereinander eine Liste</span>
-	<p>Die Liste enthält alle offenen Bestellungen. Wenn du sofort noch einmal auf den Knopf drückst, hast du zwei Listen mit derselben Ware und pickst am Ende doppelt. Gibt es schon eine offene Liste aus Bestellungen, fragt das ERP vorher nach. Eine Liste, ein Durchgang. Erst wenn sie abgearbeitet ist, machst du die nächste.</p>
+<div class="kasten info">
+	<span class="titel">Storno, Lager-Hub, Abschalten</span>
+	<p>Wird eine Bestellung storniert, erstattet oder ist die Zahlung fehlgeschlagen, storniert das ERP ihre Liste – aber nur, solange noch nichts abgehakt ist. Ist der Lager-Hub eingeschaltet, legt er die Liste an (Kapitel B.19), und diese Automatik hält still. Abschalten kann man sie in den Einstellungen bei der DHL („Pickliste je Bestellung automatisch anlegen“).</p>
 </div>
 
 <h2 id="vers-picken"><span class="nr">B.4</span> Schritt 2: Picken</h2>
@@ -2906,7 +2901,7 @@ svg.sv{display:block;width:100%;height:auto}
 <table>
 <thead><tr><th>Beobachtung</th><th>Was los ist</th><th>Was du tust</th></tr></thead>
 <tbody>
-<tr><td>Die Pickliste ist leer, oder es gibt keine</td><td>Es gibt keine offenen Bestellungen – oder sie wurden schon gepickt, oder es wurde keine Liste erzeugt</td><td>Unter <em>Shop-Bestellungen</em> nachsehen; Liste in der klassischen Ansicht erzeugen (B.3)</td></tr>
+<tr><td>Die Pickliste ist leer, oder es gibt keine</td><td>Es gibt keine bezahlten offenen Bestellungen – oder sie wurden schon gepickt, oder die Bestellung ist älter als die Automatik</td><td>Unter <em>Shop-Bestellungen</em> nachsehen; unter <em>Picklisten</em> auf <strong>Fehlende Pickliste anlegen</strong> (B.3)</td></tr>
 <tr><td>Eine Position hat keinen Platz („–“)</td><td>Dem Artikel ist noch kein Lagerplatz zugeordnet</td><td>Picken geht trotzdem; Zuordnung von der Betriebsleitung nachtragen lassen</td></tr>
 <tr><td>Der Haken auf dem Handy reagiert nicht</td><td>Verbindung weg oder Liste veraltet</td><td>Auf <strong>Neu laden</strong> tippen</td></tr>
 <tr><td>Der Scan erkennt den Code nicht</td><td>Etikett verschmutzt, zu klein gedruckt oder es ist ein Strichcode</td><td>Code bei <em>Code eintippen</em> von Hand eingeben</td></tr>
@@ -2924,13 +2919,13 @@ svg.sv{display:block;width:100%;height:auto}
 <figure class="schaubild" role="group" aria-label="Schaubild: Eine Runde Versand">
 <div class="sb-kopf">Schaubild · Eine Runde Versand</div>
 <ol class="fluss c5">
-	<li class="du"><b>Liste erzeugen</b></li>
+	<li class="erp"><b>Liste ist schon da</b><span>je bezahlter Bestellung</span></li>
 	<li class="du"><b>Picken</b><span>bis „0 offen“</span></li>
 	<li class="du"><b>Packen</b><span>nach Bestellnummer</span></li>
 	<li class="du"><b>Lieferschein + Label</b><span>Gewicht ansehen!</span></li>
 	<li class="du"><b>Versendet ✓</b><span>erst wenn das Paket wirklich weg ist</span></li>
 </ol>
-<p class="sb-leg"><span class="du">Das tust du</span></p>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span></p>
 </figure>
 <!-- /schaubild:vers-spickzettel -->
 
@@ -2938,7 +2933,7 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="kasten tipp">
 	<span class="titel">Eine Runde Versand, kurz</span>
 	<ol>
-		<li>Klassische Ansicht von <span class="weg">Lager → Lagerplätze &amp; Picklisten</span> → Reiter <strong>Picklisten</strong> → <strong>Pickliste aus offenen Bestellungen erzeugen</strong>.</li>
+		<li>Die Picklisten sind schon da: je bezahlter Bestellung eine, dazu die Karton-Aufkleber im Etikettendrucker.</li>
 		<li>Handy: <code>/betrieb-erfassen/</code> → Reiter <strong>Picken</strong> → Zeile für Zeile abhaken, bis „0 offen“. (Oder am Computer: <span class="weg">Verkauf → Bestellungen → Picklisten</span>.)</li>
 		<li>Am Packtisch nach Bestellnummer sortieren und packen.</li>
 		<li><span class="weg">Verkauf → Bestellungen → Versand</span> → je Bestellung <strong>Lieferschein</strong> drucken, ins Paket.</li>
@@ -5704,7 +5699,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.107.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.108.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

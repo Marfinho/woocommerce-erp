@@ -259,7 +259,7 @@ sb('prod-spickzettel', 'Ein Tag in der Werkstatt',
 
 # ---------------------------------------------------------------- Teil B
 sb('vers-ablauf', 'Ein Paket in sechs Schritten',
-   du('Pickliste erzeugen', 'sortiert nach Lagerplatz'),
+   erp('Pickliste entsteht', 'von selbst, sobald die Bestellung bezahlt ist'),
    du('Picken', 'Handy, ein Gang durchs Regal'),
    du('Kommissionieren', 'jede Position scannen, „Kommissioniert ✓“', ['Bestand wird gebucht']),
    du('Packen', 'Ware auf Bestellungen verteilen'),
@@ -274,12 +274,12 @@ sb('vers-anmelden', 'Anmelden und den Weg finden',
    erp('Plätze links', 'Verkauf: Versand, Aufträge, Picklisten · Lager: Bestand, Plätze'),
    ok('Weg lesen', 'Verkauf → Bestellungen → Versand = Platz → Reiter → Auswahl'))
 
-sb('vers-pickliste', 'Pickliste erzeugen',
-   erp('Zählt offene Bestellungen', 'und Positionen'),
-   du('Pickliste erzeugen', ''),
-   erp('Fasst zusammen', 'gleiche Artikel in gleicher Farbe'),
-   erp('Sortiert nach Platz', 'deine Laufreihenfolge, Code PL…'),
-   warn('Nicht zweimal hintereinander', 'sonst pickst du alles doppelt'))
+sb('vers-pickliste', 'Die Pickliste entsteht von selbst',
+   ext('Kunde bezahlt', 'Bestellung wechselt auf „In Bearbeitung“'),
+   erp('Pickliste je Bestellung', 'genau eine, sortiert nach Lagerplatz, Code PL…'),
+   erp('Aufkleber', 'je Stück ein Produktetikett, in Pickreihenfolge'),
+   du('Liste öffnen', 'Verkauf → Bestellungen → Picklisten'),
+   warn('Bestellung ohne Liste?', '„Fehlende Pickliste anlegen“ – erscheint nur dann'))
 
 sb('vers-picken', 'Picken: Handy oder Computer',
    du('Liste öffnen', 'Handy: Reiter „Picken“'),
@@ -431,7 +431,7 @@ sb('vers-fehler', 'Wenn am Packtisch etwas nicht geht',
    warn('Kein Recht / kein Platz?', 'Person mit Vollzugriff fragen'))
 
 sb('vers-spickzettel', 'Eine Runde Versand',
-   du('Liste erzeugen', ''),
+   erp('Liste ist schon da', 'je bezahlter Bestellung'),
    du('Picken', 'bis „0 offen“'),
    du('Packen', 'nach Bestellnummer'),
    du('Lieferschein + Label', 'Gewicht ansehen!'),
