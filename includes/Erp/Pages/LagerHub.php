@@ -44,6 +44,7 @@ class LagerHub {
 
 		register_rest_route( RestApi::NAMESPACE_V1, '/erp/lagerhub', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'get' ), 'permission_callback' => $needs ) );
 		register_rest_route( RestApi::NAMESPACE_V1, '/erp/lagerhub/liste/(?P<id>\d+)', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'liste' ), 'permission_callback' => $needs ) );
+		register_rest_route( RestApi::NAMESPACE_V1, '/erp/lagerhub/liste/(?P<id>\d+)/aufkleber', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'aufkleber' ), 'permission_callback' => $needs ) );
 		register_rest_route( RestApi::NAMESPACE_V1, '/erp/lagerhub/sammel', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'sammel' ), 'permission_callback' => $needs ) );
 		register_rest_route( RestApi::NAMESPACE_V1, '/erp/lagerhub/nachholen', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'nachholen' ), 'permission_callback' => $needs ) );
 		register_rest_route( RestApi::NAMESPACE_V1, '/erp/lagerhub/einstellungen', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'speichern' ), 'permission_callback' => $needs ) );
@@ -252,6 +253,22 @@ class LagerHub {
 	}
 
 	/**
+	 * POST: Karton-Aufkleber einer Liste (nach-)drucken.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response
+	 */
+	public static function aufkleber( WP_REST_Request $request ) {
+		if ( ! Picklisten::finden( (int) $request['id'] ) ) {
+			return self::fail( __( 'Diese Pickliste gibt es nicht.', 'lindenweg16' ), 404 );
+		}
+
+		$r = \Lindenweg16\Modules\Lager\Aufkleber::drucken( (int) $request['id'] );
+
+		return $r['ok'] ? new WP_REST_Response( $r ) : self::fail( $r['message'] );
+	}
+
+	/**
 	 * POST: Einstellungen speichern.
 	 *
 	 * @param WP_REST_Request $request Anfrage.
@@ -276,6 +293,7 @@ class LagerHub {
 				'ausloeser'     => isset( $in['ausloeser'] ) ? (array) $in['ausloeser'] : array(),
 				'typen'         => isset( $in['typen'] ) ? (array) $in['typen'] : array(),
 				'bestand_arten' => isset( $in['bestand_arten'] ) ? (array) $in['bestand_arten'] : array(),
+				'aufkleber_auto' => ! empty( $in['aufkleber_auto'] ),
 			),
 			array_keys( self::statuses() )
 		);

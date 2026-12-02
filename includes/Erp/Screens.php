@@ -24,6 +24,7 @@ use Lindenweg16\Modules\Betrieb\Dhl\DhlClient;
 use Lindenweg16\Modules\Betrieb\Dhl\DhlLabelRepository;
 use Lindenweg16\Modules\Betrieb\Dhl\DhlProduct;
 use Lindenweg16\Modules\Betrieb\Dhl\DhlShipping;
+use Lindenweg16\Modules\Betrieb\Dhl\Versandmail;
 use Lindenweg16\Modules\Betrieb\MaintenanceRepository;
 use Lindenweg16\Modules\Betrieb\OrderOpsRepository;
 use Lindenweg16\Modules\Betrieb\OrderInserts;
@@ -619,7 +620,203 @@ class Screens {
 
 		\Lindenweg16\Core\AuditLog::record( 'erp_versendet', 'order', (int) $order_id, array() );
 
-		return array( 'ok' => true, 'message' => __( 'Versendet.', 'lindenweg16' ) );
+		$mail = Versandmail::nach_versand( $order );
+
+		return array(
+			'ok'      => true,
+			'mail'    => $mail,
+			'message' => 'gesendet' === $mail
+				? __( 'Versendet. Der Kunde bekommt die Sendungsnummer per Mail.', 'lindenweg16' )
+				: __( 'Versendet.', 'lindenweg16' ),
+		);
+	}
+
+	/**
+	 * Höchstzahl Bestellungen je Stapel-Aufruf.
+	 *
+	 * Ein DHL-Label dauert ein bis zwei Sekunden; 20 bleiben sicher unter
+	 * der Laufzeitgrenze des Webspace. Der Rest kommt im nächsten Lauf.
+	 */
+	const STAPEL_MAX = 20;
+
+	/**
+	 * Welche Karten ein Stapel bearbeitet – reine Regel.
+	 *
+	 * Labels: Stufe „Zu packen“ mit Vorschlag (DHL eingerichtet) und einem
+	 * Gewicht über 0 – ohne Gewicht entsteht kein gültiges Label.
+	 * Versendet: Stufe „Label da – zu versenden“.
+	 *
+	 * @param array  $entries Karten aus ship_entry().
+	 * @param string $art     labels oder versendet.
+	 * @param int    $max     Höchstzahl.
+	 * @return array {ids, ohne_gewicht, rest}
+	 */
+	public static function stapel_auswahl( array $entries, $art, $max = self::STAPEL_MAX ) {
+		$ids          = array();
+		$ohne_gewicht = array();
+
+		foreach ( $entries as $e ) {
+			$stage = isset( $e['stage'] ) ? (string) $e['stage'] : '';
+
+			if ( 'versendet' === $art && 'send' === $stage ) {
+				$ids[] = (int) $e['id'];
+			} elseif ( 'labels' === $art && 'pack' === $stage && ! empty( $e['suggested'] ) ) {
+				if ( (int) $e['suggested']['weight'] > 0 ) {
+					$ids[] = (int) $e['id'];
+				} else {
+					$ohne_gewicht[] = (int) $e['id'];
+				}
+			}
+		}
+
+		return array(
+			'ids'          => array_slice( $ids, 0, max( 1, (int) $max ) ),
+			'ohne_gewicht' => $ohne_gewicht,
+			'rest'         => max( 0, count( $ids ) - max( 1, (int) $max ) ),
+		);
+	}
+
+	/**
+	 * Zusammenfassung eines Stapels – reine Regel.
+	 *
+	 * @param string $art      labels oder versendet.
+	 * @param int    $ok       Erfolgreiche.
+	 * @param array  $fehler   Liste aus {number, message}.
+	 * @param int    $ohne     Karten ohne Gewicht (nur labels).
+	 * @param int    $rest     Für den nächsten Lauf übrig.
+	 * @param int    $mails    Gesendete Versandmails (nur versendet).
+	 * @return string
+	 */
+	public static function stapel_text( $art, $ok, array $fehler, $ohne = 0, $rest = 0, $mails = 0 ) {
+		$teile = array();
+
+		if ( 'labels' === $art ) {
+			/* translators: %d: Anzahl Labels. */
+			$teile[] = sprintf( _n( '%d Label erzeugt.', '%d Labels erzeugt.', $ok, 'lindenweg16' ), $ok );
+		} else {
+			/* translators: %d: Anzahl Bestellungen. */
+			$teile[] = sprintf( _n( '%d Bestellung versendet.', '%d Bestellungen versendet.', $ok, 'lindenweg16' ), $ok );
+			if ( $mails > 0 ) {
+				/* translators: %d: Anzahl Mails. */
+				$teile[] = sprintf( _n( '%d Versandmail geschickt.', '%d Versandmails geschickt.', $mails, 'lindenweg16' ), $mails );
+			}
+		}
+
+		foreach ( $fehler as $f ) {
+			$teile[] = '#' . $f['number'] . ': ' . $f['message'];
+		}
+
+		if ( $ohne > 0 ) {
+			/* translators: %d: Anzahl Bestellungen. */
+			$teile[] = sprintf( _n( '%d Bestellung ohne Gewicht übersprungen – bitte einzeln erzeugen.', '%d Bestellungen ohne Gewicht übersprungen – bitte einzeln erzeugen.', $ohne, 'lindenweg16' ), $ohne );
+		}
+
+		if ( $rest > 0 ) {
+			/* translators: %d: Anzahl Bestellungen. */
+			$teile[] = sprintf( _n( '%d weitere im nächsten Lauf.', '%d weitere im nächsten Lauf.', $rest, 'lindenweg16' ), $rest );
+		}
+
+		return implode( ' ', $teile );
+	}
+
+	/**
+	 * Labels für alle Karten „Zu packen“ mit dem vorgeschlagenen Produkt und Gewicht.
+	 *
+	 * Jede Bestellung geht einzeln durch DhlShipping::create_label() –
+	 * dieselben Prüfungen, dieselbe Ablage, derselbe automatische Druckjob
+	 * wie beim Einzelknopf. Ein Fehler hält den Stapel nicht an.
+	 *
+	 * @return array {ok, message, erzeugt, fehler}
+	 */
+	public static function labels_stapel() {
+		$data = self::shipping();
+
+		if ( empty( $data['dhl']['configured'] ) ) {
+			return array( 'ok' => false, 'message' => __( 'Der DHL-Zugang ist nicht eingerichtet.', 'lindenweg16' ) );
+		}
+
+		$wahl   = self::stapel_auswahl( $data['orders'], 'labels' );
+		$karten = array();
+		foreach ( $data['orders'] as $e ) {
+			$karten[ (int) $e['id'] ] = $e;
+		}
+
+		if ( ! $wahl['ids'] ) {
+			return array( 'ok' => false, 'message' => $wahl['ohne_gewicht'] ? self::stapel_text( 'labels', 0, array(), count( $wahl['ohne_gewicht'] ) ) : __( 'Keine Bestellung wartet auf ein Label.', 'lindenweg16' ) );
+		}
+
+		$ok     = 0;
+		$fehler = array();
+
+		foreach ( $wahl['ids'] as $id ) {
+			$karte = $karten[ $id ];
+			$r     = DhlShipping::create_label(
+				$id,
+				array(
+					'product'  => (string) $karte['suggested']['product'],
+					'weight_g' => (float) $karte['suggested']['weight'],
+				)
+			);
+
+			if ( $r['ok'] ) {
+				++$ok;
+			} else {
+				$fehler[] = array( 'number' => $karte['number'], 'message' => $r['message'] );
+			}
+		}
+
+		\Lindenweg16\Core\AuditLog::record( 'erp_labels_stapel', '', 0, array( 'erzeugt' => $ok, 'fehler' => count( $fehler ) ) );
+
+		return array(
+			'ok'      => $ok > 0,
+			'erzeugt' => $ok,
+			'fehler'  => $fehler,
+			'message' => self::stapel_text( 'labels', $ok, $fehler, count( $wahl['ohne_gewicht'] ), $wahl['rest'] ),
+		);
+	}
+
+	/**
+	 * Alle Karten „Label da – zu versenden“ als versendet melden.
+	 *
+	 * Je Bestellung derselbe Weg wie der Einzelknopf (Lagerabgang,
+	 * Status, Versandmail).
+	 *
+	 * @return array {ok, message, versendet, fehler}
+	 */
+	public static function versendet_stapel() {
+		$data = self::shipping();
+		$wahl = self::stapel_auswahl( $data['orders'], 'versendet' );
+
+		if ( ! $wahl['ids'] ) {
+			return array( 'ok' => false, 'message' => __( 'Keine Bestellung mit Label wartet auf den Versand.', 'lindenweg16' ) );
+		}
+
+		$nummern = array();
+		foreach ( $data['orders'] as $e ) {
+			$nummern[ (int) $e['id'] ] = $e['number'];
+		}
+
+		$ok     = 0;
+		$mails  = 0;
+		$fehler = array();
+
+		foreach ( $wahl['ids'] as $id ) {
+			$r = self::mark_shipped( $id );
+
+			if ( $r['ok'] ) {
+				++$ok;
+				$mails += isset( $r['mail'] ) && 'gesendet' === $r['mail'] ? 1 : 0;
+			} else {
+				$fehler[] = array( 'number' => $nummern[ $id ], 'message' => $r['message'] );
+			}
+		}
+
+		return array(
+			'ok'        => $ok > 0,
+			'versendet' => $ok,
+			'fehler'    => $fehler,
+			'message'   => self::stapel_text( 'versendet', $ok, $fehler, 0, $wahl['rest'], $mails ),
+		);
 	}
 
 	/**

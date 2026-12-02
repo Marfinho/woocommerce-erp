@@ -36,6 +36,12 @@ class MailTemplate {
 				'text'        => __( "Hallo {vorname},\n\nvielen Dank für Deine Bestellung! Wir hoffen, Du hast Freude an Deinen Produkten.\n\nHerzliche Grüße", 'lindenweg16' ),
 				'platzhalter' => '{vorname}',
 			),
+			'versandbestaetigung' => array(
+				'label'       => __( 'Versandbestätigung mit Sendungsnummer', 'lindenweg16' ),
+				'betreff'     => __( 'Deine Bestellung {bestellnummer} ist unterwegs', 'lindenweg16' ),
+				'text'        => __( "Hallo {vorname},\n\nDeine Bestellung {bestellnummer} hat heute unsere Werkstatt verlassen und ist mit DHL unterwegs zu Dir.\n\nSendungsnummer und Sendungsverfolgung:\n\n{sendungsnummern}\n\nDie Sendung erscheint meist einige Stunden nach dem Versand in der Sendungsverfolgung.\n\nViele Grüße aus Haste", 'lindenweg16' ),
+				'platzhalter' => '{vorname}, {bestellnummer}, {sendungsnummern}, {pakete}',
+			),
 			'review_anfrage'     => array(
 				'label'       => __( 'Bewertungsanfrage', 'lindenweg16' ),
 				'betreff'     => __( 'Wie zufrieden bist Du? Jetzt bewerten und Punkte sichern', 'lindenweg16' ),

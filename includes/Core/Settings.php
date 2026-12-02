@@ -141,6 +141,8 @@ class Settings {
 			'dhl_versand_verpackung_g'  => 150,
 			'dhl_versand_land'          => 'DE',
 			// DHL Druck-Warteschlange (Raspberry-Pi-Client).
+			// Versandbestätigung mit Sendungsnummer nach „Versendet“.
+			'versandmail_aktiv'         => 1,
 			'dhl_print_automatisch'     => 0,
 			'dhl_print_standarddrucker' => 'eg_dhl',
 			'dhl_print_aufbewahrung_tage' => 30,

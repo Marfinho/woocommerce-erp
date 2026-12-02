@@ -13,7 +13,8 @@
  *   Statuswechsel einer Bestellung, Bestandsbuchung, Stammdatenänderung.
  *   Sie laden ihre Klassen erst beim Feuern und lesen erst dann die
  *   Einstellungen (eine Option mit autoload = no);
- * - kein Cron, kein Action Scheduler, keine Assets im Shop.
+ * - kein Cron, keine Assets im Shop; der Action Scheduler nur für den
+ *   einmaligen Aufkleberdruck einer neu entstandenen Pickliste (Aufkleber);
  *
  * Abschaltbar unter ERP → Lager → Lager-Hub; ausgeschaltet antwortet die
  * Schnittstelle mit 503, und es entstehen keine Picklisten.
@@ -50,6 +51,9 @@ class LagerModule {
 		// Feuern nur bei Statuswechsel bzw. Bearbeitung einer Bestellung.
 		add_action( 'woocommerce_order_status_changed', array( __CLASS__, 'status_geaendert' ), 30, 3 );
 		add_action( 'woocommerce_saved_order_items', array( __CLASS__, 'positionen_gespeichert' ), 30, 1 );
+
+		// Karton-Aufkleber einer neuen Pickliste – läuft im Hintergrund (Action Scheduler).
+		add_action( 'lw16_lager_aufkleber', array( Aufkleber::class, 'auto' ), 10, 1 );
 
 		// Änderungsmarken für GET artikel – nur ein Array-Eintrag je Ereignis.
 		add_action( 'lw16_betrieb_stock_booked', array( Artikel::class, 'merke' ), 10, 1 );
@@ -123,7 +127,13 @@ class LagerModule {
 			}
 
 			if ( in_array( (string) $to, (array) Einstellungen::get( 'ausloeser' ), true ) ) {
-				Picklisten::sicherstellen( (int) $order_id );
+				$vorher = Picklisten::fuer_bestellung( (int) $order_id );
+				$liste  = Picklisten::sicherstellen( (int) $order_id );
+
+				// Nur eine neu entstandene Liste bekommt automatisch Aufkleber.
+				if ( ! $vorher && $liste ) {
+					Aufkleber::einplanen( $liste );
+				}
 			} elseif ( in_array( (string) $to, self::STORNO, true ) ) {
 				Picklisten::bei_aenderung( (int) $order_id, 'storniert' );
 			}

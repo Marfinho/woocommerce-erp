@@ -297,6 +297,13 @@ sb('vers-lagerhub', 'Picken mit dem Lager-Hub (LED-Regal)',
    erp('Liste „fertig“', 'noch kein Lagerabgang – der kommt beim Kommissionieren'),
    warn('Bestellung geändert?', 'offene Liste wird neu berechnet, Liste in Arbeit bekommt einen Hinweis'))
 
+sb('vers-lagerhub|Karton-Aufkleber automatisch', 'Vom Anlegen der Pickliste zum Aufkleber im Ausgabefach',
+   erp('Pickliste entsteht', 'bei „In Bearbeitung“, einmal je Bestellung'),
+   erp('Aufkleber im Hintergrund', 'je Stück ein Produktetikett, in der Reihenfolge der Liste'),
+   ext('Etikettendrucker druckt', 'ein Druckjob für die ganze Liste'),
+   du('Aufkleber beim Picken nehmen', 'der nächste Aufkleber gehört zum nächsten Teil'),
+   warn('Nachdrucken?', 'Lager → Lager-Hub → „Aufkleber drucken“ – das druckt immer, auch ein zweites Mal'))
+
 sb('vers-kommissionieren', 'Kommissionieren: scannen, dann „Kommissioniert ✓“',
    du('Karte öffnen', 'Verkauf → Bestellungen → Versand, Spalte „Zu kommissionieren“'),
    du('Jede Position scannen', 'Artikelnummer oder EAN; Handscanner oder Kamera'),
@@ -319,6 +326,14 @@ sb('vers-lieferschein', 'Lieferschein',
    erp('PDF', 'Lieferadresse + Artikelliste, keine Preise'),
    du('Drucken, ins Paket', 'Strg+P'),
    ok('Drei Zettel, drei Zwecke', 'Pickliste: Lager · Lieferschein: Kiste · Label: außen'))
+
+sb('vers-label|Alle auf einmal: Stapel', 'Viele Pakete in einem Lauf',
+   du('„Alle N Labels erzeugen“', 'über der Spalte „Zu packen“, mit Rückfrage'),
+   erp('Je Bestellung ein Label', 'vorgeschlagenes Produkt und Gewicht, höchstens 20 je Lauf'),
+   warn('Ohne Gewicht oder mit Fehler', 'bleibt in „Zu packen“, die Meldung nennt die Bestellnummer'),
+   du('„Alle N versendet ✓“', 'über der Spalte „Label da – zu versenden“'),
+   erp('Lagerabgang, Abschluss, Versandmail', 'Kunde bekommt jede Sendungsnummer mit Link'),
+   ok('Alles in „Heute versendet“', ''))
 
 sb('vers-label', 'Label erzeugen und „Versendet“',
    erp('DHL eingerichtet?', 'ja: Formular · nein: nur „Versendet“'),

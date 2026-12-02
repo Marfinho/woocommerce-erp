@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.106.0">
+<meta name="anleitung-stand" content="0.107.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.106.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.107.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.106.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.107.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -2295,6 +2295,36 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>… storniert das ERP von selbst die Rechnung samt Einnahmebuchung und bucht den Lagerabgang zurück (Kapitel D.27). Wenn die Ware schon beim Kunden ist, ist das nicht gewollt – dann sagt die Betriebsleitung, wie sie die Retoure bucht.</p>
 </div>
 
+<h3>Alle auf einmal: Stapel</h3>
+<!-- schaubild:vers-label|Alle auf einmal: Stapel -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Viele Pakete in einem Lauf">
+<div class="sb-kopf">Schaubild · Viele Pakete in einem Lauf</div>
+<ol class="fluss c3">
+	<li class="du"><b>„Alle N Labels erzeugen“</b><span>über der Spalte „Zu packen“, mit Rückfrage</span></li>
+	<li class="erp"><b>Je Bestellung ein Label</b><span>vorgeschlagenes Produkt und Gewicht, höchstens 20 je Lauf</span></li>
+	<li class="warn"><b>Ohne Gewicht oder mit Fehler</b><span>bleibt in „Zu packen“, die Meldung nennt die Bestellnummer</span></li>
+	<li class="du"><b>„Alle N versendet ✓“</b><span>über der Spalte „Label da – zu versenden“</span></li>
+	<li class="erp"><b>Lagerabgang, Abschluss, Versandmail</b><span>Kunde bekommt jede Sendungsnummer mit Link</span></li>
+	<li class="ok"><b>Alles in „Heute versendet“</b></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="warn">Pflicht oder Ausnahme</span> <span class="ok">Ergebnis</span></p>
+</figure>
+<!-- /schaubild:vers-label|Alle auf einmal: Stapel -->
+<p>Liegen mindestens zwei Karten in einer Spalte, steht darüber ein Knopf für alle:</p>
+<ul>
+	<li><strong>Alle N Labels erzeugen</strong> über <em>Zu packen</em>: Jede Bestellung bekommt ein Label mit dem Produkt und dem Gewicht, die auf ihrer Karte vorgeschlagen sind. Es ist derselbe Weg wie beim Knopf <em>Label erzeugen</em> der einzelnen Karte, mit denselben Prüfungen und demselben automatischen Druckjob. Höchstens 20 Labels je Lauf; den Rest erzeugst du mit einem zweiten Klick. Braucht ein Paket ein anderes Produkt, ein anderes Gewicht oder „sperrig“, erzeuge sein Label vorher einzeln.</li>
+	<li><strong>Alle N versendet ✓</strong> über <em>Label da – zu versenden</em>: Jede Bestellung wird wie mit dem Einzelknopf abgeschlossen (Lagerabgang, Status „Abgeschlossen“).</li>
+</ul>
+<p>Eine Bestellung ohne Gewicht oder mit einem Fehler der DHL bleibt in ihrer Spalte. Die Meldung nennt sie mit Bestellnummer und Grund.</p>
+
+<h3>Versandmail mit Sendungsnummer</h3>
+<p>Nach <em>Versendet ✓</em> (einzeln oder im Stapel) bekommt der Kunde einmal eine Mail mit jeder Sendungsnummer und einem Link zur Sendungsverfolgung der DHL. Ohne Sendungsnummer geht keine Mail raus. In der Bestellung steht danach eine Notiz. Den Text änderst du unter den E-Mail-Vorlagen (Vorlage „Versandbestätigung mit Sendungsnummer“), abschalten kannst du sie in den Einstellungen bei der DHL („Nach ‚Versendet‘ eine Versandbestätigung … schicken“).</p>
+
+<div class="kasten info">
+	<span class="titel">Zwei Mails an den Kunden?</span>
+	<p>Ist im Shop die WooCommerce-Mail „Bestellung abgeschlossen“ eingeschaltet, kommt sie zusätzlich. Ist bei der DHL „Kunden per E-Mail vorab benachrichtigen“ an, schickt auch die DHL eine Mail. Entscheide, welche Mails der Kunde bekommen soll, und schalte die anderen ab.</p>
+</div>
+
 <h2 id="vers-bestellungen"><span class="nr">B.9</span> Bestellungen: Shop-Bestellungen und Aufträge</h2>
 <!-- schaubild:vers-bestellungen -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Zwei Listen, zwei Zwecke">
@@ -2826,6 +2856,30 @@ svg.sv{display:block;width:100%;height:auto}
 	<li><strong>Diese Hub-Buchungen ändern den Bestand:</strong> Zugang, Entnahme, Inventur, Korrektur. Vorsicht bei „Zugang“: Gedrucktes bucht das ERP schon beim Fertigmelden zu, Zukaufware beim Wareneingang. Bucht der Hub dieselbe Ware beim Einräumen noch einmal als Zugang, zählt sie doppelt – dann „Zugang“ abwählen.</li>
 	<li><strong>Anwendungspasswort erstellen:</strong> legt den Benutzer „lagerhub“ an (eigene Rolle, genau ein Recht) und zeigt das Passwort einmal an. Trag es gleich im Hub ein.</li>
 	<li><strong>Testverbindung</strong> zeigt, wann sich der Hub zuletzt gemeldet hat.</li>
+</ul>
+
+<h3>Karton-Aufkleber automatisch</h3>
+<!-- schaubild:vers-lagerhub|Karton-Aufkleber automatisch -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Vom Anlegen der Pickliste zum Aufkleber im Ausgabefach">
+<div class="sb-kopf">Schaubild · Vom Anlegen der Pickliste zum Aufkleber im Ausgabefach</div>
+<ol class="fluss c5">
+	<li class="erp"><b>Pickliste entsteht</b><span>bei „In Bearbeitung“, einmal je Bestellung</span></li>
+	<li class="erp"><b>Aufkleber im Hintergrund</b><span>je Stück ein Produktetikett, in der Reihenfolge der Liste</span></li>
+	<li class="ext"><b>Etikettendrucker druckt</b><span>ein Druckjob für die ganze Liste</span></li>
+	<li class="du"><b>Aufkleber beim Picken nehmen</b><span>der nächste Aufkleber gehört zum nächsten Teil</span></li>
+	<li class="warn"><b>Nachdrucken?</b><span>Lager → Lager-Hub → „Aufkleber drucken“ – das druckt immer, auch ein zweites Mal</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span> <span class="warn">Pflicht oder Ausnahme</span></p>
+</figure>
+<!-- /schaubild:vers-lagerhub|Karton-Aufkleber automatisch -->
+<p>Entsteht eine Auftrags-Pickliste, schickt das ERP für jedes Stück mit Shop-Produkt ein Produktetikett an den Etikettendrucker. Es ist dasselbe Etikett wie auf der Produktseite. Die Reihenfolge folgt der Pickliste: Der nächste Aufkleber im Ausgabefach gehört zum nächsten Teil. Alle Aufkleber einer Liste sind ein einziger Druckjob.</p>
+<ul>
+	<li>Der Druck läuft im Hintergrund. Die Bestellung und die Zahlung warten nicht darauf.</li>
+	<li>Jede Liste wird automatisch höchstens einmal bedruckt. Sammellisten werden nicht automatisch bedruckt, ihre Bestellungen hatten schon eigene Listen.</li>
+	<li>Halbzeuge und Teile ohne Shop-Produkt bekommen keinen Aufkleber. Mehr als 50 Stück druckst du von der Produktseite nach.</li>
+	<li>Ohne Etikettendrucker unter <span class="weg">Profilmenü → Etikettendrucker</span> entsteht kein Druckjob. Der Grund steht im Protokoll.</li>
+	<li><strong>Nachdrucken:</strong> <em>Lager → Lager-Hub</em>, in der Zeile der Liste oder in <em>Ansehen</em> auf <strong>Aufkleber drucken</strong>. Das druckt jedes Mal, auch ein zweites Mal.</li>
+	<li><strong>Abschalten:</strong> in den Einstellungen des Lager-Hubs der Haken „Karton-Aufkleber automatisch drucken“.</li>
 </ul>
 
 <div class="kasten info">
@@ -5650,7 +5704,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.106.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.107.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

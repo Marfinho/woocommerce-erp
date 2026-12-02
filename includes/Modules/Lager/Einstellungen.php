@@ -80,6 +80,7 @@ class Einstellungen {
 			'ausloeser'     => array( 'processing' ),
 			'typen'         => array( 'fertig', 'halbzeug' ),
 			'bestand_arten' => array( 'zugang', 'entnahme', 'inventur', 'korrektur' ),
+			'aufkleber_auto' => true,
 		);
 	}
 
@@ -145,6 +146,7 @@ class Einstellungen {
 
 		$out['typen']         = array_values( array_intersect( self::TYPEN, isset( $in['typen'] ) ? (array) $in['typen'] : $d['typen'] ) );
 		$out['bestand_arten'] = array_values( array_intersect( self::BESTAND_ARTEN, isset( $in['bestand_arten'] ) ? (array) $in['bestand_arten'] : $d['bestand_arten'] ) );
+		$out['aufkleber_auto'] = isset( $in['aufkleber_auto'] ) ? (bool) $in['aufkleber_auto'] : $d['aufkleber_auto'];
 
 		return $out;
 	}

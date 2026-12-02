@@ -253,6 +253,26 @@ class RestApi {
 
 		register_rest_route(
 			self::NAMESPACE_V1,
+			'/erp/versand/stapel/labels',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( $this, 'versand_stapel_labels' ),
+				'permission_callback' => $this->needs( array( 'verkauf.versand', 'verkauf.versand.etikett' ) ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_V1,
+			'/erp/versand/stapel/versendet',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( $this, 'versand_stapel_versendet' ),
+				'permission_callback' => $this->needs( array( 'verkauf.versand' ) ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_V1,
 			'/erp/versand/label/(?P<id>\d+)/ausblenden',
 			array(
 				'methods'             => 'POST',
@@ -804,6 +824,30 @@ class RestApi {
 		);
 
 		return new WP_REST_Response( $result, $result['ok'] ? 201 : 422 );
+	}
+
+	/**
+	 * Labels für alle Bestellungen „Zu packen“ in einem Lauf.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response
+	 */
+	public function versand_stapel_labels( WP_REST_Request $request ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
+		$result = Screens::labels_stapel();
+
+		return new WP_REST_Response( $result, $result['ok'] ? 200 : 422 );
+	}
+
+	/**
+	 * Alle Bestellungen mit Label als versendet melden.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response
+	 */
+	public function versand_stapel_versendet( WP_REST_Request $request ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
+		$result = Screens::versendet_stapel();
+
+		return new WP_REST_Response( $result, $result['ok'] ? 200 : 422 );
 	}
 
 	/**
