@@ -94,18 +94,19 @@ class ErpPushTest extends TestCase {
 	public function test_meldungsarten_sind_vollstaendig() {
 		$cats  = Push::categories();
 		$areas = \Lindenweg16\Erp\Navigation::areas();
-		$this->assertCount( 19, $cats );
+		$this->assertCount( 20, $cats );
 		$an = array();
 		foreach ( $cats as $key => $def ) {
 			$this->assertMatchesRegularExpression( '/^[a-z_]+$/', $key );
-			$this->assertTrue( \Lindenweg16\Erp\Permissions::exists( $def[1] ), $key . ': unbekanntes Recht ' . $def[1] );
+			$this->assertTrue( '' === $def[1] || \Lindenweg16\Erp\Permissions::exists( $def[1] ), $key . ': unbekanntes Recht ' . $def[1] );
 			$this->assertArrayHasKey( $def[2], $areas, $key );
 			if ( $def[3] ) {
 				$an[] = $key;
 			}
 		}
-		// Nur die beiden alten Arten sind von selbst an; alles Neue wählt jede Person selbst.
-		$this->assertSame( array( 'bestellung', 'lager' ), $an );
+		// Von selbst an: die beiden alten Arten und der Tagesüberblick (ersetzt die
+		// Mail, die vorher ebenfalls von selbst kam). Alles Neue wählt jede Person selbst.
+		$this->assertSame( array( 'tagesueberblick', 'bestellung', 'lager' ), $an );
 	}
 
 	public function test_morgens_nur_neues_melden() {

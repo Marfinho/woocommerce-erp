@@ -284,9 +284,13 @@ class Tools {
 			static function () {
 				$rows = array();
 				foreach ( Digest::sections() as $s ) {
-					$lines = array_values( array_filter( (array) $s['lines'], 'strlen' ) );
+					// „Heute zu tun“ steht schon unter „aufgaben“.
+					if ( '#/start' === $s['href'] ) {
+						continue;
+					}
+					$lines = array_map( array( Digest::class, 'line_text' ), $s['lines'] );
 					if ( $lines ) {
-						$rows[ $s['title'] ] = $lines;
+						$rows[ $s['title'] . ( $s['info'] ? ' (zur Einordnung)' : '' ) ] = $lines;
 					}
 				}
 				return $rows ? $rows : 'Nichts offen.';

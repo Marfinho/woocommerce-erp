@@ -87,6 +87,13 @@ sb('prod-heute', 'Was „Heute“ für dich zusammenträgt',
    du('Knopf drücken', 'führt direkt zur richtigen Seite'),
    ok('Erledigt = Karte weg', 'steht dort nichts, ist nichts zu tun'))
 
+sb('prod-heute|Der Überblick am Morgen aufs Handy', 'Vom offenen Punkt zur Benachrichtigung',
+   erp('Sammelt alle offenen Punkte', 'Heute-Karten plus Mahnungen, Angebote, Reklamationen, Support …', ['nur was du laut Rechten bearbeiten darfst']),
+   erp('Morgens ab 7 Uhr', 'einmal am Tag, nur wenn etwas offen ist'),
+   ext('Benachrichtigung aufs Handy', '„Heute: 7 offene Punkte“ mit den ersten Punkten'),
+   du('Antippen', 'öffnet die Seite „Überblick“ in der App'),
+   ok('Jeder Punkt führt hin', 'Tipp auf die Zeile → die richtige Seite'))
+
 sb('prod-workflow', 'Vom Bedarf zur Platte zum Bestand',
    erp('Bedarf', 'aus Bestellungen, Sollbestand, Stückliste', ['abzüglich Lager und laufender Arbeit']),
    du('Plan freigeben', 'Artikel, Menge, Drucker wählen', ['Platten berechnen', 'Etiketten + Slicen anhaken']),
@@ -736,7 +743,7 @@ sb('adm-liquiditaet', 'Wie die Kurve entsteht',
    erp('− Ausgänge', 'Dauerbuchungen, Löhne, Einkäufe, USt-Zahllast'),
    erp('Zwölf Wochen', 'Mindestpuffer mit Warnung'),
    du('Was wäre wenn', 'Regler: Umsatz, Preise, späte Zahler, einmalige Ausgabe, Aushilfe …'),
-   erp('Täglicher Überblick per Mail', 'nur wenn etwas zu tun ist'))
+   erp('Täglicher Überblick', 'morgens aufs Handy oder per Mail, nur wenn etwas zu tun ist'))
 
 sb('adm-kasse', 'Marktkasse, Events und Shop-Bestellungen',
    du('Kassatag starten', 'Anlass, Kostenstelle, Wechselgeld'),

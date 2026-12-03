@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.108.0">
+<meta name="anleitung-stand" content="0.109.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.108.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.109.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.108.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.109.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -645,6 +645,39 @@ svg.sv{display:block;width:100%;height:auto}
 </tbody>
 </table>
 </div>
+
+<h3>Der Überblick am Morgen aufs Handy</h3>
+<!-- schaubild:prod-heute|Der Überblick am Morgen aufs Handy -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Vom offenen Punkt zur Benachrichtigung">
+<div class="sb-kopf">Schaubild · Vom offenen Punkt zur Benachrichtigung</div>
+<ol class="fluss c5">
+	<li class="erp"><b>Sammelt alle offenen Punkte</b><span>Heute-Karten plus Mahnungen, Angebote, Reklamationen, Support …</span><ul class="alt"><li>nur was du laut Rechten bearbeiten darfst</li></ul></li>
+	<li class="erp"><b>Morgens ab 7 Uhr</b><span>einmal am Tag, nur wenn etwas offen ist</span></li>
+	<li class="ext"><b>Benachrichtigung aufs Handy</b><span>„Heute: 7 offene Punkte“ mit den ersten Punkten</span></li>
+	<li class="du"><b>Antippen</b><span>öffnet die Seite „Überblick“ in der App</span></li>
+	<li class="ok"><b>Jeder Punkt führt hin</b><span>Tipp auf die Zeile → die richtige Seite</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span> <span class="ok">Ergebnis</span></p>
+</figure>
+<!-- /schaubild:prod-heute|Der Überblick am Morgen aufs Handy -->
+
+<p>Unter den Karten führt <strong>Alle offenen Punkte im Überblick</strong> auf die Seite <span class="weg">Überblick</span>. Dort steht alles, was gerade offen ist – die Karten von „Heute“ und dazu, was keine eigene Karte hat:</p>
+<ul>
+	<li>fällige Mahnstufen (D.12) und Angebote, die in den nächsten sieben Tagen ablaufen (B.13),</li>
+	<li>Shop-Bestellungen, die seit mehr als fünf Tagen auf Zahlung warten – erinnern oder stornieren,</li>
+	<li>alle offenen Reklamationen mit ihrem Alter (B.14) und offene Support-Anfragen,</li>
+	<li>Bestellscheine, die der Lieferant nach drei Tagen nicht bestätigt hat (A.15), und ausverkaufte Artikel mit der Zahl der Wartenden,</li>
+	<li>E-Rechnungen, aus denen noch kein Beleg wurde, nicht zugeordnete Bankumsätze und Vivid-Probleme (D.11),</li>
+	<li>Urlaubsanträge zum Entscheiden (C.9), Nachkauf-Händler und ein Engpass in der Liquidität (D.14).</li>
+</ul>
+<p>Darunter, <strong>zur Einordnung</strong> und nicht als Punkt gezählt: der gestrige Shop-Umsatz, wer heute abwesend ist und die Wiedervorlagen der nächsten sieben Tage. Jede Zeile mit Ziel ist ein Link; <em>Öffnen</em> führt zur Seite des Abschnitts. Du siehst nur, was du laut deinen Rechten bearbeiten darfst.</p>
+<p><strong>Jeden Morgen ab 7 Uhr</strong> kommt diese Liste als <strong>Benachrichtigung</strong> aufs Handy, etwa <em>„Heute: 7 offene Punkte – 1 Paket packen · 1 Drucker braucht Wartung · +5 weitere“</em>. Ein Tipp darauf öffnet die Seite. Ist nichts offen, kommt nichts.</p>
+<ol class="schritte">
+	<li>Auf dem Handy das ERP als App installieren (iPhone: Teilen → „Zum Home-Bildschirm“, dann die App von dort öffnen).</li>
+	<li>Profilmenü → <strong>Benachrichtigungen</strong> → auf diesem Gerät einschalten.</li>
+	<li>Die Meldungsart <strong>Tagesüberblick am Morgen</strong> ist von selbst an. Auf der Seite „Überblick“ schickt <strong>Jetzt schicken</strong> ihn sofort zum Ausprobieren.</li>
+</ol>
+<p>Uhrzeit und Weg (Benachrichtigung, Mail oder beides) stellt die Betriebsleitung auf der Liquiditätsseite ein (Kapitel D.14). Hat noch niemand ein Gerät angemeldet, kommt der Überblick ersatzweise per Mail.</p>
 
 <h2 id="prod-workflow"><span class="nr">A.3</span> Workflow: vom Bedarf zur Platte zum Bestand</h2>
 
@@ -4647,7 +4680,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<li class="erp"><b>− Ausgänge</b><span>Dauerbuchungen, Löhne, Einkäufe, USt-Zahllast</span></li>
 	<li class="erp"><b>Zwölf Wochen</b><span>Mindestpuffer mit Warnung</span></li>
 	<li class="du"><b>Was wäre wenn</b><span>Regler: Umsatz, Preise, späte Zahler, einmalige Ausgabe, Aushilfe …</span></li>
-	<li class="erp"><b>Täglicher Überblick per Mail</b><span>nur wenn etwas zu tun ist</span></li>
+	<li class="erp"><b>Täglicher Überblick</b><span>morgens aufs Handy oder per Mail, nur wenn etwas zu tun ist</span></li>
 </ol>
 <p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span></p>
 </figure>
@@ -4682,8 +4715,14 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 <p>Die Annahmen bleiben im Browser gespeichert; sie ändern nichts im ERP.</p>
 
-<h3>Der tägliche Überblick per Mail</h3>
-<p>Einmal am Tag, und <strong>nur wenn etwas zu tun ist</strong>, schickt das ERP eine Mail mit: fälligen Mahnstufen (D.12), Angeboten kurz vor Ablauf (B.13), offenen Urlaubsanträgen (C.9), unbestätigten Bestellscheinen (A.15), Reklamationen über 14 Tage (B.14), nicht zugeordneten Bankumsätzen, einem ablaufenden Vivid-Schlüssel oder fehlgeschlagenem Abruf sowie einem Engpass in der Liquidität. An/Aus und Empfänger stellst du in den Einstellungen der Liquiditätsseite ein.</p>
+<h3>Der tägliche Überblick</h3>
+<p>Einmal am Tag, und <strong>nur wenn etwas zu tun ist</strong>, bekommt jede Person ihre offenen Punkte – alles aus „Heute“ und dazu Mahnungen, Angebote, Reklamationen, Support, unbezahlte Bestellungen, Lieferanten, Ausverkauftes, E-Rechnungen, Bank, Nachkauf und Liquidität. Was genau drinsteht, beschreibt Kapitel A.2 („Der Überblick am Morgen aufs Handy“).</p>
+<p>Eingestellt wird unter <strong>Startwert und Annahmen</strong> auf der Liquiditätsseite:</p>
+<ul>
+	<li><strong>Zustellung:</strong> <em>Benachrichtigung aufs Handy</em> (Vorgabe) an jedes Gerät, auf dem die Meldungsart „Tagesüberblick am Morgen“ an ist; <em>Nur Mail</em>; oder <em>Benachrichtigung und Mail</em>. Hat bei „Benachrichtigung“ noch niemand ein Gerät angemeldet, geht ersatzweise die Mail, damit nichts verloren geht.</li>
+	<li><strong>Uhrzeit:</strong> ab wann am Morgen (Vorgabe 7 Uhr). Der Lauf prüft stündlich und schickt einmal am Tag.</li>
+	<li><strong>Mail an:</strong> leer = Firmenadresse. Die Mail enthält die Punkte der Person mit dieser Adresse, sonst die einer Person mit Vollzugriff.</li>
+</ul>
 
 
 <h2 id="adm-kasse"><span class="nr">D.15</span> Kasse, Marketing, Events, Loyalty, Support</h2>
@@ -5382,7 +5421,7 @@ svg.sv{display:block;width:100%;height:auto}
 <tr><td>Postfächer der Mailbox abrufen</td><td>Alle 5 Minuten; zusätzlich beim Öffnen der Mailbox</td><td><span class="weg">Mailbox → Postfächer</span> (Kapitel D.25)</td></tr>
 <tr><td>Bankumsätze von Vivid abrufen</td><td>Stündlich (<code>lw16_erp_bank_sync</code>), zusätzlich auf Knopfdruck</td><td><span class="weg">Zahlen → Bank &amp; Posten</span> (Kapitel D.11)</td></tr>
 <tr><td>Basiszinssatz von der Bundesbank holen</td><td>Wöchentlich und auf Knopfdruck</td><td>Kapitel D.12</td></tr>
-<tr><td>Täglicher Überblick per Mail</td><td>Täglich (<code>lw16_erp_daily</code>), nur wenn etwas zu tun ist</td><td>Einstellungen der Liquiditätsseite (Kapitel D.14)</td></tr>
+<tr><td>Täglicher Überblick (Benachrichtigung oder Mail)</td><td>Einmal am Tag ab der eingestellten Stunde (Vorgabe 7 Uhr, im stündlichen Lauf <code>lw16_erp_bank_sync</code>), nur wenn etwas zu tun ist</td><td>Einstellungen der Liquiditätsseite (Kapitel D.14), Meldungsart „Tagesüberblick am Morgen“</td></tr>
 <tr><td>Wochenrückblick per Mail</td><td>Freitag, 16 Uhr</td><td>Kapitel D.16</td></tr>
 <tr><td>Nachtschicht-Plan als Push</td><td>Eine Stunde vor Feierabend</td><td>Profil, Meldungsart „Nachtschicht“ (Kapitel A.18)</td></tr>
 </tbody>
@@ -5699,7 +5738,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.108.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.109.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

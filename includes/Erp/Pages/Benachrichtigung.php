@@ -58,7 +58,7 @@ class Benachrichtigung {
 		$areas = Navigation::areas();
 		$arten = array();
 		foreach ( Push::categories() as $key => $def ) {
-			if ( Access::can( $def[1] ) ) {
+			if ( '' === $def[1] ? Access::has_any() : Access::can( $def[1] ) ) {
 				$arten[] = array( 'key' => $key, 'label' => $def[0], 'bereich' => isset( $areas[ $def[2] ] ) ? $areas[ $def[2] ][0] : '', 'an' => $prefs[ $key ] );
 			}
 		}

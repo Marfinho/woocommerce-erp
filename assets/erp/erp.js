@@ -616,7 +616,8 @@
 		var ordersCard = h('div', { class: 'card' }, h('h3', null, 'Letzte Bestellungen'), h('p', { class: 'muted' }, 'Wird geladen …'));
 
 		el.view.appendChild(h('div', { class: 'today' },
-			h('div', { class: 'today-main' }, next, list),
+			h('div', { class: 'today-main' }, next, list,
+				h('a', { class: 'muted', href: '#/ueberblick', style: 'display:inline-block;margin-top:10px' }, 'Alle offenen Punkte im Überblick (Mahnungen, Angebote, Reklamationen …) →')),
 			h('div', { class: 'today-side' }, tiles, ordersCard)
 		));
 

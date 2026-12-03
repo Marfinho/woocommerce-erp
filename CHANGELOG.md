@@ -7,6 +7,17 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.109.0] – 2026-12-03
+
+### Neu: Tagesüberblick morgens als Benachrichtigung aufs Handy – mit allen offenen Punkten
+- **Viel mehr drin:** Der Überblick nimmt jetzt alle Aufgaben aus „Heute“ (Platten, Montage, Kommissionieren, Packen, Nachbestellen, Wartung, überfällige Lieferungen und Rechnungen, Wiedervorlagen, Affiliate-Auszahlungen, Dauerbuchungs-Rechnungen, ungelesene Mails) und ergänzt: Shop-Bestellungen, die seit über fünf Tagen auf Zahlung warten; **alle** offenen Reklamationen mit Alter (vorher erst ab 14 Tagen); offene Support-Anfragen; ausverkaufte Artikel mit Zahl der Wartenden; E-Rechnungen ohne Beleg; Angebote, die in sieben (statt drei) Tagen ablaufen. Zur Einordnung, nicht gezählt: Umsatz gestern, wer heute abwesend ist, Wiedervorlagen der nächsten sieben Tage. Bisher fehlte die ganze Heute-Liste – die Mail zeigte oft nur einen Punkt.
+- **Je Person und nach Rechten:** Jede Person bekommt ihre eigenen Punkte; Abschnitte erscheinen nur mit dem passenden Recht (`Digest::sections( $user_id )`).
+- **Benachrichtigung statt Mail:** Neue Meldungsart `tagesueberblick` („Tagesüberblick am Morgen“, von selbst an, für alle mit ERP-Zugang). Titel „Heute: N offene Punkte“, darunter die ersten Punkte (`Digest::push_text`). Ein Tipp öffnet die neue Seite **#/ueberblick** mit allen Punkten als Links; auf „Heute“ führt ein Link dorthin. Knopf „Jetzt schicken“ zum Ausprobieren (`POST /erp/ueberblick/senden`), Liste per `GET /erp/ueberblick`.
+- **Morgens statt abends:** Der Versand hängt jetzt am stündlichen Lauf und geht einmal am Tag ab der eingestellten Stunde (Vorgabe 7 Uhr; Option `lw16_digest_gesendet`). Vorher lief er im Tagesjob zu beliebiger Uhrzeit (zuletzt 19:24 Uhr).
+- **Einstellungen** (Liquiditätsseite → Startwert und Annahmen): Zustellung `kanal` = Benachrichtigung (Vorgabe) / Nur Mail / Beides, `stunde`, Mail-Adresse. Ist bei „Benachrichtigung“ kein einziges Gerät angemeldet, geht ersatzweise die Mail (`Digest::channels`).
+- `Push::deliver()` und `Push::wants()`; eine Meldungsart ohne Recht (leer) gilt für alle mit ERP-Zugang.
+- Betriebsanleitung: A.2 „Der Überblick am Morgen aufs Handy“ mit Schaubild, D.14 und Zeitplan-Tabelle angepasst. Tests: `tests/ErpDigestTest.php` erweitert, `tests/ErpPushTest.php` angepasst.
+
 ## [0.108.0] – 2026-12-02
 
 ### Neu: Pickliste je Bestellung automatisch – auch ohne Lager-Hub

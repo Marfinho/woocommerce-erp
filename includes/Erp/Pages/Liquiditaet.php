@@ -348,7 +348,14 @@ class Liquiditaet {
 			return Kit::fail( __( 'Die Adresse für den täglichen Überblick stimmt nicht.', 'lindenweg16' ) );
 		}
 		if ( array_key_exists( 'digest_aktiv', $in ) ) {
-			Kit::save_settings( 'digest', array( 'aktiv' => empty( $in['digest_aktiv'] ) ? 0 : 1, 'an' => isset( $in['digest_an'] ) ? trim( (string) $in['digest_an'] ) : '' ) );
+			$dg = array( 'aktiv' => empty( $in['digest_aktiv'] ) ? 0 : 1, 'an' => isset( $in['digest_an'] ) ? trim( (string) $in['digest_an'] ) : '' );
+			if ( isset( $in['digest_kanal'] ) ) {
+				$dg['kanal'] = in_array( $in['digest_kanal'], array( 'push', 'mail', 'beides' ), true ) ? $in['digest_kanal'] : 'push';
+			}
+			if ( isset( $in['digest_stunde'] ) ) {
+				$dg['stunde'] = max( 0, min( 23, (int) $in['digest_stunde'] ) );
+			}
+			Kit::save_settings( 'digest', $dg );
 		}
 
 		$saved = Kit::save_settings( 'liqui', $in );
