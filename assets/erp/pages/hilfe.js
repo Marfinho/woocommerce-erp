@@ -14,6 +14,13 @@
 		ui.pageHead('Anleitungen', 'Die Betriebsanleitung zum Lesen.', ui.classicBtn(item));
 		ui.view().classList.add('broad');
 
+		if (ui.touren) {
+			ui.view().appendChild(h('div', { class: 'card', style: 'margin-bottom:14px' },
+				h('h3', null, 'Geführte Touren'),
+				h('p', { class: 'muted', style: 'margin-top:0' }, 'Eine Tour zeigt dir auf den echten Seiten Schritt für Schritt, wie ein Ablauf geht. Mit Esc brichst du jederzeit ab.'),
+				ui.touren.list()));
+		}
+
 		var box = h('div', { class: 'card' }, 'Wird geladen …');
 		ui.view().appendChild(box);
 

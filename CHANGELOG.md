@@ -7,6 +7,17 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.110.0] – 2026-12-03
+
+### Neu: Geführte Touren im ERP
+- **Touren auf den echten Seiten:** Ein Overlay dunkelt den Bildschirm ab, hebt einen Knopf oder ein Feld hervor und erklärt es in einer Sprechblase („Schritt 2 von 6“). Drei Arten von Schritten: *zeigen* (weiter mit „Weiter“), *tun* (die Person klickt selbst, erst dann geht es weiter) und *sperre* (nur gezeigt; der Klick ist während der Tour gesperrt – „Label erzeugen“ kostet Porto, „Versendet“ schreibt dem Kunden).
+- **Drei Touren zum Start:** „Die Oberfläche kennenlernen“ (Heute, für alle), „Bestellung picken“ (Picklisten) und „Paket packen und versenden“ (Versandboard bis zur Bestellung). Wer eine Seite nicht in seiner Navigation hat, sieht ihre Tour nicht.
+- **Starten:** Vorschlag „Neu hier?“ unten rechts beim ersten Besuch einer Seite mit Tour (abschaltbar je Tour), neuer Eintrag **Profilmenü → Geführte Touren** (am Handy unter „Mehr“), Liste oben auf der Seite „Anleitungen“ und die Adresse `#/tour/<kennung>`.
+- **Robust:** Seitenwechsel pausiert die Tour („Weitermachen“ führt zurück), sie übersteht Neuladen (sessionStorage) und das Auffrischen der Seiten alle 30 s. Fehlt ein Element (z. B. keine offene Pickliste), erklärt die Tour den Schritt ohne Markierung; optionale Schritte (Stempeluhr, Beileger) entfallen still. Esc bricht ab, Pfeiltasten blättern.
+- **Stand je Person:** fertig, abgebrochen (mit Schritt) oder ausgeblendet in den Benutzer-Metadaten `lw16_erp_touren`; neue Routen `GET /erp/touren` und `POST /erp/touren/{id}` (jede Person mit ERP-Zugang, nur der eigene Stand). Erledigt bleibt erledigt.
+- **Feste Anker statt CSS-Klassen:** Die Schritte zeigen auf `data-tour="…"` in `assets/erp`. Definitionen in `includes/Erp/Tours.php`, Oberfläche in `assets/erp/pages/touren.js` und `touren.css`.
+- Betriebsanleitung: neues Kapitel 3 „Geführte Touren: das ERP zeigt es dir“ mit Schaubild, Hinweise in B.3 und B.6. Tests: `tests/TourenTest.php` – prüft unter anderem, dass jeder Anker im Code und jedes genannte Kapitel in der Anleitung existiert.
+
 ## [0.109.0] – 2026-12-03
 
 ### Neu: Tagesüberblick morgens als Benachrichtigung aufs Handy – mit allen offenen Punkten

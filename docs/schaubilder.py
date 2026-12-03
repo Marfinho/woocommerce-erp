@@ -65,6 +65,14 @@ sb('oberflaeche', 'Der Weg zu jeder Seite',
    ok('Seite offen', 'Weg in der Anleitung: Platz → Reiter → Auswahl'),
    hinweis='Abkürzung: Strg+K (Mac ⌘+K) öffnet die Seitensuche.')
 
+sb('touren', 'Eine Tour: das ERP zeigt es dir',
+   du('Tour starten', 'Vorschlag unten rechts, Profil → Geführte Touren oder Anleitungen'),
+   erp('Markiert ein Element', 'alles andere wird abgedunkelt, daneben die Erklärung'),
+   du('Weiter oder selbst klicken', '„Jetzt du“: die Tour wartet auf deinen Klick'),
+   warn('Nur gezeigt', 'Label und „Versendet“ bleiben in der Tour gesperrt'),
+   ok('Tour erledigt', 'gilt für dich auf jedem Gerät, neu starten jederzeit'),
+   hinweis='Esc bricht ab. Wechselst du die Seite, pausiert die Tour und wartet auf dich.')
+
 sb('grundregeln', 'Fünf Sätze, die für alle gelten',
    erp('Nichts wird gelöscht', 'Fehler werden storniert, beides bleibt stehen'),
    erp('Bestand = Summe aller Bewegungen', 'es gibt kein Feld zum Verstellen'),
