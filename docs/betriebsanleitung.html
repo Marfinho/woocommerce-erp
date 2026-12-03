@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.109.0">
+<meta name="anleitung-stand" content="0.110.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.109.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.110.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.109.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.110.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -274,7 +274,8 @@ svg.sv{display:block;width:100%;height:auto}
 	<ol class="flach">
 		<li><a href="#wer"><span class="nr">1</span> Wer liest was?</a></li>
 		<li><a href="#oberflaeche"><span class="nr">2</span> Die Oberfläche: das ERP unter /erp</a></li>
-		<li><a href="#grundregeln"><span class="nr">3</span> Fünf Sätze, die für alle gelten</a></li>
+		<li><a href="#touren"><span class="nr">3</span> Geführte Touren: das ERP zeigt es dir</a></li>
+		<li><a href="#grundregeln"><span class="nr">4</span> Fünf Sätze, die für alle gelten</a></li>
 	</ol>
 	<p class="teilkopf"><a href="#teil-produktion">Teil A – Produktion</a> <span class="fuer">Für die Werkstatt</span></p>
 	<ol class="flach">
@@ -530,7 +531,69 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Eine Seite ist noch nicht ins ERP umgezogen und erscheint darin eingebettet: die <strong>Shop-Produkte</strong>. Sie funktioniert wie bisher; über <strong>Eigener Tab</strong> öffnest du sie ohne ERP-Rahmen. Die Kasse gibt es nur noch im ERP, nicht mehr im wp-admin.</p>
 </div>
 
-<h2 id="grundregeln"><span class="nr">3</span> Fünf Sätze, die für alle gelten</h2>
+<h2 id="touren"><span class="nr">3</span> Geführte Touren: das ERP zeigt es dir</h2>
+<!-- schaubild:touren -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Eine Tour: das ERP zeigt es dir">
+<div class="sb-kopf">Schaubild · Eine Tour: das ERP zeigt es dir</div>
+<ol class="fluss c5">
+	<li class="du"><b>Tour starten</b><span>Vorschlag unten rechts, Profil → Geführte Touren oder Anleitungen</span></li>
+	<li class="erp"><b>Markiert ein Element</b><span>alles andere wird abgedunkelt, daneben die Erklärung</span></li>
+	<li class="du"><b>Weiter oder selbst klicken</b><span>„Jetzt du“: die Tour wartet auf deinen Klick</span></li>
+	<li class="warn"><b>Nur gezeigt</b><span>Label und „Versendet“ bleiben in der Tour gesperrt</span></li>
+	<li class="ok"><b>Tour erledigt</b><span>gilt für dich auf jedem Gerät, neu starten jederzeit</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="warn">Pflicht oder Ausnahme</span> <span class="ok">Ergebnis</span></p>
+<p class="sb-unter">Esc bricht ab. Wechselst du die Seite, pausiert die Tour und wartet auf dich.</p>
+</figure>
+<!-- /schaubild:touren -->
+
+<p>Neben dieser Anleitung gibt es im ERP <strong>geführte Touren</strong>. Eine Tour erklärt einen Ablauf nicht auf Papier, sondern auf den echten Seiten: Sie dunkelt den Bildschirm ab, hebt einen Knopf oder ein Feld hervor und sagt daneben in zwei, drei Sätzen, wofür es da ist. Bei Schritten mit „Jetzt du“ klickst du selbst – die Tour geht erst danach weiter. So lernst du den Ablauf mit deinen eigenen Bestellungen.</p>
+
+<h3>Welche Touren es gibt</h3>
+
+<div class="tabelle">
+<table>
+<thead><tr><th>Tour</th><th>Worum es geht</th><th>Wo sie beginnt</th></tr></thead>
+<tbody>
+<tr><td><strong>Die Oberfläche kennenlernen</strong></td><td>Bereiche, Seitensuche, „Dein Nächstes“, Stempeluhr und Profil (Kapitel 2)</td><td>Heute · für alle</td></tr>
+<tr><td><strong>Bestellung picken</strong></td><td>Eine Pickliste öffnen, scannen oder von Hand abhaken (Kapitel B.3 und B.4)</td><td><span class="weg">Verkauf → Bestellungen → Picklisten</span></td></tr>
+<tr><td><strong>Paket packen und versenden</strong></td><td>Versandboard, Kommissionieren, Beileger, Label, Lieferschein und „Versendet“ (Kapitel B.6 bis B.8)</td><td><span class="weg">Verkauf → Bestellungen → Versand</span></td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Du siehst nur Touren für Seiten, für die du ein Recht hast.</p>
+
+<h3>So startest du eine Tour</h3>
+
+<ul>
+	<li><strong>Vorschlag beim ersten Besuch:</strong> Öffnest du eine Seite mit Tour zum ersten Mal, erscheint unten rechts ein kleiner Kasten „Neu hier?“. <strong>Zeig’s mir</strong> startet die Tour, <strong>Nicht mehr zeigen</strong> blendet den Vorschlag für immer aus.</li>
+	<li><strong>Profilmenü → Geführte Touren</strong> (am Handy unter <em>Mehr</em>): die Liste aller Touren mit deinem Stand – <em>Neu</em>, <em>Erledigt</em> mit Datum oder <em>Abgebrochen bei Schritt …</em>. Von hier startest du jede Tour, auch eine erledigte, noch einmal.</li>
+	<li><strong>Anleitungen:</strong> Dieselbe Liste steht oben auf der Seite <span class="weg">Verwaltung → Anleitungen</span>.</li>
+</ul>
+
+<h3>Während der Tour</h3>
+
+<ul>
+	<li><strong>Weiter</strong> oder die Pfeiltaste nach rechts führt zum nächsten Schritt, <strong>Zurück</strong> oder Pfeil nach links einen zurück.</li>
+	<li><strong>„Jetzt du“:</strong> Die Sprechblase zeigt „Warte auf deinen Klick …“. Klick auf das Markierte. Mit <strong>Überspringen</strong> geht es auch ohne.</li>
+	<li><strong>Nur gezeigt:</strong> Knöpfe, die Geld kosten oder dem Kunden schreiben – <strong>Label erzeugen</strong> und <strong>Versendet ✓</strong> –, sind in der Tour gesperrt. Ein Klick darauf tut nichts außer einem Hinweis. Nach der Tour funktionieren sie wie gewohnt.</li>
+	<li><strong>Fehlt etwas auf der Seite</strong> (zum Beispiel gerade keine offene Pickliste), erklärt die Tour den Schritt in der Mitte des Bildschirms, ohne Markierung.</li>
+	<li><strong>Seite gewechselt?</strong> Dann pausiert die Tour. Unten rechts steht „Tour pausiert“ mit <strong>Weitermachen</strong> (zurück zur richtigen Seite) und <strong>Beenden</strong>. Auch nach dem Neuladen der Seite geht sie an derselben Stelle weiter.</li>
+	<li><strong>Abbrechen:</strong> mit <kbd>Esc</kbd> oder dem Kreuz oben in der Sprechblase.</li>
+</ul>
+
+<div class="kasten merke">
+	<span class="titel">Eine Tour ändert nichts von selbst</span>
+	<p>Die Tour klickt nie für dich. Was du während einer Tour selbst tust – eine Position entnehmen, eine Bestellung kommissionieren –, ist echt und wird gebucht wie sonst auch. Gesperrt sind nur die Knöpfe, bei denen „nur mal ausprobieren“ Porto kostet oder eine Mail an den Kunden auslöst.</p>
+</div>
+
+<div class="kasten info">
+	<span class="titel">Für die Pflege</span>
+	<p>Die Touren stehen in <code>includes/Erp/Tours.php</code>. Jeder Schritt zeigt auf einen festen Anker <code>data-tour="…"</code> im Code der Oberfläche, nie auf das Aussehen. Ein automatischer Test (<code>tests/TourenTest.php</code>) prüft bei jeder Änderung, dass es jeden Anker noch gibt und jedes genannte Kapitel dieser Anleitung existiert. Wer einen Knopf umbaut, nimmt den Anker mit.</p>
+</div>
+
+<h2 id="grundregeln"><span class="nr">4</span> Fünf Sätze, die für alle gelten</h2>
 <!-- schaubild:grundregeln -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Fünf Sätze, die für alle gelten">
 <div class="sb-kopf">Schaubild · Fünf Sätze, die für alle gelten</div>
@@ -1996,6 +2059,11 @@ svg.sv{display:block;width:100%;height:auto}
 </figure>
 <!-- /schaubild:vers-pickliste -->
 
+<div class="kasten tipp">
+	<span class="titel">Lieber zeigen lassen?</span>
+	<p>Die Tour „Bestellung picken“ führt dich auf der echten Seite durch diesen Ablauf: <span class="weg">Profilmenü → Geführte Touren</span> (Kapitel 3).</p>
+</div>
+
 
 <ol class="schritte">
 	<li>Sobald eine Bestellung bezahlt ist (Status <em>In Bearbeitung</em>), legt das ERP für sie genau eine Pickliste an. Du musst nichts klicken.</li>
@@ -2169,6 +2237,11 @@ svg.sv{display:block;width:100%;height:auto}
 <p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span></p>
 </figure>
 <!-- /schaubild:vers-packen -->
+
+<div class="kasten tipp">
+	<span class="titel">Lieber zeigen lassen?</span>
+	<p>Die Tour „Paket packen und versenden“ führt dich auf der echten Seite durch diesen Ablauf: <span class="weg">Profilmenü → Geführte Touren</span> (Kapitel 3).</p>
+</div>
 
 
 <p>Am Packtisch verteilst du die gepickte Ware auf die Bestellungen. Die Spalte <strong>Bestellung</strong> auf der Pickliste sagt dir, was zusammengehört. Alternativ öffnest du die Bestellung im ERP: Auf <span class="weg">Verkauf → Bestellungen → Versand</span> klickst du auf den Namen der Bestellung. Dort steht eine <strong>Packliste</strong> mit Kästchen zum Abhaken.</p>
@@ -5738,7 +5811,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.109.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.110.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

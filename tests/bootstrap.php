@@ -419,6 +419,7 @@ foreach ( array( 'MailCrypto', 'MimeParser', 'ImapClient', 'SmtpMailer', 'HtmlSa
 require $lw16_root . '/includes/Core/Roles.php';
 require $lw16_root . '/includes/Erp/Permissions.php';
 require $lw16_root . '/includes/Erp/Navigation.php';
+require $lw16_root . '/includes/Erp/Tours.php';
 require $lw16_root . '/includes/Erp/ActionMap.php';
 require $lw16_root . '/includes/Erp/Subdomain.php';
 require $lw16_root . '/includes/Erp/RunFlow.php';

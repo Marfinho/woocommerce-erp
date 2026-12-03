@@ -346,7 +346,7 @@
 		var theme = store('lw16erp-theme');
 		if (theme) { document.documentElement.setAttribute('data-theme', theme); }
 
-		var rail = h('nav', { class: 'nav', 'aria-label': 'Bereiche' });
+		var rail = h('nav', { class: 'nav', 'aria-label': 'Bereiche', 'data-tour': 'navigation' });
 		el.nav = rail;
 		rail.appendChild(h('a', { class: 'rail-link', href: '#/start', 'data-r': 'start' }, ico('home'), h('span', null, 'Heute')));
 		railAreas().forEach(function (area) {
@@ -355,7 +355,7 @@
 
 		var mail = areaOf('mail');
 		el.mailBtn = mail ? h('a', { class: 'rail-mini', href: '#/bereich/mail', 'data-area': 'mail', 'aria-label': 'Mailbox' }, ico('mail'), h('b', { class: 'badge', hidden: true })) : null;
-		el.avatarBtn = h('button', { class: 'avatar-btn', type: 'button', 'aria-label': 'Profil und Einstellungen', 'aria-haspopup': 'true', onclick: function (e) { e.stopPropagation(); toggleProfile(); } },
+		el.avatarBtn = h('button', { class: 'avatar-btn', type: 'button', 'data-tour': 'profil', 'aria-label': 'Profil und Einstellungen', 'aria-haspopup': 'true', onclick: function (e) { e.stopPropagation(); toggleProfile(); } },
 			h('img', { src: boot.user.avatar, alt: '', width: 40, height: 40 }));
 
 		var side = h('aside', { class: 'side rail', id: 'side' },
@@ -373,17 +373,17 @@
 		var top = h('header', { class: 'top' },
 			h('div', { class: 'top-title' }, el.crumb, el.title),
 			el.net,
-			h('button', { class: 'search-btn', type: 'button', onclick: openPalette }, ico('search'), 'Gehe zu … Seite', h('kbd', null, navigator.platform.indexOf('Mac') > -1 ? '⌘K' : 'Strg K')),
-			h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Suchen', id: 'search-icon', onclick: openPalette }, ico('search')),
+			h('button', { class: 'search-btn', type: 'button', 'data-tour': 'suche', onclick: openPalette }, ico('search'), 'Gehe zu … Seite', h('kbd', null, navigator.platform.indexOf('Mac') > -1 ? '⌘K' : 'Strg K')),
+			h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Suchen', id: 'search-icon', 'data-tour': 'suche', onclick: openPalette }, ico('search')),
 			h('a', { class: 'live-link', href: '#/live', title: 'Live-Dashboard für den Vollbildschirm' }, '● Live'),
-			time ? h('a', { class: 'clock-pill', href: '#/seite/zeit', id: 'clock-pill', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: 'Stempeluhr', onclick: function (e) { if (UI.clockBubble) { e.preventDefault(); UI.clockBubble(e.currentTarget); } } }, ico('clock'), el.clockLabel = h('span', null, 'Zeit')) : null,
+			time ? h('a', { class: 'clock-pill', href: '#/seite/zeit', id: 'clock-pill', 'data-tour': 'stempeluhr', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: 'Stempeluhr', onclick: function (e) { if (UI.clockBubble) { e.preventDefault(); UI.clockBubble(e.currentTarget); } } }, ico('clock'), el.clockLabel = h('span', null, 'Zeit')) : null,
 			el.mailBtn ? h('a', { class: 'icon-btn mobile-only', href: '#/bereich/mail', 'aria-label': 'Mailbox' }, ico('mail')) : null
 		);
 
 		el.sub = h('div', { class: 'subnav', hidden: true });
 		el.view = h('main', { class: 'view', id: 'view', tabindex: '-1' });
 
-		var tabs = h('nav', { class: 'tabbar', 'aria-label': 'Bereiche' },
+		var tabs = h('nav', { class: 'tabbar', 'aria-label': 'Bereiche', 'data-tour': 'navigation' },
 			h('a', { class: 'tab', href: '#/start', 'data-r': 'start' }, ico('home'), 'Heute')
 		);
 		var rails = railAreas();
@@ -439,6 +439,7 @@
 		});
 		el.pop.appendChild(h('hr'));
 		el.pop.appendChild(h('button', { class: 'pop-item', type: 'button', onclick: function () { el.pop.hidden = true; if (UI.pushDialog) { UI.pushDialog(); } } }, ico('bell'), h('span', null, 'Benachrichtigungen')));
+		el.pop.appendChild(h('button', { class: 'pop-item', type: 'button', onclick: function () { el.pop.hidden = true; if (UI.tourDialog) { UI.tourDialog(); } } }, ico('flow'), h('span', null, 'Geführte Touren')));
 		el.pop.appendChild(h('button', { class: 'pop-item', type: 'button', onclick: function () { el.pop.hidden = true; if (UI.sessionsDialog) { UI.sessionsDialog(); } } }, ico('lock'), h('span', null, 'Angemeldete Geräte')));
 		el.pop.appendChild(el.themeBtn);
 		el.pop.appendChild(h('a', { class: 'pop-item', href: boot.shop.url }, ico('shop'), h('span', null, 'Zum Shop')));
@@ -458,6 +459,7 @@
 			body.appendChild(h('a', { class: 'more-item', href: '#/seite/' + i.id, onclick: closeDlg }, ico('cog'), h('span', null, i.title)));
 		});
 		body.appendChild(h('button', { class: 'more-item', type: 'button', onclick: function () { closeDlg(); if (UI.pushDialog) { UI.pushDialog(); } } }, ico('bell'), h('span', null, 'Benachrichtigungen')));
+		body.appendChild(h('button', { class: 'more-item', type: 'button', onclick: function () { closeDlg(); if (UI.tourDialog) { UI.tourDialog(); } } }, ico('flow'), h('span', null, 'Geführte Touren')));
 		body.appendChild(h('button', { class: 'more-item', type: 'button', onclick: function () { closeDlg(); if (UI.sessionsDialog) { UI.sessionsDialog(); } } }, ico('lock'), h('span', null, 'Angemeldete Geräte')));
 		body.appendChild(h('a', { class: 'more-item', href: S.boot.shop.url }, ico('shop'), h('span', null, 'Zum Shop')));
 		body.appendChild(h('a', { class: 'more-item', href: C.logout }, ico('logout'), h('span', null, 'Abmelden')));
@@ -633,7 +635,7 @@
 			}
 
 			if (!tasks.length) {
-				next.appendChild(h('div', { class: 'next calm' },
+				next.appendChild(h('div', { class: 'next calm', 'data-tour': 'naechstes' },
 					h('small', null, 'Heute'),
 					h('b', null, 'Alles erledigt'),
 					h('span', null, 'Gerade wartet nichts auf dich.')
@@ -642,7 +644,7 @@
 			}
 
 			var first = tasks[0];
-			next.appendChild(h('div', { class: 'next' },
+			next.appendChild(h('div', { class: 'next', 'data-tour': 'naechstes' },
 				h('small', null, 'Dein Nächstes'),
 				h('b', null, first.title),
 				h('span', null, first.sub),
@@ -1427,9 +1429,9 @@
 			var list = lists.filter(function (l) { return l.id === open; })[0];
 
 			if (!list) {
-				var grid = h('div', { class: 'grid cards' });
+				var grid = h('div', { class: 'grid cards', 'data-tour': 'pick-listen' });
 				lists.forEach(function (l) {
-					grid.appendChild(h('button', { class: 'link-card area-verkauf', type: 'button', style: 'text-align:left;font:inherit;color:inherit;width:100%', onclick: function () { open = l.id; S.pickOpen = l.id; paint(lists); } },
+					grid.appendChild(h('button', { class: 'link-card area-verkauf', type: 'button', 'data-tour': 'pick-liste', style: 'text-align:left;font:inherit;color:inherit;width:100%', onclick: function () { open = l.id; S.pickOpen = l.id; paint(lists); } },
 						h('div', { class: 'badge-ico' }, ico('box')),
 						h('div', null, h('b', null, l.code), h('span', { class: 'sub' }, l.open + ' von ' + l.items.length + ' Positionen offen' + (l.note ? ' · ' + l.note : '')))
 					));
@@ -1461,11 +1463,11 @@
 
 			box.appendChild(h('div', { class: 'card' },
 				h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px' },
-					h('button', { class: 'btn', type: 'button', onclick: function () { open = 0; S.pickOpen = 0; paint(lists); } }, '← Alle Listen'),
+					h('button', { class: 'btn', type: 'button', 'data-tour': 'pick-zurueck', onclick: function () { open = 0; S.pickOpen = 0; paint(lists); } }, '← Alle Listen'),
 					h('h3', { style: 'margin:0' }, list.code),
 					h('span', { class: 'muted' }, list.open + ' offen')
 				),
-				h('form', { class: 'scan-form', onsubmit: function (e) { e.preventDefault(); byScan(scanIn.value); } },
+				h('form', { class: 'scan-form', 'data-tour': 'pick-scan', onsubmit: function (e) { e.preventDefault(); byScan(scanIn.value); } },
 					scanIn,
 					h('button', { class: 'btn primary', type: 'submit' }, 'Abhaken'),
 					h('button', { class: 'btn', type: 'button', onclick: function () { startCamera(camHost, byScan); } }, 'Kamera')
@@ -1477,10 +1479,10 @@
 			var rows = h('div', { class: 'picks' });
 			items.forEach(function (i) {
 				rows.appendChild(h('div', { class: 'pick' + (i.done ? ' done' : '') },
-					h('div', { class: 'pick-bin' }, i.bin || '–'),
+					h('div', { class: 'pick-bin', 'data-tour': i.done ? null : 'pick-platz' }, i.bin || '–'),
 					h('div', { class: 'pick-txt' }, h('b', null, i.name || i.sku), h('small', null, i.sku + (i.color ? ' · ' + i.color : '') + (i.wc_order_id ? ' · Bestellung #' + i.wc_order_id : ''))),
 					h('div', { class: 'pick-qty' }, qty(i.qty_picked) + ' / ' + qty(i.qty_required)),
-					i.done ? h('span', { class: 'tag now' }, 'erledigt') : h('button', { class: 'btn primary', type: 'button', onclick: function (e) { e.target.disabled = true; pick(i, ''); } }, 'Entnommen')
+					i.done ? h('span', { class: 'tag now' }, 'erledigt') : h('button', { class: 'btn primary', type: 'button', 'data-tour': 'pick-entnommen', onclick: function (e) { e.target.disabled = true; pick(i, ''); } }, 'Entnommen')
 				));
 			});
 			box.appendChild(rows);
@@ -1756,7 +1758,7 @@
 		var bulky = h('input', { type: 'checkbox', id: 'bulky-' + o.id + (extra ? '-2' : '') });
 
 		return h('form', {
-			class: 'label-area', onsubmit: function (e) {
+			class: 'label-area', 'data-tour': extra ? null : 'versand-label', onsubmit: function (e) {
 				e.preventDefault();
 				var btn = e.target.querySelector('button[type=submit]');
 				btn.disabled = true;
@@ -1774,10 +1776,10 @@
 			h('p', { class: 'muted', style: 'margin:4px 0 10px' }, 'Artikelcode jeder Position scannen oder eintippen – ein Handscanner schreibt direkt ins Feld. Positionen ohne Code hakst du von Hand ab. Danach die Beileger abhaken.'));
 		var out = h('div', { 'aria-live': 'polite', style: 'margin:8px 0' });
 		var camHost = h('div');
-		var input = h('input', { class: 'field scan-input', type: 'text', placeholder: 'Code scannen oder eintippen …', 'aria-label': 'Code', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+		var input = h('input', { class: 'field scan-input', type: 'text', 'data-tour': 'kommi-scan', placeholder: 'Code scannen oder eintippen …', 'aria-label': 'Code', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
 		var list = h('div', { class: 'pick-list' });
-		var ins = h('div', { class: 'pick-list', style: 'margin-top:12px' });
-		var done = h('button', { class: 'bigbtn go', type: 'button', disabled: !o.picked, onclick: function (e) {
+		var ins = h('div', { class: 'pick-list', style: 'margin-top:12px', 'data-tour': 'kommi-beileger' });
+		var done = h('button', { class: 'bigbtn go', type: 'button', 'data-tour': 'kommi-fertig', disabled: !o.picked, onclick: function (e) {
 			e.target.disabled = true;
 			api('versand/' + o.id + '/kommissioniert', { method: 'POST' })
 				.then(function (r) { toast(r.message); reload(); })
@@ -1949,20 +1951,20 @@
 			var actions = h('div', { class: 'ship-actions' });
 
 			if (o.stage === 'pick') {
-				actions.appendChild(h('a', { class: 'btn primary', href: '#/bestellung/' + o.id }, 'Kommissionieren ▶'));
+				actions.appendChild(h('a', { class: 'btn primary', href: '#/bestellung/' + o.id, 'data-tour': 'versand-kommissionieren' }, 'Kommissionieren ▶'));
 			} else if (o.stage === 'pack') {
 				var form = shipLabelForm(o, d.dhl, d.label, load);
 				if (form) { actions.appendChild(form); }
 				actions.appendChild(shipManualNumber(o, load));
-				actions.appendChild(h('button', { class: 'btn primary', type: 'button', onclick: function (e) { shipDone(o, d, load, e.target); } }, 'Versendet ✓'));
+				actions.appendChild(h('button', { class: 'btn primary', type: 'button', 'data-tour': 'versand-fertig', onclick: function (e) { shipDone(o, d, load, e.target); } }, 'Versendet ✓'));
 			} else if (o.stage === 'send') {
-				actions.appendChild(h('button', { class: 'btn primary', type: 'button', onclick: function (e) { shipDone(o, d, load, e.target); } }, 'Versendet ✓'));
+				actions.appendChild(h('button', { class: 'btn primary', type: 'button', 'data-tour': 'versand-fertig', onclick: function (e) { shipDone(o, d, load, e.target); } }, 'Versendet ✓'));
 				actions.appendChild(shipLabels(o, d.label, load));
 				var more = shipLabelForm(o, d.dhl, d.label, load, true);
 				if (more) { actions.appendChild(more); }
 			}
 
-			if (o.stage !== 'done') { actions.appendChild(h('a', { class: 'btn', href: o.slip, target: '_blank', rel: 'noopener' }, 'Lieferschein')); }
+			if (o.stage !== 'done') { actions.appendChild(h('a', { class: 'btn', href: o.slip, target: '_blank', rel: 'noopener', 'data-tour': 'versand-lieferschein' }, 'Lieferschein')); }
 
 			return h('div', { class: 'row-card ship' },
 				h('a', { class: 'row-main', href: '#/bestellung/' + o.id, style: 'color:inherit;text-decoration:none' },
@@ -1979,7 +1981,7 @@
 			box.textContent = '';
 			if (d.dhl.sandbox) { box.appendChild(h('div', { class: 'notice warn', style: 'margin-bottom:12px' }, 'DHL-Sandbox aktiv: Die Labels sehen echt aus, sind aber keine gültige Frankierung.')); }
 
-			var board = h('div', { class: 'board ship-board' });
+			var board = h('div', { class: 'board ship-board', 'data-tour': 'versand-board' });
 			SHIP_COLS.forEach(function (c) {
 				var list = d.orders.filter(function (o) { return o.stage === c[0]; });
 				var col = h('section', { class: 'col' }, h('h3', null, c[1], ' ', h('span', { class: 'count' }, String(list.length))));
@@ -2051,12 +2053,12 @@
 				var form = shipLabelForm(o, o.dhl, o.can_label, load);
 				if (form) { act.appendChild(form); }
 				act.appendChild(shipManualNumber(o, load));
-				act.appendChild(h('button', { class: 'bigbtn go', type: 'button', onclick: function (e) { shipDone(o, null, function () { load(); }, e.target); } }, 'Versendet ✓'));
+				act.appendChild(h('button', { class: 'bigbtn go', type: 'button', 'data-tour': 'versand-fertig', onclick: function (e) { shipDone(o, null, function () { load(); }, e.target); } }, 'Versendet ✓'));
 			} else if (o.stage === 'send') {
 				act.appendChild(shipLabels(o, o.can_label, load));
 				var more2 = shipLabelForm(o, o.dhl, o.can_label, load, true);
 				if (more2) { act.appendChild(more2); }
-				act.appendChild(h('button', { class: 'bigbtn go', type: 'button', onclick: function (e) { shipDone(o, null, function () { load(); }, e.target); } }, 'Versendet ✓'));
+				act.appendChild(h('button', { class: 'bigbtn go', type: 'button', 'data-tour': 'versand-fertig', onclick: function (e) { shipDone(o, null, function () { load(); }, e.target); } }, 'Versendet ✓'));
 			} else {
 				act.appendChild(h('div', { class: 'notice' }, 'Versendet.'));
 			}
@@ -2068,7 +2070,7 @@
 						api('versand/' + o.id + '/zurueck', { method: 'POST' }).then(function (r) { toast(r.message); load(); }).catch(function (er) { e.target.disabled = false; toast(er.message, true); });
 					} }, 'Zurücknehmen'));
 				}
-				act.appendChild(h('a', { class: 'btn', href: o.slip, target: '_blank', rel: 'noopener' }, 'Lieferschein'));
+				act.appendChild(h('a', { class: 'btn', href: o.slip, target: '_blank', rel: 'noopener', 'data-tour': 'versand-lieferschein' }, 'Lieferschein'));
 				box.appendChild(act);
 			}
 
