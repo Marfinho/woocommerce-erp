@@ -263,6 +263,8 @@ class Kit {
 			'digest' => array(
 				'aktiv'           => 1,
 				'an'              => '',
+				'kanal'           => 'push',
+				'stunde'          => 7,
 			),
 			'bank'  => array(
 				'auto_zuordnen'   => 1,

@@ -72,6 +72,11 @@
 			var shop = h('input', { type: 'checkbox', checked: !!s.shop_einrechnen });
 			var dOn = h('input', { type: 'checkbox', checked: !!dg.aktiv });
 			var dTo = k.input(dg.an, { type: 'email', placeholder: 'leer = Firmenadresse aus den Einstellungen' });
+			var dWay = h('select', null,
+				h('option', { value: 'push', selected: dg.kanal !== 'mail' && dg.kanal !== 'beides' }, 'Benachrichtigung aufs Handy (ohne Gerät: Mail)'),
+				h('option', { value: 'mail', selected: dg.kanal === 'mail' }, 'Nur Mail'),
+				h('option', { value: 'beides', selected: dg.kanal === 'beides' }, 'Benachrichtigung und Mail'));
+			var dHour = h('select', null, [5, 6, 7, 8, 9, 10, 11, 12].map(function (n) { return h('option', { value: String(n), selected: Number(dg.stunde) === n }, 'ab ' + n + ' Uhr'); }));
 			var btn = h('button', { class: 'btn', type: 'submit' }, 'Speichern');
 			var form = h('form', null,
 				h('div', { class: 'kt-grid kt-gap' },
@@ -80,13 +85,16 @@
 					k.field('Mindestpuffer', f.puffer, 'Darunter wird die Woche rot.'),
 					k.field('Shop-Schnitt aus … Wochen', f.shop_wochen)),
 				h('label', { class: 'lg-chk' }, shop, ' Üblichen Shop-Umsatz einrechnen'),
-				h('label', { class: 'lg-chk' }, dOn, ' Täglicher Überblick per Mail (fällige Mahnungen, Angebote, Urlaubsanträge, Bank, Engpässe)'),
-				k.field('Überblick an', dTo),
+				h('label', { class: 'lg-chk' }, dOn, ' Täglicher Überblick mit allen offenen Punkten (Seite „Überblick“)'),
+				h('div', { class: 'kt-grid kt-gap' },
+					k.field('Zustellung', dWay, 'Benachrichtigung: an jedes Gerät, auf dem „Tagesüberblick“ unter Benachrichtigungen an ist.'),
+					k.field('Uhrzeit', dHour),
+					k.field('Mail an', dTo)),
 				h('div', { class: 'kt-actions' }, btn));
 			form.addEventListener('submit', function (e) {
 				e.preventDefault();
 				btn.disabled = true;
-				ui.api('liquiditaet/einstellungen', { method: 'POST', body: { saldo: f.saldo.value, saldo_datum: f.saldo_datum.value, puffer: f.puffer.value, shop_wochen: f.shop_wochen.value, shop_einrechnen: shop.checked ? 1 : 0, digest_aktiv: dOn.checked ? 1 : 0, digest_an: dTo.value } })
+				ui.api('liquiditaet/einstellungen', { method: 'POST', body: { saldo: f.saldo.value, saldo_datum: f.saldo_datum.value, puffer: f.puffer.value, shop_wochen: f.shop_wochen.value, shop_einrechnen: shop.checked ? 1 : 0, digest_aktiv: dOn.checked ? 1 : 0, digest_an: dTo.value, digest_kanal: dWay.value, digest_stunde: dHour.value } })
 					.then(function (r) { ui.toast(r.message); load(); }).catch(function (e2) { ui.toast(e2.message, true); btn.disabled = false; });
 			});
 			return h('details', { class: 'card kt-gap' }, h('summary', null, 'Startwert und Annahmen'), form);

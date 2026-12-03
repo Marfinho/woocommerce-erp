@@ -52,6 +52,8 @@ class Push {
 	 */
 	public static function categories() {
 		return array(
+			// Für alle mit ERP-Zugang (kein bestimmtes Recht): Inhalt richtet sich nach den eigenen Rechten.
+			'tagesueberblick' => array( __( 'Tagesüberblick am Morgen: alle offenen Punkte', 'lindenweg16' ), '', 'verwaltung', true ),
 			// Verkauf.
 			'bestellung'      => array( __( 'Neue Shop-Bestellung', 'lindenweg16' ), 'verkauf.shop_orders', 'verkauf', true ),
 			'zahlung'         => array( __( 'Zahlung zu einer wartenden Bestellung eingegangen (z. B. Vorkasse)', 'lindenweg16' ), 'verkauf.shop_orders', 'verkauf', false ),
@@ -400,22 +402,69 @@ class Push {
 				continue;
 			}
 			if ( ! isset( $ok[ $uid ] ) ) {
-				$prefs      = self::prefs( $uid );
-				$ok[ $uid ] = ! empty( $prefs[ $category ] ) && Access::can( $cats[ $category ][1], $uid );
+				$ok[ $uid ] = self::wants( $uid, $category );
 			}
 			if ( ! $ok[ $uid ] ) {
 				continue;
 			}
-			$dev = get_user_meta( $uid, $r->meta_key, true );
-			if ( ! is_array( $dev ) || empty( $dev['endpoint'] ) ) {
-				continue;
-			}
-			$inbox   = isset( $dev['inbox'] ) && is_array( $dev['inbox'] ) ? $dev['inbox'] : array();
-			$inbox[] = $msg;
-			$dev['inbox'] = array_slice( $inbox, -self::INBOX_MAX );
-			update_user_meta( $uid, $r->meta_key, $dev );
-			self::$queue[ $uid . ':' . $r->meta_key ] = array( 'uid' => $uid, 'key' => $r->meta_key, 'endpoint' => $dev['endpoint'] );
+			self::to_device( $uid, $r->meta_key, $msg );
 		}
+	}
+
+	/**
+	 * Hat die Person diese Art eingeschaltet und darf sie sie bekommen?
+	 * Ohne eigenes Recht (leer) genügt der Zugang zum ERP.
+	 *
+	 * @param int    $user_id  Benutzer.
+	 * @param string $category Art.
+	 * @return bool
+	 */
+	public static function wants( $user_id, $category ) {
+		$cats = self::categories();
+		if ( ! isset( $cats[ $category ] ) ) {
+			return false;
+		}
+		$prefs = self::prefs( $user_id );
+		if ( empty( $prefs[ $category ] ) ) {
+			return false;
+		}
+		return '' === $cats[ $category ][1] ? Access::has_any( $user_id ) : Access::can( $cats[ $category ][1], $user_id );
+	}
+
+	/**
+	 * Eine eigene Meldung an alle Geräte einer Person (z. B. den persönlichen
+	 * Tagesüberblick). Prüft nicht, ob die Art eingeschaltet ist – das macht wants().
+	 *
+	 * @param int   $user_id Benutzer.
+	 * @param array $msg     Meldung aus message().
+	 * @return int Anzahl Geräte.
+	 */
+	public static function deliver( $user_id, array $msg ) {
+		$n = 0;
+		foreach ( array_keys( self::devices( $user_id ) ) as $id ) {
+			self::to_device( (int) $user_id, self::META_PREFIX . 'dev_' . $id, $msg );
+			++$n;
+		}
+		return $n;
+	}
+
+	/**
+	 * Meldung in den Posteingang eines Geräts legen und den Weckruf vormerken.
+	 *
+	 * @param int    $uid      Benutzer.
+	 * @param string $meta_key Schlüssel des Geräts.
+	 * @param array  $msg      Meldung.
+	 */
+	protected static function to_device( $uid, $meta_key, array $msg ) {
+		$dev = get_user_meta( $uid, $meta_key, true );
+		if ( ! is_array( $dev ) || empty( $dev['endpoint'] ) ) {
+			return;
+		}
+		$inbox        = isset( $dev['inbox'] ) && is_array( $dev['inbox'] ) ? $dev['inbox'] : array();
+		$inbox[]      = $msg;
+		$dev['inbox'] = array_slice( $inbox, -self::INBOX_MAX );
+		update_user_meta( $uid, $meta_key, $dev );
+		self::$queue[ $uid . ':' . $meta_key ] = array( 'uid' => $uid, 'key' => $meta_key, 'endpoint' => $dev['endpoint'] );
 	}
 
 	/**

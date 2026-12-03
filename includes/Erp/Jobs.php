@@ -3,7 +3,7 @@
  * Hintergrundaufgaben der ERP-Erweiterungen.
  *
  * - stündlich: Vivid-Umsätze und -Salden abrufen (wenn verbunden),
- * - täglich: Überblick per Mail (Digest::run).
+ * - stündlich: Tagesüberblick, einmal am Tag ab der eingestellten Stunde (Digest::run).
  *
  * @package Lindenweg16
  */
@@ -28,11 +28,10 @@ class Jobs {
 	}
 
 	/**
-	 * Tagesjob: Basiszinssatz aktuell halten (wöchentlich), dann der Überblick.
+	 * Tagesjob: Basiszinssatz aktuell halten (wöchentlich).
 	 */
 	public static function daily() {
 		Pages\Mahnwesen::refresh_base_rate();
-		Digest::run();
 	}
 
 	/**
@@ -45,5 +44,7 @@ class Jobs {
 		// Läuft stündlich: passender Moment für den Nachtschicht-Push.
 		Pages\Nachtschicht::maybe_push();
 		Pages\Rueckblick::maybe_send();
+		// Der Tagesjob läuft zu keiner festen Uhrzeit; der Überblick soll morgens kommen.
+		Digest::run();
 	}
 }
