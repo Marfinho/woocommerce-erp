@@ -349,6 +349,30 @@ an und meldet erst danach „Papier leer“, sieht CUPS über USB davon oft
 nichts – dann gilt der Auftrag als gedruckt und kommt heraus, sobald Papier
 nachgelegt ist.
 
+#### Versandbogen: Label und Lieferschein auf einem Klebebogen
+
+Statt Lieferschein auf Papier und Label am Etikettendrucker kann der
+A4-Drucker beides auf **einen A4-Klebebogen mit zwei Etiketten (je
+210 × 148 mm, für Laser)** drucken: oben das DHL-Label (gedreht,
+unverkleinert), unten der Lieferschein im Format A5 quer. Ein langer
+Lieferschein läuft auf den Etiketten des nächsten Bogens weiter; beim
+zweiten Paket einer Bestellung trägt der Bogen nur das Label. Es liegen
+also immer nur Klebebögen im Drucker. Gedruckt wird, sobald das Label
+entsteht.
+
+Einmalig auf dem Pi (PyMuPDF setzt den Bogen zusammen):
+
+```bash
+cp ~/woocommerce-erp/raspberry-pi/{haster_print_client.py,requirements-versandbogen.txt} /opt/haster-print/
+cd /opt/haster-print && venv/bin/pip install -r requirements-versandbogen.txt
+sudo systemctl restart haster-print@a4
+```
+
+Im ERP: Einstellungen → Plugin → „Versandbogen“ anhaken (Drucker-ID wie bei
+„Lieferschein automatisch drucken“, also `a4`). Sitzt der Druck auf den
+Etiketten etwas daneben: `VERSANDBOGEN_OFFSET_X_MM` / `VERSANDBOGEN_OFFSET_Y_MM`
+in `a4.env` (Millimeter, positiv = nach rechts/unten), dann Dienst neu starten.
+
 **Fehlersuche:**
 
 ```bash

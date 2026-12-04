@@ -135,6 +135,7 @@ class SettingsPage {
 				'dhl_print_aufbewahrung_tage' => array( __( 'Aufbewahrung der Druckjob-Einträge der ganzen Warteschlange (Tage, 0 = unbegrenzt)', 'lindenweg16' ), 'number' ),
 				'lieferschein_druck_automatisch' => array( __( 'Lieferschein automatisch drucken, sobald eine Bestellung kommissioniert ist (oder ihr Label entsteht); das DHL-Label wartet bis zu 10 Minuten auf ihn', 'lindenweg16' ), 'checkbox' ),
 				'lieferschein_druck_drucker'     => array( __( 'Drucker-ID des A4-Druckers für Lieferscheine (z. B. a4)', 'lindenweg16' ), 'text' ),
+				'versandbogen_aktiv'             => array( __( 'Versandbogen: DHL-Label und Lieferschein zusammen auf einen A4-Klebebogen mit zwei Etiketten (210 × 148 mm) am A4-Drucker (Drucker-ID wie oben), sobald das Label entsteht. Dann geht das Label nicht an den Etikettendrucker und der Lieferschein nicht schon bei „Kommissioniert“', 'lindenweg16' ), 'checkbox' ),
 			),
 			__( 'Bambu-Lab-Drucker (Raspberry Pi)', 'lindenweg16' ) => array(
 				'bambu_aufbewahrung_tage' => array( __( 'Aufbewahrung der Bambu-Druckaufträge samt hochgeladener Druckdatei (Tage, 0 = unbegrenzt)', 'lindenweg16' ), 'number' ),

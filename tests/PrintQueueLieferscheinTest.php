@@ -367,6 +367,44 @@ class PrintQueueLieferscheinTest extends TestCase {
 	}
 
 	/* ----------------------------------------------------------------
+	 * Versandbogen: Label + Lieferschein auf einem Klebebogen
+	 * -------------------------------------------------------------- */
+
+	public function test_erster_bogen_einer_bestellung_traegt_den_lieferschein() {
+		$this->assertTrue( PrintQueueService::sheet_needs_note( null, null ) );
+	}
+
+	public function test_zweites_paket_bekommt_nur_das_label() {
+		$frueher = (object) array( 'extra_path' => '/belege/lieferschein-a5-1001.pdf' );
+
+		$this->assertFalse( PrintQueueService::sheet_needs_note( $frueher, null ) );
+	}
+
+	public function test_frueherer_bogen_ohne_lieferschein_holt_ihn_nach() {
+		$frueher = (object) array( 'extra_path' => null );
+
+		$this->assertTrue( PrintQueueService::sheet_needs_note( $frueher, null ) );
+	}
+
+	public function test_schon_gedruckter_a4_lieferschein_wird_nicht_wiederholt() {
+		$this->assertFalse( PrintQueueService::sheet_needs_note( null, (object) array( 'id' => 3 ) ) );
+	}
+
+	public function test_dateiteil_waehlt_nur_aus_der_datenbank() {
+		$job = (object) array( 'label_path' => '/belege/label.pdf', 'extra_path' => '/belege/ls.pdf' );
+
+		$this->assertSame( '/belege/label.pdf', PrintJobRepository::file_for_part( $job, '' ) );
+		$this->assertSame( '/belege/label.pdf', PrintJobRepository::file_for_part( $job, 'label' ) );
+		$this->assertSame( '/belege/ls.pdf', PrintJobRepository::file_for_part( $job, 'lieferschein' ) );
+		$this->assertSame( '', PrintJobRepository::file_for_part( $job, '../../wp-config.php' ) );
+		$this->assertSame( '', PrintJobRepository::file_for_part( (object) array( 'label_path' => '/x.pdf' ), 'lieferschein' ) );
+	}
+
+	public function test_versandbogen_heisst_so_in_der_uebersicht() {
+		$this->assertSame( 'Versandbogen (Label + Lieferschein)', PrintQueueService::source_label( PrintQueueService::SOURCE_SHIPPING_SHEET ) );
+	}
+
+	/* ----------------------------------------------------------------
 	 * REST-Anmeldung
 	 * -------------------------------------------------------------- */
 

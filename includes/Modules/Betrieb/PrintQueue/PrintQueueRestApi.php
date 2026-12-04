@@ -280,6 +280,10 @@ class PrintQueueRestApi {
 			'height_mm'  => (int) $job->height_mm,
 			'source'     => isset( $job->source ) ? (string) $job->source : '',
 			'attempts'   => isset( $job->attempts ) ? (int) $job->attempts : 0,
+			// Versandbogen: der Client setzt Label und Lieferschein (zweiter
+			// Teil, falls vorhanden) auf einen A4-Klebebogen mit zwei Etiketten.
+			'layout'     => isset( $job->source ) && PrintQueueService::SOURCE_SHIPPING_SHEET === $job->source ? 'versandbogen' : '',
+			'parts'      => ! empty( $job->extra_path ) ? array( 'label', 'lieferschein' ) : array( 'label' ),
 			'is_test'    => (bool) $job->is_test,
 			'created_at' => self::to_rfc3339( $job->created_at ),
 		);
@@ -327,7 +331,9 @@ class PrintQueueRestApi {
 			return new WP_Error( 'lw16_print_queue_not_claimed', __( 'Der Job muss zuerst geclaimt werden.', 'lindenweg16' ), array( 'status' => 409 ) );
 		}
 
-		$pfad = $job->label_path;
+		// Beim Versandbogen gibt es zwei Dateien: ?part=lieferschein holt
+		// die zweite. Der Pfad kommt auch hier nur aus der Datenbank.
+		$pfad = PrintJobRepository::file_for_part( $job, (string) $request->get_param( 'part' ) );
 
 		// Nur PDF, nur eine tatsächlich vorhandene, von diesem Plugin
 		// erzeugte Datei – keine beliebige Datei des Systems.
@@ -346,7 +352,7 @@ class PrintQueueRestApi {
 
 		nocache_headers();
 		header( 'Content-Type: application/pdf' );
-		header( 'Content-Disposition: attachment; filename="' . rawurlencode( $job->label_filename ) . '"' );
+		header( 'Content-Disposition: attachment; filename="' . rawurlencode( basename( $pfad ) ) . '"' );
 		header( 'Content-Length: ' . $groesse );
 		readfile( $pfad ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile
 		exit;

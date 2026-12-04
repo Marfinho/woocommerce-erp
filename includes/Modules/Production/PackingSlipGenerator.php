@@ -27,16 +27,43 @@ use Lindenweg16\Modules\Inventory\Repository;
 class PackingSlipGenerator {
 
 	/**
-	 * Packliste erzeugen und geschützt ablegen.
+	 * A5 quer in Punkten (210 × 148,5 mm) und Rand (8 mm): eine Hälfte
+	 * eines A4-Klebebogens mit zwei Etiketten (Versandbogen).
 	 */
-	public static function generate( $order_id, $notiz = '' ) {
+	const A5_W      = 595.28;
+	const A5_H      = 420.94;
+	const A5_MARGIN = 22.68;
+
+	/**
+	 * Packliste erzeugen und geschützt ablegen.
+	 *
+	 * @param int    $order_id Bestellung.
+	 * @param string $notiz    Hinweis unter der Liste.
+	 * @param string $format   a4 (Standard, mit Firmenkopf) oder a5 (A5 quer,
+	 *                         kompakt, für den Versandbogen; ein langer
+	 *                         Lieferschein läuft über mehrere A5-Seiten).
+	 * @return string|false Dateiname.
+	 */
+	public static function generate( $order_id, $notiz = '', $format = 'a4' ) {
 		$order = wc_get_order( $order_id );
 		if ( ! $order ) {
 			return false;
 		}
 
-		$pdf = new Pdf();
-		$pdf->enable_ci();
+		$a5     = 'a5' === $format;
+		$margin = $a5 ? self::A5_MARGIN : Pdf::MARGIN;
+
+		if ( $a5 ) {
+			$pdf = new Pdf( self::A5_W, self::A5_H, self::A5_MARGIN );
+			$firma = (string) Settings::get( 'firma_name' );
+			if ( '' !== $firma ) {
+				$pdf->set_color( '#6E7882' );
+				$pdf->text( $firma, 8 );
+			}
+		} else {
+			$pdf = new Pdf();
+			$pdf->enable_ci();
+		}
 
 		$datum = $order->get_date_created()
 			? $order->get_date_created()->date_i18n( 'd.m.Y' )
@@ -45,14 +72,14 @@ class PackingSlipGenerator {
 		// Titel + Meta rechts.
 		$start_y = $pdf->get_y();
 		$pdf->set_color( Pdf::COLOR_TINTE );
-		$pdf->text( __( 'Lieferschein', 'lindenweg16' ), 22, true );
+		$pdf->text( __( 'Lieferschein', 'lindenweg16' ), $a5 ? 16 : 22, true );
 
-		$meta_x = Pdf::PAGE_WIDTH - Pdf::MARGIN;
+		$meta_x = $pdf->page_width() - $margin;
 		$pdf->set_color( '#6E7882' );
 		$pdf->text_xy_right( __( 'Bestellnr.', 'lindenweg16' ) . ' #' . $order->get_order_number(), $meta_x, $start_y, 10 );
 		$pdf->text_xy_right( __( 'Datum', 'lindenweg16' ) . ' ' . $datum, $meta_x, $start_y + 16, 10 );
 		$pdf->set_color( Pdf::COLOR_TINTE );
-		$pdf->space( 12 );
+		$pdf->space( $a5 ? 4 : 12 );
 
 		// Lieferadresse.
 		$pdf->set_color( Pdf::COLOR_COGNAC );
@@ -62,19 +89,19 @@ class PackingSlipGenerator {
 
 		$name = trim( $order->get_formatted_shipping_full_name() ?: $order->get_formatted_billing_full_name() );
 		if ( $name ) {
-			$pdf->text( $name, 11 );
+			$pdf->text( $name, $a5 ? 10 : 11 );
 		}
 		$adr = array(
 			$order->get_shipping_address_1() ?: $order->get_billing_address_1(),
 			trim( ( $order->get_shipping_postcode() ?: $order->get_billing_postcode() ) . ' ' . ( $order->get_shipping_city() ?: $order->get_billing_city() ) ),
 		);
 		foreach ( array_filter( $adr ) as $line ) {
-			$pdf->text( $line, 11 );
+			$pdf->text( $line, $a5 ? 10 : 11 );
 		}
-		$pdf->space( 12 );
+		$pdf->space( $a5 ? 6 : 12 );
 
 		// Tabellenkopf.
-		$widths = array( 30, 95, 255, 60 );
+		$widths = $a5 ? array( 28, 100, 362, 60 ) : array( 30, 95, 255, 60 );
 		$aligns = array( 'l', 'l', 'l', 'r' );
 
 		$pdf->set_color( '#6E7882' );
@@ -125,24 +152,28 @@ class PackingSlipGenerator {
 			}
 		}
 
-		$pdf->space( 20 );
+		$pdf->space( $a5 ? 8 : 20 );
 
 		if ( $notiz ) {
 			$pdf->set_color( '#6E7882' );
 			$pdf->text( __( 'Hinweis: ', 'lindenweg16' ) . $notiz, 10 );
 			$pdf->set_color( Pdf::COLOR_TINTE );
 		}
-		$pdf->space( 8 );
+		$pdf->space( $a5 ? 2 : 8 );
 		$pdf->set_color( '#6E7882' );
-		$pdf->text( __( 'Bitte prüfe die Sendung bei Erhalt auf Vollständigkeit. Bei Fragen sind wir jederzeit für dich da.', 'lindenweg16' ), 10 );
+		$pdf->text( __( 'Bitte prüfe die Sendung bei Erhalt auf Vollständigkeit. Bei Fragen sind wir jederzeit für dich da.', 'lindenweg16' ), $a5 ? 8 : 10 );
 		$pdf->set_color( Pdf::COLOR_TINTE );
 
-		$filename = 'packliste-' . $order->get_order_number() . '-' . wp_generate_password( 6, false ) . '.pdf';
+		$filename = ( $a5 ? 'lieferschein-a5-' : 'packliste-' ) . $order->get_order_number() . '-' . wp_generate_password( 6, false ) . '.pdf';
 		$path     = trailingslashit( Installer::docs_dir() ) . $filename;
 		$pdf->save( $path );
 
-		$order->update_meta_data( '_lw16_packing_slip', $filename );
-		$order->save();
+		// Der A5-Lieferschein ist nur Teil des Versandbogens; der Knopf
+		// „Lieferschein“ am Versandboard liefert weiter das A4-Blatt.
+		if ( ! $a5 ) {
+			$order->update_meta_data( '_lw16_packing_slip', $filename );
+			$order->save();
+		}
 
 		return $filename;
 	}

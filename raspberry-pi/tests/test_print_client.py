@@ -174,3 +174,122 @@ def test_druckfehler_wird_mit_endgueltig_kennzeichen_gemeldet(monkeypatch, tmp_p
     names = [c[0] for c in api.calls]
     assert names == ["claim", "download_file", "mark_printing", "fail"]
     assert api.calls[-1][2] == {"final": False}
+
+
+# ---------------------------------------------------------------------
+# Versandbogen: Label + Lieferschein auf einem A4-Klebebogen
+# ---------------------------------------------------------------------
+
+
+def test_belegung_der_etiketten():
+    # Label oben auf Bogen 1, Lieferschein darunter.
+    assert hp.sheet_slots(1) == [(0, 0), (0, 1)]
+    # Langer Lieferschein läuft auf den nächsten Etiketten weiter.
+    assert hp.sheet_slots(3) == [(0, 0), (0, 1), (1, 0), (1, 1)]
+    # Zweites Paket: nur das Label, die untere Hälfte bleibt frei.
+    assert hp.sheet_slots(0) == [(0, 0)]
+
+
+def test_haelften_teilen_a4_genau():
+    top, bottom = hp.half_rect(0), hp.half_rect(1)
+    assert top[0] == 0 and abs(top[2] - hp.A4_W) < 0.01
+    assert abs(top[3] - bottom[1]) < 0.01
+    assert abs(bottom[3] - hp.A4_H) < 0.01
+    # Feinkorrektur verschiebt, ohne die Größe zu ändern.
+    moved = hp.half_rect(0, 2, 1)
+    assert abs(moved[0] - 2 * hp.MM) < 0.01 and abs((moved[3] - moved[1]) - (top[3] - top[1])) < 0.01
+
+
+def _pdf(pm, path, size_mm, texts):
+    doc = pm.open()
+    for text in texts:
+        page = doc.new_page(width=size_mm[0] * hp.MM, height=size_mm[1] * hp.MM)
+        page.insert_text((20, 40), text, fontsize=12)
+    doc.save(str(path))
+    doc.close()
+
+
+def _bbox_of(page, needle):
+    hits = page.search_for(needle)
+    assert hits, needle
+    return hits[0]
+
+
+def test_bogen_label_oben_unverkleinert_lieferschein_unten(tmp_path, monkeypatch):
+    pm = __import__("pytest").importorskip("pymupdf")
+    monkeypatch.setattr(hp.Config, "VERSANDBOGEN_OFFSET_X_MM", 0.0)
+    monkeypatch.setattr(hp.Config, "VERSANDBOGEN_OFFSET_Y_MM", 0.0)
+    label, note, out = tmp_path / "l.pdf", tmp_path / "n.pdf", tmp_path / "o.pdf"
+    _pdf(pm, label, (103, 199), ["DHL-LABEL"])
+    _pdf(pm, note, (210, 148.5), ["LIEFERSCHEIN S1", "LIEFERSCHEIN S2", "LIEFERSCHEIN S3"])
+
+    assert hp.compose_shipping_sheet(label, note, out) == 2
+
+    doc = pm.open(str(out))
+    assert doc.page_count == 2
+    assert abs(doc[0].rect.width - hp.A4_W) < 0.5 and abs(doc[0].rect.height - hp.A4_H) < 0.5
+    half = hp.A4_H / 2
+    assert _bbox_of(doc[0], "DHL-LABEL").y1 < half
+    assert _bbox_of(doc[0], "LIEFERSCHEIN S1").y0 > half
+    assert _bbox_of(doc[1], "LIEFERSCHEIN S2").y1 < half
+    assert _bbox_of(doc[1], "LIEFERSCHEIN S3").y0 > half
+
+    # Unverkleinert: Die Schrift des Labels behält ihre Größe.
+    spans = [s for b in doc[0].get_text("dict")["blocks"] for line in b.get("lines", []) for s in line["spans"] if "DHL-LABEL" in s["text"]]
+    assert spans and abs(spans[0]["size"] - 12) < 0.2
+
+
+def test_bogen_ohne_lieferschein(tmp_path):
+    pm = __import__("pytest").importorskip("pymupdf")
+    label, out = tmp_path / "l.pdf", tmp_path / "o.pdf"
+    _pdf(pm, label, (103, 199), ["NUR LABEL"])
+    assert hp.compose_shipping_sheet(label, None, out) == 1
+
+
+def test_zu_grosses_label_wird_abgelehnt_statt_verkleinert(tmp_path):
+    pm = __import__("pytest").importorskip("pymupdf")
+    label, out = tmp_path / "l.pdf", tmp_path / "o.pdf"
+    _pdf(pm, label, (210, 297), ["A4-LABEL"])
+    try:
+        hp.compose_shipping_sheet(label, None, out)
+    except ValueError as exc:
+        assert hp.is_final_error(f"Versandbogen ließ sich nicht setzen: {exc}")
+    else:
+        raise AssertionError("A4-Label hätte abgelehnt werden müssen")
+
+
+def test_versandbogen_laedt_beide_teile_und_druckt_a4(monkeypatch, tmp_path):
+    __import__("pytest").importorskip("pymupdf")
+    monkeypatch.setattr(hp.Config, "DRY_RUN", False)
+    monkeypatch.setattr(hp.Config, "PRINT_BACKEND", "cups")
+    monkeypatch.setattr(hp.Config, "DOWNLOAD_DIRECTORY", tmp_path)
+    import pymupdf as pm
+
+    class Api(FakeApi):
+        def download_file(self, job_id, target, part=""):
+            self.calls.append(("download_file", (job_id, part), {}))
+            if part == "lieferschein":
+                _pdf(pm, target, (210, 148.5), ["LS"])
+            else:
+                _pdf(pm, target, (103, 199), ["LABEL"])
+            return True
+
+    printed = {}
+    monkeypatch.setattr(hp, "print_via_cups", lambda path, w, h: printed.update(path=path, w=w, h=h) or (True, "ok"))
+    api = Api()
+    hp.process_job(api, {"id": 9, "order_id": 1, "layout": "versandbogen", "parts": ["label", "lieferschein"], "width_mm": 210, "height_mm": 297, "filename": "l.pdf"})
+
+    assert [c[1][1] for c in api.calls if c[0] == "download_file"] == ["", "lieferschein"]
+    assert (printed["w"], printed["h"]) == (210, 297)
+    assert pm.open(str(printed["path"])).page_count == 1
+    assert api.calls[-1][0] == "complete"
+
+
+def test_versandbogen_nicht_mit_brother_ql(monkeypatch, tmp_path):
+    monkeypatch.setattr(hp.Config, "DRY_RUN", False)
+    monkeypatch.setattr(hp.Config, "PRINT_BACKEND", "brother_ql")
+    monkeypatch.setattr(hp.Config, "DOWNLOAD_DIRECTORY", tmp_path)
+    api = FakeApi()
+    hp.process_job(api, {"id": 10, "layout": "versandbogen", "parts": ["label"]})
+    assert api.calls[-1][0] == "fail"
+    assert api.calls[-1][2] == {"final": True}

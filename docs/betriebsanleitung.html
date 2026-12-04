@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.112.0">
+<meta name="anleitung-stand" content="0.113.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.112.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.113.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.112.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.113.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -2322,6 +2322,34 @@ svg.sv{display:block;width:100%;height:auto}
 	<li><strong>Reihenfolge:</strong> Das Label am Etikettendrucker wartet, bis der Lieferschein gedruckt ist. So liegen beide zusammen, wenn du packst. Ist der A4-Drucker aus, kommt das Label nach spätestens zehn Minuten trotzdem.</li>
 	<li><strong>Je Bestellung einmal:</strong> Brauchst du ihn noch einmal, nimm wie oben den Knopf <strong>Lieferschein</strong> auf der Karte – oder <span class="weg">Profilmenü → Etikettendrucker → Aufträge</span> → <strong>Erneut senden</strong>.</li>
 	<li><strong>Kein Papier, Drucker aus:</strong> Das ERP versucht es nach einer und nach zwei Minuten noch einmal. Klappt es dreimal nicht, steht der Auftrag dort auf <em>Fehler</em>, mit dem Grund. Papier nachlegen, Drucker an, dann <strong>Erneut senden</strong>.</li>
+</ul>
+
+<h3>Versandbogen: Label und Lieferschein auf einem Klebebogen</h3>
+<!-- schaubild:vers-lieferschein|Versandbogen: Label und Lieferschein auf einem Klebebogen -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Ein Bogen, zwei Aufkleber">
+<div class="sb-kopf">Schaubild · Ein Bogen, zwei Aufkleber</div>
+<ol class="fluss c5">
+	<li class="du"><b>Label erzeugen</b><span>wie immer, einzeln oder im Stapel</span></li>
+	<li class="erp"><b>Lieferschein in halber Größe</b><span>nur beim ersten Paket der Bestellung</span></li>
+	<li class="ext"><b>A4-Drucker am Pi</b><span>Label oben, Lieferschein unten</span></li>
+	<li class="du"><b>Beide abziehen</b><span>Label außen aufs Paket, Lieferschein innen</span></li>
+	<li class="ok"><b>Kein Aufkleber verschenkt</b><span>langer Lieferschein: weiter auf dem nächsten Bogen</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span> <span class="ok">Ergebnis</span></p>
+</figure>
+<!-- /schaubild:vers-lieferschein|Versandbogen: Label und Lieferschein auf einem Klebebogen -->
+
+<p>Ist der <strong>Versandbogen</strong> eingeschaltet (Kapitel D.20), liegen im A4-Drucker Klebebögen mit zwei Etiketten. Sobald du das Label einer Bestellung erzeugst, kommt <strong>ein Bogen</strong>: oben das DHL-Label, unten der Lieferschein in halber Größe – mit Bestellnummer, Datum, Lieferadresse, Artikelnummer und Menge, ohne Preise.</p>
+
+<ol class="schritte">
+	<li>Label oben abziehen und außen aufs Paket kleben.</li>
+	<li>Lieferschein unten abziehen und innen auf die Ware oder an die Innenseite des Kartons kleben.</li>
+</ol>
+
+<ul>
+	<li><strong>Viele Artikel:</strong> Passt der Lieferschein nicht auf ein Etikett, geht er auf dem nächsten Bogen weiter (Seite 2, Seite 3 …). Alle Teile gehören ins selbe Paket.</li>
+	<li><strong>Zweites Paket</strong> („Weiteres Label“): Dieser Bogen trägt nur das Label, die untere Hälfte bleibt leer – der Lieferschein liegt schon im ersten Paket.</li>
+	<li><strong>Einen Lieferschein auf Papier</strong> bekommst du weiter mit dem Knopf <strong>Lieferschein</strong> auf der Karte.</li>
 </ul>
 
 <h2 id="vers-label"><span class="nr">B.8</span> Schritt 6: Versandlabel und „Versendet“</h2>
@@ -5405,6 +5433,8 @@ svg.sv{display:block;width:100%;height:auto}
 	<li><span class="weg">Einstellungen → Plugin</span>, Bereich „Automatischer DHL-Druck“: <strong>Lieferschein automatisch drucken</strong> anhaken, Drucker-ID <code>a4</code> lassen.</li>
 </ol>
 
+<p><strong>Versandbogen statt Papier und Etikettendrucker:</strong> Legst du A4-Klebebögen mit zwei Etiketten (je 210 × 148 mm, für Laser) in den A4-Drucker, druckt er Label und Lieferschein zusammen auf einen Bogen (Kapitel B.7). Dafür auf dem Pi einmal PyMuPDF installieren (README, Abschnitt „Versandbogen“) und in den Einstellungen <strong>Versandbogen</strong> anhaken. Sitzt der Druck auf den Etiketten etwas daneben, verschiebst du ihn in der <code>a4.env</code> mit <code>VERSANDBOGEN_OFFSET_X_MM</code> und <code>VERSANDBOGEN_OFFSET_Y_MM</code>.</p>
+
 <div class="kasten info">
 	<span class="titel">Erst ausprobieren, ohne zu drucken</span>
 	<p>Mit <code>DRY_RUN=true</code> in der <code>a4.env</code> schreibt der Dienst nur ins Protokoll, was er drucken würde, und lässt die Aufträge liegen. Zum Nachsehen auf dem Pi: <code>lpstat -p</code> (Zustand der Drucker) und <code>journalctl -u haster-print@a4 -f</code> (Protokoll des Dienstes).</p>
@@ -5890,7 +5920,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.112.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.113.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

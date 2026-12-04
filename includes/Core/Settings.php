@@ -151,6 +151,8 @@ class Settings {
 			// Lieferschein automatisch an den A4-Drucker, sobald die Bestellung kommissioniert ist.
 			'lieferschein_druck_automatisch' => 0,
 			'lieferschein_druck_drucker'     => 'a4',
+			// Versandbogen: DHL-Label + A5-Lieferschein auf einem A4-Klebebogen (2 × 210 × 148 mm) am A4-Drucker.
+			'versandbogen_aktiv'             => 0,
 			// Mailbox (IMAP/SMTP-Postfächer der Mitarbeiter).
 			'mail_sync_aktiv'           => 1,
 			'mail_sync_minuten'         => 30,

@@ -156,8 +156,10 @@ class Installer {
 	 * DB_VERSION 64: print_queue_jobs um depends_on (Label wartet auf den Lieferschein derselben Bestellung)
 	 * und retry_at (automatischer neuer Versuch nach einem Druckfehler), siehe
 	 * Modules\Betrieb\PrintQueue\PrintJobRepository.
+	 *
+	 * DB_VERSION 65: print_queue_jobs um extra_path (zweite Datei eines Jobs: A5-Lieferschein des Versandbogens).
 	 */
-	const DB_VERSION = '64';
+	const DB_VERSION = '65';
 
 	/**
 	 * Aktivierungsroutine.

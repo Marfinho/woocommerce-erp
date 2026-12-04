@@ -1,0 +1,7 @@
+# Zusätzlich zu requirements.txt nur nötig für den Versandbogen (DHL-Label und
+# Lieferschein auf einem A4-Klebebogen, Einstellung „Versandbogen“ im ERP):
+#
+#   venv/bin/pip install -r requirements.txt -r requirements-versandbogen.txt
+#
+# Auf einem 64-Bit-Raspberry-Pi-OS gibt es fertige Pakete (aarch64).
+PyMuPDF>=1.23,<2
