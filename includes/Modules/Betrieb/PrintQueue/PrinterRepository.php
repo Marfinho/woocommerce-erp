@@ -188,9 +188,8 @@ class PrinterRepository {
 
 	/**
 	 * Heartbeat: „zuletzt online" aktualisieren. Wird bei jeder
-	 * erfolgreichen API-Kommunikation aufgerufen, nicht nur während ein
-	 * Long-Poll offen ist – sonst wirkt ein Pi zwischen zwei Anfragen
-	 * fälschlich offline.
+	 * erfolgreichen API-Kommunikation aufgerufen, auch bei der Job-Abfrage
+	 * – sonst wirkt ein Pi zwischen zwei Anfragen fälschlich offline.
 	 *
 	 * @param int    $id Datensatz-ID.
 	 * @param string $ip Anfragende IP (nur zur Diagnose, nicht sicherheitskritisch).
@@ -227,8 +226,8 @@ class PrinterRepository {
 
 	/**
 	 * Gilt ein Drucker als online? Ein Heartbeat aus den letzten
-	 * $seconds Sekunden reicht – lang genug, um eine laufende Long-Poll-
-	 * Wartezeit plus etwas Netzlaufzeit zu überstehen.
+	 * $seconds Sekunden reicht – länger als die größte Leerlauf-Pause des
+	 * Pi-Clients (IDLE_POLL_MAX = 60 s) plus etwas Netzlaufzeit.
 	 *
 	 * @param object|null $printer Datensatz.
 	 * @param int         $seconds Schwelle in Sekunden.

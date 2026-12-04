@@ -13,12 +13,12 @@ Zwei Aufgaben laufen nebenläufig:
 1. Ein MQTT-Client verbindet sich dauerhaft zum Drucker (Port 8883, TLS,
    Benutzer "bblp", Passwort = LAN-Zugangscode vom Display) und liest den
    laufenden Statusreport (Zustand, Fortschritt, Restzeit, Temperaturen).
-   Dieser Status wird regelmäßig an POST /status gemeldet – das dient
-   zugleich als Heartbeat, unabhängig davon, ob gerade gedruckt wird.
+   Dieser Status geht nur bei einer echten Änderung an POST /status,
+   sonst höchstens alle STATUS_HEARTBEAT (120) Sekunden als Lebenszeichen.
 
-2. Die Hauptschleife holt wartende Druckaufträge ab (GET /jobs, per
-   Standard klassisches Intervall-Polling, optional Long Polling – siehe
-   LONG_POLL_ENABLED weiter unten), lädt die geslicte 3MF-Datei herunter,
+2. Die Hauptschleife holt wartende Druckaufträge ab (GET /jobs in
+   Abständen: 5 s, im Leerlauf bis 60 s – WordPress antwortet sofort,
+   Long-Polling gibt es seit Plugin 0.111.0 nicht mehr), lädt die geslicte 3MF-Datei herunter,
    überträgt sie per FTPS auf den Drucker (Port 990, derselbe Benutzer/
    Zugangscode) und löst den Druck per MQTT-Kommando aus. Der weitere
    Fortschritt wird dann aus dem MQTT-Report des laufenden Jobs abgelesen.
@@ -113,23 +113,30 @@ class Config:
     BAMBU_ACCESS_CODE = os.environ.get("BAMBU_ACCESS_CODE", "")
     BAMBU_SERIAL = os.environ.get("BAMBU_SERIAL", "")
 
-    # Wie oft der zuletzt gelesene MQTT-Status an WordPress gemeldet wird -
-    # dient zugleich als Heartbeat/Online-Anzeige, unabhängig von echten
-    # Zustandswechseln.
+    # Wie oft der zuletzt gelesene MQTT-Status LOKAL auf Änderungen geprüft
+    # wird (kein Aufruf bei WordPress, siehe STATUS_HEARTBEAT).
     STATUS_INTERVAL = int(os.environ.get("STATUS_INTERVAL", "10"))
 
     # Der Status wird alle STATUS_INTERVAL Sekunden nur LOKAL geprüft und
     # bloß bei einer Änderung (Zustand, Fortschritt, Fehler, AMS …) an
     # WordPress geschickt - sonst höchstens alle STATUS_HEARTBEAT Sekunden
-    # als Lebenszeichen. WordPress zählt einen Drucker nach 120 s ohne
-    # Meldung als offline, deshalb nicht über 90 stellen.
-    STATUS_HEARTBEAT = int(os.environ.get("STATUS_HEARTBEAT", "60"))
+    # als Lebenszeichen. Online hält den Drucker in WordPress auch die
+    # Job-Abfrage (mindestens alle IDLE_POLL_MAX Sekunden); WordPress zählt
+    # ihn erst nach 180 s ohne jeden Kontakt als offline.
+    STATUS_HEARTBEAT = int(os.environ.get("STATUS_HEARTBEAT", "120"))
 
     # Leerlauf: Nach jeder leeren Antwort (204) wird die Pause bis zur
     # nächsten Job-Abfrage verdoppelt - von FALLBACK_POLL_INTERVAL bis
     # IDLE_POLL_MAX. Sobald ein Job kommt, geht es wieder schnell. Spart auf
     # kleinem Webspace den Großteil der Aufrufe (jeder startet WordPress).
     IDLE_POLL_MAX = int(os.environ.get("IDLE_POLL_MAX", "60"))
+
+    # Schneller abfragen, solange ein Druck läuft oder ein Auftrag erwartet
+    # wird (WordPress meldet wartende Aufträge, während die Platte noch
+    # belegt ist, mit dem Kopf "X-LW16-Erwartet: 1"): Die Pause wächst dann
+    # nur bis BUSY_POLL_MAX statt bis IDLE_POLL_MAX - der nächste Auftrag
+    # geht kurz nach dem Abräumen der Platte los.
+    BUSY_POLL_MAX = int(os.environ.get("BUSY_POLL_MAX", "15"))
 
     # --- Türklingel (Home Assistant / MQTT) -----------------------------
     # WordPress klingelt bei einem neuen Auftrag über einen Webhook von
@@ -144,34 +151,15 @@ class Config:
     DOORBELL_TOPIC = os.environ.get("DOORBELL_TOPIC", "lw16/klingel").strip().rstrip("/")
     DOORBELL_FALLBACK = int(os.environ.get("DOORBELL_FALLBACK", "300"))
 
-    # Long Polling ist hier bewusst NICHT der Standard (anders als beim
-    # Etikettendrucker-Client): Auf manchen (v. a. günstigen Shared-)
-    # Webhosting-Paketen kappt der Provider oder ein davorstehender
-    # Reverse-Proxy eine offen gehaltene HTTP-Verbindung nach wenigen
-    # Sekunden von sich aus - die Anfrage bricht dann mit einem
-    # Verbindungsfehler ab, statt sauber mit 204 zu enden, und die Bridge
-    # sieht das wie einen Netzwerkfehler (Backoff, erneuter Versuch).
-    # Klassisches Intervall-Polling (kurzer Hold + Pause) ist deshalb der
-    # Standard; wer weiß, dass der eigene Webspace lang offen gehaltene
-    # Verbindungen zuverlässig durchreicht, kann LONG_POLL_ENABLED=true
-    # setzen für etwas geringere Verzögerung bis zum Abholen eines Jobs.
+    # Long-Polling ist abgeschafft (Plugin 0.111.0): WordPress antwortet auf
+    # GET /jobs sofort und ignoriert "wait" - eine wartende Anfrage hielt
+    # früher bis zu 30 s einen der knappen PHP-Prozesse fest.
+    # LONG_POLL_ENABLED=true schickt nur noch wait=LONG_POLL_TIMEOUT mit (die
+    # Systemprüfung meldet das als veralteten Client), SHORT_POLL_WAIT wird
+    # sonst geschickt (Standard 0). Die Pause zwischen den Abfragen macht
+    # die Bridge in jedem Fall selbst: ab FALLBACK_POLL_INTERVAL (5 s).
     LONG_POLL_ENABLED = _env_bool("LONG_POLL_ENABLED", False)
     LONG_POLL_TIMEOUT = int(os.environ.get("LONG_POLL_TIMEOUT", "25"))
-
-    # Nur relevant, wenn LONG_POLL_ENABLED=false (Standard): Wie lange der
-    # Server je Anfrage auf einen neuen Job wartet, bevor er antwortet, und
-    # wie lange die Bridge zwischen zwei Anfragen pausiert.
-    #
-    # SHORT_POLL_WAIT=0 (Standard) heißt "sofort antworten" - der Server
-    # hält dafür keinen PHP-Worker samt Datenbankverbindung offen, sondern
-    # prüft einmal und antwortet direkt (204, wenn nichts ansteht). Ein Wert
-    # >0 würde stattdessen serverseitig bis zu diese vielen Sekunden lang je
-    # Anfrage einen Worker in einer Warteschleife binden (auf 5-30s begrenzt,
-    # siehe BambuRestApi::WAIT_MIN/WAIT_MAX) - bei einem kleinen
-    # PHP-FPM-Worker-Pool auf Shared-Hosting reicht schon ein Drucker, der
-    # dauerhaft die Hälfte eines Workers belegt, um die ganze Website
-    # spürbar zu verlangsamen. Die Pause zwischen den Anfragen übernimmt
-    # stattdessen FALLBACK_POLL_INTERVAL unten.
     SHORT_POLL_WAIT = int(os.environ.get("SHORT_POLL_WAIT", "0"))
     FALLBACK_POLL_INTERVAL = int(os.environ.get("FALLBACK_POLL_INTERVAL", "5"))
 
@@ -1203,6 +1191,21 @@ def camera_flag(response: Optional["requests.Response"], current: bool) -> bool:
     return bool(body["camera"])
 
 
+def job_expected(response: Optional["requests.Response"], gcode_state: str) -> bool:
+    """Lohnt sich gerade eine schnelle Abfrage? Ja, wenn WordPress wartende
+    Aufträge meldet (Kopf X-LW16-Erwartet) oder der Drucker gerade druckt -
+    danach kann der nächste Auftrag bald kommen."""
+    try:
+        erwartet = response is not None and str(response.headers.get("X-LW16-Erwartet", "")) == "1"
+    except AttributeError:
+        erwartet = False
+    return erwartet or str(gcode_state or "").upper() in BUSY_STATES
+
+
+# Zustände des Druckers (gcode_state), in denen ein Druck läuft.
+BUSY_STATES = ("PREPARE", "RUNNING", "PAUSE", "SLICING")
+
+
 def status_signature(data: dict) -> tuple:
     """Was am Status eine sofortige Meldung wert ist. Temperaturen schwanken
     ständig und gehen nur mit dem Lebenszeichen mit."""
@@ -2098,12 +2101,18 @@ def run() -> None:
     doorbell.start(extra_channels=("kamera",))
 
     log.info(
-        "Bambu-Bridge gestartet: %s, Drucker-ID %s, Bambu-IP %s, Long-Poll=%s.",
+        "Bambu-Bridge gestartet: %s, Drucker-ID %s, Bambu-IP %s, Abfrage alle %s-%ss.",
         Config.WORDPRESS_URL,
         Config.PRINTER_ID,
         Config.BAMBU_IP,
-        Config.LONG_POLL_ENABLED,
+        Config.FALLBACK_POLL_INTERVAL,
+        Config.IDLE_POLL_MAX,
     )
+    if Config.LONG_POLL_ENABLED:
+        log.warning(
+            "LONG_POLL_ENABLED=true ist veraltet: WordPress wartet nicht mehr. "
+            "Bitte in .env.bambu auf false setzen oder die Zeile löschen."
+        )
 
     outbox = Outbox(Config.DOWNLOAD_DIRECTORY / "outbox.json")
     store = ActiveJobStore(Config.DOWNLOAD_DIRECTORY / "active-job.json")
@@ -2141,26 +2150,26 @@ def run() -> None:
                 if jobs:
                     pacer.reset()
 
-                for job in jobs:
-                    process_job(api, mqtt_client, job, outbox, store)
+                    for job in jobs:
+                        process_job(api, mqtt_client, job, outbox, store)
 
-                # Sofort die nächste Anfrage stellen - im Long-Poll-Modus,
-                # weil das der normale Betrieb ist; im klassischen
-                # Poll-Modus, weil gerade ein Job da war und gleich der
-                # nächste warten könnte (die Pause unten gilt nur für den
-                # Leerlauf-Fall unten bei 204).
-                continue
+                    # Gleich wieder fragen: Ein Auftrag war da, der nächste
+                    # kann schon warten.
+                    continue
 
-            if response.status_code == 204:
+            if response.status_code in (200, 204):
                 backoff = 1
-                if not Config.LONG_POLL_ENABLED:
-                    # Klassisches Intervall-Polling: Nichts zu tun - die Pause
-                    # wird mit jeder leeren Antwort länger (IdlePacer), bis
-                    # IDLE_POLL_MAX. Jeder Aufruf startet auf dem Webspace
-                    # WordPress komplett; im Leerlauf reicht einmal pro Minute.
+                # Nichts zu tun - die Pause wird mit jeder leeren Antwort
+                # länger (IdlePacer): bis IDLE_POLL_MAX im Leerlauf, nur bis
+                # BUSY_POLL_MAX, solange ein Druck läuft oder ein Auftrag
+                # erwartet wird. Jeder Aufruf startet auf dem Webspace
+                # WordPress komplett; im Leerlauf reicht einmal pro Minute.
+                if job_expected(response, STATE.snapshot().get("gcode_state", "")):
+                    pacer.maximum = max(pacer.base, float(Config.BUSY_POLL_MAX))
+                else:
                     pacer.maximum = doorbell.idle_max(Config.IDLE_POLL_MAX)
-                    if doorbell.wait(pacer.idle()):
-                        pacer.reset()
+                if doorbell.wait(pacer.idle()):
+                    pacer.reset()
                 continue
 
             if response.status_code == 401:

@@ -2,8 +2,8 @@
 """
 Haster/Lindenweg16 Druck-Client für den Raspberry Pi.
 
-Holt Druckjobs über Long Polling von der WordPress-/WooCommerce-Instanz
-ab (DHL-Versandlabels ebenso wie Artikel-/Lagerplatz-Etiketten und
+Fragt in Abständen (10 s, im Leerlauf bis 60 s) bei der WordPress-/
+WooCommerce-Instanz nach Druckjobs und holt sie ab (DHL-Versandlabels ebenso wie Artikel-/Lagerplatz-Etiketten und
 andere Etiketten aus der Druck-Warteschlange), lädt das jeweilige PDF
 herunter und übergibt es unverändert (kein Skalieren, kein "fit to
 page") an den Drucker. Ein Client bedient genau einen Drucker
@@ -85,17 +85,24 @@ class Config:
     PRINTER_ID = os.environ.get("PRINTER_ID", "eg_dhl")
     PRINTER_NAME = os.environ.get("PRINTER_NAME", "DHL_PRINTER")
 
-    LONG_POLL_ENABLED = _env_bool("LONG_POLL_ENABLED", True)
+    # Long-Polling ist abgeschafft (Plugin 0.111.0): WordPress antwortet auf
+    # GET /jobs sofort und ignoriert "wait". Früher hielt jede wartende
+    # Anfrage einen PHP-Prozess bis zu 30 s fest - auf dem Shared Hosting
+    # fehlten die dann den Besuchern. LONG_POLL_ENABLED=true schickt nur
+    # noch wait=LONG_POLL_TIMEOUT mit (die Systemprüfung meldet das als
+    # veralteten Client); die Pause zwischen den Abfragen macht der Client
+    # in jedem Fall selbst.
+    LONG_POLL_ENABLED = _env_bool("LONG_POLL_ENABLED", False)
     LONG_POLL_TIMEOUT = int(os.environ.get("LONG_POLL_TIMEOUT", "25"))
-    REQUEST_TIMEOUT = int(os.environ.get("REQUEST_TIMEOUT", "35"))
+    REQUEST_TIMEOUT = int(os.environ.get("REQUEST_TIMEOUT", "20"))
     MAX_RETRY_DELAY = int(os.environ.get("MAX_RETRY_DELAY", "30"))
     FALLBACK_POLL_INTERVAL = int(os.environ.get("FALLBACK_POLL_INTERVAL", "10"))
 
     # Leerlauf: Nach jeder leeren Antwort (204) verdoppelt sich die Pause
-    # bis zur nächsten Abfrage - von FALLBACK_POLL_INTERVAL bis
-    # IDLE_POLL_MAX. Sobald ein Job kommt, geht es wieder schnell. Jeder
-    # Aufruf startet auf dem Webspace WordPress komplett.
-    IDLE_POLL_MAX = int(os.environ.get("IDLE_POLL_MAX", "30"))
+    # bis zur nächsten Abfrage - von FALLBACK_POLL_INTERVAL (10 s) bis
+    # IDLE_POLL_MAX (60 s). Nach einem Job geht es sofort wieder mit 10 s
+    # los. Jeder Aufruf startet auf dem Webspace WordPress komplett.
+    IDLE_POLL_MAX = int(os.environ.get("IDLE_POLL_MAX", "60"))
 
     # --- Türklingel (Home Assistant / MQTT) -----------------------------
     # WordPress klingelt bei einem neuen Auftrag über einen Webhook von
@@ -305,8 +312,9 @@ class ApiClient:
         self.base = f"{Config.WORDPRESS_URL}/wp-json/{Config.API_NAMESPACE}"
 
     def get_jobs(self, wait: int) -> Optional[requests.Response]:
-        """Ein einzelner Long-Poll-Request. Gibt None bei Netzwerkfehler
-        zurück, sonst die rohe Antwort (200 mit Jobs oder 204 leer)."""
+        """Eine einzelne Job-Abfrage (der Server antwortet sofort). Gibt None
+        bei Netzwerkfehler zurück, sonst die rohe Antwort (200 mit Jobs oder
+        204 leer)."""
         try:
             return self.session.get(
                 f"{self.base}/jobs",
@@ -324,8 +332,6 @@ class ApiClient:
                     # Fehlermeldung.
                     "_": int(time.time() * 1000),
                 },
-                # Etwas länger als der Server maximal wartet, damit ein
-                # normaler 204-Timeout nicht schon als Client-Timeout gilt.
                 timeout=Config.REQUEST_TIMEOUT,
             )
         except requests.RequestException as exc:
@@ -648,12 +654,18 @@ def run() -> None:
     doorbell.start()
 
     log.info(
-        "Haster-Print-Client gestartet: %s, Drucker-ID %s, Backend=%s, Long-Poll=%s",
+        "Haster-Print-Client gestartet: %s, Drucker-ID %s, Backend=%s, Abfrage alle %s-%ss.",
         Config.WORDPRESS_URL,
         Config.PRINTER_ID,
         Config.PRINT_BACKEND,
-        Config.LONG_POLL_ENABLED,
+        Config.FALLBACK_POLL_INTERVAL,
+        Config.IDLE_POLL_MAX,
     )
+    if Config.LONG_POLL_ENABLED:
+        log.warning(
+            "LONG_POLL_ENABLED=true ist veraltet: WordPress wartet nicht mehr. "
+            "Bitte in der .env auf false setzen oder die Zeile löschen."
+        )
 
     while True:
         wait = Config.LONG_POLL_TIMEOUT if Config.LONG_POLL_ENABLED else 0
@@ -679,22 +691,24 @@ def run() -> None:
                 jobs = []
 
             if jobs:
+                # Nach einem Job sofort wieder im kurzen Takt: Oft kommt das
+                # nächste Etikett gleich hinterher.
                 pacer.reset()
 
-            for job in jobs:
-                process_job(api, job)
+                for job in jobs:
+                    process_job(api, job)
 
-            # Sofort die nächste Long-Poll-Verbindung öffnen.
-            continue
+                # Gleich nachsehen, ob schon der nächste Job wartet.
+                continue
 
-        if response.status_code == 204:
+        if response.status_code in (200, 204):
             backoff = 1
             # Nichts zu tun: Pause wird mit jeder leeren Antwort länger
-            # (IdlePacer), bis IDLE_POLL_MAX.
-            if not Config.LONG_POLL_ENABLED:
-                pacer.maximum = doorbell.idle_max(Config.IDLE_POLL_MAX)
-                if doorbell.wait(pacer.idle()):
-                    pacer.reset()
+            # (IdlePacer), bis IDLE_POLL_MAX. Der Server wartet nicht
+            # (mehr) - ohne diese Pause fragte der Client im Dauerfeuer.
+            pacer.maximum = doorbell.idle_max(Config.IDLE_POLL_MAX)
+            if doorbell.wait(pacer.idle()):
+                pacer.reset()
             continue
 
         if response.status_code == 401:

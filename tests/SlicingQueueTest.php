@@ -52,30 +52,37 @@ class SlicingQueueTest extends TestCase {
 	}
 
 	/* ----------------------------------------------------------------
-	 * Long-Poll-Grenzen
+	 * Parameter wait (seit 0.111.0 nur noch zur Erkennung alter Clients)
 	 * -------------------------------------------------------------- */
 
 	/**
-	 * Ohne Angabe gilt ein sinnvoller Standardwert, und die Grenzen
-	 * werden durchgesetzt.
+	 * Ohne Angabe heißt „will nicht warten“: 0. Der Server wartet seit
+	 * 0.111.0 ohnehin nie; ein ausdrücklicher Vorgabewert bleibt möglich.
 	 */
-	public function test_wait_grenzen() {
+	public function test_wait_ohne_angabe_ist_null() {
+		$this->assertSame( 0, SlicingJobRepository::clamp_wait( '' ) );
+		$this->assertSame( 0, SlicingJobRepository::clamp_wait( null ) );
+		$this->assertSame( 0, SlicingJobRepository::clamp_wait( array( 5 ) ) );
 		$this->assertSame( 25, SlicingJobRepository::clamp_wait( '', 5, 30, 25 ) );
-		$this->assertSame( 5, SlicingJobRepository::clamp_wait( 1, 5, 30 ) );
-		$this->assertSame( 30, SlicingJobRepository::clamp_wait( 999, 5, 30 ) );
 	}
 
 	/**
-	 * wait=0 ist explizit "sofort antworten" fürs klassische Intervall-
-	 * Polling - anders als "kein wait angegeben" oben, das den Long-Poll-
-	 * Default ergibt. Siehe BambuTest für die ausführliche Begründung
-	 * (ohne diese Unterscheidung blockiert jede Anfrage einen PHP-Worker
-	 * mindestens $min Sekunden lang, auch im klassischen Poll-Modus).
+	 * 0 und Unsinn (negativ, Text) ergeben 0 – kein veralteter Client.
 	 */
-	public function test_wait_null_bedeutet_sofort_antworten() {
-		$this->assertSame( 0, SlicingJobRepository::clamp_wait( 0, 5, 30, 25 ) );
-		$this->assertSame( 0, SlicingJobRepository::clamp_wait( '0', 5, 30, 25 ) );
-		$this->assertSame( 25, SlicingJobRepository::clamp_wait( -5, 5, 30, 25 ) );
+	public function test_wait_null_und_negativ_ergeben_null() {
+		$this->assertSame( 0, SlicingJobRepository::clamp_wait( 0, 5, 30 ) );
+		$this->assertSame( 0, SlicingJobRepository::clamp_wait( '0', 5, 30 ) );
+		$this->assertSame( 0, SlicingJobRepository::clamp_wait( -5, 5, 30, 25 ) );
+		$this->assertSame( 0, SlicingJobRepository::clamp_wait( 'abc', 5, 30 ) );
+	}
+
+	/**
+	 * Ein positiver Wert (alter Long-Poll-Client) wird begrenzt gemeldet.
+	 */
+	public function test_wait_wird_auf_min_und_max_begrenzt() {
+		$this->assertSame( 5, SlicingJobRepository::clamp_wait( 1, 5, 30 ) );
+		$this->assertSame( 30, SlicingJobRepository::clamp_wait( 999, 5, 30 ) );
+		$this->assertSame( 20, SlicingJobRepository::clamp_wait( '20', 5, 30 ) );
 	}
 
 	/* ----------------------------------------------------------------

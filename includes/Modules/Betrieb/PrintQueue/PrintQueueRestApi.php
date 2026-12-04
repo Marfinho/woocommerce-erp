@@ -14,6 +14,7 @@ namespace Lindenweg16\Modules\Betrieb\PrintQueue;
 defined( 'ABSPATH' ) || exit;
 
 use Lindenweg16\Core\AuditLog;
+use Lindenweg16\Modules\Betrieb\DevicePoll;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -26,15 +27,12 @@ class PrintQueueRestApi {
 	const NAMESPACE_V1 = 'lw16-print-queue/v1';
 
 	/**
-	 * Untergrenze/Obergrenze für den Long-Poll-Parameter wait (Sekunden).
+	 * Grenzen für den alten Long-Poll-Parameter wait (Sekunden). Seit
+	 * 0.111.0 wartet der Server nicht mehr; der Wert dient nur noch der
+	 * Erkennung veralteter Pi-Clients (siehe DevicePoll::note_wait()).
 	 */
 	const WAIT_MIN = 5;
 	const WAIT_MAX = 30;
-
-	/**
-	 * Wie oft während eines Long-Polls die Warteschlange geprüft wird.
-	 */
-	const POLL_INTERVAL_SECONDS = 1;
 
 	/**
 	 * Hooks registrieren.
@@ -230,54 +228,39 @@ class PrintQueueRestApi {
 	}
 
 	/* -----------------------------------------------------------------
-	 * GET /jobs (Long Polling)
+	 * GET /jobs (sofortige Antwort)
 	 * ------------------------------------------------------------- */
 
 	/**
-	 * Wartende Jobs liefern – sofort, wenn welche da sind, sonst bis zu
-	 * `wait` Sekunden warten und danach 204 liefern.
+	 * Wartende Jobs liefern: 200 mit Liste, wenn welche da sind, sonst
+	 * sofort 204.
 	 *
-	 * PHP-/Proxy-Timeouts: Die Wartezeit ist serverseitig auf WAIT_MAX
-	 * begrenzt (Default-Empfehlung an den Betreiber: PHP max_execution_time
-	 * und ein eventueller Reverse-Proxy-Timeout müssen WAIT_MAX zzgl.
-	 * etwas Puffer überschreiten – siehe raspberry-pi/README.md).
+	 * Bis 0.110.0 wartete die Anfrage bis zu `wait` Sekunden auf einen Job
+	 * (Long-Polling) und hielt so lange einen PHP-Prozess besetzt – auf dem
+	 * Shared Hosting sind die knapp, Besucher warteten dann auf einen freien.
+	 * Seit 0.111.0 macht der Pi-Client die Pause zwischen zwei Abfragen
+	 * selbst. Der Parameter `wait` bleibt erlaubt, damit alte Clients nicht
+	 * brechen, wird aber ignoriert und nur für die Systemprüfung vermerkt.
 	 *
 	 * @param WP_REST_Request $request Anfrage.
 	 * @return WP_REST_Response
 	 */
 	public function get_jobs( $request ) {
 		$printer = $this->printer_of( $request );
-		$wait    = PrintJobRepository::clamp_wait( $request->get_param( 'wait' ), self::WAIT_MIN, self::WAIT_MAX );
 
-		if ( function_exists( 'set_time_limit' ) ) {
-			@set_time_limit( $wait + 15 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.PHP.DiscouragedPHPFunctions
+		DevicePoll::note_wait( 'etikett', $printer->printer_id, PrintJobRepository::clamp_wait( $request->get_param( 'wait' ), self::WAIT_MIN, self::WAIT_MAX ) );
+
+		if ( DevicePoll::stale_locks_due( 'etikett' ) ) {
+			PrintJobRepository::release_stale_locks();
 		}
 
-		PrintJobRepository::release_stale_locks();
+		$jobs = PrintJobRepository::queued_for_printer( $printer->printer_id, 20 );
 
-		$deadline = microtime( true ) + $wait;
-
-		while ( true ) {
-			$jobs = PrintJobRepository::queued_for_printer( $printer->printer_id, 20 );
-
-			if ( $jobs ) {
-				return new WP_REST_Response( array( 'jobs' => array_map( array( $this, 'job_to_array' ), $jobs ) ), 200 );
-			}
-
-			if ( microtime( true ) >= $deadline ) {
-				return new WP_REST_Response( null, 204 );
-			}
-
-			if ( function_exists( 'connection_aborted' ) && connection_aborted() ) {
-				// Der Pi hat die Verbindung schon getrennt (Timeout, Neustart) –
-				// den PHP-Worker nicht länger als nötig blockieren.
-				return new WP_REST_Response( null, 204 );
-			}
-
-			// Kurze Pause statt Busy-Loop: moderate Prüfabstände statt
-			// dauerhafter Last, aber ohne WebSockets/SSE auszukommen.
-			usleep( self::POLL_INTERVAL_SECONDS * 1000000 );
+		if ( $jobs ) {
+			return new WP_REST_Response( array( 'jobs' => array_map( array( $this, 'job_to_array' ), $jobs ) ), 200 );
 		}
+
+		return new WP_REST_Response( null, 204 );
 	}
 
 	/**

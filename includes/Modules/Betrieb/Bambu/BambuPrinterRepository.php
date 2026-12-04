@@ -23,10 +23,11 @@ class BambuPrinterRepository {
 
 	/**
 	 * Nach so vielen Sekunden ohne Bridge-Kontakt gilt ein Drucker als
-	 * offline. Etwas großzügiger als bei den Etikettendruckern, weil die
-	 * Bridge nicht im Long-Poll steckt, sondern in festen Abständen meldet.
+	 * offline. Die Bridge fragt im Leerlauf höchstens alle 60 s nach Jobs
+	 * und meldet den Status ohne Änderung nur alle 120 s (seit 0.111.0,
+	 * STATUS_HEARTBEAT) – 180 s lassen dafür Luft.
 	 */
-	const ONLINE_THRESHOLD_SECONDS = 120;
+	const ONLINE_THRESHOLD_SECONDS = 180;
 
 	/**
 	 * Druckerzustände (gcode_state, kleingeschrieben), in denen ein Druck
