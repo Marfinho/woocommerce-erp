@@ -304,7 +304,7 @@
 		}
 
 		load();
-		UI.every(function () { if (alive() && !busy && !document.querySelector('dialog[open]')) { load(true); } }, 10000);
+		UI.every(function () { if (alive() && !busy && !document.querySelector('dialog[open]')) { load(true); } }, 60000);
 	};
 
 	/* ====================================================================

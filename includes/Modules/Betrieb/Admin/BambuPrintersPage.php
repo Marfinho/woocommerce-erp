@@ -432,7 +432,7 @@ class BambuPrintersPage {
 	 * DruckfarmPage) genau dieselbe Liste zeigen.
 	 */
 	public function render_printer_cards() {
-		printf( '<div id="lw16-bambu-cards" data-lw16-autorefresh="lw16_bambu_cards" data-lw16-interval="5000">' );
+		printf( '<div id="lw16-bambu-cards" data-lw16-autorefresh="lw16_bambu_cards" data-lw16-interval="60000">' );
 		$this->render_printer_cards_inner();
 		echo '</div>';
 	}

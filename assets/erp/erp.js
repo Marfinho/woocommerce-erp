@@ -42,6 +42,48 @@
 	var timers = [];
 	var camera = null;
 
+	/* ---------- Hintergrundabfragen ---------- */
+
+	// Jede Abfrage im Hintergrund ist auf dem Webspace eine eigene Anfrage, die
+	// einen der knappen PHP-Prozesse belegt. Deshalb (seit 0.111.0) für alle
+	// wiederkehrenden Abfragen: mindestens 60 Sekunden Abstand – nur Seiten, an
+	// denen live gearbeitet wird (Kommissionierung, Packplatz), dürfen bis auf
+	// 20 Sekunden herunter –, und solange der Tab verborgen ist, läuft gar nichts.
+	// Wird der Tab wieder sichtbar und ist eine Abfrage überfällig, kommt sie sofort.
+	var POLL_MIN = 60000;
+	var POLL_MIN_LIVE = 20000;
+
+	function poll(fn, ms, live) {
+		var every = Math.max(ms || 0, live ? POLL_MIN_LIVE : POLL_MIN);
+		var last = Date.now();
+		var t = null;
+		var stopped = false;
+
+		function arm(delay) { clearTimeout(t); t = setTimeout(run, Math.max(0, delay)); }
+		function run() {
+			t = null;
+			if (stopped || document.hidden) { return; }
+			last = Date.now();
+			try { fn(); } catch (e) { /* nächster Durchlauf versucht es wieder */ }
+			arm(every);
+		}
+		function vis() {
+			if (stopped) { return; }
+			if (document.hidden) { clearTimeout(t); t = null; return; }
+			if (!t) { arm(every - (Date.now() - last)); }
+		}
+
+		document.addEventListener('visibilitychange', vis);
+		arm(every);
+		return { every: every, stop: function () { stopped = true; clearTimeout(t); document.removeEventListener('visibilitychange', vis); } };
+	}
+
+	// Reine Anzeige im Browser (Uhr, Zähler) – keine Anfrage an den Server, daher
+	// ohne Mindestabstand; im verborgenen Tab wird nicht gezeichnet.
+	function tickEvery(fn, ms) {
+		return setInterval(function () { if (!document.hidden) { fn(); } }, ms);
+	}
+
 	/* ---------- Hilfen ---------- */
 
 	function add(parent, child) {
@@ -570,7 +612,7 @@
 		}
 
 		S.lastHash = location.hash || '#/start';
-		timers.forEach(function (t) { clearInterval(t); });
+		timers.forEach(function (t) { if (t && t.stop) { t.stop(); } else { clearInterval(t); } });
 		timers = [];
 		stopCamera();
 		el.app.classList.remove('drawer-open', 'kiosk');
@@ -710,9 +752,7 @@
 		// veralten. Im Hintergrund-Tab wird nicht nachgeladen.
 		if (S.dash) { paint(S.dash); }
 		load().catch(fail);
-		timers.push(setInterval(function () {
-			if (!document.hidden) { load().catch(function () {}); }
-		}, 60000));
+		timers.push(poll(function () { load().catch(function () {}); }, 60000));
 	}
 
 	function viewArea(area) {
@@ -1491,8 +1531,9 @@
 		box.appendChild(h('div', { class: 'card' }, 'Wird geladen …'));
 		load().catch(function (e) { box.textContent = ''; box.appendChild(h('div', { class: 'notice warn' }, e.message)); });
 
-		// Mehrere Personen packen gleichzeitig: Stand alle 30 Sekunden auffrischen.
-		timers.push(setInterval(function () { if (!document.hidden) { load().catch(function () {}); } }, 30000));
+		// Mehrere Personen packen gleichzeitig: Stand alle 30 Sekunden auffrischen
+		// (Live-Seite: Mindestabstand 20 statt 60 Sekunden).
+		timers.push(poll(function () { load().catch(function () {}); }, 30000, true));
 	}
 
 	/* ---------- Druckfarm, Aufträge, Versand ---------- */
@@ -1567,7 +1608,8 @@
 
 		function load() { return api('druckfarm').then(paint); }
 		load().catch(function (e) { grid.appendChild(h('div', { class: 'notice warn' }, e.message)); });
-		timers.push(setInterval(function () { if (!document.hidden) { load().catch(function () {}); } }, 5000));
+		// Werkstatt-Monitor: jede Minute (bis 0.110.0 alle 5 Sekunden).
+		timers.push(poll(function () { load().catch(function () {}); }, 60000));
 	}
 
 	var RUN_TEXT = { freigegeben: 'bereit', ruesten: 'rüsten', druckt: 'im Druck', zu_melden: 'zu melden', erledigt: 'erledigt', abgebrochen: 'abgebrochen' };
@@ -1662,7 +1704,7 @@
 		}
 
 		load();
-		timers.push(setInterval(function () { if (!document.hidden) { load().catch(function () {}); } }, 10000));
+		timers.push(poll(function () { load().catch(function () {}); }, 60000));
 	}
 
 	var ORDER_FILTERS = [['', 'Alle'], ['entwurf', 'Entwürfe'], ['bestaetigt', 'Bestätigt'], ['storniert', 'Storniert']];
@@ -2845,7 +2887,7 @@
 		paintSkeleton(board);
 		load();
 		loadDemand();
-		timers.push(setInterval(function () { if (!document.hidden) { load(); } }, 15000));
+		timers.push(poll(load, 60000));
 	}
 
 	function paintSkeleton(box) {
@@ -3367,10 +3409,10 @@
 		}
 
 		reloadFromServer();
-		timers.push(setInterval(function () {
-			if (document.hidden || !run) { return; }
+		timers.push(poll(function () {
+			if (!run) { return; }
 			if (run.status === 'ruesten' || run.status === 'druckt') { reloadFromServer(); } else if (run.status === 'zu_melden' && report) { /* Eingabe nicht überschreiben */ } else { paint(); }
-		}, 10000));
+		}, 60000));
 	}
 
 	var QUEUE_CHIP = { slicing: 'wird geslict', slice_failed: 'Slicen fehlgeschlagen', queued: 'in der Warteschlange', sending: 'wird übertragen', printing: 'druckt', unclear: 'unklar – klären', done: 'Drucker: fertig', print_failed: 'Druck fehlgeschlagen' };
@@ -3451,8 +3493,11 @@
 		boot: function () { return S.boot; },
 		// Reiter des Bereichs zu einer Seite zeigen (für Seiten mit eigener Adresse).
 		section: function (itemId) { var f = findItem(itemId); if (f) { renderSub(f); } },
-		// Wiederkehrende Aktualisierung, die beim Seitenwechsel endet.
-		every: function (fn, ms) { timers.push(setInterval(function () { if (!document.hidden) { fn(); } }, ms)); },
+		// Wiederkehrende Abfrage beim Server, die beim Seitenwechsel endet:
+		// mindestens 60 s Abstand (live = true: 20 s), Pause im verborgenen Tab.
+		every: function (fn, ms, live) { var p = poll(fn, ms, live); timers.push(p); return p.every; },
+		// Wiederkehrende Anzeige ohne Serverabfrage (Uhr, Zähler), endet beim Seitenwechsel.
+		tick: function (fn, ms) { timers.push(tickEvery(fn, ms)); },
 		// Zum Seitenkopf der Akte: Seitentitel setzen und Reiter halten.
 		reload: function () { render(); },
 		clockSync: function () { clockSync(); }
@@ -3501,12 +3546,14 @@
 		buildShell();
 		mailBadge();
 		clockSync();
-		setInterval(function () { if (!document.hidden) { mailBadge(); clockSync(); } }, 120000);
-		setInterval(clockPaint, 1000);
+		poll(function () { mailBadge(); clockSync(); }, 120000);
+		tickEvery(clockPaint, 1000);
 		window.addEventListener('hashchange', render);
 		window.addEventListener('online', function () { stale = false; syncNet(); flush(); });
 		window.addEventListener('offline', syncNet);
-		setInterval(function () { if (!document.hidden) { flush(); } }, 30000);
+		// Offline gesammelte Buchungen nachreichen (ohne Warteschlange keine Anfrage);
+		// beim Wiederverbinden sofort über das Ereignis „online“.
+		poll(flush, 60000);
 		syncNet();
 		flush();
 		if ('serviceWorker' in navigator && C.sw) { navigator.serviceWorker.register(C.sw, { scope: C.swScope || '/' }).catch(function () {}); }

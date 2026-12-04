@@ -592,7 +592,7 @@
 		}
 
 		load();
-		UI.every(function () { if (tab === 'drucker' && !document.querySelector('dialog[open]')) { load(); } }, 10000);
+		UI.every(function () { if (tab === 'drucker' && !document.querySelector('dialog[open]')) { load(); } }, 60000);
 	};
 
 	/* ====================================================================

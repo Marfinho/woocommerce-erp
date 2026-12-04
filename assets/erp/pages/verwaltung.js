@@ -241,7 +241,7 @@
 		}
 
 		// Die Uhr zählt hier im Browser weiter; der Server kennt nur den Start.
-		ui.every(function () {
+		ui.tick(function () {
 			if (clockText && clockText.isConnected && state.data && state.data.clock && !state.data.clock.paused) {
 				clockText.textContent = hms(state.base + (Date.now() - state.fetched) / 1000);
 			}

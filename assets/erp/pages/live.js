@@ -331,8 +331,9 @@
 			}
 		});
 
-		ui.every(tick, 1000);
-		ui.every(load, 15000);
+		ui.tick(tick, 1000);
+		// Jede Minute (bis 0.110.0 alle 15 Sekunden), Pause im verborgenen Tab.
+		ui.every(load, 60000);
 		tick();
 		load();
 		if (kiosk) { keepAwake(); }

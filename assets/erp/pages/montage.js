@@ -162,7 +162,7 @@
 
 			var clockEl = h('div', { class: 'tnum' }, seconds(elapsed()));
 			box.appendChild(h('div', { class: 'timegrid' }, h('div', { class: 'card time' }, h('div', { class: 'eyebrow' }, 'Arbeitszeit'), clockEl, h('div', { class: 'muted small' }, o.running ? 'läuft' : 'angehalten'))));
-			if (o.running) { ui.every(function () { clockEl.textContent = seconds(elapsed()); }, 1000); }
+			if (o.running) { ui.tick(function () { clockEl.textContent = seconds(elapsed()); }, 1000); }
 
 			var qty = h('input', { class: 'field', type: 'number', min: '0', step: '1', inputmode: 'numeric', value: String(o.qty), 'aria-label': 'Fertige Stückzahl', style: 'width:110px;text-align:center' });
 			var ready = !o.parts.some(function (p) { return p.state !== 'da'; });

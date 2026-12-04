@@ -376,6 +376,6 @@
 		}
 
 		load();
-		ui.every(load, 10000);
+		ui.every(load, 60000);
 	};
 })();
