@@ -2,7 +2,7 @@
 /**
  * Wer ist gerade auf der Website? – ohne Cookie, ohne Einwilligung.
  *
- * Jede geöffnete Seite meldet sich alle 25 Sekunden mit einer Zufallskennung, die
+ * Jede geöffnete Seite meldet sich im Live-Takt jede Minute mit einer Zufallskennung, die
  * nur im Arbeitsspeicher des Tabs lebt (eine JavaScript-Variable). Nichts wird
  * im Browser gespeichert oder ausgelesen – kein Cookie, kein localStorage, keine
  * Fingerabdrücke – und auf dem Server werden weder IP-Adresse noch User-Agent
@@ -16,7 +16,9 @@
  * werden nur als Bereich geführt, nie mit ihrem Pfad.
  *
  * Gezählt werden damit offene Seiten, nicht Menschen: Wer zwei Tabs offen hat,
- * zählt doppelt; ein Tab im Hintergrund zählt nach 90 Sekunden nicht mehr mit.
+ * zählt doppelt; ein Tab im Hintergrund zählt nach 150 Sekunden nicht mehr mit.
+ * Ohne Live-Takt (Vorgabe seit 0.111.0) meldet sich jede Seite nur beim Laden; sie
+ * zählt dann 150 Sekunden lang als offen.
  *
  * @package Lindenweg16
  */
@@ -33,7 +35,7 @@ class Presence {
 	/**
 	 * Eine Seite gilt als „jetzt offen“, wenn sie sich in so vielen Sekunden gemeldet hat.
 	 */
-	const ACTIVE = 90;
+	const ACTIVE = 150;
 
 	/**
 	 * Zeilen werden nach so vielen Sekunden gelöscht.

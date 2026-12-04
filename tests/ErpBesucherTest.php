@@ -160,14 +160,57 @@ class ErpBesucherTest extends TestCase {
 		$main    = $this->read( 'lindenweg16.php' );
 		$traffic = $this->read( 'includes/Erp/Traffic.php' );
 
-		$serve = strpos( $main, 'Traffic::maybe_serve()' );
+		$serve = strpos( $main, 'Traffic::maybe_serve();' );
 		$this->assertNotFalse( $serve, 'Der Schnellweg wird nicht aufgerufen.' );
+		$this->assertSame( 1, substr_count( $main, 'Traffic::maybe_serve();' ), 'Der Schnellweg wird genau einmal aufgerufen.' );
 		$this->assertLessThan( strpos( $main, 'Plugin::instance()->boot()' ), $serve, 'Der Schnellweg muss vor dem Start des Plugins laufen.' );
-		$this->assertGreaterThan( strpos( $main, "class_exists( 'WooCommerce' )" ), $serve, 'Ohne WooCommerce bleibt das Plugin still.' );
+		// Seit 0.111.0 schon beim Laden der Plugin-Datei, bevor WordPress
+		// WooCommerce lädt – nicht erst in plugins_loaded.
+		$this->assertLessThan( strpos( $main, "'plugins_loaded'" ), $serve, 'Der Schnellweg läuft vor plugins_loaded.' );
+		$this->assertStringContainsString( 'self::woocommerce_listed(', $traffic, 'Ohne aktives WooCommerce bleibt das Plugin still.' );
 
 		// Beide Wege verarbeiten die Meldung mit derselben Methode: Drossel,
 		// Ursprungsprüfung und Bot-Filter gelten auf dem Schnellweg genauso.
 		$this->assertSame( 2, substr_count( $traffic, 'self::handle(' ) );
 		$this->assertStringContainsString( 'Installer::DB_VERSION', $traffic, 'Bei anstehendem Upgrade läuft der normale Weg.' );
+	}
+
+	public function test_schnellweg_nur_mit_aktivem_woocommerce() {
+		$this->assertTrue( Traffic::woocommerce_listed( array( 'a/a.php', 'woocommerce/woocommerce.php' ) ) );
+		$this->assertTrue( Traffic::woocommerce_listed( array(), array( 'woocommerce/woocommerce.php' => 1700000000 ) ) );
+		$this->assertFalse( Traffic::woocommerce_listed( array( 'lindenweg16/lindenweg16.php' ) ) );
+		$this->assertFalse( Traffic::woocommerce_listed( false, false ) );
+	}
+
+	/**
+	 * Seit 0.111.0 ist der Live-Takt von selbst aus. Eine gespeicherte
+	 * Einstellung bleibt, wie sie ist.
+	 */
+	public function test_live_takt_ist_von_selbst_aus() {
+		$this->assertSame( 0, \Lindenweg16\Core\Settings::defaults()['besucher_live_takt'] );
+		$this->assertSame( 1, \Lindenweg16\Core\Settings::defaults()['besucher_zaehlen'] );
+
+		$alt = isset( $GLOBALS['lw16_test_options']['lw16_settings'] ) ? $GLOBALS['lw16_test_options']['lw16_settings'] : null;
+
+		$GLOBALS['lw16_test_options']['lw16_settings'] = array();
+		$this->assertSame( 'aufruf', Traffic::current_mode(), 'Ohne gespeicherte Einstellung: nur der Aufruf wird gemeldet.' );
+
+		$GLOBALS['lw16_test_options']['lw16_settings'] = array( 'besucher_live_takt' => 1 );
+		$this->assertSame( 'live', Traffic::current_mode(), 'Eine gespeicherte Einstellung wird nicht überschrieben.' );
+
+		$GLOBALS['lw16_test_options']['lw16_settings'] = array( 'besucher_zaehlen' => 0, 'besucher_live_takt' => 1 );
+		$this->assertSame( 'aus', Traffic::current_mode() );
+
+		if ( null === $alt ) {
+			unset( $GLOBALS['lw16_test_options']['lw16_settings'] );
+		} else {
+			$GLOBALS['lw16_test_options']['lw16_settings'] = $alt;
+		}
+	}
+
+	public function test_live_takt_jede_minute() {
+		$this->assertSame( 60, Traffic::LIVE_INTERVAL );
+		$this->assertGreaterThan( 2 * Traffic::LIVE_INTERVAL, Presence::ACTIVE, 'Eine verpasste Meldung darf die Seite nicht gleich aus der Anzeige nehmen.' );
+		$this->assertStringNotContainsString( '25000', $this->read( 'includes/Erp/Traffic.php' ) );
 	}
 }

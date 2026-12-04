@@ -58,6 +58,13 @@ spl_autoload_register(
 \Lindenweg16\Mcp\FastPath::maybe_serve();
 
 /**
+ * Meldung der Besucherzählung sofort beantworten, noch bevor WordPress
+ * WooCommerce und die übrigen Plugins lädt – siehe Erp\Traffic::maybe_serve().
+ * Tut nichts bei allen anderen Aufrufen.
+ */
+\Lindenweg16\Erp\Traffic::maybe_serve();
+
+/**
  * HPOS-Kompatibilität deklarieren.
  */
 add_action(
@@ -117,10 +124,6 @@ add_action(
 			);
 			return;
 		}
-
-		// Meldung der Besucherzählung sofort beantworten – siehe Erp\Traffic::maybe_serve().
-		// Tut nichts bei allen anderen Aufrufen.
-		\Lindenweg16\Erp\Traffic::maybe_serve();
 
 		\Lindenweg16\Core\Plugin::instance()->boot();
 	}

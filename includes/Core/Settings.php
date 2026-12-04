@@ -98,7 +98,7 @@ class Settings {
 			// Besucherzählung (Live-Dashboard). Jede Meldung ist eine volle
 			// WordPress-Anfrage; bei viel Besuch lassen sich beide abschalten.
 			'besucher_zaehlen'          => 1,
-			'besucher_live_takt'        => 1,
+			'besucher_live_takt'        => 0,
 			// Reporting.
 			'digest_wochentag'          => 1, // Montag.
 			'export_email'              => get_bloginfo( 'admin_email' ),

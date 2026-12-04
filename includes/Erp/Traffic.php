@@ -41,6 +41,13 @@ class Traffic {
 	const KEEP_DAYS = 400;
 
 	/**
+	 * Abstand der Wiedermeldungen offener Seiten im Live-Takt (Sekunden).
+	 * Bis 0.110.0 waren es 25 s – jede Meldung ist eine eigene Anfrage an den
+	 * Webspace, bei zehn offenen Seiten also 24 Anfragen je Minute.
+	 */
+	const LIVE_INTERVAL = 60;
+
+	/**
 	 * Hooks.
 	 */
 	public function register() {
@@ -66,9 +73,10 @@ class Traffic {
 	/**
 	 * Wie viel der Browser meldet – reine Regel.
 	 *
-	 * Jede Meldung ist eine volle WordPress-Anfrage mit eigener Datenbankverbindung.
-	 * Bei viel Besuch lässt sich deshalb erst der 25-Sekunden-Takt und dann die
-	 * ganze Zählung abschalten (Einstellungen → Besucherzählung).
+	 * Jede Meldung ist eine eigene Anfrage mit eigener Datenbankverbindung.
+	 * Der Live-Takt (Wiedermeldung alle 60 Sekunden) ist deshalb seit 0.111.0
+	 * von selbst aus; er lässt sich unter Einstellungen → Besucherzählung
+	 * einschalten, die ganze Zählung dort auch abschalten.
 	 *
 	 * @param mixed $zaehlen Seitenaufrufe zählen.
 	 * @param mixed $takt    Offene Seiten melden sich regelmäßig.
@@ -88,7 +96,7 @@ class Traffic {
 	 * @return string aus | aufruf | live.
 	 */
 	public static function current_mode() {
-		return self::mode( Settings::get( 'besucher_zaehlen', 1 ), Settings::get( 'besucher_live_takt', 1 ) );
+		return self::mode( Settings::get( 'besucher_zaehlen', 1 ), Settings::get( 'besucher_live_takt', 0 ) );
 	}
 
 	/**
@@ -113,7 +121,7 @@ class Traffic {
 		// sendBeacon als einfacher Text: keine Vorabfrage des Browsers, kein Cookie, nichts im
 		// Speicher des Browsers; „Do Not Track“ wird respektiert. Die Kennung k lebt nur in dieser
 		// Variablen und gilt für diesen einen Seitenaufruf (siehe Presence). Melden: beim Laden,
-		// dann alle 25 Sekunden, solange der Tab sichtbar ist und in den letzten 10 Minuten
+		// im Live-Takt dann alle 60 Sekunden, solange der Tab sichtbar ist und in den letzten 10 Minuten
 		// bedient wurde; beim Schließen ein Abschied, damit die Seite sofort aus der Anzeige geht.
 		$pid = function_exists( 'is_singular' ) && is_singular( 'product' ) ? (int) get_queried_object_id() : 0;
 
@@ -131,7 +139,7 @@ class Traffic {
 			. ( 'live' === $mode
 				? 'function b(){a=Date.now();}'
 				. '["scroll","mousemove","keydown","touchstart","click"].forEach(function(e){addEventListener(e,b,{passive:true});});'
-				. 'setInterval(function(){if(!document.hidden&&Date.now()-a<600000){s("h");}},25000);'
+				. 'setInterval(function(){if(!document.hidden&&Date.now()-a<600000){s("h");}},' . ( self::LIVE_INTERVAL * 1000 ) . ');'
 				. 'document.addEventListener("visibilitychange",function(){if(!document.hidden){s("h");}});'
 				. 'addEventListener("pagehide",function(){s("x");});'
 				. 'addEventListener("pageshow",function(e){if(e.persisted){s("h");}});'
@@ -172,12 +180,16 @@ class Traffic {
 	 * REST-Schnittstelle starten.
 	 *
 	 * Die Meldung ist die mit Abstand häufigste Anfrage an die Website: einmal je
-	 * Seitenaufruf und danach alle 25 Sekunden je offener Seite. Über den normalen
-	 * REST-Weg startet jede davon alle Module, das Theme und sämtliche Routen von
-	 * WooCommerce – für ein paar Zeilen in drei kleinen Tabellen. Gebraucht wird
-	 * davon nichts: Der Zähler arbeitet nur mit der Datenbank und den Einstellungen.
+	 * Seitenaufruf und im Live-Takt danach jede Minute je offener Seite. Über den
+	 * normalen REST-Weg startet jede davon alle Module, das Theme und sämtliche
+	 * Routen von WooCommerce – für ein paar Zeilen in drei kleinen Tabellen.
+	 * Gebraucht wird davon nichts: Der Zähler arbeitet nur mit der Datenbank und
+	 * den Einstellungen.
 	 *
-	 * Aufgerufen aus `plugins_loaded`, unmittelbar vor dem Start des Plugins.
+	 * Aufgerufen beim Laden der Plugin-Datei (wie der MCP-Schnellweg), also noch
+	 * bevor WordPress WooCommerce und die übrigen Plugins lädt – bis 0.110.0 lief
+	 * er erst in `plugins_loaded`, nachdem WooCommerce schon geladen war. Ohne
+	 * aktives WooCommerce bleibt das Plugin still, dann auch der Schnellweg.
 	 * Steht ein Datenbank-Upgrade an, läuft die Anfrage den normalen Weg
 	 * (dort legt der Installer die Tabellen an).
 	 */
@@ -199,11 +211,31 @@ class Traffic {
 			return;
 		}
 
+		$network = function_exists( 'is_multisite' ) && is_multisite() ? get_site_option( 'active_sitewide_plugins', array() ) : array();
+
+		if ( ! self::woocommerce_listed( get_option( 'active_plugins', array() ), $network ) ) {
+			return;
+		}
+
 		self::handle( (string) file_get_contents( 'php://input' ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 
 		status_header( 204 );
 		header( 'Cache-Control: no-store' );
 		exit;
+	}
+
+	/**
+	 * Ist WooCommerce als aktives Plugin eingetragen? Reine Regel.
+	 *
+	 * @param mixed $active  Option active_plugins (Liste von Plugin-Dateien).
+	 * @param mixed $network Option active_sitewide_plugins (Datei => Zeit).
+	 * @return bool
+	 */
+	public static function woocommerce_listed( $active, $network = array() ) {
+		$file = 'woocommerce/woocommerce.php';
+
+		return ( is_array( $active ) && in_array( $file, $active, true ) )
+			|| ( is_array( $network ) && isset( $network[ $file ] ) );
 	}
 
 	/**
