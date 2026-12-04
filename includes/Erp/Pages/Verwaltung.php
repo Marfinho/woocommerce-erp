@@ -966,7 +966,10 @@ class Verwaltung {
 			);
 		}
 
-		$rolls = array( array( 'key' => 'dhl', 'label' => __( 'DHL-Maß 103 × 199 mm', 'lindenweg16' ) ) );
+		$rolls = array(
+			array( 'key' => 'dhl', 'label' => __( 'DHL-Maß 103 × 199 mm', 'lindenweg16' ) ),
+			array( 'key' => 'a4', 'label' => __( 'A4-Blatt (Lieferschein-Drucker)', 'lindenweg16' ) ),
+		);
 		foreach ( LabelSheet::rolls() as $key => $roll ) {
 			$rolls[] = array( 'key' => $key, 'label' => $roll['label'] );
 		}
@@ -1066,7 +1069,12 @@ class Verwaltung {
 
 		// Die Größe ist wählbar: Ein Drucker mit schmaler Rolle kann mit
 		// einem 103×199-mm-Testetikett nichts anfangen.
-		if ( LabelSheet::has_roll( $format ) ) {
+		if ( 'a4' === $format ) {
+			$width_mm     = PrintQueueService::A4_WIDTH_MM;
+			$height_mm    = PrintQueueService::A4_HEIGHT_MM;
+			$landscape    = false;
+			$label_format = 'A4';
+		} elseif ( LabelSheet::has_roll( $format ) ) {
 			$roll         = LabelSheet::roll( $format );
 			$width_mm     = (float) $roll['w'];
 			$height_mm    = (float) $roll['h'];
@@ -1111,6 +1119,8 @@ class Verwaltung {
 				'created' => self::ts( $job->created_at ),
 				'printed' => self::ts( $job->printed_at ),
 				'error'   => $job->error_message ? (string) $job->error_message : '',
+				'kind'    => PrintQueueService::source_label( (string) $job->source ),
+				'retry'   => 'queued' === $job->status && ! empty( $job->retry_at ) ? self::ts( $job->retry_at ) : null,
 				'actions' => self::job_actions( $job->status ),
 			);
 		}
@@ -1125,8 +1135,6 @@ class Verwaltung {
 	 * @return WP_REST_Response
 	 */
 	public static function auftrag_erneut( WP_REST_Request $request ) {
-		global $wpdb;
-
 		$id  = (int) $request['id'];
 		$job = PrintJobRepository::find( $id );
 
@@ -1143,21 +1151,12 @@ class Verwaltung {
 			return self::fail( __( 'Die Etikettendatei gibt es nicht mehr (sie wird nach der Aufbewahrungszeit gelöscht). Bitte das Etikett neu erzeugen.', 'lindenweg16' ), 410 );
 		}
 
-		$updated = $wpdb->query(
-			$wpdb->prepare(
-				'UPDATE ' . PrintJobRepository::table() . " SET status = 'queued', error_message = NULL, locked_at = NULL, updated_at = %s" // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				. " WHERE id = %d AND status IN ('failed','cancelled','printed')",
-				current_time( 'mysql', true ),
-				$id
-			)
-		);
-
-		if ( (int) $updated < 1 ) {
+		// Zählt die Versuche neu, ohne Pause und ohne auf einen anderen Job zu warten.
+		if ( ! PrintJobRepository::requeue( $id ) ) {
 			return self::fail( __( 'Der Auftrag hat sich inzwischen geändert. Bitte die Liste neu laden.', 'lindenweg16' ), 409 );
 		}
 
 		AuditLog::record( 'druckjob_erneut_gesendet', 'print_queue_job', $id, array( 'vorher' => $job->status, 'drucker' => $job->printer_id ) );
-		\Lindenweg16\Modules\Betrieb\Doorbell::ring( 'etikett', (string) $job->printer_id );
 
 		return new WP_REST_Response( array( 'ok' => true, 'message' => __( 'Der Auftrag wartet wieder auf den Drucker.', 'lindenweg16' ) ) );
 	}

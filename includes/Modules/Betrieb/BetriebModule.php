@@ -143,6 +143,8 @@ class BetriebModule {
 		( new WooIntegration() )->register();
 		// Pickliste je Bestellung beim Zahlungseingang; die Klasse lädt erst beim Feuern.
 		add_action( 'woocommerce_order_status_changed', array( AutoPickliste::class, 'bei_statuswechsel' ), 31, 3 );
+		// Versandfertig (kommissioniert) → Lieferschein an den A4-Drucker, wenn eingeschaltet.
+		add_action( 'woocommerce_order_status_changed', array( PrintQueueService::class, 'on_order_status_changed' ), 32, 3 );
 		( new WooStockSync() )->register();
 		( new ForecastHooks() )->register();
 		( new VariantGallery() )->register();

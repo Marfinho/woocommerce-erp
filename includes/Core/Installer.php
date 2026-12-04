@@ -152,8 +152,12 @@ class Installer {
 	 * lager_aenderung und picklist_orders; picklists um wc_order_id, typ, version, updated_at, flag
 	 * (Indizes status_updated, typ_updated, wc_order_id); picklist_items um origin und orders_json.
 	 * Erstbefüllung der Änderungsmarken mit allen Artikeln.
+	 *
+	 * DB_VERSION 64: print_queue_jobs um depends_on (Label wartet auf den Lieferschein derselben Bestellung)
+	 * und retry_at (automatischer neuer Versuch nach einem Druckfehler), siehe
+	 * Modules\Betrieb\PrintQueue\PrintJobRepository.
 	 */
-	const DB_VERSION = '63';
+	const DB_VERSION = '64';
 
 	/**
 	 * Aktivierungsroutine.

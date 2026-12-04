@@ -74,13 +74,14 @@ class PackingSlipGenerator {
 		$pdf->space( 12 );
 
 		// Tabellenkopf.
-		$widths = array( 30, 350, 60 );
-		$aligns = array( 'l', 'l', 'r' );
+		$widths = array( 30, 95, 255, 60 );
+		$aligns = array( 'l', 'l', 'l', 'r' );
 
 		$pdf->set_color( '#6E7882' );
 		$pdf->table_cols(
 			array(
 				mb_strtoupper( __( 'Pos', 'lindenweg16' ) ),
+				mb_strtoupper( __( 'Art.-Nr.', 'lindenweg16' ) ),
 				mb_strtoupper( __( 'Artikel', 'lindenweg16' ) ),
 				mb_strtoupper( __( 'Menge', 'lindenweg16' ) ),
 			),
@@ -101,7 +102,7 @@ class PackingSlipGenerator {
 			$produkt = Repository::get_by_woo_id( $item->get_product_id() );
 
 			$pdf->table_cols(
-				array( (string) $pos_nr, $item->get_name(), self::fmt( $qty ) ),
+				array( (string) $pos_nr, self::sku_of( $item ), $item->get_name(), self::fmt( $qty ) ),
 				$widths,
 				$aligns,
 				10,
@@ -114,7 +115,7 @@ class PackingSlipGenerator {
 				foreach ( self::resolve_modules( $produkt, $qty ) as $mod_name => $menge ) {
 					$pdf->set_color( '#6E7882' );
 					$pdf->table_cols(
-						array( '', "\xE2\x80\x94 " . $mod_name, self::fmt( $menge ) ),
+						array( '', '', "\xE2\x80\x94 " . $mod_name, self::fmt( $menge ) ),
 						$widths,
 						$aligns,
 						9
@@ -160,6 +161,18 @@ class PackingSlipGenerator {
 			}
 		}
 		return $acc;
+	}
+
+	/**
+	 * Artikelnummer (SKU) einer Position, leer wenn keine gepflegt ist.
+	 *
+	 * @param \WC_Order_Item $item Position.
+	 * @return string
+	 */
+	protected static function sku_of( $item ) {
+		$product = is_callable( array( $item, 'get_product' ) ) ? $item->get_product() : null;
+
+		return $product ? (string) $product->get_sku() : '';
 	}
 
 	protected static function fmt( $n ) {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.111.0">
+<meta name="anleitung-stand" content="0.112.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.111.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.112.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.111.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.112.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -2300,6 +2300,29 @@ svg.sv{display:block;width:100%;height:auto}
 	<span class="titel">Pickliste, Lieferschein, Label – drei Zettel</span>
 	<p>Die <strong>Pickliste</strong> ist der Zettel fürs Lager: Artikel, Menge, Lagerplatz, keine Anschrift. Der <strong>Lieferschein</strong> liegt in der Kiste: Anschrift und Inhalt, keine Preise. Das <strong>Label</strong> klebt außen drauf – nur das kostet Geld.</p>
 </div>
+
+<h3>Automatisch am A4-Drucker</h3>
+<!-- schaubild:vers-lieferschein|Automatisch am A4-Drucker -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Lieferschein kommt von selbst">
+<div class="sb-kopf">Schaubild · Lieferschein kommt von selbst</div>
+<ol class="fluss c5">
+	<li class="du"><b>Kommissionieren</b><span>alles gescannt → „Kommissioniert“</span></li>
+	<li class="erp"><b>Lieferschein-PDF</b><span>je Bestellung einmal</span></li>
+	<li class="ext"><b>A4-Drucker am Pi</b><span>druckt den Lieferschein</span></li>
+	<li class="erp"><b>DHL-Label</b><span>wartet auf den Lieferschein, höchstens 10 Minuten</span></li>
+	<li class="ok"><b>Beides liegt am Packtisch</b><span>erst Lieferschein, dann Label</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span> <span class="ok">Ergebnis</span></p>
+</figure>
+<!-- /schaubild:vers-lieferschein|Automatisch am A4-Drucker -->
+
+<p>Steht am Packtisch ein A4-Drucker am Raspberry Pi und ist der automatische Lieferscheindruck eingeschaltet (Einrichtung: Kapitel D.20), musst du nichts klicken: Sobald die Bestellung <em>Kommissioniert</em> ist – oder spätestens, wenn ihr Versandlabel entsteht –, kommt der Lieferschein von selbst aus dem A4-Drucker. Darauf stehen Bestellnummer, Datum, Lieferadresse und die Artikel mit Artikelnummer und Menge, bei Sets auch die enthaltenen Teile. Preise stehen nie darauf.</p>
+
+<ul>
+	<li><strong>Reihenfolge:</strong> Das Label am Etikettendrucker wartet, bis der Lieferschein gedruckt ist. So liegen beide zusammen, wenn du packst. Ist der A4-Drucker aus, kommt das Label nach spätestens zehn Minuten trotzdem.</li>
+	<li><strong>Je Bestellung einmal:</strong> Brauchst du ihn noch einmal, nimm wie oben den Knopf <strong>Lieferschein</strong> auf der Karte – oder <span class="weg">Profilmenü → Etikettendrucker → Aufträge</span> → <strong>Erneut senden</strong>.</li>
+	<li><strong>Kein Papier, Drucker aus:</strong> Das ERP versucht es nach einer und nach zwei Minuten noch einmal. Klappt es dreimal nicht, steht der Auftrag dort auf <em>Fehler</em>, mit dem Grund. Papier nachlegen, Drucker an, dann <strong>Erneut senden</strong>.</li>
+</ul>
 
 <h2 id="vers-label"><span class="nr">B.8</span> Schritt 6: Versandlabel und „Versendet“</h2>
 
@@ -5354,7 +5377,38 @@ svg.sv{display:block;width:100%;height:auto}
 	<li>Ein Testlabel drucken – über einen Etikettendruck im Versand oder an der Platte.</li>
 </ol>
 
-<p>Die Auswahl <strong>Aufträge</strong> zeigt alles, was durch die Warteschlange ging: DHL-Labels, Etikettenbögen, Aufkleber. Ein Job wandert von <em>Wartend</em> über <em>Geclaimt</em> und <em>Druckt</em> nach <em>Gedruckt</em>; bleibt er auf <em>Wartend</em> stehen, holt kein Client ab. Ein Client bedient genau einen Drucker – für einen zweiten Drucker legst du einen zweiten an und startest auf dem Pi eine zweite Instanz.</p>
+<p>Die Auswahl <strong>Aufträge</strong> zeigt alles, was durch die Warteschlange ging: DHL-Labels, Lieferscheine, Etikettenbögen, Aufkleber – jeweils mit der Art vorne. Ein Job wandert von <em>Wartend</em> über <em>Geclaimt</em> und <em>Druckt</em> nach <em>Gedruckt</em>; bleibt er auf <em>Wartend</em> stehen, holt kein Client ab. Meldet der Pi einen Druckfehler, kommt der Auftrag nach einer Pause wieder auf <em>Wartend</em> („Neuer Versuch ab …“); nach dem dritten Versuch bleibt er auf <em>Fehler</em>. <strong>Erneut senden</strong> fängt wieder bei null an. Ein Client bedient genau einen Drucker – für einen zweiten Drucker legst du einen zweiten an und startest auf dem Pi eine zweite Instanz.</p>
+
+<h3>Lieferschein-Drucker (A4) einrichten</h3>
+<!-- schaubild:adm-pi|Lieferschein-Drucker (A4) einrichten -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Den A4-Drucker für Lieferscheine einrichten">
+<div class="sb-kopf">Schaubild · Den A4-Drucker für Lieferscheine einrichten</div>
+<ol class="fluss c3">
+	<li class="ext"><b>setup-samsung.sh auf dem Pi</b><span>CUPS-Queue samsung_a4, A4, 600 dpi</span></li>
+	<li class="du"><b>Drucker „a4“ anlegen</b><span>Profilmenü → Etikettendrucker, Token kopieren</span></li>
+	<li class="ext"><b>Instanz haster-print@a4</b><span>a4.env mit Token und Queue</span></li>
+	<li class="du"><b>Testseite „A4-Blatt“</b></li>
+	<li class="du"><b>Einstellung einschalten</b><span>„Lieferschein automatisch drucken“</span></li>
+	<li class="warn"><b>Fehler?</b><span>zwei neue Versuche, dann „Fehler“ → „Erneut senden“</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span> <span class="warn">Pflicht oder Ausnahme</span></p>
+</figure>
+<!-- /schaubild:adm-pi|Lieferschein-Drucker (A4) einrichten -->
+
+<p>Ein A4-Laser am selben Pi wie der Etikettendrucker druckt bei jeder versandfertigen Bestellung den Lieferschein (Kapitel B.7). Beschrieben am Beispiel Samsung SCX-4200 (nur USB); die genauen Befehle stehen in <code>raspberry-pi/README.md</code>, Abschnitt „Lieferschein-Drucker (A4)“.</p>
+
+<ol class="schritte">
+	<li>Drucker per USB an den Pi, einschalten. Auf dem Pi im Ordner <code>raspberry-pi</code>: <code>sudo ./setup-samsung.sh</code>. Das Skript installiert den Treiber, legt die Druckerwarteschlange <code>samsung_a4</code> an (A4, 600 dpi, einseitig, nicht Standarddrucker) und darf beliebig oft laufen.</li>
+	<li><span class="weg">Profilmenü → Etikettendrucker</span>: Drucker mit der Drucker-ID <code>a4</code> anlegen. Das Token sofort kopieren – es wird nur einmal angezeigt und gilt nur für diesen Drucker.</li>
+	<li>Auf dem Pi die Datei <code>/opt/haster-print/a4.env</code> aus <code>.env.a4.example</code> anlegen (Adresse, Token, <code>PRINTER_ID=a4</code>, <code>PRINTER_NAME=samsung_a4</code>) und den Dienst <code>haster-print@a4</code> starten. Der Drucker steht danach auf <em>Online</em>.</li>
+	<li>Beim Drucker <code>a4</code> das Format <strong>A4-Blatt</strong> wählen und <strong>Testetikett drucken</strong>.</li>
+	<li><span class="weg">Einstellungen → Plugin</span>, Bereich „Automatischer DHL-Druck“: <strong>Lieferschein automatisch drucken</strong> anhaken, Drucker-ID <code>a4</code> lassen.</li>
+</ol>
+
+<div class="kasten info">
+	<span class="titel">Erst ausprobieren, ohne zu drucken</span>
+	<p>Mit <code>DRY_RUN=true</code> in der <code>a4.env</code> schreibt der Dienst nur ins Protokoll, was er drucken würde, und lässt die Aufträge liegen. Zum Nachsehen auf dem Pi: <code>lpstat -p</code> (Zustand der Drucker) und <code>journalctl -u haster-print@a4 -f</code> (Protokoll des Dienstes).</p>
+</div>
 
 <h3>Bambu-Lab-Drucker anbinden</h3>
 <!-- schaubild:adm-pi|Bambu-Lab-Drucker anbinden -->
@@ -5836,7 +5890,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.111.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.112.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

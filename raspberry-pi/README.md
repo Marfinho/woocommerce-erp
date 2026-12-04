@@ -9,6 +9,10 @@ am Packtisch, einen fürs Lager) bedeuten mehrere registrierte Drucker im
 Backend und entsprechend mehrere laufende Client-Instanzen – auf einem
 oder auf mehreren Raspberry Pis, siehe unten.
 
+Wie Versandlabel und Lieferschein zusammenspielen (Bestand, Ablauf,
+Schnittstelle): [PRINTING.md](PRINTING.md). Einrichtung des A4-Druckers für
+Lieferscheine: Abschnitt [„Lieferschein-Drucker (A4)“](#lieferschein-drucker-a4).
+
 **Wichtig zum Netzwerk:** Der Pi baut ausschließlich eine ausgehende
 HTTPS-Verbindung zum WordPress-Server auf ("Pull"-Client). Es wird **keine
 Portfreigabe am Router** benötigt und **kein eingehender Port** geöffnet –
@@ -255,12 +259,22 @@ Artikel- oder Lagerplatz-Etikett. Zwei gängige Aufbauten:
 **Ein Pi, zwei Drucker** – empfohlen, wenn beide Drucker nah beieinander
 stehen (z. B. Packtisch und Lager im selben Raum oder Gebäude): Beide
 Drucker per USB an denselben Pi, in CUPS als zwei separate Drucker
-einrichten (Schritt 4, zweimal mit unterschiedlichem `-p NAME`), dann
-zwei Kopien von `/opt/haster-print` mit je eigener `.env`
-(`PRINTER_ID`/`PRINTER_NAME` unterschiedlich) und zwei systemd-Units
-(z. B. `haster-print-dhl.service` und `haster-print-lager.service`,
-kopiert aus `haster-print.service` mit angepasstem `WorkingDirectory`
-und `ExecStart`). Günstiger und weniger zu warten als ein zweiter Pi.
+einrichten (Schritt 4, zweimal mit unterschiedlichem `-p NAME`). Dann
+reicht **eine** Installation in `/opt/haster-print` mit der systemd-Vorlage
+`haster-print@.service`: Jede Instanz liest ihre eigene Datei
+`/opt/haster-print/<instanz>.env` (`PRINTER_ID`/`PRINTER_NAME`
+unterschiedlich), z. B. `haster-print@a4` → `a4.env`. Der bisherige
+Einzeldienst `haster-print` (liest `.env`) läuft daneben unverändert weiter.
+Günstiger und weniger zu warten als ein zweiter Pi.
+
+```bash
+sed "s/User=pi/User=$(whoami)/" haster-print@.service | sudo tee /etc/systemd/system/haster-print@.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now haster-print@a4
+```
+
+(Früher: zwei Kopien von `/opt/haster-print` mit je eigener Unit – das
+funktioniert weiterhin.)
 
 **Zwei separate Pis** – sinnvoll, wenn die Drucker weit auseinander
 stehen (unterschiedliche Räume, Stockwerke oder Standorte): ein
@@ -271,6 +285,83 @@ andere trotzdem weiter.
 
 In beiden Fällen ändert sich am WordPress-Backend nichts weiter: Jeder
 Drucker wird dort einmal angelegt, unabhängig davon, wie viele Pis dahinterstehen.
+
+### Lieferschein-Drucker (A4)
+
+Ein A4-Laser am selben Pi druckt bei jeder versandfertigen Bestellung den
+Lieferschein, das DHL-Label kommt wie bisher am Etikettendrucker – erst der
+Lieferschein, dann das Label. Hier am Beispiel **Samsung SCX-4200** (nur USB,
+Treiber `splix`). Hintergrund: [PRINTING.md](PRINTING.md).
+
+**1. Drucker in CUPS einrichten** (Queue `samsung_a4`, A4, 600 dpi,
+einseitig, nicht Standarddrucker). Das Skript ist idempotent, erneut
+ausführen schadet nicht:
+
+```bash
+cd raspberry-pi
+sudo ./setup-samsung.sh
+lp -d samsung_a4 testseite.pdf
+```
+
+Findet es den Drucker oder das PPD nicht: `lpinfo -v` bzw.
+`lpinfo -m | grep -i 4200` ansehen und mit `DEVICE_URI=…` bzw.
+`PPD_MODEL=…` vor dem Aufruf übersteuern.
+
+**2. Drucker im ERP anlegen und Token holen:** Profilmenü →
+Etikettendrucker → „Neuen Drucker anlegen“, Drucker-ID `a4`, Name z. B.
+„Lieferscheine Packtisch“. Das Token erscheint **nur einmal** – sofort
+kopieren. Es gilt ausschließlich für die Druck-Schnittstelle und nur für die
+Jobs dieses Druckers. Verloren oder verraten: „Token neu erzeugen“.
+
+**3. Client-Instanz für den A4-Drucker** (Programm aus Schritt 6 ist schon
+in `/opt/haster-print`; bei einem Update `haster_print_client.py` neu
+hineinkopieren):
+
+```bash
+cp haster_print_client.py /opt/haster-print/
+cp .env.a4.example /opt/haster-print/a4.env
+nano /opt/haster-print/a4.env      # WORDPRESS_URL, API_TOKEN, PRINTER_ID=a4, PRINTER_NAME=samsung_a4
+sed "s/User=pi/User=$(whoami)/" haster-print@.service | sudo tee /etc/systemd/system/haster-print@.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now haster-print@a4
+journalctl -u haster-print@a4 -f
+```
+
+Erst ausprobieren ohne zu drucken: `DRY_RUN=true` in `a4.env` – der Client
+loggt dann nur, was er drucken würde (mit dem `lp`-Befehl), und lässt die
+Jobs liegen. Danach wieder `false` und `sudo systemctl restart haster-print@a4`.
+
+**4. Testseite aus dem ERP:** Beim Drucker `a4` das Format „A4-Blatt“
+wählen und „Testetikett drucken“.
+
+**5. Einschalten:** Einstellungen → Plugin → „Automatischer DHL-Druck“:
+„Lieferschein automatisch drucken“ anhaken, Drucker-ID `a4`. Ab jetzt:
+Bestellung auf „Kommissioniert“ (oder DHL-Label erzeugt) → Lieferschein
+am A4-Drucker; das Label wartet bis zu 10 Minuten auf ihn.
+
+**Fehlerverhalten:** Der Client wartet, bis CUPS den Auftrag erledigt hat.
+Ist die Queue gestoppt oder hängt der Auftrag länger als
+`CUPS_JOB_TIMEOUT` (180 s) – Drucker aus, Papier leer –, bricht er ihn ab und
+meldet einen Fehler. Das ERP versucht es nach 1 und nach 2 Minuten erneut;
+nach dem dritten Versuch bleibt der Auftrag auf „Fehler“ und lässt sich im
+ERP mit „Erneut senden“ neu anstoßen. Grenze: Nimmt der Drucker die Daten
+an und meldet erst danach „Papier leer“, sieht CUPS über USB davon oft
+nichts – dann gilt der Auftrag als gedruckt und kommt heraus, sobald Papier
+nachgelegt ist.
+
+**Fehlersuche:**
+
+```bash
+lpstat -p                          # Zustand aller Queues (idle, printing, disabled)
+lpstat -o samsung_a4               # hängende Aufträge in CUPS
+sudo cupsenable samsung_a4         # gestoppte Queue wieder starten
+journalctl -u haster-print@a4 -f   # Client des A4-Druckers
+journalctl -u haster-print -f      # Client des Etikettendruckers
+```
+
+Im ERP unter Profilmenü → Etikettendrucker: Reiter „Drucker“ zeigt Online
+und „Letzter Kontakt“ (Heartbeat bei jeder Abfrage), Reiter „Aufträge“ Art,
+Versuche, Fehlermeldung und „Neuer Versuch ab …“.
 
 ### Brother QL über brother_ql (ohne CUPS)
 
