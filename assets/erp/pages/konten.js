@@ -120,13 +120,21 @@
 		function settingsCard() {
 			var s = data.settings;
 			var sync = h('input', { type: 'checkbox', id: 'kt-sync', checked: !!s.sync });
+			var every = h('select', { class: 'field', id: 'kt-every' });
+			(s.sync_choices || [10, 15, 30, 60, 120]).forEach(function (m) {
+				var o = h('option', { value: String(m) }, m < 60 ? m + ' Minuten' : (m === 60 ? '1 Stunde' : (m / 60) + ' Stunden'));
+				if (m === (s.sync_minutes || 30)) { o.selected = true; }
+				every.appendChild(o);
+			});
 			var look = h('input', { class: 'field', type: 'number', id: 'kt-look', min: '1', max: '3650', inputmode: 'numeric', value: String(s.lookback_days) });
 			var att = h('input', { class: 'field', type: 'number', id: 'kt-att', min: '1', max: '100', inputmode: 'numeric', value: String(s.max_attachment_mb) });
 			var save = h('button', { class: 'btn primary', type: 'submit' }, 'Speichern');
 
 			var form = h('form', { class: 'card kt-form' },
 				h('h3', null, 'Einstellungen'),
-				h('label', { class: 'kt-check', for: 'kt-sync' }, sync, h('span', null, 'Automatisch abrufen – alle fünf Minuten im Hintergrund')),
+				h('label', { class: 'kt-check', for: 'kt-sync' }, sync, h('span', null, 'Automatisch im Hintergrund abrufen')),
+				h('label', { class: 'kt-f', for: 'kt-every' }, h('span', null, 'Abruf alle'), every,
+					h('small', { class: 'muted' }, 'Jeder Abruf belegt auf dem Webspace bis zu 25 Sekunden einen PHP-Prozess. Vorgabe 30 Minuten; „Abrufen“ im Postfach holt jederzeit sofort.')),
 				h('label', { class: 'kt-f', for: 'kt-look' }, h('span', null, 'Wie weit zurück laden (Tage)'), look,
 					h('small', { class: 'muted' }, 'Gilt beim ersten Abruf eines Ordners; ältere Mails bleiben auf dem Server.')),
 				h('label', { class: 'kt-f', for: 'kt-att' }, h('span', null, 'Anhänge je Mail (MB höchstens)'), att,
@@ -136,9 +144,9 @@
 			form.addEventListener('submit', function (ev) {
 				ev.preventDefault();
 				save.disabled = true;
-				ui.api('konten/einstellungen', { method: 'POST', body: { sync: sync.checked, lookback_days: Number(look.value), max_attachment_mb: Number(att.value) } }).then(function (r) {
+				ui.api('konten/einstellungen', { method: 'POST', body: { sync: sync.checked, sync_minutes: Number(every.value), lookback_days: Number(look.value), max_attachment_mb: Number(att.value) } }).then(function (r) {
 					save.disabled = false;
-					s.sync = sync.checked; s.lookback_days = Number(look.value); s.max_attachment_mb = Number(att.value);
+					s.sync = sync.checked; s.sync_minutes = Number(every.value); s.lookback_days = Number(look.value); s.max_attachment_mb = Number(att.value);
 					ui.toast(r.message);
 				}).catch(function (e) { save.disabled = false; ui.toast(e.message, true); });
 			});

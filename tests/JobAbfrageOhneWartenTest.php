@@ -38,8 +38,10 @@ if ( ! function_exists( 'update_option' ) ) {
 	}
 }
 if ( ! function_exists( 'current_time' ) ) {
+	// Wie in KurzlinksTest: Der Wert spielt hier keine Rolle, beide Tests
+	// müssen aber mit derselben Nachbildung auskommen.
 	function current_time( $type, $gmt = 0 ) { // phpcs:ignore
-		return gmdate( 'Y-m-d H:i:s' );
+		return isset( $GLOBALS['lw16_test_today'] ) ? $GLOBALS['lw16_test_today'] : '2026-10-23';
 	}
 }
 if ( ! function_exists( 'wp_unslash' ) ) {

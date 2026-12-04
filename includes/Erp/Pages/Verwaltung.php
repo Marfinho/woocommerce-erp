@@ -1628,7 +1628,7 @@ class Verwaltung {
 	 * @return WP_REST_Response
 	 */
 	public static function systempruefung() {
-		$findings = Consistency::check( Consistency::collect() );
+		$findings = array_merge( Consistency::check( Consistency::collect() ), \Lindenweg16\Core\ServerLoad::findings() );
 		$sum      = Consistency::summarize( $findings );
 
 		$out = array();

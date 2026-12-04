@@ -110,13 +110,14 @@ class ErpKontenTest extends TestCase {
 
 	public function test_settings_are_clamped() {
 		$this->assertSame(
-			array( 'mail_sync_aktiv' => 1, 'mail_lookback_tage' => 3650, 'mail_max_anhang_mb' => 1 ),
-			Konten::clamp_settings( array( 'sync' => true, 'lookback_days' => 99999, 'max_attachment_mb' => -5 ) )
+			array( 'mail_sync_aktiv' => 1, 'mail_sync_minuten' => 60, 'mail_lookback_tage' => 3650, 'mail_max_anhang_mb' => 1 ),
+			Konten::clamp_settings( array( 'sync' => true, 'sync_minutes' => 60, 'lookback_days' => 99999, 'max_attachment_mb' => -5 ) )
 		);
 		$this->assertSame(
-			array( 'mail_sync_aktiv' => 0, 'mail_lookback_tage' => 90, 'mail_max_anhang_mb' => 20 ),
+			array( 'mail_sync_aktiv' => 0, 'mail_sync_minuten' => 30, 'mail_lookback_tage' => 90, 'mail_max_anhang_mb' => 20 ),
 			Konten::clamp_settings( array() )
 		);
+		$this->assertSame( 30, Konten::clamp_settings( array( 'sync_minutes' => 1 ) )['mail_sync_minuten'], 'Unbekannte Abstände fallen auf 30 Minuten zurück.' );
 		$this->assertSame( 100, Konten::clamp_settings( array( 'max_attachment_mb' => 500 ) )['mail_max_anhang_mb'] );
 	}
 
