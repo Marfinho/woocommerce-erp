@@ -228,6 +228,31 @@ class PrintJobRepository {
 		return ( (int) $now - $created ) < (int) $minutes * 60;
 	}
 
+	/**
+	 * Welche Datei gehört zu einem Teil eines Jobs? – reine Regel.
+	 *
+	 * Ein Job hat seine Hauptdatei (label_path) und beim Versandbogen eine
+	 * zweite (extra_path, der A5-Lieferschein). Der Client nennt nur den
+	 * Teil, nie einen Pfad.
+	 *
+	 * @param object $job  Datensatz.
+	 * @param string $part Leer/„label“ = Hauptdatei, „lieferschein“ = zweite Datei.
+	 * @return string Pfad, leer wenn es den Teil nicht gibt.
+	 */
+	public static function file_for_part( $job, $part ) {
+		$part = (string) $part;
+
+		if ( '' === $part || 'label' === $part ) {
+			return isset( $job->label_path ) ? (string) $job->label_path : '';
+		}
+
+		if ( 'lieferschein' === $part ) {
+			return isset( $job->extra_path ) ? (string) $job->extra_path : '';
+		}
+
+		return '';
+	}
+
 	/* -----------------------------------------------------------------
 	 * Datenbank
 	 * ------------------------------------------------------------- */
@@ -235,7 +260,7 @@ class PrintJobRepository {
 	/**
 	 * Job anlegen (status = queued).
 	 *
-	 * @param array $data {order_id, label_id, source, label_path, label_filename, label_format, width_mm, height_mm, printer_id, is_test, depends_on}
+	 * @param array $data {order_id, label_id, source, label_path, label_filename, label_format, width_mm, height_mm, printer_id, is_test, depends_on, extra_path}
 	 * @return int Neue ID.
 	 */
 	public static function create( array $data ) {
@@ -265,6 +290,11 @@ class PrintJobRepository {
 		if ( ! empty( $data['depends_on'] ) ) {
 			$zeile['depends_on'] = (int) $data['depends_on'];
 			$formate[]           = '%d';
+		}
+
+		if ( ! empty( $data['extra_path'] ) ) {
+			$zeile['extra_path'] = (string) $data['extra_path'];
+			$formate[]           = '%s';
 		}
 
 		$wpdb->insert( self::table(), $zeile, $formate );

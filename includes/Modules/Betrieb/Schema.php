@@ -910,7 +910,9 @@ class Schema {
 		// auf den Lieferschein derselben Bestellung, siehe
 		// PrintJobRepository::waits_for_dependency()). retry_at: frühester
 		// Zeitpunkt für den nächsten automatischen Versuch nach einem
-		// Fehler (PrintJobRepository::after_failure()).
+		// Fehler (PrintJobRepository::after_failure()). extra_path: zweite
+		// Datei eines Jobs – beim Versandbogen der A5-Lieferschein neben dem
+		// DHL-Label in label_path (PrintQueueService::enqueue_shipping_sheet()).
 		$t[] = "CREATE TABLE {$p}print_queue_jobs (
 			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			order_id BIGINT UNSIGNED NULL,
@@ -932,6 +934,7 @@ class Schema {
 			error_message TEXT NULL,
 			depends_on BIGINT UNSIGNED NULL,
 			retry_at DATETIME NULL,
+			extra_path VARCHAR(255) NULL,
 			PRIMARY KEY  (id),
 			KEY printer_status (printer_id, status),
 			KEY status (status),

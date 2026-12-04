@@ -76,6 +76,27 @@ DHL-Label erzeugt ──────────────► Job dhl_label �
 - **Trockenlauf:** `DRY_RUN=true` loggt, was gedruckt würde (samt
   `lp`-Befehl), und lässt die Jobs unangetastet.
 
+## Neu (0.113.0): Versandbogen
+
+```
+DHL-Label erzeugt ──► A5-Lieferschein ──► ein Job „versandbogen“ → Drucker „a4“
+                                            Pi: Label oben, Lieferschein unten → A4-Klebebogen (2 × 210 × 148 mm)
+```
+
+- Einstellung `versandbogen_aktiv` (Vorgabe aus). Dann entsteht beim Label
+  **ein** Job `source = versandbogen`: Hauptdatei das DHL-Label, zweite Datei
+  (`extra_path`) der Lieferschein im Format A5 quer
+  (`PackingSlipGenerator::generate( $id, '', 'a5' )`). Kein eigener
+  Lieferschein bei „Kommissioniert“, kein Label am Etikettendrucker.
+- `GET /jobs/{id}/file?part=lieferschein` liefert die zweite Datei; der Job
+  trägt `layout: versandbogen` und `parts`.
+- Der Client setzt mit PyMuPDF zusammen (`compose_shipping_sheet()`): Label
+  gedreht und unverkleinert mittig in die obere Hälfte, jede
+  Lieferscheinseite auf ein weiteres Etikett. Passt das Label nicht auf ein
+  Etikett, wird es abgelehnt statt verkleinert.
+- Je Bestellung nur ein Lieferschein: Das zweite Paket bekommt einen Bogen
+  nur mit Label (`PrintQueueService::sheet_needs_note()`).
+
 ### Abweichungen von der ursprünglichen Planung
 
 | Geplant | Umgesetzt | Warum |

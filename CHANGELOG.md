@@ -7,6 +7,18 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.113.0] – 2026-12-04
+
+### Neu: Versandbogen – DHL-Label und Lieferschein auf einem A4-Klebebogen
+- **Ein Bogen, zwei Aufkleber:** Mit der Einstellung „Versandbogen“ (`versandbogen_aktiv`, Vorgabe aus) entsteht beim DHL-Label **ein** Druckauftrag `versandbogen` an den A4-Drucker (`lieferschein_druck_drucker`). Der Pi setzt das Label gedreht und unverkleinert auf die obere, den Lieferschein auf die untere Hälfte eines A4-Klebebogens mit zwei Etiketten (210 × 148 mm). Kein eigener Lieferschein bei „Kommissioniert“, kein Label am Etikettendrucker – im Drucker liegen nur Klebebögen.
+- **Lieferschein im Format A5 quer:** `PackingSlipGenerator::generate( $id, $notiz, 'a5' )`, kompakt mit Firmenzeile statt CI-Kopf; ein langer Lieferschein läuft über mehrere A5-Seiten, die der Pi auf die folgenden Etiketten setzt. Je Bestellung ein Lieferschein: Das zweite Paket bekommt einen Bogen nur mit Label (`PrintQueueService::sheet_needs_note()`).
+- **Schnittstelle:** `GET /jobs/{id}/file?part=lieferschein` liefert die zweite Datei (Pfad nur aus der Datenbank, `PrintJobRepository::file_for_part()`); Jobs tragen `layout` und `parts`.
+- **Pi-Client:** `compose_shipping_sheet()` mit PyMuPDF (neu `requirements-versandbogen.txt`); ein Label, das nicht auf ein Etikett passt, wird endgültig abgelehnt statt verkleinert. Feinkorrektur `VERSANDBOGEN_OFFSET_X_MM` / `_Y_MM`.
+- Doku: README-Abschnitt „Versandbogen“, `PRINTING.md`; Betriebsanleitung B.7 „Versandbogen“ mit Schaubild, Hinweis in D.20. Tests in `tests/PrintQueueLieferscheinTest.php` und `raspberry-pi/tests/test_print_client.py` (setzen einen echten Bogen zusammen).
+
+### Geändert
+- **Datenbank (DB_VERSION 65):** `print_queue_jobs` um `extra_path`.
+
 ## [0.112.0] – 2026-12-04
 
 ### Neu: Lieferschein automatisch am A4-Drucker (Raspberry Pi)

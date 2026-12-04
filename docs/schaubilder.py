@@ -349,6 +349,13 @@ sb('vers-lieferschein|Automatisch am A4-Drucker', 'Lieferschein kommt von selbst
    erp('DHL-Label', 'wartet auf den Lieferschein, höchstens 10 Minuten'),
    ok('Beides liegt am Packtisch', 'erst Lieferschein, dann Label'))
 
+sb('vers-lieferschein|Versandbogen: Label und Lieferschein auf einem Klebebogen', 'Ein Bogen, zwei Aufkleber',
+   du('Label erzeugen', 'wie immer, einzeln oder im Stapel'),
+   erp('Lieferschein in halber Größe', 'nur beim ersten Paket der Bestellung'),
+   ext('A4-Drucker am Pi', 'Label oben, Lieferschein unten'),
+   du('Beide abziehen', 'Label außen aufs Paket, Lieferschein innen'),
+   ok('Kein Aufkleber verschenkt', 'langer Lieferschein: weiter auf dem nächsten Bogen'))
+
 sb('vers-label|Alle auf einmal: Stapel', 'Viele Pakete in einem Lauf',
    du('„Alle N Labels erzeugen“', 'über der Spalte „Zu packen“, mit Rückfrage'),
    erp('Je Bestellung ein Label', 'vorgeschlagenes Produkt und Gewicht, höchstens 20 je Lauf'),

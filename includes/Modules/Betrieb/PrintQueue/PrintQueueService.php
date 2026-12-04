@@ -32,6 +32,12 @@ class PrintQueueService {
 	const SOURCE_DELIVERY_NOTE = 'delivery_note';
 
 	/**
+	 * Quelle eines Versandbogens: DHL-Label und A5-Lieferschein auf einem
+	 * A4-Klebebogen mit zwei Etiketten (210 × 148 mm).
+	 */
+	const SOURCE_SHIPPING_SHEET = 'versandbogen';
+
+	/**
 	 * A4 in Millimetern – so erkennt der Pi-Client ein A4-Blatt.
 	 */
 	const A4_WIDTH_MM  = 210;
@@ -52,15 +58,16 @@ class PrintQueueService {
 	 */
 	public static function source_label( $source ) {
 		$namen = array(
-			'dhl_label'                => __( 'DHL-Label', 'lindenweg16' ),
-			self::SOURCE_DELIVERY_NOTE => __( 'Lieferschein', 'lindenweg16' ),
-			'test'                     => __( 'Testetikett', 'lindenweg16' ),
-			'article_bin_label'        => __( 'Artikel-/Lagerplatz-Etikett', 'lindenweg16' ),
-			'lager_label'              => __( 'Lageretikett', 'lindenweg16' ),
-			'product_label'            => __( 'Produktetikett', 'lindenweg16' ),
-			'roll_label'               => __( 'Rollenetikett', 'lindenweg16' ),
-			'run_label'                => __( 'Plattenetikett', 'lindenweg16' ),
-			'pick_aufkleber'           => __( 'Karton-Aufkleber', 'lindenweg16' ),
+			'dhl_label'                 => __( 'DHL-Label', 'lindenweg16' ),
+			self::SOURCE_DELIVERY_NOTE  => __( 'Lieferschein', 'lindenweg16' ),
+			self::SOURCE_SHIPPING_SHEET => __( 'Versandbogen (Label + Lieferschein)', 'lindenweg16' ),
+			'test'                      => __( 'Testetikett', 'lindenweg16' ),
+			'article_bin_label'         => __( 'Artikel-/Lagerplatz-Etikett', 'lindenweg16' ),
+			'lager_label'               => __( 'Lageretikett', 'lindenweg16' ),
+			'product_label'             => __( 'Produktetikett', 'lindenweg16' ),
+			'roll_label'                => __( 'Rollenetikett', 'lindenweg16' ),
+			'run_label'                 => __( 'Plattenetikett', 'lindenweg16' ),
+			'pick_aufkleber'            => __( 'Karton-Aufkleber', 'lindenweg16' ),
 		);
 
 		return isset( $namen[ $source ] ) ? $namen[ $source ] : (string) $source;
@@ -91,6 +98,96 @@ class PrintQueueService {
 	}
 
 	/**
+	 * Ist der Versandbogen eingeschaltet? Dann gehen Label und Lieferschein
+	 * gemeinsam an den A4-Drucker, sobald das Label entsteht.
+	 *
+	 * @return bool
+	 */
+	public static function shipping_sheet_active() {
+		return 1 === (int) Settings::get( 'versandbogen_aktiv', 0 )
+			&& '' !== sanitize_key( (string) Settings::get( 'lieferschein_druck_drucker', 'a4' ) );
+	}
+
+	/**
+	 * Kommt der Lieferschein mit auf den Versandbogen? – reine Regel.
+	 *
+	 * Je Bestellung genau einmal: Gab es schon einen Lieferschein (als
+	 * eigenes Blatt oder auf einem früheren Versandbogen, etwa beim ersten
+	 * von zwei Paketen), trägt dieser Bogen nur das Label.
+	 *
+	 * @param object|null $previous_sheet Letzter Versandbogen der Bestellung.
+	 * @param object|null $delivery_note  Letzter Lieferschein-Job der Bestellung.
+	 * @return bool
+	 */
+	public static function sheet_needs_note( $previous_sheet, $delivery_note ) {
+		if ( $delivery_note ) {
+			return false;
+		}
+
+		return ! ( $previous_sheet && ! empty( $previous_sheet->extra_path ) );
+	}
+
+	/**
+	 * Versandbogen anlegen: ein Job an den A4-Drucker mit dem DHL-Label als
+	 * Hauptdatei und – beim ersten Paket der Bestellung – dem Lieferschein im
+	 * Format A5 quer als zweiter Datei. Der Pi setzt das Label auf die obere
+	 * Hälfte des Bogens, den Lieferschein auf die untere; ein langer
+	 * Lieferschein läuft auf den nächsten Etiketten weiter.
+	 *
+	 * @param int    $order_id Bestellung.
+	 * @param int    $label_id Datensatz-ID des Labels.
+	 * @param string $filename Dateiname des abgelegten Labels.
+	 * @return int Job-ID, 0 bei Fehler.
+	 */
+	public static function enqueue_shipping_sheet( $order_id, $label_id, $filename ) {
+		$order_id   = (int) $order_id;
+		$printer_id = sanitize_key( (string) Settings::get( 'lieferschein_druck_drucker', 'a4' ) );
+		$key        = 'druck_ls_' . $order_id;
+
+		if ( '' === $printer_id || ! Lock::acquire( $key, 5 ) ) {
+			return 0;
+		}
+
+		try {
+			$extra = '';
+
+			if ( self::sheet_needs_note( PrintJobRepository::latest_for_order( $order_id, self::SOURCE_SHIPPING_SHEET ), PrintJobRepository::latest_for_order( $order_id, self::SOURCE_DELIVERY_NOTE ) ) ) {
+				try {
+					$note  = PackingSlipGenerator::generate( $order_id, '', 'a5' );
+					$extra = $note ? trailingslashit( Installer::docs_dir() ) . $note : '';
+				} catch ( \Throwable $e ) {
+					// Ohne Lieferschein lieber nur das Label drucken als gar nichts.
+					Log::error( 'betrieb', 'Lieferschein für den Versandbogen zu Bestellung #' . $order_id . ' fehlgeschlagen: ' . $e->getMessage(), array( 'order_id' => $order_id ) );
+				}
+			}
+
+			$job_id = PrintJobRepository::create(
+				array(
+					'order_id'       => $order_id,
+					'label_id'       => (int) $label_id,
+					'source'         => self::SOURCE_SHIPPING_SHEET,
+					'label_path'     => DhlLabelRepository::path( $filename ),
+					'label_filename' => $filename,
+					'label_format'   => 'A4',
+					'width_mm'       => self::A4_WIDTH_MM,
+					'height_mm'      => self::A4_HEIGHT_MM,
+					'printer_id'     => $printer_id,
+					'is_test'        => 0,
+					'extra_path'     => $extra,
+				)
+			);
+
+			if ( $job_id ) {
+				AuditLog::record( 'versandbogen_druckjob_angelegt', 'order', $order_id, array( 'job_id' => $job_id, 'drucker' => $printer_id, 'lieferschein' => '' !== $extra ) );
+			}
+
+			return (int) $job_id;
+		} finally {
+			Lock::release( $key );
+		}
+	}
+
+	/**
 	 * Hook woocommerce_order_status_changed: versandfertig → Lieferschein
 	 * in die Warteschlange. Fehler werden protokolliert, nie weitergereicht –
 	 * der Statuswechsel darf am Drucker nicht scheitern.
@@ -100,7 +197,8 @@ class PrintQueueService {
 	 * @param string $to       Neuer Status.
 	 */
 	public static function on_order_status_changed( $order_id, $from, $to ) {
-		if ( ! self::wants_delivery_note( $to, self::delivery_note_active() ) ) {
+		// Mit Versandbogen kommt der Lieferschein erst zusammen mit dem Label.
+		if ( self::shipping_sheet_active() || ! self::wants_delivery_note( $to, self::delivery_note_active() ) ) {
 			return;
 		}
 
@@ -211,6 +309,16 @@ class PrintQueueService {
 	 * @return int Job-ID, 0 wenn kein Job angelegt wurde.
 	 */
 	public static function maybe_enqueue_for_label( $order_id, $label_id, $filename ) {
+		// Versandbogen: Label und Lieferschein zusammen auf einen Klebebogen.
+		if ( self::shipping_sheet_active() ) {
+			try {
+				return self::enqueue_shipping_sheet( (int) $order_id, (int) $label_id, (string) $filename );
+			} catch ( \Throwable $e ) {
+				Log::error( 'betrieb', 'Versandbogen zu Bestellung #' . (int) $order_id . ' fehlgeschlagen: ' . $e->getMessage(), array( 'order_id' => (int) $order_id ) );
+				return 0;
+			}
+		}
+
 		// Erst der Lieferschein, dann das Label: Beides soll am Packtisch
 		// zusammen ankommen. Das Label wartet höchstens zehn Minuten.
 		$warte_auf = self::delivery_note_before_label( (int) $order_id );

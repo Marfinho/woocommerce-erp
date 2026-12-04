@@ -139,6 +139,12 @@ class Config:
     CUPS_WAIT_FOR_COMPLETION = _env_bool("CUPS_WAIT_FOR_COMPLETION", True)
     CUPS_JOB_TIMEOUT = int(os.environ.get("CUPS_JOB_TIMEOUT", "180"))
     CUPS_POLL_INTERVAL = float(os.environ.get("CUPS_POLL_INTERVAL", "2"))
+
+    # Versandbogen (A4-Klebebogen mit zwei Etiketten 210 x 148 mm): Feinkorrektur,
+    # falls der Drucker das Bild etwas versetzt druckt. Millimeter, positiv =
+    # nach rechts bzw. unten. Gilt für Label und Lieferschein gleichermaßen.
+    VERSANDBOGEN_OFFSET_X_MM = float(os.environ.get("VERSANDBOGEN_OFFSET_X_MM", "0"))
+    VERSANDBOGEN_OFFSET_Y_MM = float(os.environ.get("VERSANDBOGEN_OFFSET_Y_MM", "0"))
     LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO").upper()
 
     API_NAMESPACE = "lw16-print-queue/v1"
@@ -410,10 +416,13 @@ class ApiClient:
             log.warning("Netzwerkfehler bei failed(%s): %s", job_id, redact(str(exc)))
             return False
 
-    def download_file(self, job_id: int, target: Path) -> bool:
+    def download_file(self, job_id: int, target: Path, part: str = "") -> bool:
         try:
             with self.session.get(
-                f"{self.base}/jobs/{job_id}/file", timeout=30, stream=True
+                f"{self.base}/jobs/{job_id}/file",
+                params={"part": part} if part else None,
+                timeout=30,
+                stream=True,
             ) as r:
                 if r.status_code != 200:
                     log.error("PDF-Download für Job %s fehlgeschlagen: HTTP %s", job_id, r.status_code)
@@ -733,12 +742,97 @@ def print_via_brother_ql(pdf_path: Path) -> tuple[bool, str]:
 # ---------------------------------------------------------------------
 
 
+# ---------------------------------------------------------------------
+# Versandbogen: Label + Lieferschein auf einem A4-Klebebogen
+# ---------------------------------------------------------------------
+
+MM = 72 / 25.4
+A4_W, A4_H = 210 * MM, 297 * MM
+
+
+def sheet_slots(note_pages: int, with_label: bool = True) -> list[tuple[int, int]]:
+    """Wohin kommt was? Liste (Blatt, Hälfte) - Hälfte 0 oben, 1 unten.
+
+    Erster Eintrag ist das Label (oben auf Blatt 0), danach die Seiten des
+    Lieferscheins, eine je Etikett. Ein Lieferschein mit drei Seiten
+    braucht so zwei Bögen: Label | S. 1 und S. 2 | S. 3.
+    """
+    count = note_pages + (1 if with_label else 0)
+    return [(i // 2, i % 2) for i in range(count)]
+
+
+def half_rect(half: int, offset_x_mm: float = 0.0, offset_y_mm: float = 0.0) -> tuple[float, float, float, float]:
+    """Rechteck (x0, y0, x1, y1) in Punkten einer Bogenhälfte."""
+    dx, dy = offset_x_mm * MM, offset_y_mm * MM
+    top = half * A4_H / 2
+    return (dx, top + dy, A4_W + dx, top + A4_H / 2 + dy)
+
+
+def centered_rect(box: tuple[float, float, float, float], w: float, h: float) -> tuple[float, float, float, float]:
+    """Rechteck der Größe w x h mittig in box - ohne Skalieren."""
+    x0, y0, x1, y1 = box
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    return (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
+
+
+def _pymupdf():
+    try:
+        import pymupdf  # PyMuPDF >= 1.24
+        return pymupdf
+    except ImportError:
+        import fitz  # ältere PyMuPDF
+
+        return fitz
+
+
+def compose_shipping_sheet(label_pdf: Path, note_pdf: Optional[Path], out_pdf: Path) -> int:
+    """Label (obere Hälfte, unverkleinert, bei Bedarf gedreht) und die
+    Lieferscheinseiten (je eine Etikettenhälfte) auf A4-Seiten setzen.
+    Gibt die Zahl der Bögen zurück."""
+    pm = _pymupdf()
+    out = pm.open()
+    label = pm.open(str(label_pdf))
+    note = pm.open(str(note_pdf)) if note_pdf else None
+    try:
+        slots = sheet_slots(note.page_count if note else 0)
+        sheets = max(s for s, _ in slots) + 1
+        for _ in range(sheets):
+            out.new_page(width=A4_W, height=A4_H)
+
+        ox, oy = Config.VERSANDBOGEN_OFFSET_X_MM, Config.VERSANDBOGEN_OFFSET_Y_MM
+
+        # Label: Hochformat (103 x 199 mm) quer legen, damit es in die
+        # Hälfte (210 x 148 mm) passt. Nie skalieren - der Barcode muss
+        # in Originalgröße bleiben.
+        sheet, half = slots[0]
+        lw, lh = label[0].rect.width, label[0].rect.height
+        rotate = 90 if lh > lw else 0
+        w, h = (lh, lw) if rotate else (lw, lh)
+        box = half_rect(half, ox, oy)
+        if w > box[2] - box[0] + 0.5 or h > box[3] - box[1] + 0.5:
+            raise ValueError(f"Label {lw / MM:.0f} x {lh / MM:.0f} mm passt nicht auf ein Etikett 210 x 148 mm.")
+        out[sheet].show_pdf_page(pm.Rect(*centered_rect(box, w, h)), label, 0, rotate=rotate)
+
+        for page_no, (sheet, half) in enumerate(slots[1:]):
+            out[sheet].show_pdf_page(pm.Rect(*half_rect(half, ox, oy)), note, page_no)
+
+        out.save(str(out_pdf))
+        return sheets
+    finally:
+        label.close()
+        if note:
+            note.close()
+        out.close()
+
+
 # Meldungen, bei denen ein neuer Versuch nichts ändert: Das PDF selbst
 # oder das Format passt nicht. Dann gleich endgültig "Fehler".
 _FINAL_MARKERS = (
     "PDF konnte nicht gerastert werden",
     "passt nicht zum eingestellten Format",
     "Unbekanntes BROTHER_QL_LABEL",
+    "passt nicht auf ein Etikett",
+    "Versandbogen braucht",
 )
 
 
@@ -747,10 +841,37 @@ def is_final_error(message: str) -> bool:
 
 
 def describe_job(job: dict) -> str:
-    art = {"delivery_note": "Lieferschein", "dhl_label": "DHL-Label", "test": "Testetikett"}.get(
+    art = {"delivery_note": "Lieferschein", "dhl_label": "DHL-Label", "test": "Testetikett", "versandbogen": "Versandbogen"}.get(
         job.get("source", ""), job.get("source") or "Job"
     )
     return f"{art} {job.get('id')} (Bestellung {job.get('order_id')})"
+
+
+def prepare_shipping_sheet(api: ApiClient, job: dict, label_path: Path) -> tuple[bool, str]:
+    """Lieferschein (falls Teil des Jobs) laden und mit dem schon geladenen
+    Label zu einem A4-Bogen zusammensetzen. Ersetzt die Datei in label_path."""
+    if Config.PRINT_BACKEND == "brother_ql":
+        return False, "Versandbogen braucht einen A4-Drucker über CUPS, nicht brother_ql."
+
+    note_path: Optional[Path] = None
+    if "lieferschein" in (job.get("parts") or []):
+        note_path = label_path.with_name(label_path.stem + "-lieferschein.pdf")
+        if not api.download_file(int(job["id"]), note_path, part="lieferschein"):
+            return False, "Lieferschein des Versandbogens ließ sich nicht laden."
+
+    sheet_path = label_path.with_name(label_path.stem + "-bogen.pdf")
+    try:
+        sheets = compose_shipping_sheet(label_path, note_path, sheet_path)
+    except ImportError:
+        return False, "PyMuPDF fehlt auf dem Pi: venv/bin/pip install -r requirements-versandbogen.txt"
+    except Exception as exc:  # noqa: BLE001 - jede Ursache als Fehlermeldung zurück
+        return False, f"Versandbogen ließ sich nicht setzen: {exc}"[:500]
+
+    sheet_path.replace(label_path)
+    if note_path is not None:
+        note_path.unlink(missing_ok=True)
+    log.info("Versandbogen %s: %s Bogen.", job["id"], sheets)
+    return True, ""
 
 
 def process_job(api: ApiClient, job: dict) -> None:
@@ -788,6 +909,14 @@ def process_job(api: ApiClient, job: dict) -> None:
         # nach Ablauf des Locks) kann ihn erneut claimen.
         log.error("PDF-Download für Job %s fehlgeschlagen – Job bleibt offen.", job_id)
         return
+
+    if job.get("layout") == "versandbogen":
+        ok, message = prepare_shipping_sheet(api, job, target)
+        if not ok:
+            log.error("Versandbogen %s: %s", job_id, message)
+            api.fail(job_id, message, final=is_final_error(message))
+            return
+        width_mm, height_mm = 210, 297
 
     api.mark_printing(job_id)
 
