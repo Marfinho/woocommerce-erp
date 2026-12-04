@@ -52,5 +52,14 @@
 
 	// Jede halbe Minute reicht: Die Anzeige kennt nur Minuten, und ein
 	// Sekundentakt hielte den Bildschirm ohne Gewinn wach.
-	window.setInterval( tick, 30000 );
+	window.setInterval( function () {
+		if ( ! document.hidden ) {
+			tick();
+		}
+	}, 30000 );
+	document.addEventListener( 'visibilitychange', function () {
+		if ( ! document.hidden ) {
+			tick();
+		}
+	} );
 }() );

@@ -97,7 +97,9 @@
 		$( '[data-lw16-autorefresh]' ).each( function () {
 			var $container = $( this );
 			var action = $container.data( 'lw16-autorefresh' );
-			var interval = parseInt( $container.data( 'lw16-interval' ), 10 ) || 5000;
+			// Mindestens jede Minute (seit 0.111.0, vorher alle 5 Sekunden):
+			// Jeder Abruf belegt auf dem Webspace einen PHP-Prozess.
+			var interval = Math.max( 60000, parseInt( $container.data( 'lw16-interval' ), 10 ) || 60000 );
 
 			if ( typeof LW16Admin === 'undefined' || ! action ) {
 				return;
@@ -109,7 +111,8 @@
 				// der ganzen Karte das <details> wieder zuklappen bzw.
 				// Eingetipptes verwerfen - diesen Durchlauf dann einfach
 				// auslassen, der nächste greift wieder.
-				if ( $container.find( 'details[open]' ).length || $container.find( ':focus' ).length ) {
+				// Verborgener Tab: nichts abfragen.
+				if ( document.hidden || $container.find( 'details[open]' ).length || $container.find( ':focus' ).length ) {
 					return;
 				}
 

@@ -50,15 +50,17 @@ class LastschutzTest extends TestCase {
 		$settings = $this->read( 'includes/Core/Settings.php' );
 		$page     = $this->read( 'includes/Admin/SettingsPage.php' );
 
+		$this->assertMatchesRegularExpression( "/'besucher_zaehlen'\s*=>\s*1,/", $settings, 'Die Zählung ist standardmäßig an.' );
+		$this->assertMatchesRegularExpression( "/'besucher_live_takt'\s*=>\s*0,/", $settings, 'Der Live-Takt ist seit 0.111.0 standardmäßig aus.' );
+
 		foreach ( array( 'besucher_zaehlen', 'besucher_live_takt' ) as $key ) {
-			$this->assertMatchesRegularExpression( "/'" . $key . "'\s*=>\s*1,/", $settings, $key . ' ist standardmäßig an.' );
 			$this->assertMatchesRegularExpression( "/'" . $key . "'\s*=>\s*array\(.*'checkbox' \)/", $page, $key . ' ist als Häkchen einstellbar.' );
 		}
 	}
 
 	public function test_nachkauf_job_wird_nicht_mehr_eingeplant() {
 		$src       = $this->read( 'includes/Core/Scheduler.php' );
-		$recurring = substr( $src, strpos( $src, '$recurring = array(' ) );
+		$recurring = substr( $src, strpos( $src, 'public static function recurring(' ) );
 		$recurring = substr( $recurring, 0, strpos( $recurring, ');' ) );
 
 		$this->assertStringNotContainsString( 'HOOK_POSTPURCHASE', $recurring, 'Niemand hört den Job ab; eingeplant scheitert er stündlich.' );

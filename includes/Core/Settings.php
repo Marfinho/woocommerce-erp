@@ -98,7 +98,7 @@ class Settings {
 			// Besucherzählung (Live-Dashboard). Jede Meldung ist eine volle
 			// WordPress-Anfrage; bei viel Besuch lassen sich beide abschalten.
 			'besucher_zaehlen'          => 1,
-			'besucher_live_takt'        => 1,
+			'besucher_live_takt'        => 0,
 			// Reporting.
 			'digest_wochentag'          => 1, // Montag.
 			'export_email'              => get_bloginfo( 'admin_email' ),
@@ -150,6 +150,7 @@ class Settings {
 			'dhl_print_aufbewahrung_tage' => 30,
 			// Mailbox (IMAP/SMTP-Postfächer der Mitarbeiter).
 			'mail_sync_aktiv'           => 1,
+			'mail_sync_minuten'         => 30,
 			'mail_lookback_tage'        => 90,
 			'mail_max_anhang_mb'        => 20,
 			// Bambu-Lab-Anbindung (Bridge auf dem Raspberry Pi).

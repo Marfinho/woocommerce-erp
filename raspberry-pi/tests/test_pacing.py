@@ -204,3 +204,93 @@ def test_bei_serverfehlern_wird_wirklich_immer_laenger_gewartet(mod, monkeypatch
 def test_ratenlimit_beachtet_retry_after(mod, monkeypatch):
     pauses = drive(mod, monkeypatch, [Resp(429, headers={"Retry-After": "300"}), Resp(429)])
     assert pauses == [300, 30]
+
+
+# ---------------------------------------------------------------------
+# Kein Long-Polling mehr (Plugin 0.111.0)
+# ---------------------------------------------------------------------
+
+
+def _frisch(mod, monkeypatch):
+    """Modul ohne gesetzte Umgebungsvariablen neu laden (Standardwerte)."""
+    import importlib
+
+    for name in ("LONG_POLL_ENABLED", "FALLBACK_POLL_INTERVAL", "IDLE_POLL_MAX", "STATUS_HEARTBEAT", "BUSY_POLL_MAX"):
+        monkeypatch.delenv(name, raising=False)
+    return importlib.reload(mod)
+
+
+def test_standardwerte_ohne_long_polling(monkeypatch):
+    h = _frisch(hp, monkeypatch)
+    assert h.Config.LONG_POLL_ENABLED is False
+    assert h.Config.FALLBACK_POLL_INTERVAL == 10
+    assert h.Config.IDLE_POLL_MAX == 60
+
+    b = _frisch(bb, monkeypatch)
+    assert b.Config.LONG_POLL_ENABLED is False
+    assert b.Config.FALLBACK_POLL_INTERVAL == 5
+    assert b.Config.IDLE_POLL_MAX == 60
+    assert b.Config.STATUS_HEARTBEAT == 120
+
+    s = _frisch(sw, monkeypatch)
+    assert s.Config.LONG_POLL_ENABLED is False
+    assert s.Config.FALLBACK_POLL_INTERVAL == 5
+    assert s.Config.IDLE_POLL_MAX == 60
+
+
+@pytest.mark.parametrize("mod", [sw, hp])
+def test_auch_mit_altem_long_poll_schalter_wird_pausiert(mod, monkeypatch):
+    """Der Server wartet nicht mehr: Auch mit LONG_POLL_ENABLED=true muss der
+    Client selbst pausieren, sonst fragte er im Dauerfeuer."""
+    gesendet = []
+    pauses = []
+    queue = [Resp(204), Resp(204), Resp(200, {"jobs": []})]
+
+    class Api:
+        def get_jobs(self, wait):
+            gesendet.append(wait)
+            if not queue:
+                raise Stop()
+            return queue.pop(0)
+
+    monkeypatch.setattr(mod.Config, "validate", classmethod(lambda cls: None))
+    monkeypatch.setattr(mod.Config, "LONG_POLL_ENABLED", True)
+    monkeypatch.setattr(mod.Config, "FALLBACK_POLL_INTERVAL", 10)
+    monkeypatch.setattr(mod.Config, "IDLE_POLL_MAX", 60)
+    monkeypatch.setattr(mod, "ApiClient", Api)
+    monkeypatch.setattr(mod.time, "sleep", pauses.append)
+    if hasattr(mod, "prune_old_work_dirs"):
+        monkeypatch.setattr(mod, "prune_old_work_dirs", lambda: None)
+    monkeypatch.setattr(mod.Config, "DOWNLOAD_DIRECTORY", type("D", (), {"mkdir": lambda *a, **k: None})())
+
+    with pytest.raises(Stop):
+        mod.run()
+    # Auch eine 200 ohne Jobs ist Leerlauf.
+    assert pauses == [10, 20, 40]
+    assert gesendet[0] == mod.Config.LONG_POLL_TIMEOUT
+
+
+def test_ohne_long_poll_wird_wait_null_geschickt(monkeypatch):
+    gesendet = []
+
+    class Api:
+        def get_jobs(self, wait):
+            gesendet.append(wait)
+            raise Stop()
+
+    monkeypatch.setattr(hp.Config, "validate", classmethod(lambda cls: None))
+    monkeypatch.setattr(hp.Config, "LONG_POLL_ENABLED", False)
+    monkeypatch.setattr(hp, "ApiClient", Api)
+    monkeypatch.setattr(hp.Config, "DOWNLOAD_DIRECTORY", type("D", (), {"mkdir": lambda *a, **k: None})())
+    with pytest.raises(Stop):
+        hp.run()
+    assert gesendet == [0]
+
+
+def test_bridge_fragt_schneller_wenn_ein_auftrag_erwartet_wird():
+    assert bb.job_expected(Resp(204, headers={"X-LW16-Erwartet": "1"}), "IDLE") is True
+    assert bb.job_expected(Resp(204), "RUNNING") is True
+    assert bb.job_expected(Resp(204), "running") is True
+    assert bb.job_expected(Resp(204), "IDLE") is False
+    assert bb.job_expected(Resp(204), "FINISH") is False
+    assert bb.job_expected(None, "") is False

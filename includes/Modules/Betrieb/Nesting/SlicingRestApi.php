@@ -10,6 +10,7 @@ namespace Lindenweg16\Modules\Betrieb\Nesting;
 defined( 'ABSPATH' ) || exit;
 
 use Lindenweg16\Modules\Betrieb\Bambu\BambuPrinterRepository;
+use Lindenweg16\Modules\Betrieb\DevicePoll;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -26,9 +27,12 @@ class SlicingRestApi {
 
 	const NAMESPACE_V1 = 'lw16-slicing/v1';
 
+	/**
+	 * Grenzen des alten Long-Poll-Parameters wait – nur noch zur Erkennung
+	 * veralteter Clients, der Server wartet nicht mehr (seit 0.111.0).
+	 */
 	const WAIT_MIN = 5;
 	const WAIT_MAX = 30;
-	const POLL_INTERVAL_SECONDS = 1;
 
 	/**
 	 * Höchstgrösse einer Projekt- oder Druckdatei.
@@ -188,43 +192,32 @@ class SlicingRestApi {
 	}
 
 	/* -----------------------------------------------------------------
-	 * GET /jobs (Long/klassisches Polling)
+	 * GET /jobs (sofortige Antwort)
 	 * ------------------------------------------------------------- */
 
 	/**
-	 * Wartende Slicing-Aufträge liefern.
+	 * Wartende Slicing-Aufträge liefern: 200 mit Liste oder sofort 204.
+	 * Kein Long-Polling mehr (seit 0.111.0, siehe
+	 * PrintQueueRestApi::get_jobs()); `wait` wird ignoriert und nur für die
+	 * Systemprüfung vermerkt.
 	 *
 	 * @param WP_REST_Request $request Anfrage.
 	 * @return WP_REST_Response
 	 */
 	public function get_jobs( $request ) {
-		$wait = SlicingJobRepository::clamp_wait( $request->get_param( 'wait' ), self::WAIT_MIN, self::WAIT_MAX );
+		DevicePoll::note_wait( 'slicing', 'worker', SlicingJobRepository::clamp_wait( $request->get_param( 'wait' ), self::WAIT_MIN, self::WAIT_MAX ) );
 
-		if ( function_exists( 'set_time_limit' ) ) {
-			@set_time_limit( $wait + 15 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.PHP.DiscouragedPHPFunctions
+		if ( DevicePoll::stale_locks_due( 'slicing' ) ) {
+			SlicingJobRepository::release_stale_locks();
 		}
 
-		SlicingJobRepository::release_stale_locks();
+		$jobs = SlicingJobRepository::queued( 1 );
 
-		$deadline = microtime( true ) + $wait;
-
-		while ( true ) {
-			$jobs = SlicingJobRepository::queued( 1 );
-
-			if ( $jobs ) {
-				return new WP_REST_Response( array( 'jobs' => array_map( array( $this, 'job_to_array' ), $jobs ) ), 200 );
-			}
-
-			if ( microtime( true ) >= $deadline ) {
-				return new WP_REST_Response( null, 204 );
-			}
-
-			if ( function_exists( 'connection_aborted' ) && connection_aborted() ) {
-				return new WP_REST_Response( null, 204 );
-			}
-
-			usleep( self::POLL_INTERVAL_SECONDS * 1000000 );
+		if ( $jobs ) {
+			return new WP_REST_Response( array( 'jobs' => array_map( array( $this, 'job_to_array' ), $jobs ) ), 200 );
 		}
+
+		return new WP_REST_Response( null, 204 );
 	}
 
 	/**

@@ -601,7 +601,7 @@ class SettingsPage {
 	 * andere Frage, die kein Formular beim Speichern stellen kann.
 	 */
 	protected function render_systempruefung() {
-		$findings = Consistency::check( Consistency::collect() );
+		$findings = array_merge( Consistency::check( Consistency::collect() ), \Lindenweg16\Core\ServerLoad::findings() );
 		$summe    = Consistency::summarize( $findings );
 
 		echo '<h2>' . esc_html__( 'Systemprüfung', 'lindenweg16' ) . '</h2>';

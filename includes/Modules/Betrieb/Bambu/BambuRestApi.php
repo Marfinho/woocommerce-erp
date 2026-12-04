@@ -16,6 +16,7 @@ namespace Lindenweg16\Modules\Betrieb\Bambu;
 defined( 'ABSPATH' ) || exit;
 
 use Lindenweg16\Core\AuditLog;
+use Lindenweg16\Modules\Betrieb\DevicePoll;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -27,9 +28,12 @@ class BambuRestApi {
 
 	const NAMESPACE_V1 = 'lw16-bambu/v1';
 
+	/**
+	 * Grenzen des alten Long-Poll-Parameters wait – nur noch zur Erkennung
+	 * veralteter Bridges, der Server wartet nicht mehr (seit 0.111.0).
+	 */
 	const WAIT_MIN = 5;
 	const WAIT_MAX = 30;
-	const POLL_INTERVAL_SECONDS = 1;
 
 	/**
 	 * Höchstgröße einer 3MF-Datei. Eine Grenze für beide Enden, deshalb
@@ -242,63 +246,56 @@ class BambuRestApi {
 	}
 
 	/* -----------------------------------------------------------------
-	 * GET /jobs (Long Polling)
+	 * GET /jobs (sofortige Antwort)
 	 * ------------------------------------------------------------- */
 
 	/**
-	 * Wartende Jobs liefern – sofort, wenn welche da sind, sonst bis zu
-	 * `wait` Sekunden warten und danach 204 liefern.
+	 * Wartende Jobs liefern: 200 mit genau einem Job, wenn der Drucker frei
+	 * ist und einer wartet, sonst sofort 204. Kein Long-Polling mehr (seit
+	 * 0.111.0, siehe PrintQueueRestApi::get_jobs()); `wait` wird ignoriert
+	 * und nur für die Systemprüfung vermerkt.
 	 *
 	 * @param WP_REST_Request $request Anfrage.
 	 * @return WP_REST_Response
 	 */
 	public function get_jobs( $request ) {
 		$printer = $this->printer_of( $request );
-		$wait    = BambuJobRepository::clamp_wait( $request->get_param( 'wait' ), self::WAIT_MIN, self::WAIT_MAX );
 
-		if ( function_exists( 'set_time_limit' ) ) {
-			@set_time_limit( $wait + 15 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.PHP.DiscouragedPHPFunctions
+		DevicePoll::note_wait( 'bambu', $printer->printer_id, BambuJobRepository::clamp_wait( $request->get_param( 'wait' ), self::WAIT_MIN, self::WAIT_MAX ) );
+
+		if ( DevicePoll::stale_locks_due( 'bambu' ) ) {
+			BambuJobRepository::release_stale_locks();
 		}
 
-		BambuJobRepository::release_stale_locks();
 		BambuPrinterRepository::apply_status( (int) $printer->id, array( 'ip' => $this->client_ip() ) );
 
-		$deadline = microtime( true ) + $wait;
+		// Frisch lesen: „Platte ist frei“ kann gerade erst gemeldet worden sein.
+		$current = BambuPrinterRepository::find( (int) $printer->id );
 
-		while ( true ) {
-			// Frisch lesen: „Platte ist frei“ kann mitten im Warten kommen.
-			$current = BambuPrinterRepository::find( (int) $printer->id );
+		// Ein Drucker druckt immer nur einen Auftrag – läuft noch einer, wird
+		// kein neuer ausgeliefert, auch wenn mehrere warten. Und ohne
+		// bestätigt leere Platte gibt es keinen neuen Job: Der letzte Druck
+		// (auch ein privater) liegt womöglich noch auf dem Bett.
+		if ( BambuPrinterRepository::bed_is_clear( $current ) && ! BambuJobRepository::active_for_printer( $printer->printer_id ) ) {
+			$jobs = BambuJobRepository::queued_for_printer( $printer->printer_id, 1 );
 
-			// Ein Drucker kann immer nur einen Auftrag gleichzeitig drucken –
-			// läuft noch einer, wird kein neuer ausgeliefert, auch wenn schon
-			// mehrere in der Warteschlange stehen. Das muss INNERHALB der
-			// Warteschleife geprüft werden, nicht davor: sonst würde die
-			// Bridge während eines laufenden Drucks bei jeder Anfrage sofort
-			// eine leere Liste zurückbekommen (statt bis `wait` Sekunden zu
-			// warten) und in eine Busy-Loop laufen – unabhängig davon, ob
-			// Long Polling aktiv ist oder die Bridge klassisch pollt.
-			//
-			// Und ohne bestätigt leere Platte gibt es keinen neuen Job: Der
-			// letzte Druck (auch ein privater) liegt womöglich noch auf dem
-			// Bett, und der Drucker räumt es nicht selbst ab.
-			if ( BambuPrinterRepository::bed_is_clear( $current ) && ! BambuJobRepository::active_for_printer( $printer->printer_id ) ) {
-				$jobs = BambuJobRepository::queued_for_printer( $printer->printer_id, 1 );
-
-				if ( $jobs ) {
-					return new WP_REST_Response( array( 'jobs' => array_map( array( $this, 'job_to_array' ), $jobs ) ), 200 );
-				}
+			if ( $jobs ) {
+				return new WP_REST_Response( array( 'jobs' => array_map( array( $this, 'job_to_array' ), $jobs ) ), 200 );
 			}
 
-			if ( microtime( true ) >= $deadline ) {
-				return new WP_REST_Response( null, 204 );
-			}
-
-			if ( function_exists( 'connection_aborted' ) && connection_aborted() ) {
-				return new WP_REST_Response( null, 204 );
-			}
-
-			usleep( self::POLL_INTERVAL_SECONDS * 1000000 );
+			return new WP_REST_Response( null, 204 );
 		}
+
+		// Drucker belegt, aber Aufträge warten: Die Bridge fragt dann in
+		// kurzen Abständen weiter, damit der nächste Auftrag gleich nach dem
+		// Abräumen der Platte losgeht (siehe bambu_bridge.py, BUSY_POLL_MAX).
+		$res = new WP_REST_Response( null, 204 );
+
+		if ( BambuJobRepository::count_queued( $printer->printer_id ) > 0 ) {
+			$res->header( 'X-LW16-Erwartet', '1' );
+		}
+
+		return $res;
 	}
 
 	/**

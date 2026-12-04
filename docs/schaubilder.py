@@ -792,7 +792,7 @@ sb('adm-berichte', 'Ziele, Rückblick und Abschluss',
    ok('Werte eingefroren', 'ein Monatsbericht, der sich nachträglich ändert, ist keiner'))
 
 sb('adm-live', 'Was die Wand zeigt',
-   erp('Fragt alle 15 Sekunden', 'hält den Bildschirm wach'),
+   erp('Fragt jede Minute', 'hält den Bildschirm wach'),
    erp('Kennzahlen, Verkauf, Website', 'mit Zielchips'),
    erp('Produktion + Drucker', 'große Kacheln mit Fortschritt'),
    erp('Aufgaben aus „Heute“', 'Wandnutzer: alle, ohne persönliche Mails'),
@@ -800,10 +800,10 @@ sb('adm-live', 'Was die Wand zeigt',
 
 sb('adm-live|Besucher', 'Wer ist gerade auf der Website – ohne Cookie',
    ext('Besucher öffnet eine Seite', 'ohne Einwilligungsbanner, nichts wird im Browser gespeichert'),
-   erp('Seite meldet sich alle 25 Sekunden', 'mit einer Zufallsnummer, die nur im Tab lebt'),
+   erp('Seite meldet sich beim Öffnen', 'mit einer Zufallsnummer, die nur im Tab lebt; mit Live-Takt jede Minute'),
    erp('Server hält nur die Seite fest', 'Pfad, Titel, Bereich, Gerät – keine IP-Adresse, kein Browsername'),
-   du('„Besucher“ ansehen', 'Verkauf → Besucher, Reiter Jetzt aktualisiert alle 10 Sekunden'),
-   warn('Tab zu oder 90 Sekunden still', 'die Seite verschwindet aus der Anzeige'),
+   du('„Besucher“ ansehen', 'Verkauf → Besucher, Reiter Jetzt aktualisiert jede Minute'),
+   warn('Tab zu oder 150 Sekunden still', 'die Seite verschwindet aus der Anzeige'),
    erp('Reiter „Verlauf“', 'Aufrufe nach Tag, Wochentag und Uhrzeit: wann ist viel los?'),
    erp('Reiter „Wege“', 'zählt nur Schritte von Seite A nach B je Tag, ohne zu merken, wer es war'),
    erp('Produkte, Kampagnen, Suche, Fehlerseiten', 'weitere anonyme Tageszähler, 90 Tage'))
@@ -814,6 +814,13 @@ sb('adm-pruefung', 'Zwei Prüfungen',
    du('Kettenprüfung', ''),
    erp('Jeder Eintrag enthält den Hash des Vorgängers', ''),
    warn('Bruch', 'die Meldung sagt, an welcher Stelle'))
+
+sb('adm-pruefung|Serverlast', 'Was den Server unnötig belastet',
+   du('Systemprüfung starten', 'Bereich „Serverlast“'),
+   erp('Pi-Programm mit altem Long-Polling?', 'schickt noch wait > 0'),
+   erp('Mehr als 500 Fehlschläge?', 'geplante Hintergrundaufgaben'),
+   erp('Live-Takt an? Option über 1 MB?', 'jede offene Seite fragt jede Minute · großes Protokoll'),
+   warn('Warnung mit Abhilfe', 'Pi aktualisieren, Ursache beheben, Häkchen entfernen'))
 
 sb('adm-import', 'Daten aus einer Tabelle übernehmen',
    du('Blätter als CSV', 'Artikel zuerst, dann Druckjournal'),
@@ -871,6 +878,7 @@ sb('adm-automatisch', 'Was ohne Zutun läuft',
    erp('Action Scheduler', 'gehört zu WooCommerce'),
    erp('Bei Ereignissen', 'Lagerabgang, Storno, „wieder verfügbar“'),
    erp('Zeitgesteuert', 'Bankabruf stündlich · Mails · Sendungsverfolgung · Wartung der Warteschlangen'),
+   erp('Versetzt', 'Wartung und Mailabruf starten in verschiedenen Minuten'),
    warn('Ohne Besucher oder Cron', 'bleiben Aufgaben liegen → WooCommerce → Status → Geplante Aktionen'))
 
 sb('adm-livegang', 'Sauber starten',
@@ -897,7 +905,7 @@ sb('adm-mailbox', 'Von IONOS ins ERP und zurück',
    du('Postfach bei IONOS anlegen', ''),
    du('Mailbox → Postfächer', 'Bezeichnung, Adresse, Passwort, Besitzer'),
    du('Verbindung testen', 'Eingang und Ausgang müssen ein Häkchen haben'),
-   erp('Holt Mails per IMAP', 'alle 5 Minuten, beim Öffnen, „Jetzt abrufen“'),
+   erp('Holt Mails per IMAP', 'alle 30 Minuten (einstellbar), beim Öffnen, „Jetzt abrufen“'),
    du('Lesen, antworten, weiterleiten', 'Signatur + Layout der Shop-Mails'),
    ext('Gesendet über IONOS-SMTP', 'landet auch im Gesendet-Ordner bei IONOS'))
 

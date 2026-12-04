@@ -241,7 +241,7 @@
 		}
 
 		// Die Uhr zählt hier im Browser weiter; der Server kennt nur den Start.
-		ui.every(function () {
+		ui.tick(function () {
 			if (clockText && clockText.isConnected && state.data && state.data.clock && !state.data.clock.paused) {
 				clockText.textContent = hms(state.base + (Date.now() - state.fetched) / 1000);
 			}
@@ -663,7 +663,7 @@
 			ui.api('einstellungen/systempruefung').then(function (d) {
 				box.textContent = '';
 				var card = h('section', { class: 'card' }, h('h3', null, 'Systemprüfung'),
-					h('p', { class: 'muted' }, 'Diese Prüfung sucht Widersprüche, die erst später entstehen: ein Artikel, dessen Beschaffungsweg nachträglich geändert wurde, eine Verknüpfung auf ein gelöschtes Shop-Produkt, ein Bestand unter null.'));
+					h('p', { class: 'muted' }, 'Diese Prüfung sucht Widersprüche, die erst später entstehen: ein Artikel, dessen Beschaffungsweg nachträglich geändert wurde, eine Verknüpfung auf ein gelöschtes Shop-Produkt, ein Bestand unter null. Dazu, was den Webspace unnötig belastet (Bereich „Serverlast“): veraltete Pi-Programme, viele fehlgeschlagene Hintergrundaufgaben, der Live-Takt der Besucherzählung, übergroße Optionen.'));
 				if (!d.findings.length) { card.appendChild(h('div', { class: 'notice' }, 'Keine Widersprüche gefunden.')); }
 				else {
 					card.appendChild(h('div', { class: 'notice warn' }, d.errors + ' Fehler, ' + d.warnings + ' Warnungen. Ein Fehler blockiert einen Vorgang; eine Warnung ist etwas, das niemand mehr braucht.'));

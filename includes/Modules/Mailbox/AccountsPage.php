@@ -187,7 +187,13 @@ class AccountsPage {
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="lw16-card">';
 		wp_nonce_field( 'lw16_mail_settings_save' );
 		echo '<input type="hidden" name="action" value="lw16_mail_settings_save"><table class="form-table" role="presentation">';
-		echo '<tr><th>' . esc_html__( 'Automatisch abrufen', 'lindenweg16' ) . '</th><td><label><input type="checkbox" name="mail_sync_aktiv" value="1"' . checked( (int) Settings::get( 'mail_sync_aktiv', 1 ), 1, false ) . '> ' . esc_html__( 'Alle fünf Minuten im Hintergrund', 'lindenweg16' ) . '</label></td></tr>';
+		echo '<tr><th>' . esc_html__( 'Automatisch abrufen', 'lindenweg16' ) . '</th><td><label><input type="checkbox" name="mail_sync_aktiv" value="1"' . checked( (int) Settings::get( 'mail_sync_aktiv', 1 ), 1, false ) . '> ' . esc_html__( 'Im Hintergrund', 'lindenweg16' ) . '</label></td></tr>';
+		echo '<tr><th><label for="mail_sync_minuten">' . esc_html__( 'Abruf alle', 'lindenweg16' ) . '</label></th><td><select id="mail_sync_minuten" name="mail_sync_minuten">';
+		$minuten = (int) ( \Lindenweg16\Core\Scheduler::mail_sync_interval( Settings::get( 'mail_sync_minuten', 30 ) ) / 60 );
+		foreach ( \Lindenweg16\Core\Scheduler::MAIL_SYNC_CHOICES as $choice ) {
+			echo '<option value="' . (int) $choice . '"' . selected( $minuten, $choice, false ) . '>' . esc_html( sprintf( /* translators: %d: Minuten. */ __( '%d Minuten', 'lindenweg16' ), $choice ) ) . '</option>';
+		}
+		echo '</select></td></tr>';
 		echo '<tr><th><label for="mail_lookback_tage">' . esc_html__( 'Wie weit zurück laden', 'lindenweg16' ) . '</label></th><td><input type="number" min="1" max="3650" id="mail_lookback_tage" name="mail_lookback_tage" value="' . (int) Settings::get( 'mail_lookback_tage', 90 ) . '" class="small-text"> ' . esc_html__( 'Tage (beim ersten Abruf eines Ordners; ältere Mails bleiben auf dem Server)', 'lindenweg16' ) . '</td></tr>';
 		echo '<tr><th><label for="mail_max_anhang_mb">' . esc_html__( 'Anhänge je Mail', 'lindenweg16' ) . '</label></th><td><input type="number" min="1" max="100" id="mail_max_anhang_mb" name="mail_max_anhang_mb" value="' . (int) Settings::get( 'mail_max_anhang_mb', 20 ) . '" class="small-text"> ' . esc_html__( 'MB höchstens (IONOS erlaubt insgesamt 50 MB je Mail)', 'lindenweg16' ) . '</td></tr>';
 		echo '</table><p><button class="button button-primary">' . esc_html__( 'Speichern', 'lindenweg16' ) . '</button></p></form>';
@@ -317,6 +323,7 @@ class AccountsPage {
 		Settings::update(
 			array(
 				'mail_sync_aktiv'    => isset( $_POST['mail_sync_aktiv'] ) ? 1 : 0, // phpcs:ignore WordPress.Security.NonceVerification
+				'mail_sync_minuten'  => (int) ( \Lindenweg16\Core\Scheduler::mail_sync_interval( isset( $_POST['mail_sync_minuten'] ) ? (int) $_POST['mail_sync_minuten'] : 30 ) / 60 ), // phpcs:ignore WordPress.Security.NonceVerification
 				'mail_lookback_tage' => isset( $_POST['mail_lookback_tage'] ) ? max( 1, min( 3650, (int) $_POST['mail_lookback_tage'] ) ) : 90, // phpcs:ignore WordPress.Security.NonceVerification
 				'mail_max_anhang_mb' => isset( $_POST['mail_max_anhang_mb'] ) ? max( 1, min( 100, (int) $_POST['mail_max_anhang_mb'] ) ) : 20, // phpcs:ignore WordPress.Security.NonceVerification
 			)

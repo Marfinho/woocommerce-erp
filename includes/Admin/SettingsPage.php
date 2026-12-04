@@ -63,7 +63,7 @@ class SettingsPage {
 			),
 			__( 'Besucherzählung (Live-Dashboard)', 'lindenweg16' ) => array(
 				'besucher_zaehlen'   => array( __( 'Seitenaufrufe zählen. Jeder Aufruf meldet sich einmal beim Server; aus = keine Zählung und keine Live-Anzeige', 'lindenweg16' ), 'checkbox' ),
-				'besucher_live_takt' => array( __( 'Offene Seiten melden sich alle 25 Sekunden für die Live-Anzeige. Bei viel Besuch ausschalten: Jede Meldung belegt kurz eine Datenbankverbindung', 'lindenweg16' ), 'checkbox' ),
+				'besucher_live_takt' => array( __( 'Live-Takt: Offene Seiten melden sich jede Minute für die Live-Anzeige. Von selbst aus – jede Meldung ist eine eigene Anfrage an den Server und belegt kurz einen PHP-Prozess', 'lindenweg16' ), 'checkbox' ),
 			),
 			__( 'Oberfläche', 'lindenweg16' )     => array(
 				'erp_klassisch_umleiten' => array( __( 'Betriebsseiten im wp-admin (Lager, Aufträge, Versand, Artikel …) leiten ins ERP um. Die klassische Ansicht bleibt im ERP erreichbar.', 'lindenweg16' ), 'checkbox' ),

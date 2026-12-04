@@ -3,7 +3,7 @@
  * Plugin Name:       Lindenweg16 ERP
  * Plugin URI:        https://lindenweg16.de
  * Description:       Gesamtplugin für lindenweg16.de: Buchhaltung, Lagerverwaltung, Loyalty, Produktions- und Bestellplanung, Preiskalkulation, Kundenbindung, Support & Reporting – vollständig in WooCommerce integriert.
- * Version:           0.110.0
+ * Version:           0.111.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Lindenweg16
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'LW16_VERSION', '0.110.0' );
+define( 'LW16_VERSION', '0.111.0' );
 define( 'LW16_PLUGIN_FILE', __FILE__ );
 define( 'LW16_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LW16_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -56,6 +56,13 @@ spl_autoload_register(
  * anderen Aufrufen.
  */
 \Lindenweg16\Mcp\FastPath::maybe_serve();
+
+/**
+ * Meldung der Besucherzählung sofort beantworten, noch bevor WordPress
+ * WooCommerce und die übrigen Plugins lädt – siehe Erp\Traffic::maybe_serve().
+ * Tut nichts bei allen anderen Aufrufen.
+ */
+\Lindenweg16\Erp\Traffic::maybe_serve();
 
 /**
  * HPOS-Kompatibilität deklarieren.
@@ -117,10 +124,6 @@ add_action(
 			);
 			return;
 		}
-
-		// Meldung der Besucherzählung sofort beantworten – siehe Erp\Traffic::maybe_serve().
-		// Tut nichts bei allen anderen Aufrufen.
-		\Lindenweg16\Erp\Traffic::maybe_serve();
 
 		\Lindenweg16\Core\Plugin::instance()->boot();
 	}

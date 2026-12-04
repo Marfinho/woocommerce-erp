@@ -189,43 +189,44 @@ Der Dienst startet nach jedem Neustart des Pi automatisch wieder
 
 Im WordPress-Backend unter **Lindenweg16 → Betrieb → Druck-Warteschlange: Drucker** bei dem
 angelegten Drucker auf **„Testlabel drucken"** klicken. Der Pi holt den
-Job beim nächsten Kontakt ab (in der Regel deutlich unter 5 Sekunden) und
+Job beim nächsten Kontakt ab (mit Türklingel sofort, sonst nach höchstens
+`IDLE_POLL_MAX` Sekunden, Standard 60) und
 druckt ein Label mit dem Text „HASTER HAKEN / TESTLABEL / KEINE
 VERSENDUNG" – es entsteht dabei keine echte DHL-Sendung.
 
 ## Betrieb
 
-### Long Polling oder Intervall-Polling
+### Abfrage-Takt (kein Long Polling mehr)
 
-**Empfehlung (seit 0.106.0):** `LONG_POLL_ENABLED=false`, `FALLBACK_POLL_INTERVAL=10`,
-`IDLE_POLL_MAX=60` und die Türklingel über Home Assistant (`DOORBELL_MQTT_HOST`, siehe
-`.env.example`). Long Polling hält auf dem Webspace dauerhaft einen PHP-Worker belegt und
-fragt dabei jede Sekunde die Datenbank – Last neben dem Shop. Mit Klingel kommt ein neuer
-Job trotzdem sofort an; ohne Klingel spätestens nach `IDLE_POLL_MAX` Sekunden.
+Seit Plugin **0.111.0** antwortet WordPress auf `GET /jobs` **sofort**:
+`200` mit der Liste, wenn Jobs warten, sonst `204`. Long Polling gibt es
+nicht mehr – eine wartende Anfrage hielt auf dem Shared Hosting bis zu 30 s
+einen der knappen PHP-Prozesse besetzt, und Besucher des Shops mussten auf
+einen freien warten (Antwortzeiten von 0,8 auf 2,5 s, gelegentlich
+HTTP 500). Der Parameter `wait` wird noch angenommen, aber ignoriert; schickt
+ein Client `wait` > 0, meldet die **Systemprüfung** im ERP ihn als veraltet.
 
-Mit Long Polling hält der Client (`LONG_POLL_ENABLED=true`, Vorgabe im Code) eine Anfrage
-`GET /jobs?wait=25` offen, bis entweder ein Job verfügbar wird oder der
-Server nach der Wartezeit mit `204 No Content` antwortet – danach öffnet
-der Client sofort die nächste Anfrage. Es gibt kein festes
-5-Sekunden-Intervall und keine Busy-Loop.
+Der Client fragt deshalb in Abständen selbst nach:
 
-Server-Hinweis: `wait` wird serverseitig auf 5–30 Sekunden begrenzt. Läuft
-WordPress hinter einem Reverse-Proxy (nginx, Cloudflare Tunnel o. Ä.),
-muss dessen Proxy-Timeout größer sein als der maximale `wait`-Wert (30 s)
-zzgl. Puffer – üblicherweise reichen 60 s Proxy-Timeout. Ebenso sollte
-`max_execution_time` in PHP mindestens `wait + 15` Sekunden betragen; der
-Client setzt dies serverseitig bereits selbst (`set_time_limit`).
+- nach einer leeren Antwort **10 s** Pause (`FALLBACK_POLL_INTERVAL`),
+  jede weitere leere Antwort verdoppelt die Pause bis **60 s**
+  (`IDLE_POLL_MAX`),
+- nach einem Job sofort die nächste Abfrage und danach wieder ab 10 s.
 
-Sollte Long Polling wegen einer Hosting-Beschränkung nicht funktionieren
-(die Anfrage bricht immer nach wenigen Sekunden ab, ohne 204 zu liefern),
-auf klassisches Intervall-Polling zurückfallen:
+Empfohlen zusätzlich: die Türklingel über Home Assistant (`DOORBELL_MQTT_HOST`,
+siehe `.env.example` und Abschnitt „Türklingel“ weiter unten). Mit Klingel kommt ein
+Job sofort an; ohne Klingel spätestens nach `IDLE_POLL_MAX` Sekunden.
 
 ```env
 LONG_POLL_ENABLED=false
 FALLBACK_POLL_INTERVAL=10
+IDLE_POLL_MAX=60
 ```
 
-Zusammen mit der Türklingel ist das der empfohlene Betrieb (siehe oben).
+`LONG_POLL_ENABLED=true` aus einer alten `.env` schadet nicht mehr (der
+Server wartet ohnehin nicht), wird aber im Log und in der Systemprüfung
+angemahnt – bitte auf `false` setzen. PHP-`max_execution_time` und
+Proxy-Timeouts müssen für die Pi-Clients nicht mehr erhöht werden.
 
 ### Netzwerkfehler und Backoff
 
@@ -371,8 +372,8 @@ Zweiter, unabhängiger Dienst in diesem Ordner: `bambu_bridge.py`
 verbindet einen Bambu-Lab-3D-Drucker im **LAN-Modus** (kein
 Bambu-Cloud-Login) mit der Bambu-Warteschlange von WordPress
 (`Lindenweg16 → Betrieb → Bambu-Lab-Drucker`). Sie holt geslicte
-Druckdateien (`.gcode.3mf`) per Polling ab (Long Polling optional, siehe
-unten), lädt sie per **implizitem FTPS** (Port 990) auf den Drucker,
+Druckdateien (`.gcode.3mf`) in Abständen ab (siehe „Abfrage-Takt der
+Bridge“ unten), lädt sie per **implizitem FTPS** (Port 990) auf den Drucker,
 startet den Druck per MQTT und meldet Fortschritt sowie Live-Status
 (Temperaturen, Restzeit) laufend zurück.
 
@@ -542,26 +543,17 @@ Raspberry Pi mehrere Kopien von `/opt/bambu-bridge` mit je eigener
 `ExecStart`) – dieselbe Bauform wie bei mehreren Etikettendruckern an
 einem Pi (siehe oben, Abschnitt „Mehrere Drucker").
 
-### Polling: klassisch (Standard) oder Long Polling
+### Abfrage-Takt der Bridge
 
-Anders als der Etikettendrucker-Client (dort ist Long Polling der
-Standard) pollt die Bambu-Bridge standardmäßig **klassisch**: Jede
-Anfrage bekommt sofort eine Antwort (`SHORT_POLL_WAIT=0` – der Server
-hält dafür keinen PHP-Worker offen), danach eine Pause von
-`FALLBACK_POLL_INTERVAL` Sekunden bis zur nächsten Anfrage. Grund: Auf
-manchen Webhosting-Paketen (v. a. günstigen Shared-Hosting-Tarifen)
-kappt der Provider oder ein davorstehender Reverse-Proxy eine offen
-gehaltene Verbindung nach wenigen Sekunden von sich aus – die Bridge
-sähe das als Netzwerkfehler statt als sauberes `204` und würde ständig
-in den Backoff laufen, ohne dass ein Job je zuverlässig ankommt.
-Genauso wichtig auf Shared-Hosting mit wenigen PHP-FPM-Workern: Ein
-`SHORT_POLL_WAIT` größer als 0 hält je Anfrage einen Worker samt
-Datenbankverbindung für die gewählte Zeit offen (serverseitig auf
-5–30s begrenzt) – schon ein einzelner Drucker kann damit dauerhaft
-die Hälfte eines Workers belegen und die ganze Website spürbar
-verlangsamen. `SHORT_POLL_WAIT=0` sollte deshalb im klassischen Modus
-so bleiben; für kürzere Verzögerung eher `FALLBACK_POLL_INTERVAL`
-senken.
+Wie beim Etikettendrucker-Client antwortet WordPress sofort (seit Plugin
+0.111.0, kein Long Polling mehr). Die Bridge fragt nach einer leeren
+Antwort nach **5 s** wieder (`FALLBACK_POLL_INTERVAL`), danach mit
+verdoppelter Pause bis **60 s** (`IDLE_POLL_MAX`). **Schneller** – höchstens
+alle `BUSY_POLL_MAX` Sekunden (15) – fragt sie nur, solange am Drucker ein
+Druck läuft oder WordPress meldet, dass Aufträge auf diesen Drucker warten
+(Antwortkopf `X-LW16-Erwartet: 1`, z. B. weil die Platte noch nicht als
+abgeräumt bestätigt ist). Nach einem Auftrag geht es sofort wieder ab 5 s.
+Der Slicing-Worker fragt genauso (5 s bis 60 s, nach einem Auftrag wieder 5 s).
 
 **Leerlauf und Last auf dem Webspace.** Jede Abfrage startet auf dem
 Webspace WordPress samt WooCommerce komplett. Damit drei Programme auf dem
@@ -571,11 +563,11 @@ ausstieg), gilt seit 0.76.2 für alle drei:
 
 - **Leerlauf:** Nach jeder leeren Antwort (`204`) verdoppelt sich die
   Pause bis zur nächsten Abfrage – `FALLBACK_POLL_INTERVAL`, dann 10, 20,
-  40 … bis `IDLE_POLL_MAX` (Bridge und Slicing 60 s, Etiketten 30 s).
+  40 … bis `IDLE_POLL_MAX` (alle drei 60 s; Etiketten beginnen bei 10 s).
   Sobald ein Job kommt, geht es wieder im kurzen Takt weiter.
 - **Status (Bambu):** Wird alle `STATUS_INTERVAL` Sekunden nur lokal
-  geprüft und bloß bei einer Änderung gemeldet, sonst alle
-  `STATUS_HEARTBEAT` Sekunden (60) als Lebenszeichen.
+  geprüft und bloß bei einer echten Änderung gemeldet, sonst alle
+  `STATUS_HEARTBEAT` Sekunden (seit 0.111.0: 120) als Lebenszeichen.
 - **Kamera (Bambu):** Standbilder gehen nur hoch, solange in WordPress
   jemand das Live-Bild ansieht und bis zu zwei Minuten danach
   (`CAMERA_ONLY_WHEN_WATCHED`). Das erste frische Bild kann deshalb bis
@@ -589,19 +581,6 @@ ausstieg), gilt seit 0.76.2 für alle drei:
 hat auf dem IONOS-Webspace die ganze Seite mit Fehler 500 lahmgelegt
 (November 2026). Die Entlastung gehört in die Pi-Programme (oben) und in
 die Türklingel (unten).
-
-Wer weiß, dass der eigene Webspace lang offen gehaltene Verbindungen
-zuverlässig durchreicht (eigener Server, VPS, die meisten Managed-
-WordPress-Hoster), kann in `.env.bambu` auf Long Polling umstellen für
-etwas geringere Verzögerung bis zum Abholen eines Jobs:
-
-```env
-LONG_POLL_ENABLED=true
-```
-
-Ob Long Polling beim eigenen Hoster überhaupt funktioniert, zeigt sich
-im Log: Bricht `GET /jobs` regelmäßig mit einem Verbindungsfehler statt
-mit einem sauberen `204` ab, bleibt es bei `LONG_POLL_ENABLED=false`.
 
 ### Türklingel über Home Assistant (statt ständig nachzufragen)
 

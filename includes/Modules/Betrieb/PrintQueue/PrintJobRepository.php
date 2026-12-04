@@ -70,38 +70,29 @@ class PrintJobRepository {
 	}
 
 	/**
-	 * Wartezeit eines Long-Poll-Requests serverseitig begrenzen.
+	 * Vom Client angeforderte Long-Poll-Wartezeit lesen und begrenzen.
+	 *
+	 * Seit 0.111.0 wartet der Server nie mehr (PrintQueueRestApi::get_jobs()
+	 * antwortet sofort). Der Wert dient nur noch dazu, veraltete Pi-Clients
+	 * zu erkennen, die weiterhin `wait` > 0 schicken (Systemprüfung). Ohne
+	 * Angabe, bei 0 und bei Unsinn ist das Ergebnis deshalb 0 („will nicht
+	 * warten“); nur ein positiver Wert wird in [$min, $max] begrenzt.
 	 *
 	 * @param mixed $requested Angeforderte Sekunden (aus der Anfrage).
-	 * @param int   $min       Untergrenze.
+	 * @param int   $min       Untergrenze für einen positiven Wert.
 	 * @param int   $max       Obergrenze.
-	 * @param int   $default   Rückfallwert ohne Angabe.
+	 * @param int   $default   Ergebnis ohne Angabe (Vorgabe 0).
 	 * @return int
 	 */
-	public static function clamp_wait( $requested, $min = 5, $max = 30, $default = 25 ) {
-		if ( '' === $requested || null === $requested ) {
-			return $default;
+	public static function clamp_wait( $requested, $min = 5, $max = 30, $default = 0 ) {
+		if ( '' === $requested || null === $requested || is_array( $requested ) ) {
+			return max( 0, (int) $default );
 		}
 
 		$wert = (int) $requested;
 
-		// Explizit angefordertes wait=0 heißt "sofort antworten, nicht
-		// serverseitig warten" - das schickt der Pi-Client im klassischen
-		// Intervall-Modus (LONG_POLL_ENABLED=false, siehe
-		// haster_print_client.py). Bisher wurde 0 wie "nicht angegeben"
-		// behandelt und auf den Long-Poll-Default gehoben: Jede angeblich
-		// kurze Anfrage hielt dann doch einen PHP-Worker samt
-		// Datenbankverbindung 25 Sekunden in der Warteschleife fest -
-		// derselbe Fehler, der bei der Bambu- und der Slicing-Warteschlange
-		// schon behoben war (siehe BambuJobRepository::clamp_wait()).
-		// "Kein wait angegeben" (leer/null, oben abgefangen) ergibt
-		// weiterhin den Long-Poll-Default.
-		if ( 0 === $wert ) {
+		if ( $wert <= 0 ) {
 			return 0;
-		}
-
-		if ( $wert < 0 ) {
-			return $default;
 		}
 
 		return max( (int) $min, min( (int) $max, $wert ) );

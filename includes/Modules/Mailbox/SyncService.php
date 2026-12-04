@@ -36,9 +36,22 @@ class SyncService {
 	const BATCH = 40;
 
 	/**
-	 * Höchstdauer eines Durchgangs in Sekunden.
+	 * Höchstdauer eines Durchgangs in Sekunden (je Postfach).
 	 */
 	const BUDGET = 20;
+
+	/**
+	 * Höchstdauer des Hintergrundlaufs über alle Postfächer (Sekunden). Bis
+	 * 0.110.0 waren es 40 s; ein Lauf belegt so lange einen PHP-Prozess. Was
+	 * nicht passt, holt der nächste Lauf: Der Abgleich merkt sich je Ordner
+	 * die letzte UID, und der nächste Lauf beginnt beim nächsten Postfach.
+	 */
+	const RUN_BUDGET = 25;
+
+	/**
+	 * Option: Postfach, mit dem der nächste Hintergrundlauf beginnt.
+	 */
+	const NEXT_OPTION = 'lw16_mail_sync_next';
 
 	/**
 	 * Größere Mails werden nur mit Kopfzeilen geholt (Bytes). Beim Lesen
@@ -64,20 +77,45 @@ class SyncService {
 
 		$service = new self();
 		$start   = microtime( true );
+		$ids     = array();
 
 		foreach ( MailRepository::all_accounts() as $account ) {
-			if ( empty( $account['active'] ) ) {
-				continue;
+			if ( ! empty( $account['active'] ) ) {
+				$ids[] = (int) $account['id'];
 			}
-
-			// Die Gesamtdauer ist begrenzt; was nicht mehr passt, kommt im nächsten Lauf.
-			$left = self::BUDGET * 2 - ( microtime( true ) - $start );
-			if ( $left < 3 ) {
-				break;
-			}
-
-			$service->sync_account( (int) $account['id'], array( 'budget' => min( self::BUDGET, $left ) ) );
 		}
+
+		foreach ( self::rotate( $ids, (int) get_option( self::NEXT_OPTION, 0 ) ) as $id ) {
+			// Die Gesamtdauer ist begrenzt; was nicht mehr passt, kommt im nächsten Lauf.
+			$left = self::RUN_BUDGET - ( microtime( true ) - $start );
+			if ( $left < 3 ) {
+				update_option( self::NEXT_OPTION, $id, false );
+				return;
+			}
+
+			$service->sync_account( $id, array( 'budget' => min( self::BUDGET, $left ) ) );
+		}
+
+		delete_option( self::NEXT_OPTION );
+	}
+
+	/**
+	 * Reihenfolge der Postfächer: ab dem, bei dem der letzte Lauf aufhören
+	 * musste – reine Regel. So kommt jedes Postfach dran, auch wenn ein
+	 * großes die ganze Zeit eines Laufs braucht.
+	 *
+	 * @param int[] $ids   Aktive Postfächer.
+	 * @param int   $first Postfach, mit dem begonnen wird (0 = vorn).
+	 * @return int[]
+	 */
+	public static function rotate( array $ids, $first ) {
+		$at = array_search( (int) $first, $ids, true );
+
+		if ( false === $at ) {
+			return array_values( $ids );
+		}
+
+		return array_merge( array_slice( $ids, $at ), array_slice( $ids, 0, $at ) );
 	}
 
 	/**

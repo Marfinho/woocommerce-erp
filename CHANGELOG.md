@@ -7,6 +7,26 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.111.0] – 2026-12-04
+
+Ziel dieser Version: den Server entlasten. Auf dem geteilten Webspace arbeiten nur wenige PHP-Prozesse gleichzeitig; jede Anfrage, die einen davon festhält, lässt Besucher warten (bei zehn gleichzeitigen Aufrufen stieg die Antwortzeit von 0,8 auf 2,5 s, gelegentlich kam HTTP 500).
+
+### Neu: Systemprüfung „Serverlast“, einstellbarer Mailabruf
+- **Systemprüfung, Bereich „Serverlast“** (`/lw16/v1/erp/einstellungen/systempruefung` und klassische Systemprüfung): warnt, wenn ein Pi-Programm noch `wait` > 0 schickt (veraltete Version mit Long-Polling, Vermerk zwei Tage in der Option `lw16_pi_wait_alt`), wenn mehr als 500 Hintergrundaufgaben fehlgeschlagen sind, wenn der Live-Takt der Besucherzählung an ist und wenn eine Option größer als 1 MB ist (z. B. `jetpack_log` – wird nur gemeldet, nie gelöscht). `includes/Core/ServerLoad.php`.
+- **Mailabruf einstellbar:** `lw16_mail_sync` läuft jetzt alle 30 Minuten (vorher alle 5), wählbar 10/15/30/60/120 Minuten unter Mailbox → Postfächer („Abruf alle“, Einstellung `mail_sync_minuten`). Ein Lauf dauert höchstens 25 Sekunden; was übrig bleibt, holt der nächste Lauf, beginnend beim Postfach, an dem der letzte aufgehört hat. „Jetzt abrufen“ und der Abruf beim Öffnen bleiben.
+- Betriebsanleitung: neuer Abschnitt „Serverlast“ in D.18 mit Schaubild; D.17, D.20, D.21 und D.25 auf die neuen Takte angepasst.
+
+### Geändert
+- **Kein Long-Polling mehr:** `GET /jobs` von Etikettendrucker (`PrintQueueRestApi`), Bambu-Bridge (`BambuRestApi`) und Slicing-Worker (`SlicingRestApi`) antwortet sofort mit 200 und Liste oder 204 – ohne Schleife, `usleep` und `set_time_limit`. Der Parameter `wait` wird noch angenommen, aber ignoriert; `clamp_wait()` liefert ohne Angabe und bei 0 oder negativ jetzt 0. `release_stale_locks()` läuft höchstens einmal je Minute und Warteschlange (Transient `lw16_stale_<kanal>`, `DevicePoll`). Die Bambu-Antwort trägt `X-LW16-Erwartet: 1`, wenn ein Auftrag nur auf die freie Platte wartet. Ein Bambu-Drucker gilt nach 180 s (vorher 120 s) ohne Meldung als offline, passend zum selteneren Lebenszeichen.
+- **Pi-Programme fragen in Abständen:** `haster_print_client.py` mit `LONG_POLL_ENABLED=False` als Vorgabe, Leerlauf 10 s, verdoppelt bis 60 s, nach einem Job sofort wieder 10 s. `bambu_bridge.py` und `slicing_worker.py`: 5 s, verdoppelt bis 60 s; die Bridge bleibt bei höchstens 15 s, solange ein Druck läuft oder ein Auftrag erwartet wird (`BUSY_POLL_MAX`). Bambu-Status nur bei echter Änderung, sonst alle 120 s (`STATUS_HEARTBEAT`, vorher 60). README und `.env`-Beispiele angepasst, die Long-Polling-Empfehlung ist gestrichen.
+- **Besucherzählung:** Der Live-Takt (`besucher_live_takt`) ist neu von selbst aus; bestehende Einstellungen bleiben, wie sie sind. Eingeschaltet meldet sich eine Seite jede Minute statt alle 25 s; eine Seite gilt 150 s (vorher 90 s) als offen. Der Schnellweg für die Zählung (`Traffic::maybe_serve()`) antwortet jetzt beim Laden der Plugin-Datei, noch vor WooCommerce und dem übrigen Plugin – nur wenn WooCommerce aktiv ist.
+- **ERP-Hintergrundabfragen:** Alle Abfrageschleifen laufen über einen gemeinsamen Helfer (`poll()` in `assets/erp/erp.js`), der im verborgenen Tab pausiert und beim Zurückkehren eine überfällige Abfrage sofort nachholt. Mindestabstand 60 s, Kommissionierung 30 s (Untergrenze 20 s). Druckfarm-Kiosk 5 → 60 s, Druckerakte, Platte/Run und Produktion 10 → 60 s, Workflow-Board 15 → 60 s, Live-Bildschirm 15 → 60 s, Besucher jetzt 10 → 60 s, Bambu-Karten im wp-admin 5 → 60 s. Reine Uhren zeichnen nur im sichtbaren Tab. WordPress-Heartbeat auf ERP-Seiten 60 s (`Lindenweg16\Erp\Heartbeat`).
+- **Zeitgesteuerte Aufgaben entzerrt:** Die Wartung von DHL-Druck, Bambu und Slicing und der Mailabruf starten jetzt in verschiedenen Minuten (Versatz 1, 2, 3 und 4 Minuten) statt alle in derselben Sekunde. Bestehende Einplanungen werden beim Update einmalig neu angelegt (Option `lw16_einplanung_stand`).
+- **Datenbank aufräumen:** Fehlgeschlagene Action-Scheduler-Aufgaben gehören jetzt zur regelmäßigen Bereinigung (Filter `action_scheduler_default_cleaner_statuses`, nach 30 Tagen). Einmalig nach dem Update löscht der Job `lw16_db_aufraeumen` in Häppchen von höchstens 20 s alle Fehlschläge älter als 30 Tage und alle Aufgaben mit Hook-Präfix `pinterest` (inkl. `pinterest_for_woocommerce`) samt Logeinträgen. `includes/Core/Housekeeping.php`.
+
+### Behoben
+- **2.488 Fehlschläge von `lw16_postpurchase_mails`:** Der Job war bis 0.97.5 als täglicher Job eingeplant, aber kein Code hörte auf ihn („no callbacks are registered“). Der Action Scheduler plante ihn nach den Fehlschlägen nicht mehr nach; die stündliche Prüfung `ensure_recurring()` fand dann keinen Lauf und legte einen neuen an – so entstand etwa ein Fehlschlag je Stunde (1. 9. bis 9. 11. 2026). Behoben ist das seit 0.97.5; neu prüft ein Test, dass jeder eingeplante Job einen Rückruf hat, und die Altlast wird jetzt gelöscht.
+
 ## [0.110.0] – 2026-12-03
 
 ### Neu: Geführte Touren im ERP

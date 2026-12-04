@@ -203,6 +203,7 @@ class Konten {
 	public static function clamp_settings( array $in ) {
 		return array(
 			'mail_sync_aktiv'    => ! empty( $in['sync'] ) ? 1 : 0,
+			'mail_sync_minuten'  => (int) ( \Lindenweg16\Core\Scheduler::mail_sync_interval( isset( $in['sync_minutes'] ) ? $in['sync_minutes'] : 0 ) / 60 ),
 			'mail_lookback_tage' => isset( $in['lookback_days'] ) ? max( 1, min( 3650, (int) $in['lookback_days'] ) ) : 90,
 			'mail_max_anhang_mb' => isset( $in['max_attachment_mb'] ) ? max( 1, min( 100, (int) $in['max_attachment_mb'] ) ) : 20,
 		);
@@ -350,6 +351,8 @@ class Konten {
 			'signature' => "{name}\n" . (string) Settings::get( 'firma_name', '' ),
 			'settings'  => array(
 				'sync'              => (bool) (int) Settings::get( 'mail_sync_aktiv', 1 ),
+				'sync_minutes'      => (int) ( \Lindenweg16\Core\Scheduler::mail_sync_interval( Settings::get( 'mail_sync_minuten', 30 ) ) / 60 ),
+				'sync_choices'      => \Lindenweg16\Core\Scheduler::MAIL_SYNC_CHOICES,
 				'lookback_days'     => (int) Settings::get( 'mail_lookback_tage', 90 ),
 				'max_attachment_mb' => (int) Settings::get( 'mail_max_anhang_mb', 20 ),
 			),

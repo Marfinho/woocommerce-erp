@@ -52,10 +52,9 @@ Platte von Hand gegenprüfen (Ergebnis-3MF in Bambu Studio öffnen und die
 erzeugten Druckdaten ansehen), bevor ein automatisch geslicter Auftrag
 ungeprüft auf einen echten Drucker geht.
 
-Läuft wie die Bambu-Bridge standardmässig mit klassischem Intervall-
-Polling (LONG_POLL_ENABLED=false) statt Long Polling - siehe dort für die
-Begründung (manche Webhosting-Pakete kappen lang offen gehaltene
-Verbindungen).
+Fragt wie die Bambu-Bridge in Abständen nach Aufträgen: 5 s, im Leerlauf
+verdoppelt bis 60 s, nach einem Auftrag sofort wieder 5 s. WordPress
+antwortet sofort (Long-Polling gibt es seit Plugin 0.111.0 nicht mehr).
 
 Aufruf:
     python3 slicing_worker.py
@@ -149,16 +148,12 @@ class Config:
     WORDPRESS_URL = os.environ.get("WORDPRESS_URL", "").rstrip("/")
     API_TOKEN = os.environ.get("API_TOKEN", "")
 
-    # Siehe Modulkommentar: Standard ist klassisches Intervall-Polling,
-    # nicht Long Polling.
+    # Long-Polling ist abgeschafft (Plugin 0.111.0): WordPress antwortet auf
+    # GET /jobs sofort und ignoriert "wait". LONG_POLL_ENABLED=true schickt
+    # nur noch wait=LONG_POLL_TIMEOUT mit (die Systemprüfung meldet das als
+    # veralteten Client); die Pause macht der Worker in jedem Fall selbst.
     LONG_POLL_ENABLED = _env_bool("LONG_POLL_ENABLED", False)
     LONG_POLL_TIMEOUT = int(os.environ.get("LONG_POLL_TIMEOUT", "25"))
-    # SHORT_POLL_WAIT=0 (Standard) heißt "sofort antworten" - der Server
-    # hält dafür keinen PHP-Worker samt Datenbankverbindung offen (siehe
-    # SlicingJobRepository::clamp_wait() auf der PHP-Seite; live als
-    # Performance-Problem bei der Bambu-Warteschlange aufgefallen, siehe
-    # dortiger Fix). Die Pause zwischen den Anfragen übernimmt stattdessen
-    # FALLBACK_POLL_INTERVAL unten.
     SHORT_POLL_WAIT = int(os.environ.get("SHORT_POLL_WAIT", "0"))
     FALLBACK_POLL_INTERVAL = int(os.environ.get("FALLBACK_POLL_INTERVAL", "5"))
 
@@ -1568,11 +1563,17 @@ def run() -> None:
     doorbell.start()
 
     log.info(
-        "Slicing-Worker gestartet: %s, Long-Poll=%s, Slicer=%s.",
+        "Slicing-Worker gestartet: %s, Abfrage alle %s-%ss, Slicer=%s.",
         Config.WORDPRESS_URL,
-        Config.LONG_POLL_ENABLED,
+        Config.FALLBACK_POLL_INTERVAL,
+        Config.IDLE_POLL_MAX,
         Config.SLICER_CLI,
     )
+    if Config.LONG_POLL_ENABLED:
+        log.warning(
+            "LONG_POLL_ENABLED=true ist veraltet: WordPress wartet nicht mehr. "
+            "Bitte in .env.slicing auf false setzen oder die Zeile löschen."
+        )
 
     while True:
         wait = Config.LONG_POLL_TIMEOUT if Config.LONG_POLL_ENABLED else Config.SHORT_POLL_WAIT
@@ -1592,21 +1593,22 @@ def run() -> None:
                 jobs = []
 
             if jobs:
+                # Nach einem Auftrag sofort wieder im kurzen Takt.
                 pacer.reset()
 
-            for job in jobs:
-                process_job(api, job)
+                for job in jobs:
+                    process_job(api, job)
 
-            continue
+                continue
 
-        if response.status_code == 204:
+        if response.status_code in (200, 204):
             backoff = 1
             # Nichts zu tun: Pause wird mit jeder leeren Antwort länger
-            # (IdlePacer), bis IDLE_POLL_MAX.
-            if not Config.LONG_POLL_ENABLED:
-                pacer.maximum = doorbell.idle_max(Config.IDLE_POLL_MAX)
-                if doorbell.wait(pacer.idle()):
-                    pacer.reset()
+            # (IdlePacer), bis IDLE_POLL_MAX. Der Server wartet nicht mehr -
+            # ohne diese Pause fragte der Worker im Dauerfeuer.
+            pacer.maximum = doorbell.idle_max(Config.IDLE_POLL_MAX)
+            if doorbell.wait(pacer.idle()):
+                pacer.reset()
             continue
 
         if response.status_code == 401:

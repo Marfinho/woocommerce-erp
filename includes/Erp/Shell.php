@@ -43,6 +43,7 @@ class Shell {
 	public function register() {
 		( new Subdomain() )->register();
 		LiveViewer::register();
+		Heartbeat::register();
 
 		add_action( 'init', array( $this, 'add_rewrite' ) );
 		add_action( 'init', array( $this, 'maybe_flush_rewrite' ), 99 );

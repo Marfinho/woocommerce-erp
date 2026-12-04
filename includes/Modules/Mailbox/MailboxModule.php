@@ -4,7 +4,7 @@
  *
  * - Postfächer (persönlich oder geteilt, z. B. info@) bei IONOS oder einem
  *   anderen IMAP/SMTP-Anbieter; Zugangsdaten verschlüsselt.
- * - Eingang per IMAP-Abgleich im Hintergrund (alle fünf Minuten) und auf Knopfdruck.
+ * - Eingang per IMAP-Abgleich im Hintergrund (Vorgabe alle 30 Minuten, einstellbar) und auf Knopfdruck.
  * - Senden über den SMTP-Server des Postfachs im Layout der Automatik-Mails,
  *   Kopie im Gesendet-Ordner.
  * - Rechte: Besitzer, Mitnutzer (nur lesen oder auch senden), Verwalter.

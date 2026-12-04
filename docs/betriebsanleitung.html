@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.110.0">
+<meta name="anleitung-stand" content="0.111.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.110.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.111.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.110.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.111.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -5086,7 +5086,7 @@ svg.sv{display:block;width:100%;height:auto}
 <figure class="schaubild" role="group" aria-label="Schaubild: Was die Wand zeigt">
 <div class="sb-kopf">Schaubild · Was die Wand zeigt</div>
 <ol class="fluss c5">
-	<li class="erp"><b>Fragt alle 15 Sekunden</b><span>hält den Bildschirm wach</span></li>
+	<li class="erp"><b>Fragt jede Minute</b><span>hält den Bildschirm wach</span></li>
 	<li class="erp"><b>Kennzahlen, Verkauf, Website</b><span>mit Zielchips</span></li>
 	<li class="erp"><b>Produktion + Drucker</b><span>große Kacheln mit Fortschritt</span></li>
 	<li class="erp"><b>Aufgaben aus „Heute“</b><span>Wandnutzer: alle, ohne persönliche Mails</span></li>
@@ -5116,10 +5116,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="sb-kopf">Schaubild · Wer ist gerade auf der Website – ohne Cookie</div>
 <ol class="fluss c4">
 	<li class="ext"><b>Besucher öffnet eine Seite</b><span>ohne Einwilligungsbanner, nichts wird im Browser gespeichert</span></li>
-	<li class="erp"><b>Seite meldet sich alle 25 Sekunden</b><span>mit einer Zufallsnummer, die nur im Tab lebt</span></li>
+	<li class="erp"><b>Seite meldet sich beim Öffnen</b><span>mit einer Zufallsnummer, die nur im Tab lebt; mit Live-Takt jede Minute</span></li>
 	<li class="erp"><b>Server hält nur die Seite fest</b><span>Pfad, Titel, Bereich, Gerät – keine IP-Adresse, kein Browsername</span></li>
-	<li class="du"><b>„Besucher“ ansehen</b><span>Verkauf → Besucher, Reiter Jetzt aktualisiert alle 10 Sekunden</span></li>
-	<li class="warn"><b>Tab zu oder 90 Sekunden still</b><span>die Seite verschwindet aus der Anzeige</span></li>
+	<li class="du"><b>„Besucher“ ansehen</b><span>Verkauf → Besucher, Reiter Jetzt aktualisiert jede Minute</span></li>
+	<li class="warn"><b>Tab zu oder 150 Sekunden still</b><span>die Seite verschwindet aus der Anzeige</span></li>
 	<li class="erp"><b>Reiter „Verlauf“</b><span>Aufrufe nach Tag, Wochentag und Uhrzeit: wann ist viel los?</span></li>
 	<li class="erp"><b>Reiter „Wege“</b><span>zählt nur Schritte von Seite A nach B je Tag, ohne zu merken, wer es war</span></li>
 	<li class="erp"><b>Produkte, Kampagnen, Suche, Fehlerseiten</b><span>weitere anonyme Tageszähler, 90 Tage</span></li>
@@ -5129,7 +5129,7 @@ svg.sv{display:block;width:100%;height:auto}
 <!-- /schaubild:adm-live|Besucher -->
 
 <p><span class="weg">Verkauf → Marketing → Besucher</span></p>
-<p>Die Seite zeigt, wie viele Seiten der Website <strong>gerade</strong> offen sind und wo: die beliebtesten Seiten mit Titel und Pfad, wie viele Personen im <strong>Warenkorb</strong> oder in der <strong>Kasse</strong> sind, Handy oder Rechner, seit wann eine Seite offen ist und woher der Besucher kam (nur der Name der Verweisseite, z. B. Suchmaschine oder Instagram). Die Zahlen aktualisieren sich alle 10 Sekunden; im Live-Bildschirm steht <strong>jetzt online</strong> auf der Karte Website. Voraussetzung: das Recht <em>Besucher jetzt</em>.</p>
+<p>Die Seite zeigt, wie viele Seiten der Website <strong>gerade</strong> offen sind und wo: die beliebtesten Seiten mit Titel und Pfad, wie viele Personen im <strong>Warenkorb</strong> oder in der <strong>Kasse</strong> sind, Handy oder Rechner, seit wann eine Seite offen ist und woher der Besucher kam (nur der Name der Verweisseite, z. B. Suchmaschine oder Instagram). Die Zahlen aktualisieren sich jede Minute, solange der Tab sichtbar ist; im Live-Bildschirm steht <strong>jetzt online</strong> auf der Karte Website. Voraussetzung: das Recht <em>Besucher jetzt</em>.</p>
 <p><strong>Reiter „Produkte“, „Kampagnen“, „Suche“ und „Fehlerseiten“:</strong> Vier Auswertungen, ebenfalls ohne Cookie und ohne Kennung – es sind Tageszähler, die nicht festhalten, wer es war (Aufbewahrung 90 Tage).</p>
 <ul>
 <li><strong>Produkte:</strong> Je Produkt, wie oft es angesehen, in den Warenkorb gelegt und bestellt wurde, dazu die Quoten. Hinweise zeigen Produkte, die oft angesehen, aber nie in den Warenkorb gelegt werden (Bild, Preis oder Text prüfen), oder die im Warenkorb landen, aber selten gekauft werden (Versandkosten, Kasse prüfen). Die Bestellungen kommen aus dem Shop (in Bearbeitung oder abgeschlossen); weil ein Produkt auch über andere Wege gekauft wird, sind die Quoten Richtwerte.</li>
@@ -5138,12 +5138,12 @@ svg.sv{display:block;width:100%;height:auto}
 <li><strong>Fehlerseiten:</strong> Adressen, die es nicht gibt, mit der Seite, auf der der kaputte Link steht. „Direkt / unbekannt“ sind Tippfehler, Lesezeichen, alte Flyer oder QR-Codes. Bilder, Systemadressen und Bot-Anfragen zählen nicht.</li>
 </ul>
 
-<p><strong>Warum ohne Einwilligungsbanner?</strong> Die Anzeige speichert nichts im Browser des Besuchers und liest nichts aus: kein Cookie, kein lokaler Speicher. Jede geöffnete Seite meldet sich alle 25 Sekunden mit einer Zufallsnummer, die nur im Arbeitsspeicher dieses einen Tabs lebt und beim nächsten Seitenaufruf neu gewürfelt wird – sie erkennt also nie jemanden wieder. Auf dem Server werden keine IP-Adresse und kein Browsername abgelegt. Gespeichert wird je offener Seite nur: Pfad ohne Parameter, Seitentitel, Bereich, Gerät, Herkunftsseite und zwei Zeitpunkte. Die Zeile verschwindet beim Schließen des Tabs, spätestens nach 30 Minuten. Warenkorb, Kasse und Bestellbestätigung erscheinen nur als Bereich, nie mit Pfad oder Titel.</p>
+<p><strong>Warum ohne Einwilligungsbanner?</strong> Die Anzeige speichert nichts im Browser des Besuchers und liest nichts aus: kein Cookie, kein lokaler Speicher. Jede geöffnete Seite meldet sich beim Öffnen (mit eingeschaltetem Live-Takt zusätzlich jede Minute) mit einer Zufallsnummer, die nur im Arbeitsspeicher dieses einen Tabs lebt und beim nächsten Seitenaufruf neu gewürfelt wird – sie erkennt also nie jemanden wieder. Auf dem Server werden keine IP-Adresse und kein Browsername abgelegt. Gespeichert wird je offener Seite nur: Pfad ohne Parameter, Seitentitel, Bereich, Gerät, Herkunftsseite und zwei Zeitpunkte. Die Zeile verschwindet beim Schließen des Tabs, spätestens nach 30 Minuten. Warenkorb, Kasse und Bestellbestätigung erscheinen nur als Bereich, nie mit Pfad oder Titel.</p>
 <ul>
-<li><strong>Offene Seiten, keine Menschen:</strong> Wer zwei Tabs offen hat, zählt doppelt. Ein Tab im Hintergrund oder ohne Bedienung seit 10 Minuten zählt nicht mehr mit; eine Seite ohne Meldung seit 90 Sekunden auch nicht.</li>
+<li><strong>Offene Seiten, keine Menschen:</strong> Wer zwei Tabs offen hat, zählt doppelt. Ein Tab im Hintergrund oder ohne Bedienung seit 10 Minuten zählt nicht mehr mit; eine Seite ohne Meldung seit 150 Sekunden auch nicht. Ohne Live-Takt bleibt eine Seite deshalb nur gut zwei Minuten nach dem Öffnen in der Anzeige – „Besucher jetzt“ zeigt dann die Seiten, die gerade aufgerufen wurden.</li>
 <li><strong>Nicht gezählt</strong> werden angemeldete Personen (auch du selbst – zum Testen ein privates Fenster nehmen), Suchmaschinen und Browser mit „Do Not Track“.</li>
 <li><strong>Zwischengespeicherte Seiten</strong> stören nicht: Die Meldung kommt aus einem kleinen Skript am Seitenende, nicht aus PHP.</li>
-<li><strong>Bei viel Besuch drosseln:</strong> Jede Meldung ist auf dem Server eine volle Anfrage mit eigener Datenbankverbindung. Erwartest du einen Ansturm, schalte unter <span class="weg">Verwaltung → Einstellungen → Plugin (Firma, DHL, …) → Besucherzählung (Live-Dashboard)</span> zuerst <em>„Offene Seiten melden sich alle 25 Sekunden“</em> aus: Dann meldet sich jede Seite nur noch einmal beim Öffnen, „Besucher jetzt“ zeigt eine Seite danach 90 Sekunden lang. Reicht das nicht, schalte auch <em>„Seitenaufrufe zählen“</em> aus; dann gibt es kein Skript mehr, und die Live-Zahlen bleiben stehen. Nach dem Ansturm beide Häkchen wieder setzen.</li>
+<li><strong>Live-Takt nur bei Bedarf:</strong> Jede Meldung ist auf dem Server eine eigene Anfrage, die kurz einen PHP-Prozess belegt. Deshalb ist der <em>Live-Takt</em> unter <span class="weg">Verwaltung → Einstellungen → Plugin (Firma, DHL, …) → Besucherzählung (Live-Dashboard)</span> von selbst aus; eingeschaltet meldet sich jede offene Seite jede Minute, und die Systemprüfung erinnert daran, dass er an ist. Erwartest du einen Ansturm, lass ihn aus. Reicht das nicht, schalte auch <em>„Seitenaufrufe zählen“</em> aus; dann gibt es kein Skript mehr, und die Live-Zahlen bleiben stehen. Nach dem Ansturm beide Häkchen wieder setzen.</li>
 <li>Die Datenschutzerklärung der Website sollte die Anzeige kurz erwähnen (berechtigtes Interesse, keine Cookies, keine IP-Speicherung). Wer es rechtlich prüfen lassen will: Das Konzept entspricht den cookielosen Zählern gängiger Statistikdienste, nur ohne Weitergabe an Dritte.</li>
 </ul>
 <p><strong>Reiter „Verlauf“:</strong> Wann ist auf der Website viel los? Du siehst die <strong>Seitenaufrufe pro Tag</strong> (7 Tage, 30 Tage, 90 Tage oder ein Jahr), den <strong>Durchschnitt je Wochentag</strong>, den <strong>Durchschnitt je Stunde</strong> und eine Übersicht <strong>Wochentag mal Uhrzeit</strong>, in der dunklere Felder mehr Aufrufe bedeuten. Oben stehen Aufrufe gesamt, Ø pro Tag, bester Tag, stärkster Wochentag und stärkste Stunde. Damit lässt sich zum Beispiel entscheiden, wann ein Post, ein Newsletter oder eine Aktion online gehen sollte.</p>
@@ -5162,7 +5162,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 
 <h3>Technik in Kürze</h3>
-<p>Die Anzeige fragt alle 15 Sekunden nach, hält den Bildschirm wach und behält bei einem Verbindungsabbruch den letzten Stand. Schrift und Abstände skalieren mit der Bildschirmgröße, unter 1200 px Breite stapeln sich die Spalten. Die Schriften liegen im Plugin (<code>assets/vendor/lindenweg16-fonts/</code>); der Bildschirm lädt nichts aus dem Internet.</p>
+<p>Die Anzeige fragt jede Minute nach (die Uhr läuft sekundengenau weiter), hält den Bildschirm wach und behält bei einem Verbindungsabbruch den letzten Stand. Schrift und Abstände skalieren mit der Bildschirmgröße, unter 1200 px Breite stapeln sich die Spalten. Die Schriften liegen im Plugin (<code>assets/vendor/lindenweg16-fonts/</code>); der Bildschirm lädt nichts aus dem Internet.</p>
 
 <div class="kasten info">
 	<span class="titel">Anmeldung hält mindestens 14 Tage</span>
@@ -5193,7 +5193,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<figcaption>Die Systemprüfung sucht fachliche Widersprüche.</figcaption>
 </figure>
 
-<p><strong>Systemprüfung:</strong> Jedes Formular prüft seine eigene Eingabe. Diese Prüfung sucht Widersprüche, die erst später entstehen – ein Artikel, dessen Revision zurückgezogen wurde; eine Stückliste, deren Position stillgelegt ist; ein Gerät ohne Kalkulationsdaten. Lauf sie nach jeder größeren Änderung einmal durch.</p>
+<p><strong>Systemprüfung:</strong> Jedes Formular prüft seine eigene Eingabe. Diese Prüfung sucht Widersprüche, die erst später entstehen – ein Artikel, dessen Revision zurückgezogen wurde; eine Stückliste, deren Position stillgelegt ist; ein Gerät ohne Kalkulationsdaten. Lauf sie nach jeder größeren Änderung einmal durch. Was den Server unnötig belastet, steht im Bereich <strong>Serverlast</strong> (siehe unten).</p>
 
 <figure>
 	<img src="bilder/einst-protokoll.png" alt="Protokollansicht mit den letzten Vorgängen und der Kettenprüfung">
@@ -5201,6 +5201,28 @@ svg.sv{display:block;width:100%;height:auto}
 </figure>
 
 <p><strong>Kettenprüfung:</strong> Jeder Protokolleintrag enthält den Hash seines Vorgängers. Wird ein Datensatz nachträglich in der Datenbank geändert, bricht die Kette und die Prüfung sagt, an welcher Stelle.</p>
+
+<h3>Serverlast</h3>
+<!-- schaubild:adm-pruefung|Serverlast -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Was den Server unnötig belastet">
+<div class="sb-kopf">Schaubild · Was den Server unnötig belastet</div>
+<ol class="fluss c5">
+	<li class="du"><b>Systemprüfung starten</b><span>Bereich „Serverlast“</span></li>
+	<li class="erp"><b>Pi-Programm mit altem Long-Polling?</b><span>schickt noch wait &gt; 0</span></li>
+	<li class="erp"><b>Mehr als 500 Fehlschläge?</b><span>geplante Hintergrundaufgaben</span></li>
+	<li class="erp"><b>Live-Takt an? Option über 1 MB?</b><span>jede offene Seite fragt jede Minute · großes Protokoll</span></li>
+	<li class="warn"><b>Warnung mit Abhilfe</b><span>Pi aktualisieren, Ursache beheben, Häkchen entfernen</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="warn">Pflicht oder Ausnahme</span></p>
+</figure>
+<!-- /schaubild:adm-pruefung|Serverlast -->
+<p>Die Website läuft auf geteiltem Webspace, auf dem nur wenige PHP-Prozesse gleichzeitig arbeiten. Jede Anfrage, die einen davon belegt, fehlt einem Besucher. Die Systemprüfung warnt deshalb im Bereich <strong>Serverlast</strong>, wenn:</p>
+<ul>
+<li><strong>ein Pi-Programm noch Long-Polling verlangt:</strong> Etikettendrucker-Client, Bambu-Bridge oder Slicing-Worker schicken noch <code>wait</code> &gt; 0. Der Server wartet seit Version 0.111.0 nicht mehr, sondern antwortet sofort; das alte Programm fragt dadurch aber zu oft. Abhilfe: das Programm auf dem Pi aktualisieren, <code>LONG_POLL_ENABLED=false</code> setzen und den Dienst neu starten (Kapitel D.20). Die Warnung verschwindet zwei Tage nach der letzten alten Abfrage.</li>
+<li><strong>mehr als 500 Hintergrundaufgaben fehlgeschlagen sind:</strong> Dann scheitert eine Aufgabe immer wieder. Unter <span class="weg">WooCommerce → Status → Geplante Aktionen → Fehlgeschlagen</span> steht, welche. Fehlschläge älter als 30 Tage räumt das Plugin selbst weg.</li>
+<li><strong>der Live-Takt der Besucherzählung an ist</strong> (Kapitel D.17).</li>
+<li><strong>eine Einstellung größer als 1 MB ist:</strong> meist das Protokoll eines anderen Plugins (zum Beispiel <code>jetpack_log</code>). Nicht von Hand löschen, sondern in den Einstellungen des Plugins das Protokoll leeren oder abschalten.</li>
+</ul>
 
 <h3>Das Ereignisprotokoll</h3>
 <p><span class="weg">Profilmenü → Einstellungen → Ereignisprotokoll</span></p>
@@ -5447,10 +5469,11 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Nach Behebung der Ursache genügt <strong>Erneut slicen</strong> an der Platte. Je fehlgeschlagenem Auftrag bleiben auf dem Worker-Rechner sieben Tage lang Diagnosedateien liegen (Slicer-Log, Fehlerbericht, Eingabedateien) – wo genau, steht im Abschnitt „Fehlersuche“ von <code>raspberry-pi/README.md</code>.</p>
 
 <h3>Die Türklingel über Home Assistant</h3>
-<p>Früher fragten Bambu-Bridge, Slicing-Worker und Etikettendrucker-Client zusammen rund 1.800-mal pro Stunde bei WordPress an, fast immer mit „nichts zu tun“. Jede Anfrage startet WordPress samt WooCommerce; auf kleinem Webspace waren damit die PHP-Prozesse belegt, und wp-admin und Plugin-Update brachen mit Fehler 500/503 ab. Seither gilt:</p>
+<p>Früher fragten Bambu-Bridge, Slicing-Worker und Etikettendrucker-Client zusammen rund 1.800-mal pro Stunde bei WordPress an, fast immer mit „nichts zu tun“. Jede Anfrage startet WordPress samt WooCommerce; auf kleinem Webspace waren damit die PHP-Prozesse belegt, und wp-admin und Plugin-Update brachen mit Fehler 500/503 ab. Bis Version 0.110.0 hielt die Website eine Anfrage außerdem bis zu 30 Sekunden offen („Long-Polling“) und belegte so dauerhaft einen PHP-Prozess je Pi-Programm. Seit 0.111.0 antwortet sie sofort, und es gilt:</p>
 <ul>
-<li><strong>Leerlauf:</strong> Nach jeder leeren Antwort verdoppelt sich die Pause bis zur nächsten Abfrage (5 → 10 → 20 → 40 → 60 s, Etiketten bis 30 s). Sobald ein Job kommt, geht es wieder im kurzen Takt (<code>IDLE_POLL_MAX</code>). Bei Serverfehlern wird immer <em>länger</em> gewartet (bis 30 s), ein <code>Retry-After</code> wird beachtet.</li>
-<li><strong>Status</strong> meldet die Bridge nur bei einer Änderung, sonst einmal pro Minute als Lebenszeichen. <strong>Kamerabilder</strong> gehen nur hoch, solange jemand das Live-Bild ansieht, und bis zu zwei Minuten danach.</li>
+<li><strong>Leerlauf:</strong> Nach jeder leeren Antwort verdoppelt sich die Pause bis zur nächsten Abfrage (Bambu und Slicing 5 → 10 → 20 → 40 → 60 s, Etiketten 10 → 20 → 40 → 60 s; Obergrenze <code>IDLE_POLL_MAX</code>). Sobald ein Job kommt, geht es sofort wieder im kurzen Takt. Die Bambu-Bridge bleibt bei höchstens 15 s, solange ein Druck läuft oder ein Auftrag nur auf die freie Platte wartet (<code>BUSY_POLL_MAX</code>). Bei Serverfehlern wird immer <em>länger</em> gewartet (bis 30 s), ein <code>Retry-After</code> wird beachtet.</li>
+<li><strong>Status</strong> meldet die Bridge nur bei einer Änderung, sonst alle zwei Minuten als Lebenszeichen (<code>STATUS_HEARTBEAT</code>). <strong>Kamerabilder</strong> gehen nur hoch, solange jemand das Live-Bild ansieht, und bis zu zwei Minuten danach.</li>
+<li><strong>Kein Long-Polling mehr:</strong> In den <code>.env</code>-Dateien gehört <code>LONG_POLL_ENABLED=false</code>. Ein Pi-Programm, das noch auf die Website wartet, meldet die Systemprüfung (Kapitel D.18).</li>
 <li><strong>Die Klingel:</strong> WordPress klingelt, wenn es etwas gibt – bei einem neuen Bambu-Druck, Slicing- oder Etikettenauftrag, wenn hängende Aufträge wieder freigegeben werden, bei „Etikett erneut drucken“ und wenn jemand das Kamerabild öffnet. Sie ist ein kurzer HTTPS-Aufruf an einen <strong>Webhook von Home Assistant</strong> (zum Beispiel über Nabu Casa), ohne auf die Antwort zu warten. Home Assistant gibt sie per MQTT (Mosquitto) an den Pi weiter. Sie enthält nur Kanal und Drucker-ID, keine Auftragsdaten.</li>
 </ul>
 <p>Eingestellt wird sie unter <span class="weg">Produktion → Drucker → Bambu-Lab-Drucker</span> → <em>Türklingel über Home Assistant</em>, mit Testklingel; nur HTTPS-Adressen. Mit verbundener Klingel startet ein Auftrag nach ein bis zwei Sekunden, nachgefragt wird dann nur noch alle fünf Minuten; ohne Klingel läuft alles wie zuvor, nur langsamer. Die Einstellungen der Pi-Programme (<code>DOORBELL_MQTT_HOST</code> und weitere) und eine fertige Automation stehen in <code>raspberry-pi/README.md</code>, Abschnitt „Türklingel“.</p>
@@ -5463,10 +5486,11 @@ svg.sv{display:block;width:100%;height:auto}
 <!-- schaubild:adm-automatisch -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Was ohne Zutun läuft">
 <div class="sb-kopf">Schaubild · Was ohne Zutun läuft</div>
-<ol class="fluss c4">
+<ol class="fluss c5">
 	<li class="erp"><b>Action Scheduler</b><span>gehört zu WooCommerce</span></li>
 	<li class="erp"><b>Bei Ereignissen</b><span>Lagerabgang, Storno, „wieder verfügbar“</span></li>
 	<li class="erp"><b>Zeitgesteuert</b><span>Bankabruf stündlich · Mails · Sendungsverfolgung · Wartung der Warteschlangen</span></li>
+	<li class="erp"><b>Versetzt</b><span>Wartung und Mailabruf starten in verschiedenen Minuten</span></li>
 	<li class="warn"><b>Ohne Besucher oder Cron</b><span>bleiben Aufgaben liegen → WooCommerce → Status → Geplante Aktionen</span></li>
 </ol>
 <p class="sb-leg"><span class="erp">Das macht das ERP</span> <span class="warn">Pflicht oder Ausnahme</span></p>
@@ -5490,8 +5514,9 @@ svg.sv{display:block;width:100%;height:auto}
 <tr><td>Wöchentlicher Datenexport per Mail</td><td>Wöchentlich</td><td><span class="weg">Zahlen → Berichte → Reporting</span></td></tr>
 <tr><td>Beschaffungsalarm</td><td>Laufend berechnet</td><td>Vorlaufzeiten je Komponente</td></tr>
 <tr><td>DHL-Sendungsverfolgung</td><td>Alle 3 Stunden, bis zu 50 offene Sendungen je Lauf</td><td><span class="weg">Einstellungen → Plugin</span></td></tr>
-<tr><td>Wartung der Warteschlangen (Etikettendrucker, Bambu, Slicing)</td><td>Alle 5 Minuten: liegengebliebene Aufträge freigeben, alte Einträge aufräumen</td><td>—</td></tr>
-<tr><td>Postfächer der Mailbox abrufen</td><td>Alle 5 Minuten; zusätzlich beim Öffnen der Mailbox</td><td><span class="weg">Mailbox → Postfächer</span> (Kapitel D.25)</td></tr>
+<tr><td>Wartung der Warteschlangen (Etikettendrucker, Bambu, Slicing)</td><td>Alle 5 Minuten, jede Warteschlange in einer eigenen Minute: liegengebliebene Aufträge freigeben, alte Einträge aufräumen</td><td>—</td></tr>
+<tr><td>Postfächer der Mailbox abrufen</td><td>Alle 30 Minuten (10, 15, 30, 60 oder 120 Minuten), höchstens 25 Sekunden je Lauf, der Rest im nächsten; zusätzlich beim Öffnen der Mailbox und mit „Jetzt abrufen“</td><td><span class="weg">Mailbox → Postfächer</span>, Feld „Abruf alle“ (Kapitel D.25)</td></tr>
+<tr><td>Datenbank aufräumen</td><td>Fehlgeschlagene Hintergrundaufgaben nach 30 Tagen löschen (mit der regelmäßigen Bereinigung des Action Schedulers); einmalig auch die Aufgaben des entfernten Pinterest-Plugins</td><td>—</td></tr>
 <tr><td>Bankumsätze von Vivid abrufen</td><td>Stündlich (<code>lw16_erp_bank_sync</code>), zusätzlich auf Knopfdruck</td><td><span class="weg">Zahlen → Bank &amp; Posten</span> (Kapitel D.11)</td></tr>
 <tr><td>Basiszinssatz von der Bundesbank holen</td><td>Wöchentlich und auf Knopfdruck</td><td>Kapitel D.12</td></tr>
 <tr><td>Täglicher Überblick (Benachrichtigung oder Mail)</td><td>Einmal am Tag ab der eingestellten Stunde (Vorgabe 7 Uhr, im stündlichen Lauf <code>lw16_erp_bank_sync</code>), nur wenn etwas zu tun ist</td><td>Einstellungen der Liquiditätsseite (Kapitel D.14), Meldungsart „Tagesüberblick am Morgen“</td></tr>
@@ -5624,7 +5649,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<li class="du"><b>Postfach bei IONOS anlegen</b></li>
 	<li class="du"><b>Mailbox → Postfächer</b><span>Bezeichnung, Adresse, Passwort, Besitzer</span></li>
 	<li class="du"><b>Verbindung testen</b><span>Eingang und Ausgang müssen ein Häkchen haben</span></li>
-	<li class="erp"><b>Holt Mails per IMAP</b><span>alle 5 Minuten, beim Öffnen, „Jetzt abrufen“</span></li>
+	<li class="erp"><b>Holt Mails per IMAP</b><span>alle 30 Minuten (einstellbar), beim Öffnen, „Jetzt abrufen“</span></li>
 	<li class="du"><b>Lesen, antworten, weiterleiten</b><span>Signatur + Layout der Shop-Mails</span></li>
 	<li class="ext"><b>Gesendet über IONOS-SMTP</b><span>landet auch im Gesendet-Ordner bei IONOS</span></li>
 </ol>
@@ -5678,7 +5703,7 @@ svg.sv{display:block;width:100%;height:auto}
 <h3 id="adm-mailbox-nutzen">Mails lesen und schreiben</h3>
 
 <ul>
-	<li><strong>Posteingang und Ordner</strong> links, die Liste in der Mitte, die Mail rechts. <strong>Jetzt abrufen</strong> holt sofort neue Mails; sonst läuft der Abruf alle fünf Minuten im Hintergrund und beim Öffnen der Seite.</li>
+	<li><strong>Posteingang und Ordner</strong> links, die Liste in der Mitte, die Mail rechts. <strong>Jetzt abrufen</strong> holt sofort neue Mails; sonst läuft der Abruf im Hintergrund (Vorgabe alle 30 Minuten, unter <span class="weg">Mailbox → Postfächer</span> mit „Abruf alle“ einstellbar) und beim Öffnen der Seite.</li>
 	<li><strong>HTML-Mails</strong> erscheinen in einem abgeschotteten Rahmen. Fremde Bilder werden blockiert, damit Absender (Newsletter, Spam) nicht sehen, dass du die Mail geöffnet hast – <strong>Bilder laden</strong> erlaubt sie für diese Mail.</li>
 	<li><strong>Anhänge</strong> werden immer als Download angeboten, nie im Browser geöffnet.</li>
 	<li><strong>Antworten</strong>, <strong>Allen antworten</strong> und <strong>Weiterleiten</strong> füllen Empfänger, Betreff und Zitat vor. Die Signatur kommt automatisch zwischen deinen Text und das Zitat.</li>
@@ -5811,7 +5836,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.110.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.111.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

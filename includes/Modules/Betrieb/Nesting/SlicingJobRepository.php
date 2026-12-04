@@ -69,34 +69,29 @@ class SlicingJobRepository {
 	}
 
 	/**
-	 * Wartezeit eines Long-Poll-Requests serverseitig begrenzen.
+	 * Vom Client angeforderte Long-Poll-Wartezeit lesen und begrenzen.
 	 *
-	 * @param mixed $requested Angeforderte Sekunden.
-	 * @param int   $min       Untergrenze.
+	 * Seit 0.111.0 wartet der Server nie mehr (SlicingRestApi::get_jobs()
+	 * antwortet sofort). Der Wert dient nur noch dazu, veraltete Pi-Clients
+	 * zu erkennen, die weiterhin `wait` > 0 schicken (Systemprüfung). Ohne
+	 * Angabe, bei 0 und bei Unsinn ist das Ergebnis deshalb 0 („will nicht
+	 * warten“); nur ein positiver Wert wird in [$min, $max] begrenzt.
+	 *
+	 * @param mixed $requested Angeforderte Sekunden (aus der Anfrage).
+	 * @param int   $min       Untergrenze für einen positiven Wert.
 	 * @param int   $max       Obergrenze.
-	 * @param int   $default   Rückfallwert ohne Angabe.
+	 * @param int   $default   Ergebnis ohne Angabe (Vorgabe 0).
 	 * @return int
 	 */
-	public static function clamp_wait( $requested, $min = 5, $max = 30, $default = 25 ) {
-		if ( '' === $requested || null === $requested ) {
-			return $default;
+	public static function clamp_wait( $requested, $min = 5, $max = 30, $default = 0 ) {
+		if ( '' === $requested || null === $requested || is_array( $requested ) ) {
+			return max( 0, (int) $default );
 		}
 
 		$wert = (int) $requested;
 
-		// Explizit angefordertes wait=0 heißt "sofort antworten, nicht
-		// serverseitig warten" - fürs klassische Intervall-Polling (siehe
-		// SlicingRestApi::get_jobs(), dasselbe Muster wie bei der Bambu-
-		// Warteschlange, siehe BambuJobRepository::clamp_wait() für die
-		// ausführliche Begründung: ohne diese Unterscheidung hält jede
-		// Anfrage einen PHP-Worker samt Datenbankverbindung mindestens
-		// $min Sekunden lang fest, auch im klassischen Poll-Modus).
-		if ( 0 === $wert ) {
+		if ( $wert <= 0 ) {
 			return 0;
-		}
-
-		if ( $wert < 0 ) {
-			return $default;
 		}
 
 		return max( (int) $min, min( (int) $max, $wert ) );

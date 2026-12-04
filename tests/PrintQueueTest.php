@@ -62,38 +62,37 @@ class PrintQueueTest extends TestCase {
 	}
 
 	/* ----------------------------------------------------------------
-	 * Long-Poll-Grenzen
+	 * Parameter wait (seit 0.111.0 nur noch zur Erkennung alter Clients)
 	 * -------------------------------------------------------------- */
 
 	/**
-	 * Ohne Angabe gilt ein sinnvoller Standardwert.
+	 * Ohne Angabe heißt „will nicht warten“: 0. Der Server wartet seit
+	 * 0.111.0 ohnehin nie; ein ausdrücklicher Vorgabewert bleibt möglich.
 	 */
-	public function test_wait_ohne_angabe_ist_der_standardwert() {
+	public function test_wait_ohne_angabe_ist_null() {
+		$this->assertSame( 0, PrintJobRepository::clamp_wait( '' ) );
+		$this->assertSame( 0, PrintJobRepository::clamp_wait( null ) );
+		$this->assertSame( 0, PrintJobRepository::clamp_wait( array( 5 ) ) );
 		$this->assertSame( 25, PrintJobRepository::clamp_wait( '', 5, 30, 25 ) );
-		$this->assertSame( 25, PrintJobRepository::clamp_wait( null, 5, 30, 25 ) );
-		$this->assertSame( 25, PrintJobRepository::clamp_wait( -5, 5, 30, 25 ) );
 	}
 
 	/**
-	 * wait=0 ist explizit "sofort antworten" fürs klassische Intervall-
-	 * Polling des Pi-Clients (LONG_POLL_ENABLED=false) - anders als "kein
-	 * wait angegeben", das den Long-Poll-Default ergibt. Dieselbe Regel
-	 * wie bei der Bambu- und der Slicing-Warteschlange (BambuTest,
-	 * SlicingQueueTest): Ohne sie hält jede Intervall-Anfrage einen
-	 * PHP-Worker 25 Sekunden lang fest.
+	 * 0 und Unsinn (negativ, Text) ergeben 0 – kein veralteter Client.
 	 */
-	public function test_wait_null_bedeutet_sofort_antworten() {
-		$this->assertSame( 0, PrintJobRepository::clamp_wait( 0, 5, 30, 25 ) );
-		$this->assertSame( 0, PrintJobRepository::clamp_wait( '0', 5, 30, 25 ) );
+	public function test_wait_null_und_negativ_ergeben_null() {
+		$this->assertSame( 0, PrintJobRepository::clamp_wait( 0, 5, 30 ) );
+		$this->assertSame( 0, PrintJobRepository::clamp_wait( '0', 5, 30 ) );
+		$this->assertSame( 0, PrintJobRepository::clamp_wait( -5, 5, 30, 25 ) );
+		$this->assertSame( 0, PrintJobRepository::clamp_wait( 'abc', 5, 30 ) );
 	}
 
 	/**
-	 * Der Client darf keine beliebig lange Verbindung erzwingen.
+	 * Ein positiver Wert (alter Long-Poll-Client) wird begrenzt gemeldet.
 	 */
 	public function test_wait_wird_auf_min_und_max_begrenzt() {
 		$this->assertSame( 5, PrintJobRepository::clamp_wait( 1, 5, 30 ) );
 		$this->assertSame( 30, PrintJobRepository::clamp_wait( 999, 5, 30 ) );
-		$this->assertSame( 20, PrintJobRepository::clamp_wait( 20, 5, 30 ) );
+		$this->assertSame( 20, PrintJobRepository::clamp_wait( '20', 5, 30 ) );
 	}
 
 	/* ----------------------------------------------------------------
