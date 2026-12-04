@@ -7,6 +7,23 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.112.0] – 2026-12-04
+
+### Neu: Lieferschein automatisch am A4-Drucker (Raspberry Pi)
+- **Lieferschein von selbst:** Wechselt eine Bestellung auf „Kommissioniert“ – oder entsteht vorher ihr DHL-Label –, erzeugt das ERP den Lieferschein (`PackingSlipGenerator`, unverändert ohne Preise, Sets aufgelöst) und legt ihn als Job `delivery_note` (210 × 297 mm) in die Druck-Warteschlange des A4-Druckers. Je Bestellung genau einmal (Sperre `druck_ls_<id>`). Neue Einstellungen „Lieferschein automatisch drucken“ (`lieferschein_druck_automatisch`, Vorgabe aus) und „Drucker-ID des A4-Druckers“ (`lieferschein_druck_drucker`, Vorgabe `a4`). `PrintQueueService::on_order_status_changed()`, `enqueue_delivery_note()`.
+- **Erst Lieferschein, dann Label:** Das DHL-Label bekommt `depends_on` = Lieferschein-Job und wird erst ausgeliefert, wenn dieser gedruckt, gescheitert oder abgebrochen ist – höchstens 10 Minuten (`PrintJobRepository::waits_for_dependency()`).
+- **Automatisch neue Versuche:** `POST /jobs/{id}/failed` legt einen Job bis zum dritten Versuch mit Pause wieder hin (1, dann 2 Minuten, `retry_at`), danach bleibt er „Fehler“ (`PrintJobRepository::after_failure()`). Mit `final=1` meldet der Client einen Fehler, den ein neuer Versuch nicht behebt; Testetiketten werden nicht wiederholt. Die Antwort nennt den neuen Status. „Erneut senden“ im ERP zählt die Versuche neu (`PrintJobRepository::requeue()`).
+- **Pi-Client** (`haster_print_client.py`): A4-Jobs mit `media=A4`, einseitig; wartet nach `lp` auf das Ende des CUPS-Auftrags und bricht ihn bei gestoppter Queue oder nach `CUPS_JOB_TIMEOUT` (180 s) ab, damit nach dem neuen Versuch nichts doppelt kommt. Trockenlauf `DRY_RUN=true` (loggt nur, ändert keinen Job). `HASTER_ENV_FILE` wählt die Konfiguration; neue systemd-Vorlage `haster-print@.service` für mehrere Drucker an einem Pi, Beispiel `.env.a4.example`.
+- **`raspberry-pi/setup-samsung.sh`:** richtet den Samsung SCX-4200 idempotent als CUPS-Queue `samsung_a4` ein (`printer-driver-splix`, A4, 600 dpi, einseitig, nicht Standarddrucker).
+- **ERP, Etikettendrucker:** Aufträge zeigen ihre Art (DHL-Label, Lieferschein, …) und „Neuer Versuch ab …“; Testseite im Format „A4-Blatt“.
+- **Lieferschein** mit Spalte „Art.-Nr.“ (SKU).
+- Doku: `raspberry-pi/PRINTING.md` (Bestand und Ablauf), README-Abschnitt „Lieferschein-Drucker (A4)“ mit Fehlersuche. Betriebsanleitung: B.7 „Automatisch am A4-Drucker“, D.20 „Lieferschein-Drucker (A4) einrichten“, je mit Schaubild.
+- Tests: `tests/PrintQueueLieferscheinTest.php` (Lebenszyklus, Reihenfolge, Auslöser, REST-Anmeldung), `raspberry-pi/tests/test_print_client.py`.
+
+### Geändert
+- **Datenbank (DB_VERSION 64):** `print_queue_jobs` um `depends_on` und `retry_at`.
+- Ein Druckfehler ist nicht mehr sofort endgültig – das gilt auch für den bestehenden Etikettendrucker. Ältere Pi-Clients schicken kein `final`; ein Formatfehler wird dann dreimal versucht.
+
 ## [0.111.0] – 2026-12-04
 
 Ziel dieser Version: den Server entlasten. Auf dem geteilten Webspace arbeiten nur wenige PHP-Prozesse gleichzeitig; jede Anfrage, die einen davon festhält, lässt Besucher warten (bei zehn gleichzeitigen Aufrufen stieg die Antwortzeit von 0,8 auf 2,5 s, gelegentlich kam HTTP 500).

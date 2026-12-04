@@ -278,6 +278,8 @@ class PrintQueueRestApi {
 			'format'     => (string) $job->label_format,
 			'width_mm'   => (int) $job->width_mm,
 			'height_mm'  => (int) $job->height_mm,
+			'source'     => isset( $job->source ) ? (string) $job->source : '',
+			'attempts'   => isset( $job->attempts ) ? (int) $job->attempts : 0,
 			'is_test'    => (bool) $job->is_test,
 			'created_at' => self::to_rfc3339( $job->created_at ),
 		);
@@ -421,6 +423,12 @@ class PrintQueueRestApi {
 	/**
 	 * Druck fehlgeschlagen (z. B. CUPS-Fehler). Idempotent wie complete().
 	 *
+	 * Bis zum dritten Versuch kommt der Job mit Pause wieder in die
+	 * Warteschlange (Antwort `status: queued`), danach bleibt er
+	 * fehlgeschlagen (`status: failed`). Mit `final=1` meldet der Client
+	 * einen Fehler, den ein neuer Versuch nicht behebt (kaputtes PDF,
+	 * falsches Etikettenformat) – dann gleich `failed`.
+	 *
 	 * @param WP_REST_Request $request Anfrage.
 	 * @return WP_REST_Response|WP_Error
 	 */
@@ -428,14 +436,16 @@ class PrintQueueRestApi {
 		$printer = $this->printer_of( $request );
 		$id      = (int) $request->get_param( 'id' );
 		$message = (string) $request->get_param( 'message' );
+		$final   = in_array( strtolower( (string) $request->get_param( 'final' ) ), array( '1', 'true', 'yes' ), true );
+		$status  = PrintJobRepository::fail( $id, $printer->printer_id, $message, $final );
 
-		if ( ! PrintJobRepository::fail( $id, $printer->printer_id, $message ) ) {
+		if ( ! $status ) {
 			return new WP_Error( 'lw16_print_queue_invalid_state', __( 'Ungültiger Statuswechsel (Job evtl. bereits gedruckt).', 'lindenweg16' ), array( 'status' => 409 ) );
 		}
 
-		AuditLog::record( 'dhl_druck_fehlgeschlagen', 'dhl_print_job', $id, array( 'drucker' => $printer->printer_id, 'meldung' => $message ) );
+		AuditLog::record( 'dhl_druck_fehlgeschlagen', 'dhl_print_job', $id, array( 'drucker' => $printer->printer_id, 'meldung' => $message, 'status' => $status ) );
 
-		return new WP_REST_Response( array( 'ok' => true ), 200 );
+		return new WP_REST_Response( array( 'ok' => true, 'status' => $status ), 200 );
 	}
 
 	/* -----------------------------------------------------------------

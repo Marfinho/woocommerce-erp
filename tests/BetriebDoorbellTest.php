@@ -104,14 +104,15 @@ class BetriebDoorbellTest extends TestCase {
 		$cases = array(
 			'Modules/Betrieb/Bambu/BambuJobRepository.php'    => array( "ring( 'bambu', (string) \$data['printer_id'] )", "ring( 'bambu', (string) \$job->printer_id )" ),
 			'Modules/Betrieb/Nesting/SlicingJobRepository.php' => array( "ring( 'slicing' )" ),
-			'Modules/Betrieb/PrintQueue/PrintJobRepository.php' => array( "ring( 'etikett', (string) \$data['printer_id'] )", "ring( 'etikett' )" ),
-			'Erp/Pages/Verwaltung.php'                         => array( "ring( 'etikett', (string) \$job->printer_id )" ),
+			// „Erneut senden“ im ERP läuft über PrintJobRepository::requeue().
+			'Modules/Betrieb/PrintQueue/PrintJobRepository.php' => array( "ring( 'etikett', (string) \$data['printer_id'] )", "ring( 'etikett' )", "ring( 'etikett', (string) \$job->printer_id )" ),
+			'Erp/Pages/Verwaltung.php'                         => array( 'PrintJobRepository::requeue(' ),
 			'Modules/Betrieb/Bambu/BambuService.php'           => array( "ring( 'kamera', \$printer_id )" ),
 		);
 		foreach ( $cases as $file => $needles ) {
 			$src = (string) file_get_contents( $root . $file );
 			foreach ( $needles as $needle ) {
-				$this->assertStringContainsString( 'Doorbell::' . $needle, $src, $file );
+				$this->assertStringContainsString( 0 === strpos( $needle, 'ring(' ) ? 'Doorbell::' . $needle : $needle, $src, $file );
 			}
 		}
 	}

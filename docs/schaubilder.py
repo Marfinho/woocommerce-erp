@@ -342,6 +342,13 @@ sb('vers-lieferschein', 'Lieferschein',
    du('Drucken, ins Paket', 'Strg+P'),
    ok('Drei Zettel, drei Zwecke', 'Pickliste: Lager · Lieferschein: Kiste · Label: außen'))
 
+sb('vers-lieferschein|Automatisch am A4-Drucker', 'Lieferschein kommt von selbst',
+   du('Kommissionieren', 'alles gescannt → „Kommissioniert“'),
+   erp('Lieferschein-PDF', 'je Bestellung einmal'),
+   ext('A4-Drucker am Pi', 'druckt den Lieferschein'),
+   erp('DHL-Label', 'wartet auf den Lieferschein, höchstens 10 Minuten'),
+   ok('Beides liegt am Packtisch', 'erst Lieferschein, dann Label'))
+
 sb('vers-label|Alle auf einmal: Stapel', 'Viele Pakete in einem Lauf',
    du('„Alle N Labels erzeugen“', 'über der Spalte „Zu packen“, mit Rückfrage'),
    erp('Je Bestellung ein Label', 'vorgeschlagenes Produkt und Gewicht, höchstens 20 je Lauf'),
@@ -857,6 +864,14 @@ svg('adm-pi', 'Die Dienste holen ab – nichts wird hineingeschickt', '''
 <line class="sv-l strich" x1="375" y1="138" x2="375" y2="118" marker-end="url(#pf-pi)"/>
 <text class="sv-s" x="405" y="132">sofort</text>
 </svg>''', hinweis='Alle Pfeile gehen von innen nach außen: Pi und Slicing-Rechner fragen bei der Website an, nie umgekehrt. Kein Port am Router, kein offener Port auf dem Pi. Ohne Klingel fragen sie mit wachsenden Pausen nach (bis 60 s).')
+
+sb('adm-pi|Lieferschein-Drucker (A4) einrichten', 'Den A4-Drucker für Lieferscheine einrichten',
+   ext('setup-samsung.sh auf dem Pi', 'CUPS-Queue samsung_a4, A4, 600 dpi'),
+   du('Drucker „a4“ anlegen', 'Profilmenü → Etikettendrucker, Token kopieren'),
+   ext('Instanz haster-print@a4', 'a4.env mit Token und Queue'),
+   du('Testseite „A4-Blatt“', ''),
+   du('Einstellung einschalten', '„Lieferschein automatisch drucken“'),
+   warn('Fehler?', 'zwei neue Versuche, dann „Fehler“ → „Erneut senden“'))
 
 sb('adm-pi|Bambu-Lab-Drucker anbinden', 'Einen Bambu-Drucker anbinden',
    ext('LAN-Modus am Drucker', 'IP, Zugangscode, Seriennummer'),

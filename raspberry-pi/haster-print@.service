@@ -1,0 +1,33 @@
+# Vorlage für mehrere Drucker an einem Pi: eine Instanz je Drucker.
+#
+#   haster-print@a4.service  liest /opt/haster-print/a4.env
+#   haster-print@dhl.service liest /opt/haster-print/dhl.env
+#
+# Einrichten (README, Abschnitt "Mehrere Drucker"):
+#   sed "s/User=pi/User=$(whoami)/" haster-print@.service | sudo tee /etc/systemd/system/haster-print@.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now haster-print@a4
+#   journalctl -u haster-print@a4 -f
+#
+# Der bisherige Einzeldienst haster-print.service (liest .env) läuft
+# unverändert daneben weiter.
+[Unit]
+Description=Haster/Lindenweg16 Druck-Client (%i)
+After=network-online.target cups.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/opt/haster-print
+Environment=HASTER_ENV_FILE=/opt/haster-print/%i.env
+# Legt /var/lib/haster-print/%i für den Benutzer an (DOWNLOAD_DIRECTORY).
+StateDirectory=haster-print/%i
+ExecStart=/opt/haster-print/venv/bin/python3 /opt/haster-print/haster_print_client.py
+Restart=always
+RestartSec=5
+SyslogIdentifier=haster-print-%i
+
+[Install]
+WantedBy=multi-user.target

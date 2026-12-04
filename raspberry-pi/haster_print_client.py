@@ -24,6 +24,10 @@ Netzwerk der Pi gerade steht.
 Aufruf:
     python3 haster_print_client.py
 
+Mehrere Drucker am selben Pi: je Drucker eine Instanz mit eigener
+Konfigurationsdatei, z. B. HASTER_ENV_FILE=/opt/haster-print/a4.env
+(systemd-Vorlage haster-print@.service, siehe README "Mehrere Drucker").
+
 Konfiguration ausschließlich über Umgebungsvariablen / .env (siehe
 .env.example). Kein Konfigurationswert enthält eine lokale Adresse des
 Pi selbst – ein Umzug in ein anderes Netzwerk erfordert keine Änderung
@@ -34,6 +38,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -67,7 +72,9 @@ def _load_dotenv(path: Path) -> None:
         os.environ.setdefault(key, value)
 
 
-_load_dotenv(Path(__file__).resolve().parent / ".env")
+# HASTER_ENV_FILE wählt die Konfigurationsdatei (eine je Drucker-Instanz).
+# Ohne Angabe gilt wie bisher die .env neben diesem Skript.
+_load_dotenv(Path(os.environ.get("HASTER_ENV_FILE") or (Path(__file__).resolve().parent / ".env")))
 
 
 def _env_bool(name: str, default: bool) -> bool:
@@ -118,6 +125,20 @@ class Config:
     DOORBELL_FALLBACK = int(os.environ.get("DOORBELL_FALLBACK", "300"))
 
     DOWNLOAD_DIRECTORY = Path(os.environ.get("DOWNLOAD_DIRECTORY", "/var/lib/haster-print"))
+
+    # Trockenlauf: fragt die Warteschlange ab und loggt, was gedruckt
+    # würde (inkl. lp-Befehl) - claimt nichts, lädt nichts, druckt nichts
+    # und ändert keinen Job. Zum Prüfen von Verbindung und Token.
+    DRY_RUN = _env_bool("DRY_RUN", False)
+
+    # Nach dem Übergeben an CUPS warten, bis der Auftrag die Warteschlange
+    # verlassen hat (höchstens CUPS_JOB_TIMEOUT Sekunden). Bleibt er hängen
+    # (Drucker aus, Papier leer, Queue gestoppt), wird er in CUPS
+    # abgebrochen und als Fehler gemeldet - sonst käme er nach dem
+    # automatischen neuen Versuch doppelt heraus.
+    CUPS_WAIT_FOR_COMPLETION = _env_bool("CUPS_WAIT_FOR_COMPLETION", True)
+    CUPS_JOB_TIMEOUT = int(os.environ.get("CUPS_JOB_TIMEOUT", "180"))
+    CUPS_POLL_INTERVAL = float(os.environ.get("CUPS_POLL_INTERVAL", "2"))
     LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO").upper()
 
     API_NAMESPACE = "lw16-print-queue/v1"
@@ -363,14 +384,27 @@ class ApiClient:
             log.warning("Netzwerkfehler bei complete(%s): %s", job_id, redact(str(exc)))
             return False
 
-    def fail(self, job_id: int, message: str) -> bool:
-        """Darf beliebig oft wiederholt aufgerufen werden (Idempotenz)."""
+    def fail(self, job_id: int, message: str, final: bool = False) -> bool:
+        """Darf beliebig oft wiederholt aufgerufen werden (Idempotenz).
+
+        Der Server legt den Job bis zum dritten Versuch mit Pause wieder in
+        die Warteschlange. ``final=True`` heißt: Ein neuer Versuch hilft
+        nicht (kaputtes PDF, falsches Etikettenformat)."""
         try:
+            data = {"message": message[:500]}
+            if final:
+                data["final"] = "1"
             r = self.session.post(
                 f"{self.base}/jobs/{job_id}/failed",
-                data={"message": message[:500]},
+                data=data,
                 timeout=15,
             )
+            if r.status_code == 200:
+                try:
+                    if r.json().get("status") == "queued":
+                        log.info("Job %s kommt nach einer Pause erneut an die Reihe.", job_id)
+                except ValueError:
+                    pass
             return r.status_code == 200
         except requests.RequestException as exc:
             log.warning("Netzwerkfehler bei failed(%s): %s", job_id, redact(str(exc)))
@@ -401,32 +435,120 @@ class ApiClient:
 # ---------------------------------------------------------------------
 
 
+def is_a4(width_mm: int, height_mm: int) -> bool:
+    """A4-Blatt (Lieferschein), hoch oder quer, ±2 mm."""
+    w, h = sorted((int(width_mm), int(height_mm)))
+    return abs(w - 210) <= 2 and abs(h - 297) <= 2
+
+
+def cups_command(queue: str, pdf_path: Path, width_mm: int, height_mm: int) -> list[str]:
+    """lp-Aufruf für einen Job.
+
+    Etiketten: Seitengröße als Custom-Media in Punkten (1 mm = 72/25.4 pt),
+    damit ein DHL-Rollenetikett 1:1 herauskommt statt auf A4 verkleinert
+    zu werden. A4 (Lieferschein): benanntes Medium "A4" - das versteht
+    jeder Bürodrucker-Treiber (z. B. splix für den Samsung SCX-4200),
+    einseitig. In beiden Fällen ohne Skalieren.
+    """
+    if is_a4(width_mm, height_mm):
+        options = ["media=A4", "sides=one-sided", "fit-to-page=false", "scaling=100"]
+    else:
+        factor = 72 / 25.4
+        media = f"Custom.{round(width_mm * factor)}x{round(height_mm * factor)}"
+        options = [f"media={media}", "fit-to-page=false", "scaling=100", "orientation-requested=3"]
+
+    cmd = ["lp", "-d", queue]
+    for option in options:
+        cmd += ["-o", option]
+    cmd.append(str(pdf_path))
+    return cmd
+
+
+def parse_request_id(output: str) -> str:
+    """CUPS-Auftragsnummer aus der Ausgabe von lp ("request id is X (1 file(s))")."""
+    match = re.search(r"request id is (\S+)", output or "")
+    return match.group(1) if match else ""
+
+
+def _run(cmd: list[str], timeout: int = 10) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=False)
+
+
+def cups_job_pending(request_id: str, queue: str, runner=_run) -> bool:
+    """Steht der Auftrag noch in der CUPS-Warteschlange (nicht abgeschlossen)?"""
+    result = runner(["lpstat", "-o", queue])
+    for line in (result.stdout or "").splitlines():
+        parts = line.split()
+        if parts and parts[0] == request_id:
+            return True
+    return False
+
+
+def cups_printer_problem(queue: str, runner=_run) -> str:
+    """Leer, wenn die Queue druckbereit ist; sonst eine kurze Beschreibung
+    (gestoppt/deaktiviert, mit dem Grund, den CUPS dazu nennt)."""
+    result = runner(["lpstat", "-p", queue])
+    text = (result.stdout or "") + (result.stderr or "")
+    first = text.strip().splitlines()[0] if text.strip() else ""
+    if result.returncode != 0:
+        return text.strip()[:300] or f"Drucker {queue} ist in CUPS nicht eingerichtet."
+    if "disabled" in first or "deaktiviert" in first:
+        reason = " ".join(line.strip() for line in text.strip().splitlines()[1:]).strip()
+        return f"CUPS-Drucker {queue} ist gestoppt" + (f": {reason}" if reason else ".")
+    return ""
+
+
+def wait_for_cups_job(
+    request_id: str,
+    queue: str,
+    timeout: float,
+    interval: float = 2.0,
+    runner=_run,
+    clock=time.monotonic,
+    sleep=time.sleep,
+) -> tuple[bool, str]:
+    """Warten, bis CUPS den Auftrag abgeschlossen hat.
+
+    Fehler, wenn die Queue stoppt (z. B. USB-Kabel ab, Backend-Fehler)
+    oder der Auftrag nach ``timeout`` Sekunden noch wartet (Drucker aus,
+    Papier leer). In beiden Fällen wird der Auftrag in CUPS abgebrochen,
+    damit er nach dem automatischen neuen Versuch nicht doppelt kommt.
+    """
+    deadline = clock() + max(1.0, float(timeout))
+    while True:
+        try:
+            pending = cups_job_pending(request_id, queue, runner)
+            problem = cups_printer_problem(queue, runner)
+        except (OSError, subprocess.SubprocessError) as exc:
+            return False, f"CUPS-Status nicht lesbar: {exc}"[:500]
+
+        if not pending:
+            if problem:
+                return False, problem[:500]
+            return True, f"CUPS-Auftrag {request_id} abgeschlossen."
+
+        if problem or clock() >= deadline:
+            try:
+                runner(["cancel", request_id])
+            except (OSError, subprocess.SubprocessError):
+                pass
+            if problem:
+                return False, f"{problem} (Auftrag {request_id} abgebrochen)"[:500]
+            return False, (
+                f"Drucker {queue} hat den Auftrag nicht innerhalb von {int(timeout)} s "
+                f"gedruckt (aus, Papier leer, Papierstau?) - Auftrag {request_id} abgebrochen."
+            )
+
+        sleep(interval)
+
+
 def print_via_cups(pdf_path: Path, width_mm: int, height_mm: int) -> tuple[bool, str]:
-    """PDF unskaliert an CUPS übergeben.
+    """PDF unskaliert an CUPS übergeben und auf das Ergebnis warten.
 
     Es wird bewusst kein bestimmtes Druckermodell vorausgesetzt – nur,
-    dass PRINTER_NAME als CUPS-Drucker eingerichtet ist. "fit-to-page"
-    wird explizit ausgeschaltet, die Seitengröße wird als Custom-Media in
-    Punkten (1 mm = 72/25.4 pt) übergeben, damit ein DHL-Rollenetikett
-    1:1 herauskommt statt auf A4 verkleinert zu werden.
+    dass PRINTER_NAME als CUPS-Drucker eingerichtet ist.
     """
-    factor = 72 / 25.4
-    media = f"Custom.{round(width_mm * factor)}x{round(height_mm * factor)}"
-
-    cmd = [
-        "lp",
-        "-d",
-        Config.PRINTER_NAME,
-        "-o",
-        f"media={media}",
-        "-o",
-        "fit-to-page=false",
-        "-o",
-        "scaling=100",
-        "-o",
-        "orientation-requested=3",
-        str(pdf_path),
-    ]
+    cmd = cups_command(Config.PRINTER_NAME, pdf_path, width_mm, height_mm)
 
     try:
         result = subprocess.run(
@@ -441,7 +563,16 @@ def print_via_cups(pdf_path: Path, width_mm: int, height_mm: int) -> tuple[bool,
         message = (result.stderr or result.stdout or "unbekannter CUPS-Fehler").strip()
         return False, message[:500]
 
-    return True, result.stdout.strip()
+    request_id = parse_request_id(result.stdout)
+    if not Config.CUPS_WAIT_FOR_COMPLETION or not request_id:
+        return True, result.stdout.strip()
+
+    return wait_for_cups_job(
+        request_id,
+        Config.PRINTER_NAME,
+        Config.CUPS_JOB_TIMEOUT,
+        Config.CUPS_POLL_INTERVAL,
+    )
 
 
 def cups_printer_model() -> str:
@@ -602,11 +733,41 @@ def print_via_brother_ql(pdf_path: Path) -> tuple[bool, str]:
 # ---------------------------------------------------------------------
 
 
+# Meldungen, bei denen ein neuer Versuch nichts ändert: Das PDF selbst
+# oder das Format passt nicht. Dann gleich endgültig "Fehler".
+_FINAL_MARKERS = (
+    "PDF konnte nicht gerastert werden",
+    "passt nicht zum eingestellten Format",
+    "Unbekanntes BROTHER_QL_LABEL",
+)
+
+
+def is_final_error(message: str) -> bool:
+    return any(marker in (message or "") for marker in _FINAL_MARKERS)
+
+
+def describe_job(job: dict) -> str:
+    art = {"delivery_note": "Lieferschein", "dhl_label": "DHL-Label", "test": "Testetikett"}.get(
+        job.get("source", ""), job.get("source") or "Job"
+    )
+    return f"{art} {job.get('id')} (Bestellung {job.get('order_id')})"
+
+
 def process_job(api: ApiClient, job: dict) -> None:
     job_id = int(job["id"])
     filename = job.get("filename") or f"job-{job_id}.pdf"
+    width_mm = int(job.get("width_mm", 103))
+    height_mm = int(job.get("height_mm", 199))
 
-    log.info("Job %s (Bestellung %s) verfügbar – claime …", job_id, job.get("order_id"))
+    if Config.DRY_RUN:
+        if Config.PRINT_BACKEND == "brother_ql":
+            how = f"brother_ql {Config.BROTHER_QL_MODEL}/{Config.BROTHER_QL_LABEL}"
+        else:
+            how = " ".join(cups_command(Config.PRINTER_NAME, Config.DOWNLOAD_DIRECTORY / filename, width_mm, height_mm))
+        log.info("TROCKENLAUF: %s würde gedruckt: %s - Job bleibt unverändert.", describe_job(job), how)
+        return
+
+    log.info("%s verfügbar – claime …", describe_job(job))
 
     if not api.claim(job_id):
         # Ein anderer Pi war schneller, oder der Job ist nicht mehr
@@ -633,14 +794,14 @@ def process_job(api: ApiClient, job: dict) -> None:
     if Config.PRINT_BACKEND == "brother_ql":
         ok, message = print_via_brother_ql(target)
     else:
-        ok, message = print_via_cups(target, int(job.get("width_mm", 103)), int(job.get("height_mm", 199)))
+        ok, message = print_via_cups(target, width_mm, height_mm)
 
     if ok:
         log.info("Job %s gedruckt.", job_id)
         api.complete(job_id)
     else:
         log.error("Druck von Job %s fehlgeschlagen: %s", job_id, message)
-        api.fail(job_id, message)
+        api.fail(job_id, message, final=is_final_error(message))
 
 
 def run() -> None:
@@ -654,13 +815,16 @@ def run() -> None:
     doorbell.start()
 
     log.info(
-        "Haster-Print-Client gestartet: %s, Drucker-ID %s, Backend=%s, Abfrage alle %s-%ss.",
+        "Haster-Print-Client gestartet: %s, Drucker-ID %s, Backend=%s, CUPS-Queue %s, Abfrage alle %s-%ss.",
         Config.WORDPRESS_URL,
         Config.PRINTER_ID,
         Config.PRINT_BACKEND,
+        Config.PRINTER_NAME,
         Config.FALLBACK_POLL_INTERVAL,
         Config.IDLE_POLL_MAX,
     )
+    if Config.DRY_RUN:
+        log.warning("TROCKENLAUF (DRY_RUN=true): Es wird nichts geclaimt und nichts gedruckt.")
     if Config.LONG_POLL_ENABLED:
         log.warning(
             "LONG_POLL_ENABLED=true ist veraltet: WordPress wartet nicht mehr. "
@@ -697,6 +861,11 @@ def run() -> None:
 
                 for job in jobs:
                     process_job(api, job)
+
+                if Config.DRY_RUN:
+                    # Die Jobs bleiben liegen - nicht im Dauerfeuer nachfragen.
+                    time.sleep(Config.IDLE_POLL_MAX)
+                    continue
 
                 # Gleich nachsehen, ob schon der nächste Job wartet.
                 continue

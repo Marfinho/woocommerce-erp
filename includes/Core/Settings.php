@@ -148,6 +148,9 @@ class Settings {
 			'dhl_print_automatisch'     => 0,
 			'dhl_print_standarddrucker' => 'eg_dhl',
 			'dhl_print_aufbewahrung_tage' => 30,
+			// Lieferschein automatisch an den A4-Drucker, sobald die Bestellung kommissioniert ist.
+			'lieferschein_druck_automatisch' => 0,
+			'lieferschein_druck_drucker'     => 'a4',
 			// Mailbox (IMAP/SMTP-Postfächer der Mitarbeiter).
 			'mail_sync_aktiv'           => 1,
 			'mail_sync_minuten'         => 30,

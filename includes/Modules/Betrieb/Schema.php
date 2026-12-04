@@ -906,6 +906,11 @@ class Schema {
 		// source hält fest, wo der Job herkommt (dhl_label, article_label,
 		// bin_label, test, …) – reine Auskunft für die Admin-Übersicht,
 		// ohne Einfluss auf Claim, Druck oder Auslieferung.
+		// depends_on: Job, der vorher gedruckt sein soll (DHL-Label wartet
+		// auf den Lieferschein derselben Bestellung, siehe
+		// PrintJobRepository::waits_for_dependency()). retry_at: frühester
+		// Zeitpunkt für den nächsten automatischen Versuch nach einem
+		// Fehler (PrintJobRepository::after_failure()).
 		$t[] = "CREATE TABLE {$p}print_queue_jobs (
 			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			order_id BIGINT UNSIGNED NULL,
@@ -925,6 +930,8 @@ class Schema {
 			updated_at DATETIME NULL,
 			printed_at DATETIME NULL,
 			error_message TEXT NULL,
+			depends_on BIGINT UNSIGNED NULL,
+			retry_at DATETIME NULL,
 			PRIMARY KEY  (id),
 			KEY printer_status (printer_id, status),
 			KEY status (status),

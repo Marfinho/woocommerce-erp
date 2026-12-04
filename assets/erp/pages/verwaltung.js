@@ -479,9 +479,9 @@
 					}
 					list.appendChild(h('article', { class: 'row-card vw-job' },
 						h('div', { class: 'row-main' },
-							h('b', null, 'Auftrag ' + j.id + (j.test ? ' (Test)' : '')),
+							h('b', null, (j.kind || 'Auftrag') + ' · Auftrag ' + j.id + (j.test ? ' (Test)' : '')),
 							h('div', { class: 'muted' }, (j.order ? 'Bestellung #' + j.order + ' · ' : '') + 'Drucker ' + j.printer + ' · ' + j.tries + ' Versuche'),
-							h('div', { class: 'muted vw-small' }, 'Erstellt ' + ts(j.created) + (j.printed ? ' · Gedruckt ' + ts(j.printed) : '')),
+							h('div', { class: 'muted vw-small' }, 'Erstellt ' + ts(j.created) + (j.printed ? ' · Gedruckt ' + ts(j.printed) : '') + (j.retry ? ' · Neuer Versuch ab ' + ts(j.retry) : '')),
 							j.error ? h('div', { class: 'vw-err' }, j.error) : null),
 						h('span', { class: 'tag ' + (j.status === 'printed' ? 'now' : (j.status === 'failed' ? 'later' : '')) }, STATUS[j.status] || j.status),
 						acts));

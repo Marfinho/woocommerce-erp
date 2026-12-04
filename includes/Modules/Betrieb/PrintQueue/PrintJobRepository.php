@@ -34,6 +34,31 @@ class PrintJobRepository {
 	const LOCK_TIMEOUT_MINUTES = 10;
 
 	/**
+	 * So viele Versuche (Claims) bekommt ein Job, bevor ein Druckfehler
+	 * endgültig ist. Bis dahin legt fail() ihn mit Pause wieder hin.
+	 */
+	const MAX_ATTEMPTS = 3;
+
+	/**
+	 * Pause vor dem nächsten automatischen Versuch, je bisherigem Versuch
+	 * (1. Fehler → 60 s, 2. Fehler → 120 s). Zeit genug, Papier
+	 * nachzulegen oder den Drucker einzuschalten.
+	 */
+	const RETRY_DELAY_SECONDS = 60;
+
+	/**
+	 * So lange wartet ein Job höchstens auf den Job, von dem er abhängt
+	 * (DHL-Label auf den Lieferschein). Danach druckt er trotzdem – ein
+	 * ausgeschalteter A4-Drucker soll den Versand nicht aufhalten.
+	 */
+	const DEPENDENCY_WAIT_MINUTES = 10;
+
+	/**
+	 * Status, in denen ein Job noch nicht fertig ist.
+	 */
+	const OPEN_STATUSES = array( 'queued', 'claimed', 'printing' );
+
+	/**
 	 * Tabellenname.
 	 *
 	 * @return string
@@ -142,6 +167,67 @@ class PrintJobRepository {
 		return in_array( (string) $status, array( 'claimed', 'printing', 'failed' ), true );
 	}
 
+	/**
+	 * Wohin ein Job nach einem gemeldeten Druckfehler geht – reine Regel.
+	 *
+	 * Ein Fehler wie „Papier leer“ oder „Drucker aus“ ist meist nach einer
+	 * Minute behoben. Deshalb kommt der Job wieder in die Warteschlange,
+	 * bis er MAX_ATTEMPTS-mal abgeholt wurde. Endgültig ist der Fehler
+	 * sofort, wenn der Client ihn so meldet (kaputtes PDF, falsches Format)
+	 * oder bei einem Testetikett – dort will man den Fehler sehen.
+	 *
+	 * @param int  $attempts Bisherige Versuche (Claims, inkl. des aktuellen).
+	 * @param bool $final    Hat der Client den Fehler als endgültig gemeldet?
+	 * @param bool $is_test  Testetikett?
+	 * @param int  $max      Höchstzahl Versuche.
+	 * @return string queued oder failed.
+	 */
+	public static function after_failure( $attempts, $final = false, $is_test = false, $max = self::MAX_ATTEMPTS ) {
+		if ( $final || $is_test || (int) $attempts >= (int) $max ) {
+			return 'failed';
+		}
+
+		return 'queued';
+	}
+
+	/**
+	 * Pause in Sekunden bis zum nächsten automatischen Versuch.
+	 *
+	 * @param int $attempts Bisherige Versuche.
+	 * @return int
+	 */
+	public static function retry_delay( $attempts ) {
+		return self::RETRY_DELAY_SECONDS * max( 1, (int) $attempts );
+	}
+
+	/**
+	 * Muss ein Job noch auf den Job warten, von dem er abhängt? – reine Regel.
+	 *
+	 * Er wartet, solange der andere Job offen ist (wartend, abgeholt, im
+	 * Druck), aber höchstens DEPENDENCY_WAIT_MINUTES ab seiner eigenen
+	 * Anlage. Ist der andere Job gedruckt, fehlgeschlagen, abgebrochen oder
+	 * gelöscht ($dep_status leer), wartet er nicht.
+	 *
+	 * @param string|null $dep_status Status des anderen Jobs (leer = keiner).
+	 * @param string      $created_at Anlage dieses Jobs (MySQL-Datetime, GMT).
+	 * @param int         $now        Aktueller Unix-Zeitstempel.
+	 * @param int         $minutes    Höchste Wartezeit.
+	 * @return bool
+	 */
+	public static function waits_for_dependency( $dep_status, $created_at, $now, $minutes = self::DEPENDENCY_WAIT_MINUTES ) {
+		if ( ! in_array( (string) $dep_status, self::OPEN_STATUSES, true ) ) {
+			return false;
+		}
+
+		$created = strtotime( (string) $created_at . ' UTC' );
+
+		if ( ! $created ) {
+			return false;
+		}
+
+		return ( (int) $now - $created ) < (int) $minutes * 60;
+	}
+
 	/* -----------------------------------------------------------------
 	 * Datenbank
 	 * ------------------------------------------------------------- */
@@ -149,33 +235,39 @@ class PrintJobRepository {
 	/**
 	 * Job anlegen (status = queued).
 	 *
-	 * @param array $data {order_id, label_id, source, label_path, label_filename, label_format, width_mm, height_mm, printer_id, is_test}
+	 * @param array $data {order_id, label_id, source, label_path, label_filename, label_format, width_mm, height_mm, printer_id, is_test, depends_on}
 	 * @return int Neue ID.
 	 */
 	public static function create( array $data ) {
 		global $wpdb;
 
-		$wpdb->insert(
-			self::table(),
-			array(
-				'order_id'       => isset( $data['order_id'] ) && $data['order_id'] ? (int) $data['order_id'] : null,
-				'label_id'       => isset( $data['label_id'] ) && $data['label_id'] ? (int) $data['label_id'] : null,
-				'source'         => isset( $data['source'] ) ? sanitize_key( (string) $data['source'] ) : 'dhl_label',
-				'label_path'     => (string) $data['label_path'],
-				'label_filename' => (string) $data['label_filename'],
-				// Spalte ist VARCHAR(20) - ein zu langer Wert lässt den Insert
-				// unter strict SQL mode fehlschlagen statt nur zu kürzen.
-				'label_format'   => isset( $data['label_format'] ) ? substr( (string) $data['label_format'], 0, 20 ) : '910-300-610',
-				'width_mm'       => isset( $data['width_mm'] ) ? (int) $data['width_mm'] : 103,
-				'height_mm'      => isset( $data['height_mm'] ) ? (int) $data['height_mm'] : 199,
-				'status'         => 'queued',
-				'printer_id'     => sanitize_key( (string) $data['printer_id'] ),
-				'is_test'        => ! empty( $data['is_test'] ) ? 1 : 0,
-				'attempts'       => 0,
-				'created_at'     => current_time( 'mysql', true ),
-			),
-			array( '%d', '%d', '%s', '%s', '%s', '%s', '%d', '%d', '%s', '%s', '%d', '%d', '%s' )
+		$zeile = array(
+			'order_id'       => isset( $data['order_id'] ) && $data['order_id'] ? (int) $data['order_id'] : null,
+			'label_id'       => isset( $data['label_id'] ) && $data['label_id'] ? (int) $data['label_id'] : null,
+			'source'         => isset( $data['source'] ) ? sanitize_key( (string) $data['source'] ) : 'dhl_label',
+			'label_path'     => (string) $data['label_path'],
+			'label_filename' => (string) $data['label_filename'],
+			// Spalte ist VARCHAR(20) - ein zu langer Wert lässt den Insert
+			// unter strict SQL mode fehlschlagen statt nur zu kürzen.
+			'label_format'   => isset( $data['label_format'] ) ? substr( (string) $data['label_format'], 0, 20 ) : '910-300-610',
+			'width_mm'       => isset( $data['width_mm'] ) ? (int) $data['width_mm'] : 103,
+			'height_mm'      => isset( $data['height_mm'] ) ? (int) $data['height_mm'] : 199,
+			'status'         => 'queued',
+			'printer_id'     => sanitize_key( (string) $data['printer_id'] ),
+			'is_test'        => ! empty( $data['is_test'] ) ? 1 : 0,
+			'attempts'       => 0,
+			'created_at'     => current_time( 'mysql', true ),
 		);
+		$formate = array( '%d', '%d', '%s', '%s', '%s', '%s', '%d', '%d', '%s', '%s', '%d', '%d', '%s' );
+
+		// Nur mitschicken, wenn gesetzt: So bleibt der Insert auch vor dem
+		// Schema-Update (DB_VERSION 64) gültig.
+		if ( ! empty( $data['depends_on'] ) ) {
+			$zeile['depends_on'] = (int) $data['depends_on'];
+			$formate[]           = '%d';
+		}
+
+		$wpdb->insert( self::table(), $zeile, $formate );
 
 		\Lindenweg16\Modules\Betrieb\Doorbell::ring( 'etikett', (string) $data['printer_id'] );
 
@@ -213,7 +305,11 @@ class PrintJobRepository {
 	}
 
 	/**
-	 * Wartende Jobs eines Druckers, älteste zuerst.
+	 * Abholbereite Jobs eines Druckers, älteste zuerst.
+	 *
+	 * Nicht dabei: Jobs, deren Pause nach einem Fehler (retry_at) noch
+	 * läuft, und Jobs, die noch auf einen anderen Job warten (depends_on,
+	 * Regel in waits_for_dependency()).
 	 *
 	 * @param string $printer_id Drucker.
 	 * @param int    $limit      Höchstzahl.
@@ -221,11 +317,41 @@ class PrintJobRepository {
 	 */
 	public static function queued_for_printer( $printer_id, $limit = 20 ) {
 		global $wpdb;
+
+		$t     = self::table();
+		$jetzt = current_time( 'mysql', true );
+		$frist = gmdate( 'Y-m-d H:i:s', time() - self::DEPENDENCY_WAIT_MINUTES * 60 );
+
 		return $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT * FROM ' . self::table() . " WHERE printer_id = %s AND status = 'queued' ORDER BY id ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				"SELECT j.* FROM {$t} j LEFT JOIN {$t} d ON d.id = j.depends_on" // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				. " WHERE j.printer_id = %s AND j.status = 'queued'"
+				. ' AND ( j.retry_at IS NULL OR j.retry_at <= %s )'
+				. " AND ( d.id IS NULL OR d.status NOT IN ('queued','claimed','printing') OR j.created_at < %s )"
+				. ' ORDER BY j.id ASC LIMIT %d',
 				(string) $printer_id,
+				$jetzt,
+				$frist,
 				(int) $limit
+			)
+		);
+	}
+
+	/**
+	 * Jüngster Job einer Bestellung aus einer bestimmten Quelle (z. B. der
+	 * automatische Lieferschein), gleich in welchem Status.
+	 *
+	 * @param int    $order_id Bestellung.
+	 * @param string $source   Quelle.
+	 * @return object|null
+	 */
+	public static function latest_for_order( $order_id, $source ) {
+		global $wpdb;
+		return $wpdb->get_row(
+			$wpdb->prepare(
+				'SELECT * FROM ' . self::table() . ' WHERE order_id = %d AND source = %s ORDER BY id DESC LIMIT 1', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				(int) $order_id,
+				sanitize_key( (string) $source )
 			)
 		);
 	}
@@ -343,16 +469,22 @@ class PrintJobRepository {
 	}
 
 	/**
-	 * Druck als fehlgeschlagen markieren. Idempotent wie complete(): ein
-	 * wiederholter Aufruf mit derselben oder einer neuen Meldung bleibt
-	 * ohne Fehler, ein bereits gedruckter Job wird nicht mehr angetastet.
+	 * Druckfehler melden. Solange der Job weniger als MAX_ATTEMPTS
+	 * Versuche hat, kommt er mit Pause (retry_at) wieder in die
+	 * Warteschlange; sonst – oder wenn der Client den Fehler als
+	 * endgültig meldet – ist er „failed“ (Regel: after_failure()).
+	 *
+	 * Idempotent wie complete(): ein wiederholter Aufruf für einen schon
+	 * fehlgeschlagenen Job bleibt ohne Fehler, ein bereits gedruckter Job
+	 * wird nicht mehr angetastet.
 	 *
 	 * @param int    $id         Job-ID.
 	 * @param string $printer_id Anfragender Drucker.
 	 * @param string $message    Fehlermeldung (z. B. von CUPS).
-	 * @return bool
+	 * @param bool   $final      Fehler ist endgültig (kein neuer Versuch).
+	 * @return string|false Neuer Status (queued oder failed), false bei ungültigem Wechsel.
 	 */
-	public static function fail( $id, $printer_id, $message ) {
+	public static function fail( $id, $printer_id, $message, $final = false ) {
 		$job = self::find_for_printer( $id, $printer_id );
 
 		if ( ! $job || ! self::can_fail( $job->status ) ) {
@@ -361,16 +493,49 @@ class PrintJobRepository {
 
 		global $wpdb;
 
+		$neu      = 'failed' === $job->status ? 'failed' : self::after_failure( (int) $job->attempts, $final, (bool) (int) $job->is_test );
+		$retry_at = 'queued' === $neu ? gmdate( 'Y-m-d H:i:s', time() + self::retry_delay( (int) $job->attempts ) ) : null;
+
 		$updated = $wpdb->query(
 			$wpdb->prepare(
-				'UPDATE ' . self::table() . " SET status = 'failed', error_message = %s, updated_at = %s, locked_at = NULL" // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				'UPDATE ' . self::table() . ' SET status = %s, error_message = %s, updated_at = %s, locked_at = NULL, retry_at = ' . ( $retry_at ? '%s' : 'NULL' ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				. " WHERE id = %d AND printer_id = %s AND status IN ('claimed','printing','failed')",
-				sanitize_textarea_field( (string) $message ),
-				current_time( 'mysql', true ),
-				(int) $id,
-				(string) $printer_id
+				array_merge(
+					array( $neu, sanitize_textarea_field( (string) $message ), current_time( 'mysql', true ) ),
+					$retry_at ? array( $retry_at ) : array(),
+					array( (int) $id, (string) $printer_id )
+				)
 			)
 		);
+
+		return (int) $updated > 0 ? $neu : false;
+	}
+
+	/**
+	 * Job von Hand erneut in die Warteschlange legen (ERP: „Erneut senden“).
+	 * Zählt die Versuche neu und wartet weder auf eine Pause noch auf einen
+	 * anderen Job.
+	 *
+	 * @param int $id Job-ID.
+	 * @return bool
+	 */
+	public static function requeue( $id ) {
+		global $wpdb;
+
+		$updated = $wpdb->query(
+			$wpdb->prepare(
+				'UPDATE ' . self::table() . " SET status = 'queued', error_message = NULL, locked_at = NULL, retry_at = NULL, depends_on = NULL, attempts = 0, updated_at = %s" // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				. " WHERE id = %d AND status IN ('failed','cancelled','printed')",
+				current_time( 'mysql', true ),
+				(int) $id
+			)
+		);
+
+		$job = (int) $updated > 0 ? self::find( $id ) : null;
+
+		if ( $job ) {
+			\Lindenweg16\Modules\Betrieb\Doorbell::ring( 'etikett', (string) $job->printer_id );
+		}
 
 		return (int) $updated > 0;
 	}
