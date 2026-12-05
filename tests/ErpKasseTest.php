@@ -81,6 +81,8 @@ class ErpKasseTest extends TestCase {
 		$js = file_get_contents( dirname( __DIR__ ) . '/assets/erp/pages/kasse.js' );
 
 		$this->assertStringContainsString( "capture: 'environment'", $js );
+		$this->assertStringContainsString( "var upl = h('input', { type: 'file', accept: 'image/*', hidden: true });", $js, 'Neben der Kamera muss ein vorhandenes Bild hochladbar sein (ohne capture).' );
+		$this->assertStringContainsString( 'Bild hochladen', $js );
 		$this->assertStringContainsString( 'toDataURL', $js );
 		$this->assertStringContainsString( "'produkt-aendern' : 'produkt'", $js );
 	}

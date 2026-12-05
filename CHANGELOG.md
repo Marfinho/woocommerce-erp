@@ -7,6 +7,12 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.113.1] – 2026-12-05
+
+### Geändert
+- **Kasse, Schnellanlage von Produkten:** Neben „Foto aufnehmen“ (Kamera) gibt es jetzt **„Bild hochladen“** – ein vorhandenes Bild aus Galerie oder Dateien wird übernommen und wie das Kamerafoto verkleinert. Gilt für Anlegen und Ändern von Kassenprodukten. Betriebsanleitung (Kassenprodukte) ergänzt.
+- **Tests/CI:** `composer.json` erlaubt für die Entwicklungs-Abhängigkeit PHPMailer auch `^7.0` – Composer lehnt alle 6.x-Versionen inzwischen wegen Sicherheitsmeldungen ab, die Test-Installation scheiterte.
+
 ## [0.113.0] – 2026-12-04
 
 ### Neu: Versandbogen – DHL-Label und Lieferschein auf einem A4-Klebebogen
