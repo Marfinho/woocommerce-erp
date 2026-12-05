@@ -54,18 +54,25 @@
 		// Schnellanlage: Foto, Name, Preis, Bestand – danach ist die Kachel gleich gewählt.
 		function productPanel(onDone, edit) {
 			var foto = '';
+			// Zwei Wege zum Bild: Kamera direkt (capture) oder ein vorhandenes Bild aus Galerie/Dateien.
 			var pic = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true });
+			var upl = h('input', { type: 'file', accept: 'image/*', hidden: true });
 			var preview = h('span', { class: 'ks-bild' }, '📷');
 			var take = h('button', { class: 'ks-kachel', type: 'button', style: 'width:120px' }, preview, h('span', { class: 'ks-name' }, 'Foto aufnehmen'));
+			var pick = h('button', { class: 'ks-kachel', type: 'button', style: 'width:120px' }, h('span', { class: 'ks-bild' }, '🖼️'), h('span', { class: 'ks-name' }, 'Bild hochladen'));
 			take.addEventListener('click', function () { pic.click(); });
-			pic.addEventListener('change', function () {
-				if (!pic.files || !pic.files[0]) { return; }
-				shrink(pic.files[0], function (data) {
+			pick.addEventListener('click', function () { upl.click(); });
+			function picked(input) {
+				if (!input.files || !input.files[0]) { return; }
+				shrink(input.files[0], function (data) {
 					foto = data;
 					preview.textContent = '';
-					if (data) { preview.appendChild(h('img', { src: data, alt: '' })); } else { preview.textContent = '📷'; ui.toast('Das Foto ließ sich nicht lesen.', true); }
+					if (data) { preview.appendChild(h('img', { src: data, alt: '' })); } else { preview.textContent = '📷'; ui.toast('Das Bild ließ sich nicht lesen.', true); }
 				});
-			});
+				input.value = '';
+			}
+			pic.addEventListener('change', function () { picked(pic); });
+			upl.addEventListener('change', function () { picked(upl); });
 			var name = h('input', { class: 'field', type: 'text', placeholder: 'z. B. Handyhalterung blau' });
 			var preis = h('input', { class: 'field', type: 'text', inputmode: 'decimal', placeholder: '0,00' });
 			var bestand = h('input', { class: 'field', type: 'number', min: '0', step: '1', inputmode: 'numeric', placeholder: '0' });
@@ -99,7 +106,7 @@
 			return h('div', { class: 'card ks-form' },
 				h('h3', null, edit ? 'Kassenprodukt ändern' : 'Neues Produkt nur für die Kasse'),
 				h('p', { class: 'muted' }, edit ? 'Bestand ändern geht im Lager; ausgeblendete Produkte bleiben in den Büchern.' : 'Erscheint nicht im Shop. Der Bestand läuft wie bei jedem Artikel mit; verkauft die Kasse etwas, geht er ab.'),
-				pic, take,
+				pic, upl, h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, take, pick),
 				field('Name', name),
 				h('div', { class: 'ks-row' }, field('Preis (€)', preis), edit ? '' : field('Anfangsbestand (Stück)', bestand)),
 				h('div', { style: 'margin-top:14px;display:flex;gap:8px;flex-wrap:wrap' }, save, cancel, hide));
