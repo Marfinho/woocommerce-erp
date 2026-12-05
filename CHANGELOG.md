@@ -11,6 +11,7 @@ und im Abschnitt „Umsetzungsstand“ der README.
 
 ### Geändert
 - **Kasse, Schnellanlage von Produkten:** Neben „Foto aufnehmen“ (Kamera) gibt es jetzt **„Bild hochladen“** – ein vorhandenes Bild aus Galerie oder Dateien wird übernommen und wie das Kamerafoto verkleinert. Gilt für Anlegen und Ändern von Kassenprodukten. Betriebsanleitung (Kassenprodukte) ergänzt.
+- **Tests/CI:** `composer.json` erlaubt für die Entwicklungs-Abhängigkeit PHPMailer auch `^7.0` – Composer lehnt alle 6.x-Versionen inzwischen wegen Sicherheitsmeldungen ab, die Test-Installation scheiterte.
 
 ## [0.113.0] – 2026-12-04
 
