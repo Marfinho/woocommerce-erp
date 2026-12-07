@@ -132,4 +132,11 @@ class DhlTrackingStatusTest extends TestCase {
 		$this->assertStringContainsString( 'self::event_label( $ev )', $quelle );
 		$this->assertStringNotContainsString( "esc_html( isset( \$ev['status'] )", $quelle );
 	}
+
+	public function test_zugestellte_pakete_werden_nicht_weiter_abgefragt() {
+		// Mit Klartext steht im Status nicht mehr „zugestellt“; die Statusklasse entscheidet.
+		$quelle = file_get_contents( dirname( __DIR__ ) . '/includes/Modules/Production/DhlTracking.php' );
+
+		$this->assertStringContainsString( "( status_code IS NULL OR status_code <> 'delivered' )", $quelle );
+	}
 }

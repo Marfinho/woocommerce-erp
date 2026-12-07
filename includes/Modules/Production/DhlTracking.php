@@ -740,7 +740,7 @@ class DhlTracking {
 		// der Rest beim naechsten Lauf (alle drei Stunden).
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT * FROM " . self::table() . " WHERE aktueller_status IS NULL OR aktueller_status NOT IN ('zugestellt', 'delivered') ORDER BY letzter_abruf IS NULL DESC, letzter_abruf ASC LIMIT %d", // phpcs:ignore
+				"SELECT * FROM " . self::table() . " WHERE ( status_code IS NULL OR status_code <> 'delivered' ) AND ( aktueller_status IS NULL OR aktueller_status NOT IN ('zugestellt', 'delivered') ) ORDER BY letzter_abruf IS NULL DESC, letzter_abruf ASC LIMIT %d", // phpcs:ignore
 				self::MAX_REFRESH_PER_RUN
 			)
 		);
