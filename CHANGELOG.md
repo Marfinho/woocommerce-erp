@@ -7,7 +7,7 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
-## [0.116.0] – 2026-12-07
+## [0.117.0] – 2026-12-07
 
 ### Geändert: Sendungsstatus im Klartext statt DHL-Kürzel
 - **Klartext aus der DHL-Antwort:** `DhlTracking::parse_response()` nimmt für Status und Ereignisse den ersten Text aus `description`, `status`, `remark`, der kein bloßes Kürzel wie „AE“ ist (`readable_from()`, höchstens 100 Zeichen). Das Kürzel bleibt je Ereignis in `kuerzel` erhalten.
@@ -16,6 +16,13 @@ und im Abschnitt „Umsetzungsstand“ der README.
 - **Fortschritt:** Die Stufe (Versendet/Unterwegs/In Zustellung/Zugestellt) folgt der Statusklasse, wenn bekannt (`step_for()`), sonst wie bisher dem Text.
 - **Abruf:** Der Cron fragt Pakete mit Statusklasse `delivered` nicht mehr ab, auch wenn ihr Status ein Klartext statt „zugestellt“ ist.
 - Ältere Stände ohne Statusklasse heißen bis zum nächsten Abruf „Statusmeldung der DHL“. Betriebsanleitung B.8 „Status im Klartext“, B.9 angepasst. Tests in `tests/DhlTrackingStatusTest.php`.
+
+## [0.116.0] – 2026-12-07
+
+### Neu: „Heute“ meldet, was gefertigt werden muss
+- **Karte „… Artikel fehlen – Platten planen“** auf „Heute“ (und damit im Überblick und im Tagesüberblick am Morgen): Artikel unter ihrem Sollbestand im ERP-Lager oder bestellt und nicht da, abzüglich Bestand und dem, was schon auf Platten oder in Aufträgen steckt. Gedrucktes und Montiertes je eine Karte („… Montage planen“), darunter die ersten zwei Artikel mit Menge und Grund, Bestelltes zuerst; der Knopf führt in den Workflow. Recht `fertigung.workflow`. Ohne Hochrechnung aus dem Verkauf, weil „Heute“ jede Minute neu lädt (`Tasks::plan_tasks()`, Rang zwischen Wartung und Nachbestellen).
+- **Kassenprodukte ausklammern:** Neuer Schalter in den Workflow-Einstellungen „In der Kasse angelegte Produkte ausklammern“ (`skip_pos`, von selbst an). Artikel mit `pos_only` erzeugen dann keinen Bedarf (`DemandPlanner::collect()`, auch Bedarfsseite, Lager → Bedarf und Prognose), keine Hochrechnung im Workflow und keinen Nachbestell-Alarm (`ProcurementAlert::purchased_articles()`).
+- Betriebsanleitung A.2: Abschnitt „Wenn etwas fehlt: Platte planen“ mit Schaubild und neuer Zeile in der Kartentabelle; A.3 (Einstellungen) und D.15 (Kassenprodukte) ergänzt. Tests in `tests/ErpKassenprodukteAusklammernTest.php`.
 
 ## [0.115.0] – 2026-12-07
 

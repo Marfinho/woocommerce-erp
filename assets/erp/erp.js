@@ -3035,6 +3035,7 @@
 			var weeks = h('input', { class: 'field', type: 'number', id: 'ws-weeks', min: '1', max: '26', value: String(s.weeks) });
 			var setupPlan = h('input', { class: 'field', type: 'number', id: 'ws-setup-plan', min: '0', max: '240', step: '0.5', value: String(s.setup_plan_min) });
 			var cover = h('input', { class: 'field', type: 'number', id: 'ws-cover', min: '0', max: '12', step: '0.5', value: String(s.cover_weeks) });
+			var skipPos = h('input', { type: 'checkbox', id: 'ws-skip-pos', checked: !!s.skip_pos });
 
 			var fields = h('fieldset', { class: 'fieldset' }, h('legend', null, 'Was auf dem Etikett steht'));
 			var boxes = {};
@@ -3068,6 +3069,8 @@
 				h('div', null, h('label', { for: 'ws-weeks' }, 'Verkaufsverlauf (Wochen)'), weeks),
 				h('div', null, h('label', { for: 'ws-cover' }, 'Bestand soll reichen für (Wochen)'), cover)
 			));
+			body.appendChild(h('label', { class: 'chk', for: 'ws-skip-pos', style: 'margin-top:10px' }, skipPos, ' In der Kasse angelegte Produkte ausklammern'));
+			body.appendChild(h('div', { class: 'muted small', style: 'margin-top:4px' }, 'Sie erzeugen dann keinen Bedarf, keine Karte „Platte planen“ auf „Heute“ und keinen Nachbestell-Alarm im Einkauf – auch wenn ihr Bestand unter dem Soll liegt.'));
 
 			body.appendChild(h('h4', { class: 'sec' }, 'Filament nachbestellen'));
 			body.appendChild(h('div', { class: 'form-grid' },
@@ -3089,7 +3092,8 @@
 					label_fields: Object.keys(boxes).filter(function (k) { return boxes[k].checked; }),
 					weeks: parseInt(weeks.value, 10), cover_weeks: parseFloat(cover.value), hide_wpadmin: hide.checked ? 1 : 0, lock_wpadmin: lock.checked ? 1 : 0,
 					filament_lead_days: parseInt(fLead.value, 10), filament_safety_days: parseInt(fSafe.value, 10),
-					shift_end: shiftEnd.value, shift_lead_h: parseFloat(shiftLead.value), long_h: parseFloat(longH.value), setup_plan_min: parseFloat(setupPlan.value) || 0
+					shift_end: shiftEnd.value, shift_lead_h: parseFloat(shiftLead.value), long_h: parseFloat(longH.value), setup_plan_min: parseFloat(setupPlan.value) || 0,
+					skip_pos: skipPos.checked ? 1 : 0
 				} }).then(function () { toast('Gespeichert'); d.close(); }).catch(function (e) { save.disabled = false; toast(e.message, true); });
 			});
 			body.appendChild(save);

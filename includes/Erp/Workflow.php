@@ -113,6 +113,8 @@ class Workflow {
 			'long_h'               => 4.0,
 			// Geplante Rüstzeit je Platte in Minuten (Soll für Soll gegen Ist).
 			'setup_plan_min'       => 10.0,
+			// In der Kasse angelegte Produkte aus Bedarf, „Planen“ und Nachbestellen heraushalten.
+			'skip_pos'             => 1,
 		);
 	}
 
@@ -153,6 +155,7 @@ class Workflow {
 			'shift_lead_h'         => min( 8.0, max( 0.0, (float) ( isset( $in['shift_lead_h'] ) ? $in['shift_lead_h'] : $def['shift_lead_h'] ) ) ),
 			'long_h'               => min( 48.0, max( 0.5, (float) ( isset( $in['long_h'] ) ? $in['long_h'] : $def['long_h'] ) ) ),
 			'setup_plan_min'       => min( 240.0, max( 0.0, round( (float) str_replace( ',', '.', (string) ( isset( $in['setup_plan_min'] ) ? $in['setup_plan_min'] : $def['setup_plan_min'] ) ), 1 ) ) ),
+			'skip_pos'             => ! array_key_exists( 'skip_pos', $in ) ? $def['skip_pos'] : ( ! empty( $in['skip_pos'] ) ? 1 : 0 ),
 		);
 
 		// Ohne irgendeinen Inhalt wäre das Etikett leer.
@@ -226,7 +229,8 @@ class Workflow {
 			$flat = array_merge( $flat, \Lindenweg16\Modules\Betrieb\ForecastService::model_demands( $open ) );
 		}
 
-		$demands = array_merge( $demands, $flat );
+		// Kassenprodukte nicht hochrechnen, wenn sie ausgeklammert sind.
+		$demands = array_merge( $demands, DemandPlanner::without( $flat, DemandPlanner::skipped_articles() ) );
 
 		$ctx    = DemandPlanner::context();
 		$plan   = DemandPlanner::plan( $demands, $ctx );

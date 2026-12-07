@@ -102,6 +102,13 @@ sb('prod-heute|Der Überblick am Morgen aufs Handy', 'Vom offenen Punkt zur Bena
    du('Antippen', 'öffnet die Seite „Überblick“ in der App'),
    ok('Jeder Punkt führt hin', 'Tipp auf die Zeile → die richtige Seite'))
 
+sb('prod-heute|Wenn etwas fehlt: Platte planen', 'Vom Fehlbestand zur Karte „Platte planen“',
+   erp('Lager unter Soll', 'oder ein Artikel ist bestellt und nicht da', ['abzüglich Bestand und dem, was schon auf Platten steckt']),
+   warn('Kassenprodukte?', 'in der Kasse angelegte Produkte zählen nicht mit', ['Schalter in den Workflow-Einstellungen']),
+   erp('Karte auf „Heute“', '„3 Artikel fehlen – Platten planen“, getrennt nach Drucken und Montage'),
+   du('Zum Workflow', 'Plan aus dem Bedarf freigeben'),
+   ok('Karte weg', 'sobald die Menge auf einer Platte oder in einem Auftrag steckt'))
+
 sb('prod-workflow', 'Vom Bedarf zur Platte zum Bestand',
    erp('Bedarf', 'aus Bestellungen, Sollbestand, Stückliste', ['abzüglich Lager und laufender Arbeit']),
    du('Plan freigeben', 'Artikel, Menge, Drucker wählen', ['Platten berechnen', 'Etiketten + Slicen anhaken']),

@@ -636,6 +636,7 @@ dialog.palette::backdrop { background: rgb(0 0 0 / 40%); }
 .task.t-packen,
 .task.t-kommissionieren { border-left-color: var(--a-fertigung); }
 .task.t-bestellen { border-left-color: var(--a-lager); }
+.task.t-planen { border-left-color: var(--a-fertigung); }
 .task.t-mail { border-left-color: var(--a-finanzen); }
 .task-main { flex: 1; min-width: 0; }
 .task-main b { display: block; font-family: var(--font-head); font-size: 16px; }
