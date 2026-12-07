@@ -374,6 +374,14 @@ sb('vers-label', 'Label erzeugen und „Versendet“',
    erp('Schließt ab', 'Bestellung fertig · Lagerabgang · Rechnung'),
    hinweis='Falsches Label? Solange nicht abgeholt: Stornieren.')
 
+sb('vers-versandmonitor', 'Versandmonitor: was ist mit den Paketen?',
+   erp('Label erzeugt', 'steht in der Liste „Erzeugte Labels“'),
+   ext('DHL', 'Sendungsverfolgung'),
+   erp('Tracking-Cache', 'Abruf alle drei Stunden oder von Hand – nicht live'),
+   du('Versandmonitor öffnen', 'Verkauf → Bestellungen → Versandmonitor'),
+   warn('Auffälligkeiten prüfen', 'kein Status · Abruf-Fehler · Shiptastic passt nicht'),
+   ok('Überblick ohne Klick in jede Bestellung', 'die Seite ändert nichts'))
+
 sb('vers-bestellungen', 'Zwei Listen, zwei Zwecke',
    ext('Shop-Bestellung', 'Kunde bestellt im Shop'),
    erp('Liste „Shop-Bestellungen“', 'Ansehen · Versand · Akte'),

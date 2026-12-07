@@ -7,6 +7,17 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.114.0] – 2026-12-07
+
+### Neu: Versandmonitor – DHL-Labels und Sendungsstatus auf einen Blick
+- **Neue Seite „Versandmonitor“** unter Verkauf (wp-admin: `lw16-betrieb-versandmonitor`, im ERP unter Verkauf → Bestellungen). Nur Anzeige: kein Label, kein Storno, keine Mail. Kennzahlen (aktive/stornierte Labels, aktive mit/ohne Trackingstatus, Nettokosten aktiver Labels, Auffälligkeiten), Tabellen „Auffälligkeiten“, „Erzeugte Labels“ (Haken „Stornierte ausblenden“, stornierte gedämpft, aktive ohne Status als „kein Status“ markiert, Bestellnummer verlinkt), „Trackingstatus je Sendungsnummer“, „Ereignisverlauf“ (neueste zuerst, kaputtes `events`-JSON wird abgefangen) und „Shiptastic-Sendungen“ mit Bestellstatus (HPOS: `wc_orders`, sonst `posts`). Im Kopf „Trackingstatus zuletzt abgerufen“ und der Hinweis, dass der Status aus dem Cache kommt und DHL-Kürzel ungedeutet stehen.
+- **Auffälligkeiten:** aktives Label ohne Eintrag im Tracking-Cache; Abruf mit Fehler („API-Fehler: …“, „Fehler: …“, rot); Shiptastic-Sendung `ready-for-shipping` bei abgeschlossener Bestellung; Shiptastic-Trackingnummer passt zu keinem aktiven Label derselben Bestellung (nur mit aktiven Labels, ohne Retouren).
+- **„Status jetzt abrufen“** je Sendung nutzt den vorhandenen Einzelabruf (`lw16_refresh_tracking`, Nonce, Recht `lw16_mod_produktion`, nur mit Tracking-API-Schlüssel) und kehrt danach zum Versandmonitor zurück (`zurueck=versandmonitor`).
+- Logik in `Modules\Betrieb\ShippingMonitor` (reine Funktionen), Seite `Admin\ShippingMonitorPage`. Tests in `tests/BetriebShippingMonitorTest.php`. Betriebsanleitung: neues Kapitel B.9 „Versandmonitor“ mit Schaubild.
+
+### Geändert
+- **Neues ERP-Recht `verkauf.versandmonitor`** (setzt `verkauf.versand` voraus), in den Vorlagen „Packtisch“ und „Betriebsleitung“. Vollzugriff und Nutzer ohne gespeicherte Rechteliste haben es von selbst; wer eine eigene Rechteliste hat, bekommt es unter Benutzer & Rechte dazu.
+
 ## [0.113.1] – 2026-12-05
 
 ### Geändert

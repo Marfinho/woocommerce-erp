@@ -34,6 +34,7 @@ use Lindenweg16\Modules\Betrieb\Admin\BambuPrintersPage;
 use Lindenweg16\Modules\Betrieb\Admin\DruckfarmPage;
 use Lindenweg16\Modules\Betrieb\Admin\SettingsPage;
 use Lindenweg16\Modules\Betrieb\Admin\ShippingPage;
+use Lindenweg16\Modules\Betrieb\Admin\ShippingMonitorPage;
 use Lindenweg16\Modules\Betrieb\Admin\SlicingProfilesPage;
 use Lindenweg16\Modules\Betrieb\Admin\TimerBar;
 use Lindenweg16\Modules\Betrieb\Admin\UsersPage;
@@ -65,6 +66,8 @@ class BetriebModule {
 			self::MENU_SLUG             => array( __( 'Dashboard', 'lindenweg16' ), 'lw16_capture', MenuGroups::VERKAUF ),
 			'lw16-betrieb-bestellungen' => array( __( 'Bestellungen', 'lindenweg16' ), 'lw16_manage_production', MenuGroups::VERKAUF ),
 			'lw16-betrieb-versand'      => array( __( 'Versand', 'lindenweg16' ), 'lw16_capture', MenuGroups::VERKAUF ),
+			// Nur Anzeige: Labels und Trackingstatus aus dem Cache (siehe ShippingMonitorPage).
+			'lw16-betrieb-versandmonitor' => array( __( 'Versandmonitor', 'lindenweg16' ), 'lw16_capture', MenuGroups::VERKAUF ),
 			'lw16-betrieb-kontakte'     => array( __( 'Kontakte / B2B', 'lindenweg16' ), 'lw16_manage_production', MenuGroups::VERKAUF ),
 
 			'lw16-betrieb-artikel'      => array( __( 'Artikel & Revisionen', 'lindenweg16' ), 'lw16_manage_production', MenuGroups::FERTIGUNG ),
@@ -195,6 +198,7 @@ class BetriebModule {
 			MaterialPage::class           => array( 'lw16-betrieb-material' ),
 			OrdersPage::class             => array( 'lw16-betrieb-bestellungen' ),
 			ShippingPage::class           => array( 'lw16-betrieb-versand' ),
+			ShippingMonitorPage::class    => array( 'lw16-betrieb-versandmonitor' ),
 			// PrintQueueJobsPage hat kein register() mehr - ist ein Reiter
 			// auf der Etikettendrucker-Seite (PrintQueuePrintersPage::render()).
 			PrintQueuePrintersPage::class => array( 'lw16-betrieb-druckwarteschlange-drucker' ),

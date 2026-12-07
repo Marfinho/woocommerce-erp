@@ -95,7 +95,7 @@ class CoreLazyTest extends TestCase {
 		preg_match( '/if \( is_admin\(\) \) \{(.*?)\n\t\t\}/s', $src, $m );
 		$this->assertNotEmpty( $m );
 		$this->assertStringNotContainsString( 'Page() )->register()', $m[1], 'Seitenklassen gehören in page_classes()' );
-		$this->assertCount( 17, $mapped );
+		$this->assertCount( 18, $mapped );
 	}
 
 	public function test_wpadmin_schalter_wie_die_workflow_einstellung() {

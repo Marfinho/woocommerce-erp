@@ -358,6 +358,10 @@ class DhlTracking {
 			return admin_url( 'admin.php?page=lw16-betrieb-versand' );
 		}
 
+		if ( 'versandmonitor' === $wunsch ) {
+			return admin_url( 'admin.php?page=lw16-betrieb-versandmonitor' );
+		}
+
 		if ( function_exists( 'wc_get_container' ) ) {
 			return admin_url( 'admin.php?page=wc-orders&action=edit&id=' . (int) $order_id );
 		}
