@@ -162,8 +162,11 @@ class Installer {
 	 * DB_VERSION 66: tracking_cache verfolgt mehrere Pakete je Bestellung – eindeutig ist jetzt
 	 * Bestellung + Sendungsnummer statt nur die Bestellung. Fehlende Zeilen für gültige Labels werden
 	 * nachgetragen (siehe maybe_allow_several_parcels() und backfill_parcels()).
+	 *
+	 * DB_VERSION 67: tracking_cache um status_code (Statusklasse der DHL: pre-transit, transit,
+	 * delivered, failure, unknown) erweitert – damit lässt sich auch ein Kürzel wie „AE“ lesbar zeigen.
 	 */
-	const DB_VERSION = '66';
+	const DB_VERSION = '67';
 
 	/**
 	 * Aktivierungsroutine.
@@ -572,6 +575,7 @@ class Installer {
 			order_id BIGINT UNSIGNED NOT NULL,
 			tracking_nummer VARCHAR(100) NOT NULL,
 			aktueller_status VARCHAR(100) NULL,
+			status_code VARCHAR(20) NULL,
 			voraussichtliches_lieferdatum DATE NULL,
 			events LONGTEXT NULL,
 			letzter_abruf DATETIME NULL,

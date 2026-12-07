@@ -73,7 +73,7 @@ class ShippingMonitor {
 		$rows = $wpdb->get_results(
 			"SELECT l.id, l.order_id, l.shipment_no,
 			        IF(l.storniert = 1, 'storniert', 'aktiv') AS label_status,
-			        t.id AS tracking_id, t.aktueller_status AS sendungsstatus, t.letzter_abruf,
+			        t.id AS tracking_id, t.aktueller_status AS sendungsstatus, t.status_code AS sendungsstatus_code, t.letzter_abruf,
 			        l.weight_g, l.kosten_netto, l.erstellt_am, l.storniert_am
 			 FROM {$l} l
 			 LEFT JOIN {$t} t ON t.tracking_nummer = l.shipment_no
@@ -97,7 +97,7 @@ class ShippingMonitor {
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- nur Tabellenname.
-				"SELECT id, order_id, tracking_nummer, aktueller_status, voraussichtliches_lieferdatum, events, letzter_abruf
+				"SELECT id, order_id, tracking_nummer, aktueller_status, status_code, voraussichtliches_lieferdatum, events, letzter_abruf
 				 FROM {$t}
 				 ORDER BY letzter_abruf IS NULL, letzter_abruf DESC, id DESC
 				 LIMIT %d",
@@ -269,6 +269,8 @@ class ShippingMonitor {
 			}
 			$events[] = array(
 				'status'      => isset( $ev['status'] ) && is_scalar( $ev['status'] ) ? (string) $ev['status'] : '',
+				'kuerzel'     => isset( $ev['kuerzel'] ) && is_scalar( $ev['kuerzel'] ) ? (string) $ev['kuerzel'] : '',
+				'code'        => isset( $ev['code'] ) && is_scalar( $ev['code'] ) ? (string) $ev['code'] : '',
 				'ort'         => isset( $ev['ort'] ) && is_scalar( $ev['ort'] ) ? (string) $ev['ort'] : '',
 				'zeitstempel' => isset( $ev['zeitstempel'] ) && is_scalar( $ev['zeitstempel'] ) ? (string) $ev['zeitstempel'] : '',
 			);

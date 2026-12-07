@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.115.0">
+<meta name="anleitung-stand" content="0.116.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.115.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.116.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.115.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.116.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -2427,6 +2427,7 @@ svg.sv{display:block;width:100%;height:auto}
 <h3>Sendungsverfolgung bei mehreren Paketen</h3>
 <p>Jedes gültige Label ist ein eigenes Paket in der Sendungsverfolgung. Das ERP fragt den Stand jedes Pakets bei der DHL ab. Im Kundenkonto steht <em>Deine Bestellung kommt in 2 Paketen</em>, darunter jedes Paket mit Sendungsnummer, Stand und Verlauf. Der Fortschrittsbalken oben steht so weit wie das langsamste Paket. <em>Zugestellt</em> erscheint erst, wenn alle Pakete da sind. Wird ein Label storniert, fällt seine Nummer aus der Verfolgung, die anderen Pakete bleiben.</p>
 <p>In der Bestellung im Shop zeigt der Kasten <strong>DHL Sendungsverfolgung</strong> jedes Paket mit seinem Stand. Dort kannst du eine Nummer berichtigen, ein Paket von Hand dazunehmen (Feld <em>Weiteres Paket</em>) oder eines herausnehmen (Nummer leeren und speichern). <em>Alle jetzt abrufen</em> holt den Stand aller Pakete sofort. Die Versandmail nennt ohnehin jede Sendungsnummer.</p>
+<p><strong>Status im Klartext.</strong> Die DHL meldet zu jeder Station einen kurzen Code (zum Beispiel <code>AE</code>) und meist einen Text dazu. Das ERP zeigt den Text, im Kundenkonto nie den Code. Fehlt der Text, steht die Statusklasse der DHL da: <em>Sendungsdaten an DHL übermittelt</em>, <em>Unterwegs</em>, <em>Zugestellt</em>, <em>Problem bei der Zustellung</em> oder <em>Status unbekannt</em>. Im Backend folgt der Code klein in Klammern. Stände, die vor Version 0.116.0 abgerufen wurden, kennen die Statusklasse noch nicht. Sie heißen bis zum nächsten Abruf <em>Statusmeldung der DHL</em>.</p>
 
 <p>Die Sendungsnummer geht im selben Moment in die Sendungsverfolgung: Der Kunde sieht sie in seinem Konto, ohne dass jemand sie abtippt. Auf der Karte steht sie in Schreibschrift mit dem Zustand der Sendung.</p>
 
@@ -2516,7 +2517,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <div class="kasten info">
 	<span class="titel">Nicht live</span>
-	<p>Der Sendungsstatus kommt aus dem Tracking-Cache des ERP, nicht direkt von der DHL. Das ERP fragt offene Sendungen etwa alle drei Stunden ab. Wann zuletzt, steht oben unter <em>Trackingstatus zuletzt abgerufen</em>. Kürzel der DHL wie <code>AE</code>, <code>VA</code> oder <code>ES</code> stehen so da, wie die DHL sie liefert.</p>
+	<p>Der Sendungsstatus kommt aus dem Tracking-Cache des ERP, nicht direkt von der DHL. Das ERP fragt offene Sendungen etwa alle drei Stunden ab. Wann zuletzt, steht oben unter <em>Trackingstatus zuletzt abgerufen</em>. Der Status steht im Klartext, das Kürzel der DHL (zum Beispiel <code>AE</code>) klein in Klammern dahinter (Kapitel B.8, <em>Status im Klartext</em>).</p>
 </div>
 
 <h3>Was die Seite zeigt</h3>
@@ -5985,7 +5986,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.115.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.116.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

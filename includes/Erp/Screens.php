@@ -386,7 +386,7 @@ class Screens {
 			'place'     => trim( $order->get_shipping_postcode() . ' ' . $order->get_shipping_city() . ' ' . $land ),
 			'content'   => self::summarize_items( $lines ),
 			'tracking'  => $row ? (string) $row->tracking_nummer : (string) DhlTracking::extract_tracking_number( $order ),
-			'tstatus'   => $row ? (string) $row->aktueller_status : '',
+			'tstatus'   => $row ? DhlTracking::status_text( $row->aktueller_status, isset( $row->status_code ) ? $row->status_code : '' ) : '',
 			'slip'      => Shell::nonce_url( admin_url( 'admin-post.php?action=lw16_packliste&order_id=' . $id ), 'lw16_packliste_' . $id ),
 			'edit'      => $order->get_edit_order_url(),
 			'label'     => null,
