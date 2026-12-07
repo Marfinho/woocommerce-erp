@@ -110,13 +110,17 @@ class Versandmail {
 	 * @return string[]
 	 */
 	public static function fuer_bestellung( $order ) {
-		global $wpdb;
-
 		$id    = (int) $order->get_id();
 		$liste = array();
-		$row   = $wpdb->get_row( $wpdb->prepare( 'SELECT tracking_nummer FROM ' . DhlTracking::table() . ' WHERE order_id = %d', $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows  = DhlTracking::rows_for_order( $id );
 
-		$liste[] = $row ? (string) $row->tracking_nummer : (string) DhlTracking::extract_tracking_number( $order );
+		foreach ( $rows as $row ) {
+			$liste[] = (string) $row->tracking_nummer;
+		}
+
+		if ( ! $rows ) {
+			$liste[] = (string) DhlTracking::extract_tracking_number( $order );
+		}
 		$liste   = array_merge( $liste, (array) $order->get_meta( DhlShipping::META_MORE ) );
 
 		foreach ( DhlLabelRepository::all_for_order( $id ) as $label ) {

@@ -7,6 +7,30 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.115.0] – 2026-12-07
+
+### Neu: Mehrere Pakete je Bestellung verfolgen
+- **Jedes Paket eine Zeile:** Die Sendungsverfolgung (`lw16_tracking_cache`) führt jetzt jede Sendungsnummer einer Bestellung einzeln, statt nur eine je Bestellung. Jedes gültige DHL-Label kommt beim Erzeugen dazu, stornierte oder im ERP ausgeblendete Labels fallen heraus (`DhlShipping::sync_tracking()`, `DhlTracking::plan_sync()`). Von Hand eingetragene Nummern bleiben, sie können ein anderswo frankiertes Paket sein. Der Cron fragt jedes Paket einzeln ab.
+- **Kundenkonto „Wo ist mein Paket?“:** „Deine Bestellung kommt in N Paketen“, jedes Paket als eigene Karte mit Stand-Schild (Versendet/Unterwegs/Zugestellt), Sendungsnummer und aufklappbarem Verlauf – offen, solange das Paket unterwegs ist, zugeklappt, wenn es zugestellt ist. Mit nur einem Paket bleibt die Ansicht wie bisher. Der Fortschritt steht so weit wie das langsamste Paket (`DhlTracking::combined_step()`), „Zugestellt“ erst, wenn alle da sind. Voraussichtliche Lieferung: das späteste Datum der offenen Pakete.
+- **Bestellung im Shop, Kasten „DHL Sendungsverfolgung“:** jedes Paket mit Nummer und Stand; Nummer berichtigen, „Weiteres Paket“ von Hand eintragen, Nummer leeren nimmt das Paket heraus. „Alle jetzt abrufen“. Eine geänderte Nummer beginnt ohne den Stand der alten.
+- **Überall alle Pakete:** Bestellliste (Spalte „Versand“, z. B. „Unterwegs (2 Pakete)“), Versandliste im Betrieb, ERP-Versand (`tracking_more`), Versandmail und Versandmonitor. „Status jetzt abrufen“ im Versandmonitor holt nur das eine Paket (`lw16_refresh_tracking&nummer=…`).
+- Betriebsanleitung B.8: Schaubild und Abschnitt „Sendungsverfolgung bei mehreren Paketen“; B.9 angepasst. Tests in `tests/DhlTrackingPaketeTest.php`.
+
+### Geändert
+- **Datenbank (DB_VERSION 66):** `tracking_cache` eindeutig über `order_nummer (order_id, tracking_nummer)`, `order_id` nur noch einfacher Index. Beim Update werden für alle gültigen Labels fehlende Zeilen nachgetragen (`Installer::backfill_parcels()`) – z. B. das zweite Paket von Bestellung 1157, das bisher nie verfolgt wurde.
+- Eine Sendungsnummer aus einem fremden Plugin wird beim Statuswechsel nur übernommen, wenn die Bestellung noch gar keine Sendung hat (sonst droht ein Phantom-Paket mit der Nummer eines stornierten Labels). Die manuell eingetragene Nummer im ERP-Versand kommt als weiteres Paket dazu, statt die bisherige zu ersetzen.
+
+## [0.114.0] – 2026-12-07
+
+### Neu: Versandmonitor – DHL-Labels und Sendungsstatus auf einen Blick
+- **Neue Seite „Versandmonitor“** unter Verkauf (wp-admin: `lw16-betrieb-versandmonitor`, im ERP unter Verkauf → Bestellungen). Nur Anzeige: kein Label, kein Storno, keine Mail. Kennzahlen (aktive/stornierte Labels, aktive mit/ohne Trackingstatus, Nettokosten aktiver Labels, Auffälligkeiten), Tabellen „Auffälligkeiten“, „Erzeugte Labels“ (Haken „Stornierte ausblenden“, stornierte gedämpft, aktive ohne Status als „kein Status“ markiert, Bestellnummer verlinkt), „Trackingstatus je Sendungsnummer“, „Ereignisverlauf“ (neueste zuerst, kaputtes `events`-JSON wird abgefangen) und „Shiptastic-Sendungen“ mit Bestellstatus (HPOS: `wc_orders`, sonst `posts`). Im Kopf „Trackingstatus zuletzt abgerufen“ und der Hinweis, dass der Status aus dem Cache kommt und DHL-Kürzel ungedeutet stehen.
+- **Auffälligkeiten:** aktives Label ohne Eintrag im Tracking-Cache; Abruf mit Fehler („API-Fehler: …“, „Fehler: …“, rot); Shiptastic-Sendung `ready-for-shipping` bei abgeschlossener Bestellung; Shiptastic-Trackingnummer passt zu keinem aktiven Label derselben Bestellung (nur mit aktiven Labels, ohne Retouren).
+- **„Status jetzt abrufen“** je Sendung nutzt den vorhandenen Einzelabruf (`lw16_refresh_tracking`, Nonce, Recht `lw16_mod_produktion`, nur mit Tracking-API-Schlüssel) und kehrt danach zum Versandmonitor zurück (`zurueck=versandmonitor`).
+- Logik in `Modules\Betrieb\ShippingMonitor` (reine Funktionen), Seite `Admin\ShippingMonitorPage`. Tests in `tests/BetriebShippingMonitorTest.php`. Betriebsanleitung: neues Kapitel B.9 „Versandmonitor“ mit Schaubild.
+
+### Geändert
+- **Neues ERP-Recht `verkauf.versandmonitor`** (setzt `verkauf.versand` voraus), in den Vorlagen „Packtisch“ und „Betriebsleitung“. Vollzugriff und Nutzer ohne gespeicherte Rechteliste haben es von selbst; wer eine eigene Rechteliste hat, bekommt es unter Benutzer & Rechte dazu.
+
 ## [0.113.1] – 2026-12-05
 
 ### Geändert

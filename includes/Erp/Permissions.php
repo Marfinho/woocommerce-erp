@@ -108,6 +108,7 @@ class Permissions {
 			'verkauf.orders'          => self::def( 'verkauf', __( 'Aufträge', 'lindenweg16' ), __( 'Betriebsaufträge zu Bestellungen: offene Aufträge, Positionen, Status.', 'lindenweg16' ), array( $production ), $page ),
 			'verkauf.orders.status'   => self::def( 'verkauf', __( 'Auftragsstatus ändern', 'lindenweg16' ), __( 'Aufträge bestätigen, stornieren oder fertigmelden.', 'lindenweg16' ), array( $production ), $cap, array( 'verkauf.orders' ) ),
 			'verkauf.versand'         => self::def( 'verkauf', __( 'Versand', 'lindenweg16' ), __( 'Picken, packen, Versandstatus.', 'lindenweg16' ), array( $capture ), $page ),
+			'verkauf.versandmonitor'  => self::def( 'verkauf', __( 'Versandmonitor', 'lindenweg16' ), __( 'Nur ansehen: erzeugte DHL-Labels, Trackingstatus aus dem Cache und Auffälligkeiten.', 'lindenweg16' ), array( $capture ), $page, array( 'verkauf.versand' ) ),
 			'verkauf.picken'          => self::def( 'verkauf', __( 'Picklisten abarbeiten', 'lindenweg16' ), __( 'Native Seite: offene Picklisten ansehen, Positionen entnehmen und abhaken.', 'lindenweg16' ), array( $capture ), $page ),
 			'verkauf.versand.etikett' => self::def( 'verkauf', __( 'Versandetiketten erzeugen', 'lindenweg16' ), __( 'DHL-Etiketten kaufen und drucken – kostet Geld.', 'lindenweg16' ), array( $capture ), $cap, array( 'verkauf.versand' ) ),
 			'verkauf.versand.beilagen' => self::def( 'verkauf', __( 'Beileger einstellen', 'lindenweg16' ), __( 'Festlegen, was zu einer Bestellung in den Karton muss (Danke-Zettel, Anleitungen, Montageset) – gilt sofort für alle beim Kommissionieren.', 'lindenweg16' ), array( $settings ), $cap, array( 'verkauf.versand' ) ),
@@ -348,7 +349,7 @@ class Permissions {
 			'packtisch'   => array(
 				'label' => __( 'Packtisch', 'lindenweg16' ),
 				'hint'  => __( 'Picken, packen, versenden und Etiketten drucken.', 'lindenweg16' ),
-				'keys'  => array( 'verkauf.versand', 'verkauf.versand.etikett', 'verkauf.picken', 'lager.bestand', 'lager.scannen', 'lager.lagerplaetze', 'lager.hub', 'verwaltung.etiketten', 'verwaltung.zeit' ),
+				'keys'  => array( 'verkauf.versand', 'verkauf.versand.etikett', 'verkauf.versandmonitor', 'verkauf.picken', 'lager.bestand', 'lager.scannen', 'lager.lagerplaetze', 'lager.hub', 'verwaltung.etiketten', 'verwaltung.zeit' ),
 			),
 			'fertigung'   => array(
 				'label' => __( 'Fertigung', 'lindenweg16' ),
@@ -360,7 +361,7 @@ class Permissions {
 				'hint'  => __( 'Alles Fachliche samt Shop, Kosten und Berichten. Keine Grundeinstellungen, keine Rechtevergabe.', 'lindenweg16' ),
 				'keys'  => array_merge(
 					$shop,
-					array( 'verkauf.orders', 'verkauf.orders.status', 'verkauf.versand', 'verkauf.versand.etikett', 'verkauf.picken', 'verkauf.kontakte' ),
+					array( 'verkauf.orders', 'verkauf.orders.status', 'verkauf.versand', 'verkauf.versand.etikett', 'verkauf.versandmonitor', 'verkauf.picken', 'verkauf.kontakte' ),
 					array( 'fertigung.workflow', 'fertigung.workflow.plan', 'fertigung.sollist', 'fertigung.tagesplan', 'fertigung.artikel', 'fertigung.konfigurator', 'fertigung.kapazitaet', 'fertigung.qualitaet', 'fertigung.druckjournal', 'fertigung.drucker', 'fertigung.bambu', 'fertigung.druckfarm', 'fertigung.auftraege.start', 'fertigung.stammdaten.edit' ),
 					array( 'lager.bestand', 'lager.scannen', 'lager.lagerplaetze', 'lager.hub', 'lager.material', 'lager.bedarf', 'lager.einkauf', 'lager.buchen' ),
 					array( 'finanzen.berichte', 'finanzen.prognose', 'finanzen.kosten', 'finanzen.export' ),

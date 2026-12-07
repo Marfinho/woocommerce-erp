@@ -158,8 +158,12 @@ class Installer {
 	 * Modules\Betrieb\PrintQueue\PrintJobRepository.
 	 *
 	 * DB_VERSION 65: print_queue_jobs um extra_path (zweite Datei eines Jobs: A5-Lieferschein des Versandbogens).
+	 *
+	 * DB_VERSION 66: tracking_cache verfolgt mehrere Pakete je Bestellung – eindeutig ist jetzt
+	 * Bestellung + Sendungsnummer statt nur die Bestellung. Fehlende Zeilen für gültige Labels werden
+	 * nachgetragen (siehe maybe_allow_several_parcels() und backfill_parcels()).
 	 */
-	const DB_VERSION = '65';
+	const DB_VERSION = '66';
 
 	/**
 	 * Aktivierungsroutine.
@@ -572,7 +576,8 @@ class Installer {
 			events LONGTEXT NULL,
 			letzter_abruf DATETIME NULL,
 			PRIMARY KEY  (id),
-			UNIQUE KEY order_id (order_id),
+			UNIQUE KEY order_nummer (order_id,tracking_nummer),
+			KEY order_id (order_id),
 			KEY tracking_nummer (tracking_nummer),
 			KEY aktueller_status (aktueller_status)
 		) {$charset_collate};";
@@ -994,9 +999,17 @@ class Installer {
 		// Tabellen an und die alten mit den Daten blieben ungenutzt liegen.
 		self::maybe_rename_print_queue_tables();
 
+		// Migration: tracking_cache von einer Sendung je Bestellung auf
+		// mehrere. Vor dbDelta, das einen bestehenden Index nie entfernt und
+		// den neuen gleichnamigen Schlüssel order_id sonst nicht anlegen kann.
+		self::maybe_allow_several_parcels();
+
 		foreach ( $tables as $sql ) {
 			dbDelta( $sql );
 		}
+
+		// Jedes gültige Label bekommt seine Zeile in der Sendungsverfolgung.
+		self::backfill_parcels();
 
 		// Änderungsmarken des Lager-Hubs für vorhandene Artikel, Rolle des Hub-Zugangs.
 		\Lindenweg16\Modules\Lager\Schema::seed();
@@ -1024,6 +1037,53 @@ class Installer {
 		// Migration: slicing_profiles von einem Profil je Material auf eines
 		// je Material+Farbe umstellen.
 		self::maybe_replace_slicing_profile_unique_key();
+	}
+
+	/**
+	 * DB_VERSION 66: Der eindeutige Schlüssel order_id von tracking_cache
+	 * erlaubte nur eine Sendung je Bestellung; das zweite Paket wurde nie
+	 * verfolgt. Er geht hier, dbDelta legt danach order_nummer
+	 * (Bestellung + Sendungsnummer) und einen einfachen Index order_id an.
+	 */
+	protected static function maybe_allow_several_parcels() {
+		global $wpdb;
+
+		$table = $wpdb->prefix . 'lw16_tracking_cache';
+
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) !== $table ) {
+			return;
+		}
+
+		$index = $wpdb->get_row( $wpdb->prepare( "SHOW INDEX FROM {$table} WHERE Key_name = %s", 'order_id' ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+		if ( $index && 0 === (int) $index->Non_unique ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Spaltenname von MySQL.
+			$wpdb->query( "ALTER TABLE {$table} DROP INDEX order_id" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		}
+	}
+
+	/**
+	 * Zeilen der Sendungsverfolgung für gültige Labels nachtragen, die noch
+	 * keine haben – vor DB_VERSION 66 bekam nur das erste Label einer
+	 * Bestellung eine. Mehrfach ausführbar: Vorhandenes bleibt unberührt.
+	 */
+	public static function backfill_parcels() {
+		global $wpdb;
+
+		$t = $wpdb->prefix . 'lw16_tracking_cache';
+		$l = $wpdb->prefix . 'lw16_shipping_labels';
+
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $l ) ) !== $l ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- nur Tabellennamen.
+		$wpdb->query(
+			"INSERT INTO {$t} (order_id, tracking_nummer, aktueller_status, events, letzter_abruf)
+			 SELECT DISTINCT l.order_id, l.shipment_no, '', '[]', NULL
+			 FROM {$l} l
+			 LEFT JOIN {$t} t ON t.order_id = l.order_id AND t.tracking_nummer = l.shipment_no
+			 WHERE l.storniert = 0 AND l.shipment_no <> '' AND t.id IS NULL"
+		);
 	}
 
 	/**

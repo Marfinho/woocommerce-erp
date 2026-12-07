@@ -461,8 +461,25 @@ class DhlShipping {
 
 		$split = self::split_numbers( $numbers );
 
-		if ( '' !== $split['primary'] ) {
-			self::hand_over_tracking( (int) $order_id, $split['primary'] );
+		// Jedes gültige Label ist ein Paket mit eigener Zeile in der
+		// Sendungsverfolgung; Nummern stornierter Labels fallen heraus.
+		$plan = DhlTracking::plan_sync(
+			array_map(
+				function ( $row ) {
+					return (string) $row->tracking_nummer;
+				},
+				DhlTracking::rows_for_order( (int) $order_id )
+			),
+			$numbers,
+			DhlLabelRepository::voided_numbers( (int) $order_id )
+		);
+
+		foreach ( $plan['remove'] as $nummer ) {
+			DhlTracking::remove_number( (int) $order_id, $nummer );
+		}
+
+		foreach ( $plan['add'] as $nummer ) {
+			DhlTracking::add_number( (int) $order_id, $nummer );
 		}
 
 		$order = function_exists( 'wc_get_order' ) ? wc_get_order( (int) $order_id ) : null;
@@ -533,34 +550,14 @@ class DhlShipping {
 	 *
 	 * Ohne diesen Schritt müsste jemand die Nummer, die eben entstanden
 	 * ist, von Hand in dasselbe Plugin eintippen, damit der Kunde sie im
-	 * Konto sieht.
+	 * Konto sieht. Seit DB_VERSION 66 kommt jede Nummer als eigenes Paket
+	 * dazu, statt die bisherige zu ersetzen.
 	 *
 	 * @param int    $order_id    Bestellung.
 	 * @param string $shipment_no Sendungsnummer.
 	 */
 	public static function hand_over_tracking( $order_id, $shipment_no ) {
-		global $wpdb;
-
-		$table = DhlTracking::table();
-		$vorhanden = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE order_id = %d", $order_id ) ); // phpcs:ignore
-
-		if ( $vorhanden ) {
-			$wpdb->update( $table, array( 'tracking_nummer' => $shipment_no ), array( 'id' => $vorhanden ) );
-
-			return;
-		}
-
-		$wpdb->insert(
-			$table,
-			array(
-				'order_id'         => $order_id,
-				'tracking_nummer'  => $shipment_no,
-				'aktueller_status' => '',
-				'events'           => wp_json_encode( array() ),
-				'letzter_abruf'    => null,
-			),
-			array( '%d', '%s', '%s', '%s', '%s' )
-		);
+		DhlTracking::add_number( (int) $order_id, (string) $shipment_no );
 	}
 
 	/**

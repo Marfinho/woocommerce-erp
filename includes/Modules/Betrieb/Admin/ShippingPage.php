@@ -445,10 +445,9 @@ class ShippingPage {
 	 * @return string HTML.
 	 */
 	protected function tracking_cell( $order ) {
-		global $wpdb;
-
 		$order_id = $order->get_id();
-		$row      = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . DhlTracking::table() . ' WHERE order_id = %d', $order_id ) ); // phpcs:ignore
+		$rows     = DhlTracking::rows_for_order( $order_id );
+		$row      = $rows ? $rows[0] : null;
 		$nummer   = $row ? $row->tracking_nummer : DhlTracking::extract_tracking_number( $order );
 
 		$html  = '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="lw16-inline-form">';
@@ -468,11 +467,20 @@ class ShippingPage {
 			$html .= sprintf( '<div><small>%s</small></div>', esc_html( $row->aktueller_status ) );
 		}
 
+		// Weitere Pakete: nur anzeigen, ändern in der Bestellung (Metabox).
+		foreach ( array_slice( $rows, 1 ) as $weitere ) {
+			$html .= sprintf(
+				'<div><small><code>%s</code>%s</small></div>',
+				esc_html( $weitere->tracking_nummer ),
+				$weitere->aktueller_status ? ' · ' . esc_html( $weitere->aktueller_status ) : ''
+			);
+		}
+
 		if ( $nummer && Settings::get( 'dhl_tracking_api_key' ) ) {
 			$html .= sprintf(
 				'<div><a href="%s">%s</a></div>',
 				esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=lw16_refresh_tracking&order_id=' . $order_id . '&zurueck=versand' ), 'lw16_refresh_tracking_' . $order_id ) ),
-				esc_html__( 'Stand jetzt abrufen', 'lindenweg16' )
+				esc_html( count( $rows ) > 1 ? __( 'Stand aller Pakete abrufen', 'lindenweg16' ) : __( 'Stand jetzt abrufen', 'lindenweg16' ) )
 			);
 		}
 

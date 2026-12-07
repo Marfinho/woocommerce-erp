@@ -364,6 +364,14 @@ sb('vers-label|Alle auf einmal: Stapel', 'Viele Pakete in einem Lauf',
    erp('Lagerabgang, Abschluss, Versandmail', 'Kunde bekommt jede Sendungsnummer mit Link'),
    ok('Alles in „Heute versendet“', ''))
 
+sb('vers-label|Zwei Pakete zu einer Bestellung (zum Beispiel bei Sets)', 'Jedes Paket wird einzeln verfolgt',
+   du('„Weiteres Label erzeugen“', 'Gewicht dieses Pakets eintragen'),
+   erp('Eigene Zeile je Paket', 'in der Sendungsverfolgung der Bestellung'),
+   ext('DHL', 'Stand jedes Pakets, alle drei Stunden abgefragt'),
+   erp('Kundenkonto', '„Paket 1 von 2“ … je mit Verlauf'),
+   ok('Zugestellt, wenn alle da sind', 'gesamt so weit wie das langsamste Paket'),
+   hinweis='Label storniert? Seine Nummer fällt aus der Verfolgung, die anderen bleiben.')
+
 sb('vers-label', 'Label erzeugen und „Versendet“',
    erp('DHL eingerichtet?', 'ja: Formular · nein: nur „Versendet“'),
    du('Produkt, Gewicht prüfen', 'Inland Paket, Europaket, Weltpaket'),
@@ -373,6 +381,14 @@ sb('vers-label', 'Label erzeugen und „Versendet“',
    du('Versendet ✓', 'Rückfrage bestätigen'),
    erp('Schließt ab', 'Bestellung fertig · Lagerabgang · Rechnung'),
    hinweis='Falsches Label? Solange nicht abgeholt: Stornieren.')
+
+sb('vers-versandmonitor', 'Versandmonitor: was ist mit den Paketen?',
+   erp('Label erzeugt', 'steht in der Liste „Erzeugte Labels“'),
+   ext('DHL', 'Sendungsverfolgung'),
+   erp('Tracking-Cache', 'Abruf alle drei Stunden oder von Hand – nicht live'),
+   du('Versandmonitor öffnen', 'Verkauf → Bestellungen → Versandmonitor'),
+   warn('Auffälligkeiten prüfen', 'kein Status · Abruf-Fehler · Shiptastic passt nicht'),
+   ok('Überblick ohne Klick in jede Bestellung', 'die Seite ändert nichts'))
 
 sb('vers-bestellungen', 'Zwei Listen, zwei Zwecke',
    ext('Shop-Bestellung', 'Kunde bestellt im Shop'),
