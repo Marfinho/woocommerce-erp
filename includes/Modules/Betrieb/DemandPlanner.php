@@ -375,12 +375,19 @@ class DemandPlanner {
 			$aktiv[ (int) $article['id'] ] = ArticleRepository::is_active( $article );
 		}
 
+		// Kassenprodukte erzeugen keinen Bedarf, wenn das so eingestellt ist.
+		$skip = self::skipped_articles();
+
 		$noch_aktiv = static function ( $article_id ) use ( $aktiv ) {
 			return ! isset( $aktiv[ (int) $article_id ] ) || $aktiv[ (int) $article_id ];
 		};
 
 		// 1. Offene Bestellungen – das Verbindlichste, was es gibt.
 		foreach ( WooIntegration::open_order_lines() as $line ) {
+			if ( isset( $skip[ (int) $line['article_id'] ] ) ) {
+				continue;
+			}
+
 			$demands[] = array(
 				'article_id' => (int) $line['article_id'],
 				'qty'        => (float) $line['qty'],
@@ -396,7 +403,7 @@ class DemandPlanner {
 			$have = StockLedger::pick( $balances, (int) $target['article_id'], (string) $target['color'] );
 			$gap  = (float) $target['target_qty'] - $have['lager'];
 
-			if ( $gap > 0 && $noch_aktiv( $target['article_id'] ) ) {
+			if ( $gap > 0 && $noch_aktiv( $target['article_id'] ) && ! isset( $skip[ (int) $target['article_id'] ] ) ) {
 				$demands[] = array(
 					'article_id' => (int) $target['article_id'],
 					'qty'        => $gap,
@@ -413,7 +420,7 @@ class DemandPlanner {
 		// 3. Wunschliste – ein Hinweis, keine Bestellung. Sie wird getrennt
 		// ausgewiesen, damit niemand auf Verdacht die Werkstatt vollstellt.
 		foreach ( self::wishlist_demand() as $article_id => $count ) {
-			if ( ! $noch_aktiv( $article_id ) ) {
+			if ( ! $noch_aktiv( $article_id ) || isset( $skip[ (int) $article_id ] ) ) {
 				continue;
 			}
 
@@ -430,6 +437,65 @@ class DemandPlanner {
 		}
 
 		return $demands;
+	}
+
+	/**
+	 * Artikel, die keinen Bedarf erzeugen sollen: in der Kasse angelegte
+	 * Produkte (pos_only), solange der Schalter in den Workflow-Einstellungen
+	 * an ist.
+	 *
+	 * @return array article_id => true.
+	 */
+	public static function skipped_articles() {
+		if ( ! class_exists( 'Lindenweg16\\Erp\\Workflow' ) || ! \Lindenweg16\Erp\Workflow::settings()['skip_pos'] ) {
+			return array();
+		}
+
+		return self::pos_only_ids( ArticleRepository::all() );
+	}
+
+	/**
+	 * Die Kassenprodukte unter den Artikeln – reine Regel.
+	 *
+	 * @param array $articles Artikelstamm.
+	 * @return array article_id => true.
+	 */
+	public static function pos_only_ids( array $articles ) {
+		$out = array();
+
+		foreach ( $articles as $article ) {
+			$article = (array) $article;
+
+			if ( ! empty( $article['pos_only'] ) && isset( $article['id'] ) ) {
+				$out[ (int) $article['id'] ] = true;
+			}
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Bedarfe ohne die genannten Artikel – reine Regel.
+	 *
+	 * @param array $demands Bedarfe mit article_id.
+	 * @param array $skip    article_id => true.
+	 * @return array
+	 */
+	public static function without( array $demands, array $skip ) {
+		if ( ! $skip ) {
+			return $demands;
+		}
+
+		return array_values(
+			array_filter(
+				$demands,
+				static function ( $demand ) use ( $skip ) {
+					$demand = (array) $demand;
+
+					return ! isset( $skip[ (int) ( isset( $demand['article_id'] ) ? $demand['article_id'] : 0 ) ] );
+				}
+			)
+		);
 	}
 
 	/**

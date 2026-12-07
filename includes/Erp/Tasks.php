@@ -17,6 +17,7 @@ defined( 'ABSPATH' ) || exit;
 use Lindenweg16\Modules\Accounting\DauerbuchungRepository;
 use Lindenweg16\Modules\Affiliate\Partners;
 use Lindenweg16\Modules\Betrieb\ContactRepository;
+use Lindenweg16\Modules\Betrieb\DemandPlanner;
 use Lindenweg16\Modules\Betrieb\MaintenanceRepository;
 use Lindenweg16\Modules\Betrieb\OrderOpsRepository;
 use Lindenweg16\Modules\Mailbox\MailboxAccess;
@@ -43,6 +44,7 @@ class Tasks {
 			'kommissionieren' => 4,
 			'packen'    => 4.5,
 			'wartung'   => 5,
+			'planen'    => 5.5,
 			'bestellen' => 6,
 			'lieferung' => 7,
 			'rechnung'  => 8,
@@ -171,6 +173,17 @@ class Tasks {
 					'cta'   => $order['running'] ? __( 'Weiterarbeiten', 'lindenweg16' ) : __( 'Montage starten', 'lindenweg16' ),
 					'href'  => '#/montage/' . (int) $order['id'],
 				);
+			}
+		}
+
+		// Was fehlt und gefertigt werden muss (Sollbestand, Bestellungen), aber
+		// noch auf keiner Platte und in keinem Auftrag steckt. Ohne Hochrechnung:
+		// Die Seite lädt jede Minute neu, die Prognose rechnet der Workflow.
+		if ( ( self::$everything || Access::can( 'fertigung.workflow' ) ) ) {
+			$plan = DemandPlanner::plan( DemandPlanner::collect( false ), DemandPlanner::context() );
+
+			foreach ( self::plan_tasks( DemandPlanner::actionable( $plan['articles'] ) ) as $task ) {
+				$tasks[] = $task;
 			}
 		}
 
@@ -346,6 +359,86 @@ class Tasks {
 		self::$everything = false;
 
 		return self::sort( $tasks );
+	}
+
+	/**
+	 * Aufgaben „Platte planen“ und „Montage planen“ aus dem Bedarf – reine Regel.
+	 *
+	 * Gezählt wird nur, was gedruckt oder montiert werden muss; Zukauf
+	 * meldet der Einkauf. Bestand und bereits Eingeplantes sind im Bedarf
+	 * schon abgezogen.
+	 *
+	 * @param array $rows Zeilen aus DemandPlanner::actionable() (action, name, net, sources).
+	 * @return array Null bis zwei Aufgaben.
+	 */
+	public static function plan_tasks( array $rows ) {
+		$by = array(
+			'drucken'   => array(),
+			'montieren' => array(),
+		);
+
+		foreach ( $rows as $row ) {
+			$row = (array) $row;
+			if ( isset( $by[ $row['action'] ] ) && (float) $row['net'] > 0.0005 ) {
+				$by[ $row['action'] ][] = $row;
+			}
+		}
+
+		$why = array(
+			'sollbestand' => __( 'unter Soll', 'lindenweg16' ),
+			'bestellung'  => __( 'bestellt', 'lindenweg16' ),
+			'stueckliste' => __( 'für Montage', 'lindenweg16' ),
+		);
+
+		$tasks = array();
+
+		foreach ( $by as $action => $list ) {
+			$n = count( $list );
+			if ( 0 === $n ) {
+				continue;
+			}
+
+			// Bestelltes zuerst: Darauf wartet jemand.
+			usort(
+				$list,
+				static function ( $a, $b ) {
+					$oa = isset( $a['sources']['bestellung'] ) ? 0 : 1;
+					$ob = isset( $b['sources']['bestellung'] ) ? 0 : 1;
+
+					return $oa !== $ob ? $oa <=> $ob : strcmp( (string) $a['name'], (string) $b['name'] );
+				}
+			);
+
+			$parts = array();
+			foreach ( array_slice( $list, 0, 2 ) as $row ) {
+				$reasons = array();
+				foreach ( array_keys( (array) $row['sources'] ) as $source ) {
+					if ( isset( $why[ $source ] ) ) {
+						$reasons[] = $why[ $source ];
+					}
+				}
+				$parts[] = (int) ceil( (float) $row['net'] ) . '× ' . $row['name'] . ( $reasons ? ' (' . implode( ', ', $reasons ) . ')' : '' );
+			}
+			$sub = implode( ', ', $parts ) . ( $n > 2 ? ' …' : '' );
+
+			$tasks[] = 'drucken' === $action
+				? array(
+					'kind'  => 'planen',
+					'title' => self::count_text( $n, __( '%d Artikel fehlt – Platte planen', 'lindenweg16' ), __( '%d Artikel fehlen – Platten planen', 'lindenweg16' ) ),
+					'sub'   => $sub,
+					'cta'   => __( 'Zum Workflow', 'lindenweg16' ),
+					'href'  => '#/seite/workflow',
+				)
+				: array(
+					'kind'  => 'planen',
+					'title' => self::count_text( $n, __( '%d Artikel fehlt – Montage planen', 'lindenweg16' ), __( '%d Artikel fehlen – Montage planen', 'lindenweg16' ) ),
+					'sub'   => $sub,
+					'cta'   => __( 'Zum Workflow', 'lindenweg16' ),
+					'href'  => '#/seite/workflow',
+				);
+		}
+
+		return $tasks;
 	}
 
 	/**
