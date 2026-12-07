@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.114.0">
+<meta name="anleitung-stand" content="0.115.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.114.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.115.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.114.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.115.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -2396,6 +2396,20 @@ svg.sv{display:block;width:100%;height:auto}
 </ol>
 
 <h3>Zwei Pakete zu einer Bestellung (zum Beispiel bei Sets)</h3>
+<!-- schaubild:vers-label|Zwei Pakete zu einer Bestellung (zum Beispiel bei Sets) -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Jedes Paket wird einzeln verfolgt">
+<div class="sb-kopf">Schaubild · Jedes Paket wird einzeln verfolgt</div>
+<ol class="fluss c5">
+	<li class="du"><b>„Weiteres Label erzeugen“</b><span>Gewicht dieses Pakets eintragen</span></li>
+	<li class="erp"><b>Eigene Zeile je Paket</b><span>in der Sendungsverfolgung der Bestellung</span></li>
+	<li class="ext"><b>DHL</b><span>Stand jedes Pakets, alle drei Stunden abgefragt</span></li>
+	<li class="erp"><b>Kundenkonto</b><span>„Paket 1 von 2“ … je mit Verlauf</span></li>
+	<li class="ok"><b>Zugestellt, wenn alle da sind</b><span>gesamt so weit wie das langsamste Paket</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span> <span class="ok">Ergebnis</span></p>
+<p class="sb-unter">Label storniert? Seine Nummer fällt aus der Verfolgung, die anderen bleiben.</p>
+</figure>
+<!-- /schaubild:vers-label|Zwei Pakete zu einer Bestellung (zum Beispiel bei Sets) -->
 
 <p>Geht eine Bestellung in mehreren Paketen raus, erzeugst du für jedes ein eigenes Label. Auf der Karte (Spalte <em>Zu packen</em> bzw. <em>Label da</em>) steht unter dem ersten Label das Formular <strong>Weiteres Label erzeugen</strong>: Produkt wählen, das <strong>Gewicht dieses Pakets</strong> in Gramm eintragen (Pflicht, das Gewicht der ganzen Bestellung wäre falsch), erzeugen. Jedes Paket hat seine eigene Sendungsnummer, sein eigenes <em>Label öffnen</em> und sein eigenes <em>Stornieren</em>. <em>Versendet ✓</em> gilt für die ganze Bestellung.</p>
 
@@ -2410,7 +2424,9 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Maßgeblich ist immer die Monatsrechnung der DHL. Nicht enthalten sind die Monatspauschale (Tarif S: 9,95 € im Monat), Nachnahme und andere gebuchte Services, Rücksendeentgelte und Korrekturentgelte (zum Beispiel für falsch angegebenes Gewicht). Für Länder, die nicht in Ihrer Europaket-Preisliste stehen, und für Warenpost zeigt die Karte kein Porto.</p>
 </div>
 
-<p>Im Kundenkonto erscheint die erste Sendungsnummer mit dem Verlauf, jede weitere darunter als Link zur Sendungsverfolgung der DHL: <em>Weitere Pakete dieser Bestellung</em>. Wird das erste Label storniert, rückt das nächste nach.</p>
+<h3>Sendungsverfolgung bei mehreren Paketen</h3>
+<p>Jedes gültige Label ist ein eigenes Paket in der Sendungsverfolgung. Das ERP fragt den Stand jedes Pakets bei der DHL ab. Im Kundenkonto steht <em>Deine Bestellung kommt in 2 Paketen</em>, darunter jedes Paket mit Sendungsnummer, Stand und Verlauf. Der Fortschrittsbalken oben steht so weit wie das langsamste Paket. <em>Zugestellt</em> erscheint erst, wenn alle Pakete da sind. Wird ein Label storniert, fällt seine Nummer aus der Verfolgung, die anderen Pakete bleiben.</p>
+<p>In der Bestellung im Shop zeigt der Kasten <strong>DHL Sendungsverfolgung</strong> jedes Paket mit seinem Stand. Dort kannst du eine Nummer berichtigen, ein Paket von Hand dazunehmen (Feld <em>Weiteres Paket</em>) oder eines herausnehmen (Nummer leeren und speichern). <em>Alle jetzt abrufen</em> holt den Stand aller Pakete sofort. Die Versandmail nennt ohnehin jede Sendungsnummer.</p>
 
 <p>Die Sendungsnummer geht im selben Moment in die Sendungsverfolgung: Der Kunde sieht sie in seinem Konto, ohne dass jemand sie abtippt. Auf der Karte steht sie in Schreibschrift mit dem Zustand der Sendung.</p>
 
@@ -2508,7 +2524,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<li><strong>Kennzahlen:</strong> aktive und stornierte Labels, aktive Labels mit und ohne Trackingstatus, Nettokosten der aktiven Labels und die Zahl der Auffälligkeiten.</li>
 	<li><strong>Auffälligkeiten:</strong> was du dir ansehen solltest (siehe unten).</li>
 	<li><strong>Erzeugte Labels:</strong> neueste zuerst. Stornierte Labels sind grau. Mit dem Haken <em>Stornierte ausblenden</em> verschwinden sie. Ein aktives Label ohne Status ist gelb als <em>kein Status</em> markiert. Die Bestellnummer führt zur Bestellung.</li>
-	<li><strong>Trackingstatus je Sendungsnummer:</strong> der Inhalt des Caches, zuletzt abgerufene zuerst. Wer Produktionsrechte hat und bei dem ein DHL-API-Schlüssel hinterlegt ist, sieht dort <em>Status jetzt abrufen</em>. Der Knopf holt den Stand dieser einen Sendung sofort.</li>
+	<li><strong>Trackingstatus je Sendungsnummer:</strong> der Inhalt des Caches, zuletzt abgerufene zuerst. Wer Produktionsrechte hat und bei dem ein DHL-API-Schlüssel hinterlegt ist, sieht dort <em>Status jetzt abrufen</em>. Der Knopf holt den Stand dieses einen Pakets sofort. Hat eine Bestellung mehrere Pakete, steht jedes in einer eigenen Zeile.</li>
 	<li><strong>Ereignisverlauf:</strong> je Sendung aufklappbar, das neueste Ereignis oben.</li>
 	<li><strong>Shiptastic-Sendungen:</strong> nur, wenn Shiptastic installiert ist, mit dem Status der Bestellung.</li>
 </ul>
@@ -2518,7 +2534,7 @@ svg.sv{display:block;width:100%;height:auto}
 <table>
 <thead><tr><th>Meldung</th><th>Was dahintersteckt</th><th>Was du tust</th></tr></thead>
 <tbody>
-<tr><td>Aktives Label ohne Eintrag im Tracking-Cache</td><td>Für diese Sendungsnummer wurde nie ein Status abgerufen. Das passiert zum Beispiel beim zweiten Paket einer Bestellung: Der Cache führt nur eine Sendung je Bestellung.</td><td>Sendung bei Bedarf direkt bei der DHL nachsehen.</td></tr>
+<tr><td>Aktives Label ohne Eintrag im Tracking-Cache</td><td>Diese Sendung wird nicht verfolgt. Seit Version 0.115.0 bekommt jedes Label seinen Eintrag von selbst. Steht die Meldung trotzdem da, wurde das Paket in der Bestellung von Hand herausgenommen.</td><td>In der Bestellung unter <strong>DHL Sendungsverfolgung</strong> als <em>Weiteres Paket</em> eintragen.</td></tr>
 <tr><td>Letzter Abruf mit Fehler</td><td>Der Status beginnt mit „API-Fehler“ und ist rot. Die DHL kennt die Nummer nicht, oder der Schlüssel stimmt nicht.</td><td>Nummer prüfen. Betrifft es alle Sendungen, den API-Schlüssel in den Einstellungen prüfen (Kapitel D.4).</td></tr>
 <tr><td>Shiptastic „ready-for-shipping“, Bestellung abgeschlossen</td><td>Die Bestellung ist versendet, die Shiptastic-Sendung wurde aber nicht weitergesetzt.</td><td>In der Bestellung die Sendung von Hand nachziehen.</td></tr>
 <tr><td>Shiptastic-Trackingnummer gehört zu keinem aktiven Label</td><td>Shiptastic trägt eine andere Nummer als die aktiven Labels der Bestellung, oft die eines stornierten Labels. Retouren zählen nicht.</td><td>Nummer in der Shiptastic-Sendung berichtigen.</td></tr>
@@ -5969,7 +5985,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.114.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.115.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

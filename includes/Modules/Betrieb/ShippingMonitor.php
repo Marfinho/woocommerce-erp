@@ -361,7 +361,7 @@ class ShippingMonitor {
 					'regel'    => 'ohne_cache',
 					'order_id' => $order,
 					'referenz' => $nr,
-					'text'     => __( 'Aktives Label ohne Eintrag im Tracking-Cache – für diese Sendungsnummer wurde noch nie ein Status abgerufen.', 'lindenweg16' ),
+					'text'     => __( 'Aktives Label ohne Eintrag im Tracking-Cache – diese Sendung wird nicht verfolgt. In der Bestellung unter „DHL Sendungsverfolgung“ als weiteres Paket eintragen.', 'lindenweg16' ),
 				);
 			}
 		}

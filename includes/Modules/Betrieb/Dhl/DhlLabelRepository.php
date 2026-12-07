@@ -117,6 +117,26 @@ class DhlLabelRepository {
 	}
 
 	/**
+	 * Sendungsnummern der stornierten (oder ausgeblendeten) Labels einer Bestellung.
+	 *
+	 * @param int $order_id Bestellung.
+	 * @return string[]
+	 */
+	public static function voided_numbers( $order_id ) {
+		global $wpdb;
+
+		return array_map(
+			'strval',
+			(array) $wpdb->get_col(
+				$wpdb->prepare(
+					'SELECT shipment_no FROM ' . self::table() . ' WHERE order_id = %d AND storniert = 1', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					(int) $order_id
+				)
+			)
+		);
+	}
+
+	/**
 	 * Gültiges Label einer Bestellung.
 	 *
 	 * @param int $order_id Bestellung.

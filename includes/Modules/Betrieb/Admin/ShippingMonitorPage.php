@@ -248,7 +248,7 @@ class ShippingMonitorPage {
 				esc_html( $t['voraussichtliches_lieferdatum'] ? mysql2date( 'd.m.Y', $t['voraussichtliches_lieferdatum'] ) : '—' ),
 				esc_html( $events['ok'] ? (string) count( $events['events'] ) : __( 'nicht lesbar', 'lindenweg16' ) ),
 				esc_html( $this->datetime( $t['letzter_abruf'] ) ),
-				$refresh ? '<td>' . $this->refresh_link( (int) $t['order_id'] ) . '</td>' : '' // phpcs:ignore WordPress.Security.EscapeOutput -- in refresh_link() escaped.
+				$refresh ? '<td>' . $this->refresh_link( (int) $t['order_id'], (string) $t['tracking_nummer'] ) . '</td>' : '' // phpcs:ignore WordPress.Security.EscapeOutput -- in refresh_link() escaped.
 			);
 		}
 		$this->table_foot();
@@ -410,15 +410,26 @@ class ShippingMonitorPage {
 	}
 
 	/**
-	 * Link auf den vorhandenen Einzelabruf (DhlTracking), mit Nonce.
+	 * Link auf den vorhandenen Abruf (DhlTracking), nur für dieses Paket, mit Nonce.
 	 *
-	 * @param int $order_id Bestellung.
+	 * @param int    $order_id Bestellung.
+	 * @param string $nummer   Sendungsnummer.
 	 * @return string Escapetes HTML.
 	 */
-	protected function refresh_link( $order_id ) {
+	protected function refresh_link( $order_id, $nummer ) {
+		$url = add_query_arg(
+			array(
+				'action'   => 'lw16_refresh_tracking',
+				'order_id' => (int) $order_id,
+				'nummer'   => rawurlencode( (string) $nummer ),
+				'zurueck'  => 'versandmonitor',
+			),
+			admin_url( 'admin-post.php' )
+		);
+
 		return sprintf(
 			'<a class="button button-small" href="%s">%s</a>',
-			esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=lw16_refresh_tracking&order_id=' . (int) $order_id . '&zurueck=versandmonitor' ), 'lw16_refresh_tracking_' . (int) $order_id ) ),
+			esc_url( wp_nonce_url( $url, 'lw16_refresh_tracking_' . (int) $order_id ) ),
 			esc_html__( 'Status jetzt abrufen', 'lindenweg16' )
 		);
 	}

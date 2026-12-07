@@ -223,17 +223,25 @@ class DhlTracking {
 	}
 
 	public function render_tracking_column( $order ) {
-		global $wpdb;
-		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE order_id = %d', $order->get_id() ) ); // phpcs:ignore
-		if ( ! $row ) {
+		$rows = self::rows_for_order( $order->get_id() );
+		if ( ! $rows ) {
 			echo '<span style="color:#8c8f94">—</span>';
 			return;
 		}
-		$step  = self::status_step( $row->aktueller_status ?: '' );
+		// Wie bisher zählt der Status selbst, auch ohne Verlauf; mehrere
+		// Pakete: so weit wie das langsamste.
+		$step = 4;
+		foreach ( $rows as $row ) {
+			$step = min( $step, self::status_step( $row->aktueller_status ?: '' ) );
+		}
 		$labels = array( '', __( 'Versendet', 'lindenweg16' ), __( 'Unterwegs', 'lindenweg16' ), __( 'In Zustellung', 'lindenweg16' ), __( 'Zugestellt', 'lindenweg16' ) );
 		$colors = array( '', '#2271b1', '#ffb900', '#00a32a', '#00a32a' );
 		$label  = $labels[ $step ] ?? $labels[1];
 		$color  = $colors[ $step ] ?? $colors[1];
+		if ( count( $rows ) > 1 ) {
+			/* translators: %d: Anzahl Pakete. */
+			$label .= ' ' . sprintf( __( '(%d Pakete)', 'lindenweg16' ), count( $rows ) );
+		}
 		$url    = $order->get_view_order_url();
 		printf( '<a href="%s" style="color:%s;font-weight:600;text-decoration:none">%s</a>', esc_url( $url ), esc_attr( $color ), esc_html( $label ) );
 	}
@@ -246,6 +254,170 @@ class DhlTracking {
 	public static function table() {
 		global $wpdb;
 		return $wpdb->prefix . 'lw16_tracking_cache';
+	}
+
+	/**
+	 * Alle Sendungen einer Bestellung, älteste zuerst.
+	 *
+	 * Seit DB_VERSION 66 hat jede Sendungsnummer ihre eigene Zeile – eine
+	 * Bestellung mit zwei Paketen hat zwei. Die erste ist die „Hauptsendung“
+	 * für Stellen, die nur eine Nummer zeigen können.
+	 *
+	 * @param int $order_id Bestellung.
+	 * @return object[]
+	 */
+	public static function rows_for_order( $order_id ) {
+		global $wpdb;
+
+		return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE order_id = %d ORDER BY id ASC', (int) $order_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
+	 * Erste (Haupt-)Sendung einer Bestellung.
+	 *
+	 * @param int $order_id Bestellung.
+	 * @return object|null
+	 */
+	public static function primary_row( $order_id ) {
+		global $wpdb;
+
+		return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE order_id = %d ORDER BY id ASC LIMIT 1', (int) $order_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
+	 * Sendungsnummer zur Bestellung aufnehmen, falls sie noch fehlt.
+	 *
+	 * @param int    $order_id Bestellung.
+	 * @param string $nummer   Sendungsnummer.
+	 * @return bool Neu angelegt?
+	 */
+	public static function add_number( $order_id, $nummer ) {
+		global $wpdb;
+
+		$nummer = trim( (string) $nummer );
+
+		if ( '' === $nummer || (int) $order_id <= 0 ) {
+			return false;
+		}
+
+		$vorhanden = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . self::table() . ' WHERE order_id = %d AND tracking_nummer = %s', (int) $order_id, $nummer ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+		if ( $vorhanden ) {
+			return false;
+		}
+
+		return (bool) $wpdb->insert(
+			self::table(),
+			array(
+				'order_id'         => (int) $order_id,
+				'tracking_nummer'  => $nummer,
+				'aktueller_status' => '',
+				'events'           => wp_json_encode( array() ),
+				'letzter_abruf'    => null,
+			),
+			array( '%d', '%s', '%s', '%s', '%s' )
+		);
+	}
+
+	/**
+	 * Sendungsnummer aus der Verfolgung der Bestellung nehmen.
+	 *
+	 * @param int    $order_id Bestellung.
+	 * @param string $nummer   Sendungsnummer.
+	 */
+	public static function remove_number( $order_id, $nummer ) {
+		global $wpdb;
+
+		$wpdb->delete( self::table(), array( 'order_id' => (int) $order_id, 'tracking_nummer' => (string) $nummer ), array( '%d', '%s' ) );
+	}
+
+	/**
+	 * Nummer einer Sendung ändern oder (leer) die Sendung entfernen.
+	 *
+	 * Eine geänderte Nummer ist ein anderes Paket: Status und Verlauf der
+	 * alten gehören nicht dazu. Steht die neue Nummer schon bei der
+	 * Bestellung, wird die Zeile entfernt statt verdoppelt.
+	 *
+	 * @param int    $order_id Bestellung.
+	 * @param int    $row_id   Zeile im Cache.
+	 * @param string $nummer   Neue Nummer; leer entfernt.
+	 */
+	public static function change_number( $order_id, $row_id, $nummer ) {
+		global $wpdb;
+
+		$nummer = trim( (string) $nummer );
+		$row    = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE id = %d AND order_id = %d', (int) $row_id, (int) $order_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+		if ( ! $row || $row->tracking_nummer === $nummer ) {
+			return;
+		}
+
+		$doppelt = '' !== $nummer && $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . self::table() . ' WHERE order_id = %d AND tracking_nummer = %s', (int) $order_id, $nummer ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+		if ( '' === $nummer || $doppelt ) {
+			$wpdb->delete( self::table(), array( 'id' => (int) $row->id ), array( '%d' ) );
+			return;
+		}
+
+		$wpdb->update(
+			self::table(),
+			array(
+				'tracking_nummer'               => $nummer,
+				'aktueller_status'              => '',
+				'voraussichtliches_lieferdatum' => null,
+				'events'                        => wp_json_encode( array() ),
+				'letzter_abruf'                 => null,
+			),
+			array( 'id' => (int) $row->id )
+		);
+	}
+
+	/**
+	 * Welche Nummern eine Bestellung nach einem Label-Abgleich verfolgt –
+	 * reine Logik.
+	 *
+	 * Alle gültigen Labels kommen dazu; Nummern stornierter Labels gehen.
+	 * Von Hand oder aus einem anderen Plugin eingetragene Nummern bleiben,
+	 * sie können ein Paket sein, das nicht über dieses Plugin frankiert wurde.
+	 *
+	 * @param string[] $vorhanden  Nummern im Cache.
+	 * @param string[] $aktiv      Nummern gültiger Labels.
+	 * @param string[] $storniert  Nummern stornierter Labels.
+	 * @return array{add: string[], remove: string[]}
+	 */
+	public static function plan_sync( array $vorhanden, array $aktiv, array $storniert ) {
+		$clean = function ( array $l ) {
+			return array_values( array_unique( array_filter( array_map( 'trim', array_map( 'strval', $l ) ), 'strlen' ) ) );
+		};
+
+		$vorhanden = $clean( $vorhanden );
+		$aktiv     = $clean( $aktiv );
+		$storniert = array_diff( $clean( $storniert ), $aktiv );
+
+		return array(
+			'add'    => array_values( array_diff( $aktiv, $vorhanden ) ),
+			'remove' => array_values( array_intersect( $vorhanden, $storniert ) ),
+		);
+	}
+
+	/**
+	 * Gesamtstufe mehrerer Pakete: so weit wie das langsamste – reine Logik.
+	 *
+	 * Erst wenn alle Pakete zugestellt sind, ist die Bestellung zugestellt.
+	 * Ein Paket ohne Verlauf zählt als „Versendet“.
+	 *
+	 * @param array $pakete Je Paket [status, hat_ereignisse].
+	 * @return int 1–4.
+	 */
+	public static function combined_step( array $pakete ) {
+		$min = 4;
+
+		foreach ( $pakete as $p ) {
+			$step = ! empty( $p[1] ) ? self::status_step( (string) $p[0] ) : 1;
+			$min  = min( $min, $step );
+		}
+
+		return $pakete ? $min : 1;
 	}
 
 	/**
@@ -284,42 +456,53 @@ class DhlTracking {
 			return;
 		}
 
-		global $wpdb;
-		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE order_id = %d', $order_id ) ); // phpcs:ignore
-		$tracking_nr = $row ? $row->tracking_nummer : self::extract_tracking_number( $order );
+		$rows = self::rows_for_order( $order_id );
+		$extern = $rows ? '' : self::extract_tracking_number( $order );
+		$refresh = wp_nonce_url( admin_url( 'admin-post.php?action=lw16_refresh_tracking&order_id=' . $order_id ), 'lw16_refresh_tracking_' . $order_id );
 		?>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="lw16_save_tracking">
 			<input type="hidden" name="order_id" value="<?php echo (int) $order_id; ?>">
+			<input type="hidden" name="mehrere" value="1">
 			<?php wp_nonce_field( 'lw16_save_tracking_' . $order_id ); ?>
 
-			<p>
-				<label for="lw16_tracking_nr"><strong><?php esc_html_e( 'Tracking-Nummer:', 'lindenweg16' ); ?></strong></label><br>
-				<input type="text" id="lw16_tracking_nr" name="tracking_nummer" value="<?php echo esc_attr( $tracking_nr ); ?>" class="widefat" placeholder="<?php esc_attr_e( 'z. B. 00340434161094042557', 'lindenweg16' ); ?>">
-			</p>
+			<?php foreach ( $rows as $i => $row ) : ?>
+				<div class="lw16-tracking-paket" style="margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #f0f0f1">
+					<label for="lw16_tracking_nr_<?php echo (int) $row->id; ?>"><strong>
+						<?php
+						echo esc_html(
+							count( $rows ) > 1
+								/* translators: 1: Nummer des Pakets, 2: Anzahl Pakete. */
+								? sprintf( __( 'Paket %1$d von %2$d:', 'lindenweg16' ), $i + 1, count( $rows ) )
+								: __( 'Tracking-Nummer:', 'lindenweg16' )
+						);
+						?>
+					</strong></label><br>
+					<input type="text" id="lw16_tracking_nr_<?php echo (int) $row->id; ?>" name="nummern[<?php echo (int) $row->id; ?>]" value="<?php echo esc_attr( $row->tracking_nummer ); ?>" class="widefat">
+					<?php if ( $row->aktueller_status ) : ?>
+						<br><strong><?php esc_html_e( 'Status:', 'lindenweg16' ); ?></strong> <?php echo esc_html( $row->aktueller_status ); ?>
+					<?php endif; ?>
+					<?php if ( $row->voraussichtliches_lieferdatum ) : ?>
+						<br><strong><?php esc_html_e( 'Voraussichtlich:', 'lindenweg16' ); ?></strong> <?php echo esc_html( date_i18n( 'd.m.Y', strtotime( $row->voraussichtliches_lieferdatum ) ) ); ?>
+					<?php endif; ?>
+					<?php if ( $row->letzter_abruf ) : ?>
+						<br><span class="description"><?php echo esc_html( sprintf( __( 'Letzter Abruf: %s', 'lindenweg16' ), date_i18n( 'd.m.Y H:i', strtotime( $row->letzter_abruf ) ) ) ); ?></span>
+					<?php endif; ?>
+				</div>
+			<?php endforeach; ?>
 
-			<?php if ( $row && $row->aktueller_status ) : ?>
-				<p>
-					<strong><?php esc_html_e( 'Status:', 'lindenweg16' ); ?></strong>
-					<?php echo esc_html( $row->aktueller_status ); ?>
-				</p>
-				<?php if ( $row->voraussichtliches_lieferdatum ) : ?>
-				<p>
-					<strong><?php esc_html_e( 'Voraussichtlich:', 'lindenweg16' ); ?></strong>
-					<?php echo esc_html( date_i18n( 'd.m.Y', strtotime( $row->voraussichtliches_lieferdatum ) ) ); ?>
-				</p>
-				<?php endif; ?>
-				<?php if ( $row->letzter_abruf ) : ?>
-				<p class="description">
-					<?php echo esc_html( sprintf( __( 'Letzter Abruf: %s', 'lindenweg16' ), date_i18n( 'd.m.Y H:i', strtotime( $row->letzter_abruf ) ) ) ); ?>
-				</p>
-				<?php endif; ?>
+			<p>
+				<label for="lw16_tracking_neu"><strong><?php echo esc_html( $rows ? __( 'Weiteres Paket:', 'lindenweg16' ) : __( 'Tracking-Nummer:', 'lindenweg16' ) ); ?></strong></label><br>
+				<input type="text" id="lw16_tracking_neu" name="neu" value="<?php echo esc_attr( $extern ); ?>" class="widefat" placeholder="<?php esc_attr_e( 'z. B. 00340434161094042557', 'lindenweg16' ); ?>">
+			</p>
+			<?php if ( $rows ) : ?>
+				<p class="description"><?php esc_html_e( 'Eine Nummer leeren und speichern nimmt das Paket aus der Verfolgung.', 'lindenweg16' ); ?></p>
 			<?php endif; ?>
 
 			<p>
 				<button type="submit" class="button button-primary"><?php esc_html_e( 'Tracking speichern', 'lindenweg16' ); ?></button>
-				<?php if ( $row && $tracking_nr ) : ?>
-					<a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=lw16_refresh_tracking&order_id=' . $order_id ), 'lw16_refresh_tracking_' . $order_id ) ); ?>"><?php esc_html_e( 'Jetzt abrufen', 'lindenweg16' ); ?></a>
+				<?php if ( $rows ) : ?>
+					<a class="button" href="<?php echo esc_url( $refresh ); ?>"><?php echo esc_html( count( $rows ) > 1 ? __( 'Alle jetzt abrufen', 'lindenweg16' ) : __( 'Jetzt abrufen', 'lindenweg16' ) ); ?></a>
 				<?php endif; ?>
 			</p>
 
@@ -379,33 +562,23 @@ class DhlTracking {
 		$order_id = (int) ( $_POST['order_id'] ?? 0 );
 		check_admin_referer( 'lw16_save_tracking_' . $order_id );
 
-		$tracking = sanitize_text_field( wp_unslash( $_POST['tracking_nummer'] ?? '' ) );
-
-		global $wpdb;
-		$exists = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . self::table() . ' WHERE order_id = %d', $order_id ) ); // phpcs:ignore
-
-		if ( $exists ) {
-			if ( $tracking ) {
-				$wpdb->update(
-					self::table(),
-					array( 'tracking_nummer' => $tracking ),
-					array( 'id' => $exists )
-				);
-			} else {
-				$wpdb->delete( self::table(), array( 'id' => $exists ) );
+		// Metabox: jede Sendung ein Feld, dazu eins für ein weiteres Paket.
+		if ( ! empty( $_POST['mehrere'] ) ) {
+			$nummern = isset( $_POST['nummern'] ) && is_array( $_POST['nummern'] ) ? wp_unslash( $_POST['nummern'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- unten je Feld bereinigt.
+			foreach ( $nummern as $row_id => $nummer ) {
+				self::change_number( $order_id, (int) $row_id, sanitize_text_field( (string) $nummer ) );
 			}
-		} elseif ( $tracking ) {
-			$wpdb->insert(
-				self::table(),
-				array(
-					'order_id'         => $order_id,
-					'tracking_nummer'  => $tracking,
-					'aktueller_status' => '',
-					'events'           => wp_json_encode( array() ),
-					'letzter_abruf'    => null,
-				),
-				array( '%d', '%s', '%s', '%s', '%s' )
-			);
+			self::add_number( $order_id, sanitize_text_field( wp_unslash( $_POST['neu'] ?? '' ) ) );
+		} else {
+			// Ein einzelnes Feld (Versandliste im Betrieb): die Hauptsendung.
+			$tracking = sanitize_text_field( wp_unslash( $_POST['tracking_nummer'] ?? '' ) );
+			$primary  = self::primary_row( $order_id );
+
+			if ( $primary ) {
+				self::change_number( $order_id, (int) $primary->id, $tracking );
+			} else {
+				self::add_number( $order_id, $tracking );
+			}
 		}
 
 		wp_safe_redirect( $this->after_action_url( $order_id ) );
@@ -427,10 +600,13 @@ class DhlTracking {
 			wp_die( esc_html__( 'Kein DHL API-Key hinterlegt.', 'lindenweg16' ) );
 		}
 
-		global $wpdb;
-		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE order_id = %d', $order_id ) ); // phpcs:ignore
-		if ( $row ) {
-			$this->refresh_one( $row, $api_key );
+		// Mit ?nummer= nur dieses Paket, sonst alle Pakete der Bestellung
+		// (höchstens so viele wie ein Cron-Lauf, jedes ein eigener Aufruf).
+		$nur = isset( $_GET['nummer'] ) ? sanitize_text_field( wp_unslash( $_GET['nummer'] ) ) : '';
+		foreach ( array_slice( self::rows_for_order( $order_id ), 0, self::MAX_REFRESH_PER_RUN ) as $row ) {
+			if ( '' === $nur || $nur === $row->tracking_nummer ) {
+				$this->refresh_one( $row, $api_key );
+			}
 		}
 
 		wp_safe_redirect( $this->after_action_url( $order_id ) );
@@ -536,20 +712,11 @@ class DhlTracking {
 			return;
 		}
 
-		global $wpdb;
-		$exists = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . self::table() . ' WHERE order_id = %d', $order_id ) ); // phpcs:ignore
-		if ( ! $exists ) {
-			$wpdb->insert(
-				self::table(),
-				array(
-					'order_id'         => $order_id,
-					'tracking_nummer'  => $tracking,
-					'aktueller_status' => '',
-					'events'           => wp_json_encode( array() ),
-					'letzter_abruf'    => null,
-				),
-				array( '%d', '%s', '%s', '%s', '%s' )
-			);
+		// Nur, wenn die Bestellung noch gar keine Sendung hat: Die Nummer aus
+		// einem fremden Plugin kann die eines längst stornierten Labels sein
+		// und wäre sonst ein Phantom-Paket neben den echten.
+		if ( ! self::primary_row( $order_id ) ) {
+			self::add_number( $order_id, $tracking );
 		}
 	}
 
@@ -768,8 +935,7 @@ class DhlTracking {
 	 * Sendungsverfolgung im Kundenkonto – Amazon/Temu-Style.
 	 */
 	public function render_tracking( $order ) {
-		global $wpdb;
-		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE order_id = %d', $order->get_id() ) ); // phpcs:ignore
+		$rows = self::rows_for_order( $order->get_id() );
 
 		// Ohne Sendungsnummer gab es frueher gar keine Anzeige. Der Kunde stand
 		// dann vor einer leeren Seite und wusste nicht, ob seine Bestellung
@@ -778,19 +944,39 @@ class DhlTracking {
 		// Sendungsnummer den Stand, abgeleitet aus dem Bestellstatus.
 		$order_step = self::order_step( $order );
 
-		if ( ! $row && null === $order_step ) {
+		if ( ! $rows && null === $order_step ) {
 			return;
 		}
 
-		$events = $row ? json_decode( (string) $row->events, true ) : array();
+		// Je Paket: Verlauf und eigene Stufe. Ohne Verlauf gilt „Versendet“.
+		$pakete = array();
+		foreach ( $rows as $row ) {
+			$events   = json_decode( (string) $row->events, true );
+			$events   = is_array( $events ) ? $events : array();
+			$pakete[] = array(
+				'row'    => $row,
+				'events' => $events,
+				'step'   => $events ? self::status_step( (string) $row->aktueller_status ) : 1,
+			);
+		}
 
-		if ( $row && $events ) {
-			$step = self::status_step( $row->aktueller_status );
-		} elseif ( $row ) {
-			// Sendungsnummer da, aber noch kein Verlauf abgerufen.
-			$step = 1;
-		} else {
-			$step = (int) $order_step;
+		$step = $rows
+			? self::combined_step(
+				array_map(
+					function ( $p ) {
+						return array( $p['row']->aktueller_status, (bool) $p['events'] );
+					},
+					$pakete
+				)
+			)
+			: (int) $order_step;
+
+		// Voraussichtliche Lieferung: das späteste Datum der noch offenen Pakete.
+		$eta = '';
+		foreach ( $pakete as $p ) {
+			if ( $p['step'] < 4 && $p['row']->voraussichtliches_lieferdatum && $p['row']->voraussichtliches_lieferdatum > $eta ) {
+				$eta = (string) $p['row']->voraussichtliches_lieferdatum;
+			}
 		}
 
 		$steps  = array(
@@ -800,19 +986,29 @@ class DhlTracking {
 			__( 'In Zustellung', 'lindenweg16' ),
 			__( 'Zugestellt', 'lindenweg16' ),
 		);
+		$mehrere = count( $pakete ) > 1;
 		?>
 		<section class="lw16-tracking-page">
 			<h2><?php esc_html_e( 'Wo ist mein Paket?', 'lindenweg16' ); ?></h2>
 
-			<?php if ( $row && $row->voraussichtliches_lieferdatum && $step < 4 ) : ?>
+			<?php if ( $eta && $step < 4 ) : ?>
 				<div class="lw16-tp-eta">
 					<span class="lw16-tp-eta-label"><?php esc_html_e( 'Voraussichtliche Lieferung', 'lindenweg16' ); ?></span>
-					<span class="lw16-tp-eta-date"><?php echo esc_html( date_i18n( 'l, d. F Y', strtotime( $row->voraussichtliches_lieferdatum ) ) ); ?></span>
+					<span class="lw16-tp-eta-date"><?php echo esc_html( date_i18n( 'l, d. F Y', strtotime( $eta ) ) ); ?></span>
 				</div>
 			<?php elseif ( 4 === $step ) : ?>
 				<div class="lw16-tp-eta lw16-tp-delivered">
-					<span class="lw16-tp-eta-date"><?php esc_html_e( 'Dein Paket wurde zugestellt!', 'lindenweg16' ); ?></span>
+					<span class="lw16-tp-eta-date"><?php echo esc_html( $mehrere ? __( 'Alle Pakete wurden zugestellt!', 'lindenweg16' ) : __( 'Dein Paket wurde zugestellt!', 'lindenweg16' ) ); ?></span>
 				</div>
+			<?php endif; ?>
+
+			<?php if ( $mehrere ) : ?>
+				<p class="lw16-tp-nr">
+					<?php
+					/* translators: %d: Anzahl Pakete. */
+					echo esc_html( sprintf( __( 'Deine Bestellung kommt in %d Paketen.', 'lindenweg16' ), count( $pakete ) ) );
+					?>
+				</p>
 			<?php endif; ?>
 
 			<div class="lw16-tp-progress">
@@ -827,14 +1023,70 @@ class DhlTracking {
 				<?php endforeach; ?>
 			</div>
 
-			<?php if ( $row && $row->tracking_nummer ) : ?>
-			<p class="lw16-tp-nr">
-				<?php echo esc_html( sprintf( /* translators: %s: Sendungsnummer. */ __( 'Sendungsnummer: %s', 'lindenweg16' ), $row->tracking_nummer ) ); ?>
-			</p>
-			<?php endif; ?>
+			<?php foreach ( $pakete as $n => $p ) : ?>
+				<?php $row = $p['row']; ?>
+				<?php if ( $mehrere ) : ?>
+					<h3 class="lw16-tp-paket">
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: 1: Nummer des Pakets, 2: Anzahl, 3: Stand. */
+								__( 'Paket %1$d von %2$d: %3$s', 'lindenweg16' ),
+								$n + 1,
+								count( $pakete ),
+								$steps[ max( 1, min( 4, (int) $p['step'] ) ) ]
+							)
+						);
+						?>
+					</h3>
+				<?php endif; ?>
+
+				<?php if ( $row->tracking_nummer ) : ?>
+				<p class="lw16-tp-nr">
+					<?php echo esc_html( sprintf( /* translators: %s: Sendungsnummer. */ __( 'Sendungsnummer: %s', 'lindenweg16' ), $row->tracking_nummer ) ); ?>
+				</p>
+				<?php endif; ?>
+
+				<?php if ( $p['events'] ) : ?>
+				<div class="lw16-tp-details">
+					<h3><?php esc_html_e( 'Sendungsverlauf', 'lindenweg16' ); ?></h3>
+					<div class="lw16-tp-events">
+						<?php foreach ( $p['events'] as $i => $ev ) : ?>
+							<?php
+							if ( ! is_array( $ev ) ) {
+								continue;
+							}
+							?>
+							<div class="lw16-tp-event <?php echo 0 === $i ? 'lw16-tp-event-latest' : ''; ?>">
+								<div class="lw16-tp-event-dot"></div>
+								<div class="lw16-tp-event-content">
+									<div class="lw16-tp-event-status"><?php echo esc_html( isset( $ev['status'] ) ? (string) $ev['status'] : '' ); ?></div>
+									<?php if ( ! empty( $ev['ort'] ) ) : ?>
+										<div class="lw16-tp-event-loc"><?php echo esc_html( (string) $ev['ort'] ); ?></div>
+									<?php endif; ?>
+									<?php if ( ! empty( $ev['zeitstempel'] ) ) : ?>
+										<div class="lw16-tp-event-time"><?php echo esc_html( date_i18n( 'd.m.Y, H:i \U\h\r', strtotime( (string) $ev['zeitstempel'] ) ) ); ?></div>
+									<?php endif; ?>
+								</div>
+							</div>
+						<?php endforeach; ?>
+					</div>
+				</div>
+				<?php else : ?>
+					<p class="lw16-tp-pending"><?php esc_html_e( 'Dein Paket wurde soeben versendet. Die Sendungsdetails werden in Kürze aktualisiert.', 'lindenweg16' ); ?></p>
+				<?php endif; ?>
+			<?php endforeach; ?>
 
 			<?php
-			$more = array_filter( array_map( 'strval', (array) $order->get_meta( '_lw16_dhl_weitere' ) ) );
+			// Nummern, die (noch) keine eigene Zeile haben – z. B. aus der Zeit
+			// vor DB_VERSION 66 –, bleiben wenigstens als Link sichtbar.
+			$bekannt = array_map(
+				function ( $p ) {
+					return (string) $p['row']->tracking_nummer;
+				},
+				$pakete
+			);
+			$more    = array_diff( array_filter( array_map( 'strval', (array) $order->get_meta( '_lw16_dhl_weitere' ) ) ), $bekannt );
 			if ( $more ) :
 				?>
 			<p class="lw16-tp-nr"><?php esc_html_e( 'Weitere Pakete dieser Bestellung:', 'lindenweg16' ); ?>
@@ -844,29 +1096,7 @@ class DhlTracking {
 			</p>
 			<?php endif; ?>
 
-			<?php if ( ! empty( $events ) ) : ?>
-			<div class="lw16-tp-details">
-				<h3><?php esc_html_e( 'Sendungsverlauf', 'lindenweg16' ); ?></h3>
-				<div class="lw16-tp-events">
-					<?php foreach ( $events as $i => $ev ) : ?>
-						<div class="lw16-tp-event <?php echo 0 === $i ? 'lw16-tp-event-latest' : ''; ?>">
-							<div class="lw16-tp-event-dot"></div>
-							<div class="lw16-tp-event-content">
-								<div class="lw16-tp-event-status"><?php echo esc_html( $ev['status'] ); ?></div>
-								<?php if ( ! empty( $ev['ort'] ) ) : ?>
-									<div class="lw16-tp-event-loc"><?php echo esc_html( $ev['ort'] ); ?></div>
-								<?php endif; ?>
-								<?php if ( ! empty( $ev['zeitstempel'] ) ) : ?>
-									<div class="lw16-tp-event-time"><?php echo esc_html( date_i18n( 'd.m.Y, H:i \U\h\r', strtotime( $ev['zeitstempel'] ) ) ); ?></div>
-								<?php endif; ?>
-							</div>
-						</div>
-					<?php endforeach; ?>
-				</div>
-			</div>
-			<?php elseif ( $row ) : ?>
-				<p class="lw16-tp-pending"><?php esc_html_e( 'Dein Paket wurde soeben versendet. Die Sendungsdetails werden in Kürze aktualisiert.', 'lindenweg16' ); ?></p>
-			<?php else : ?>
+			<?php if ( ! $pakete ) : ?>
 				<p class="lw16-tp-pending"><?php esc_html_e( 'Sobald dein Paket unterwegs ist, erscheint hier die Sendungsnummer und der Verlauf.', 'lindenweg16' ); ?></p>
 			<?php endif; ?>
 		</section>

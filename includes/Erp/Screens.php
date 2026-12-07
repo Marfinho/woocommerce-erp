@@ -361,8 +361,6 @@ class Screens {
 	 * @return array
 	 */
 	protected static function ship_entry( $order, array $dhl ) {
-		global $wpdb;
-
 		$id    = $order->get_id();
 		$lines = array();
 
@@ -372,7 +370,8 @@ class Screens {
 
 		$land  = $order->get_shipping_country() ? $order->get_shipping_country() : $order->get_billing_country();
 		$label = DhlLabelRepository::for_order( $id );
-		$row   = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . DhlTracking::table() . ' WHERE order_id = %d', $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows  = DhlTracking::rows_for_order( $id );
+		$row   = $rows ? $rows[0] : null;
 		$done  = 'completed' === $order->get_status();
 		$picked = OrderPicking::STATUS === $order->get_status();
 		$stage = $done ? 'done' : ( $picked ? ( $label ? 'send' : 'pack' ) : 'pick' );
@@ -395,7 +394,14 @@ class Screens {
 		);
 
 		$see_cost               = Access::can( 'finanzen.kosten' );
-		$entry['tracking_more'] = array_values( array_filter( array_map( 'strval', (array) $order->get_meta( DhlShipping::META_MORE ) ) ) );
+		// Weitere Pakete: jede weitere Zeile der Sendungsverfolgung, dazu
+		// Nummern, die nur in der Bestellung stehen (vor DB_VERSION 66).
+		$more = array();
+		foreach ( array_slice( $rows, 1 ) as $weitere ) {
+			$more[] = (string) $weitere->tracking_nummer;
+		}
+		$more                   = array_merge( $more, array_map( 'strval', (array) $order->get_meta( DhlShipping::META_MORE ) ) );
+		$entry['tracking_more'] = array_values( array_unique( array_filter( array_diff( $more, array( $entry['tracking'] ) ) ) ) );
 		$entry['labels']        = array();
 
 		foreach ( DhlLabelRepository::all_for_order( $id ) as $l ) {

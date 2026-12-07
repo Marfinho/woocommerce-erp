@@ -7,6 +7,19 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.115.0] – 2026-12-07
+
+### Neu: Mehrere Pakete je Bestellung verfolgen
+- **Jedes Paket eine Zeile:** Die Sendungsverfolgung (`lw16_tracking_cache`) führt jetzt jede Sendungsnummer einer Bestellung einzeln, statt nur eine je Bestellung. Jedes gültige DHL-Label kommt beim Erzeugen dazu, stornierte oder im ERP ausgeblendete Labels fallen heraus (`DhlShipping::sync_tracking()`, `DhlTracking::plan_sync()`). Von Hand eingetragene Nummern bleiben, sie können ein anderswo frankiertes Paket sein. Der Cron fragt jedes Paket einzeln ab.
+- **Kundenkonto „Wo ist mein Paket?“:** „Deine Bestellung kommt in N Paketen“, jedes Paket mit Nummer, Stand und eigenem Verlauf. Der Fortschritt steht so weit wie das langsamste Paket (`DhlTracking::combined_step()`), „Zugestellt“ erst, wenn alle da sind. Voraussichtliche Lieferung: das späteste Datum der offenen Pakete.
+- **Bestellung im Shop, Kasten „DHL Sendungsverfolgung“:** jedes Paket mit Nummer und Stand; Nummer berichtigen, „Weiteres Paket“ von Hand eintragen, Nummer leeren nimmt das Paket heraus. „Alle jetzt abrufen“. Eine geänderte Nummer beginnt ohne den Stand der alten.
+- **Überall alle Pakete:** Bestellliste (Spalte „Versand“, z. B. „Unterwegs (2 Pakete)“), Versandliste im Betrieb, ERP-Versand (`tracking_more`), Versandmail und Versandmonitor. „Status jetzt abrufen“ im Versandmonitor holt nur das eine Paket (`lw16_refresh_tracking&nummer=…`).
+- Betriebsanleitung B.8: Schaubild und Abschnitt „Sendungsverfolgung bei mehreren Paketen“; B.9 angepasst. Tests in `tests/DhlTrackingPaketeTest.php`.
+
+### Geändert
+- **Datenbank (DB_VERSION 66):** `tracking_cache` eindeutig über `order_nummer (order_id, tracking_nummer)`, `order_id` nur noch einfacher Index. Beim Update werden für alle gültigen Labels fehlende Zeilen nachgetragen (`Installer::backfill_parcels()`) – z. B. das zweite Paket von Bestellung 1157, das bisher nie verfolgt wurde.
+- Eine Sendungsnummer aus einem fremden Plugin wird beim Statuswechsel nur übernommen, wenn die Bestellung noch gar keine Sendung hat (sonst droht ein Phantom-Paket mit der Nummer eines stornierten Labels). Die manuell eingetragene Nummer im ERP-Versand kommt als weiteres Paket dazu, statt die bisherige zu ersetzen.
+
 ## [0.114.0] – 2026-12-07
 
 ### Neu: Versandmonitor – DHL-Labels und Sendungsstatus auf einen Blick
