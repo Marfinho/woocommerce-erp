@@ -18,6 +18,7 @@ defined( 'ABSPATH' ) || exit;
 use Lindenweg16\Core\Roles;
 use Lindenweg16\Core\Settings;
 use Lindenweg16\Modules\Betrieb\ShippingMonitor;
+use Lindenweg16\Modules\Production\DhlTracking;
 
 /**
  * Rendert die Seite „Versandmonitor“ unter Verkauf.
@@ -77,7 +78,7 @@ class ShippingMonitorPage {
 
 		printf(
 			'<div class="notice notice-info inline"><p>%s</p></div>',
-			esc_html__( 'Nur Anzeige. Der Sendungsstatus stammt aus dem Tracking-Cache des Plugins (automatischer Abruf alle drei Stunden oder von Hand) und ist nicht live von DHL. DHL-Kürzel wie AE, VA oder ES stehen hier so, wie DHL sie liefert – ungedeutet.', 'lindenweg16' )
+			esc_html__( 'Nur Anzeige. Der Sendungsstatus stammt aus dem Tracking-Cache des Plugins (automatischer Abruf alle drei Stunden oder von Hand) und ist nicht live von DHL. Der Status steht im Klartext der DHL; das Kürzel der DHL (z. B. AE) folgt klein in Klammern.', 'lindenweg16' )
 		);
 
 		$this->render_kpis( $kpis );
@@ -184,7 +185,7 @@ class ShippingMonitorPage {
 			$aktiv = ShippingMonitor::is_active( $l );
 
 			if ( ShippingMonitor::has_status( $l ) ) {
-				$status = $this->status_html( $l['sendungsstatus'] );
+				$status = $this->status_html( $l['sendungsstatus'], isset( $l['sendungsstatus_code'] ) ? $l['sendungsstatus_code'] : '' );
 			} elseif ( $aktiv ) {
 				$status = '<span class="lw16-vm-kein-status">' . esc_html__( 'kein Status', 'lindenweg16' ) . '</span>';
 			} else {
@@ -238,7 +239,7 @@ class ShippingMonitorPage {
 
 		foreach ( $tracking as $t ) {
 			$events = ShippingMonitor::parse_events( $t['events'] );
-			$status = '' !== trim( (string) $t['aktueller_status'] ) ? $this->status_html( $t['aktueller_status'] ) : '<span class="lw16-vm-kein-status">' . esc_html__( 'kein Status', 'lindenweg16' ) . '</span>';
+			$status = '' !== trim( (string) $t['aktueller_status'] ) ? $this->status_html( $t['aktueller_status'], isset( $t['status_code'] ) ? $t['status_code'] : '' ) : '<span class="lw16-vm-kein-status">' . esc_html__( 'kein Status', 'lindenweg16' ) . '</span>';
 
 			printf(
 				'<tr><td>%s</td><td><code>%s</code></td><td>%s</td><td>%s</td><td>%s</td><td>%s</td>%s</tr>',
@@ -306,7 +307,7 @@ class ShippingMonitorPage {
 					printf(
 						'<tr><td>%s</td><td>%s</td><td>%s</td></tr>',
 						esc_html( $this->event_time( $ev['zeitstempel'] ) ),
-						'' !== $ev['status'] ? $this->status_html( $ev['status'] ) : '—', // phpcs:ignore WordPress.Security.EscapeOutput -- in status_html() escaped.
+						'' !== $ev['status'] ? $this->status_html( $ev['status'], $ev['code'], $ev['kuerzel'] ) : '—', // phpcs:ignore WordPress.Security.EscapeOutput -- in status_html() escaped.
 						esc_html( '' !== $ev['ort'] ? $ev['ort'] : '—' )
 					);
 				}
@@ -370,19 +371,30 @@ class ShippingMonitorPage {
 	}
 
 	/**
-	 * Status aus dem Cache: roh, Fehlermeldungen rot.
+	 * Status aus dem Cache im Klartext, Kürzel klein dahinter, Fehlermeldungen rot.
 	 *
-	 * @param string $status Status.
+	 * @param string $status  Status.
+	 * @param string $code    Statusklasse der DHL.
+	 * @param string $kuerzel Kürzel der DHL, falls getrennt gespeichert.
 	 * @return string Escapetes HTML.
 	 */
-	protected function status_html( $status ) {
+	protected function status_html( $status, $code = '', $kuerzel = '' ) {
 		$status = (string) $status;
 
 		if ( ShippingMonitor::is_error_status( $status ) ) {
 			return '<span class="lw16-vm-fehler">' . esc_html( $status ) . '</span>';
 		}
 
-		return esc_html( $status );
+		// Klartext; das DHL-Kürzel bleibt klein dahinter sichtbar.
+		$l       = DhlTracking::status_label( $status, $code );
+		$kuerzel = '' !== $l['kuerzel'] ? $l['kuerzel'] : (string) $kuerzel;
+		$html    = esc_html( $l['text'] );
+
+		if ( '' !== $kuerzel ) {
+			$html .= ' <small class="lw16-vm-kuerzel" title="' . esc_attr__( 'Kürzel der DHL', 'lindenweg16' ) . '">(' . esc_html( $kuerzel ) . ')</small>';
+		}
+
+		return $html;
 	}
 
 	/**

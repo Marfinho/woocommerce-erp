@@ -119,7 +119,7 @@ class BetriebShippingMonitorTest extends TestCase {
 
 		$this->assertTrue( $r['ok'] );
 		$this->assertCount( 2, $r['events'] );
-		$this->assertSame( array( 'status' => 'AE', 'ort' => '', 'zeitstempel' => '' ), $r['events'][0] );
+		$this->assertSame( array( 'status' => 'AE', 'kuerzel' => '', 'code' => '', 'ort' => '', 'zeitstempel' => '' ), $r['events'][0] );
 		$this->assertSame( '', $r['events'][1]['ort'] );
 	}
 

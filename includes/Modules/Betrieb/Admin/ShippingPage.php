@@ -464,7 +464,7 @@ class ShippingPage {
 		$html .= '</form>';
 
 		if ( $row && $row->aktueller_status ) {
-			$html .= sprintf( '<div><small>%s</small></div>', esc_html( $row->aktueller_status ) );
+			$html .= sprintf( '<div><small>%s</small></div>', esc_html( DhlTracking::status_text( $row->aktueller_status, isset( $row->status_code ) ? $row->status_code : '' ) ) );
 		}
 
 		// Weitere Pakete: nur anzeigen, ändern in der Bestellung (Metabox).
@@ -472,7 +472,7 @@ class ShippingPage {
 			$html .= sprintf(
 				'<div><small><code>%s</code>%s</small></div>',
 				esc_html( $weitere->tracking_nummer ),
-				$weitere->aktueller_status ? ' · ' . esc_html( $weitere->aktueller_status ) : ''
+				$weitere->aktueller_status ? ' · ' . esc_html( DhlTracking::status_text( $weitere->aktueller_status, isset( $weitere->status_code ) ? $weitere->status_code : '' ) ) : ''
 			);
 		}
 

@@ -514,6 +514,7 @@
 
 /* Abruf gescheitert („API-Fehler: …“) oder Ereignisdaten unlesbar. */
 .lw16-vm-fehler { color: #d63638; font-weight: 600; }
+.lw16-vm-kuerzel { color: #646970; }
 
 .lw16-vm-verlauf { margin: 6px 0; }
 .lw16-vm-verlauf > summary { cursor: pointer; padding: 4px 0; }

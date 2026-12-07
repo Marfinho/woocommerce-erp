@@ -232,7 +232,7 @@ class DhlTracking {
 		// Pakete: so weit wie das langsamste.
 		$step = 4;
 		foreach ( $rows as $row ) {
-			$step = min( $step, self::status_step( $row->aktueller_status ?: '' ) );
+			$step = min( $step, self::step_for( $row->aktueller_status ?: '', isset( $row->status_code ) ? $row->status_code : '' ) );
 		}
 		$labels = array( '', __( 'Versendet', 'lindenweg16' ), __( 'Unterwegs', 'lindenweg16' ), __( 'In Zustellung', 'lindenweg16' ), __( 'Zugestellt', 'lindenweg16' ) );
 		$colors = array( '', '#2271b1', '#ffb900', '#00a32a', '#00a32a' );
@@ -312,10 +312,11 @@ class DhlTracking {
 				'order_id'         => (int) $order_id,
 				'tracking_nummer'  => $nummer,
 				'aktueller_status' => '',
+				'status_code'      => null,
 				'events'           => wp_json_encode( array() ),
 				'letzter_abruf'    => null,
 			),
-			array( '%d', '%s', '%s', '%s', '%s' )
+			array( '%d', '%s', '%s', '%s', '%s', '%s' )
 		);
 	}
 
@@ -364,6 +365,7 @@ class DhlTracking {
 			array(
 				'tracking_nummer'               => $nummer,
 				'aktueller_status'              => '',
+				'status_code'                   => null,
 				'voraussichtliches_lieferdatum' => null,
 				'events'                        => wp_json_encode( array() ),
 				'letzter_abruf'                 => null,
@@ -406,14 +408,14 @@ class DhlTracking {
 	 * Erst wenn alle Pakete zugestellt sind, ist die Bestellung zugestellt.
 	 * Ein Paket ohne Verlauf zählt als „Versendet“.
 	 *
-	 * @param array $pakete Je Paket [status, hat_ereignisse].
+	 * @param array $pakete Je Paket [status, hat_ereignisse, statusklasse].
 	 * @return int 1–4.
 	 */
 	public static function combined_step( array $pakete ) {
 		$min = 4;
 
 		foreach ( $pakete as $p ) {
-			$step = ! empty( $p[1] ) ? self::status_step( (string) $p[0] ) : 1;
+			$step = ! empty( $p[1] ) ? self::step_for( (string) $p[0], isset( $p[2] ) ? (string) $p[2] : '' ) : 1;
 			$min  = min( $min, $step );
 		}
 
@@ -480,7 +482,7 @@ class DhlTracking {
 					</strong></label><br>
 					<input type="text" id="lw16_tracking_nr_<?php echo (int) $row->id; ?>" name="nummern[<?php echo (int) $row->id; ?>]" value="<?php echo esc_attr( $row->tracking_nummer ); ?>" class="widefat">
 					<?php if ( $row->aktueller_status ) : ?>
-						<br><strong><?php esc_html_e( 'Status:', 'lindenweg16' ); ?></strong> <?php echo esc_html( $row->aktueller_status ); ?>
+						<br><strong><?php esc_html_e( 'Status:', 'lindenweg16' ); ?></strong> <?php echo esc_html( self::status_text( $row->aktueller_status, isset( $row->status_code ) ? $row->status_code : '' ) ); ?>
 					<?php endif; ?>
 					<?php if ( $row->voraussichtliches_lieferdatum ) : ?>
 						<br><strong><?php esc_html_e( 'Voraussichtlich:', 'lindenweg16' ); ?></strong> <?php echo esc_html( date_i18n( 'd.m.Y', strtotime( $row->voraussichtliches_lieferdatum ) ) ); ?>
@@ -738,7 +740,7 @@ class DhlTracking {
 		// der Rest beim naechsten Lauf (alle drei Stunden).
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT * FROM " . self::table() . " WHERE aktueller_status IS NULL OR aktueller_status NOT IN ('zugestellt', 'delivered') ORDER BY letzter_abruf IS NULL DESC, letzter_abruf ASC LIMIT %d", // phpcs:ignore
+				"SELECT * FROM " . self::table() . " WHERE ( status_code IS NULL OR status_code <> 'delivered' ) AND ( aktueller_status IS NULL OR aktueller_status NOT IN ('zugestellt', 'delivered') ) ORDER BY letzter_abruf IS NULL DESC, letzter_abruf ASC LIMIT %d", // phpcs:ignore
 				self::MAX_REFRESH_PER_RUN
 			)
 		);
@@ -775,6 +777,7 @@ class DhlTracking {
 
 		if ( is_wp_error( $response ) ) {
 			$update_data['aktueller_status'] = __( 'Fehler: ', 'lindenweg16' ) . $response->get_error_message();
+			$update_data['status_code']      = null;
 			$wpdb->update( self::table(), $update_data, array( 'id' => $row->id ) );
 			return;
 		}
@@ -785,6 +788,7 @@ class DhlTracking {
 			$err      = json_decode( $body_raw, true );
 			$err_msg  = isset( $err['detail'] ) ? $err['detail'] : ( isset( $err['title'] ) ? $err['title'] : 'HTTP ' . $code );
 			$update_data['aktueller_status'] = __( 'API-Fehler: ', 'lindenweg16' ) . $err_msg;
+			$update_data['status_code']      = null;
 			$wpdb->update( self::table(), $update_data, array( 'id' => $row->id ) );
 			return;
 		}
@@ -793,6 +797,7 @@ class DhlTracking {
 		$parsed = self::parse_response( $body );
 
 		$update_data['aktueller_status']              = $parsed['status'];
+		$update_data['status_code']                   = '' !== $parsed['code'] ? substr( $parsed['code'], 0, 20 ) : null;
 		$update_data['voraussichtliches_lieferdatum'] = $parsed['lieferdatum'];
 		$update_data['events']                        = wp_json_encode( $parsed['events'] );
 
@@ -803,16 +808,21 @@ class DhlTracking {
 	 * DHL-Antwort in einheitliches Format übersetzen.
 	 */
 	public static function parse_response( $body ) {
-		$out = array( 'status' => '', 'lieferdatum' => null, 'events' => array() );
+		$out = array( 'status' => '', 'code' => '', 'lieferdatum' => null, 'events' => array() );
 		if ( empty( $body['shipments'][0] ) ) {
 			return $out;
 		}
 		$shipment = $body['shipments'][0];
+		$status   = isset( $shipment['status'] ) && is_array( $shipment['status'] ) ? $shipment['status'] : array();
 
-		if ( ! empty( $shipment['status']['statusCode'] ) ) {
-			$out['status'] = 'delivered' === $shipment['status']['statusCode'] ? 'zugestellt' : (string) $shipment['status']['status'];
-		} elseif ( ! empty( $shipment['status']['status'] ) ) {
-			$out['status'] = (string) $shipment['status']['status'];
+		// Statusklasse der DHL (pre-transit, transit, delivered, failure, unknown):
+		// verlässlich, auch wenn der Text nur ein Kürzel ist.
+		$out['code'] = isset( $status['statusCode'] ) ? strtolower( trim( (string) $status['statusCode'] ) ) : '';
+
+		// Lesbarer Text statt eines Kürzels wie „AE“.
+		$out['status'] = self::readable_from( $status );
+		if ( '' === $out['status'] && 'delivered' === $out['code'] ) {
+			$out['status'] = 'zugestellt';
 		}
 
 		if ( ! empty( $shipment['estimatedTimeOfDelivery'] ) ) {
@@ -821,14 +831,165 @@ class DhlTracking {
 
 		if ( ! empty( $shipment['events'] ) && is_array( $shipment['events'] ) ) {
 			foreach ( $shipment['events'] as $ev ) {
+				if ( ! is_array( $ev ) ) {
+					continue;
+				}
+				$roh             = isset( $ev['status'] ) && is_scalar( $ev['status'] ) ? trim( (string) $ev['status'] ) : '';
 				$out['events'][] = array(
-					'status'      => isset( $ev['status'] ) ? (string) $ev['status'] : '',
+					'status'      => self::readable_from( $ev ),
+					'kuerzel'     => self::is_code( $roh ) ? $roh : '',
+					'code'        => isset( $ev['statusCode'] ) && is_scalar( $ev['statusCode'] ) ? strtolower( trim( (string) $ev['statusCode'] ) ) : '',
 					'ort'         => isset( $ev['location']['address']['addressLocality'] ) ? (string) $ev['location']['address']['addressLocality'] : '',
 					'zeitstempel' => isset( $ev['timestamp'] ) ? (string) $ev['timestamp'] : '',
 				);
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Ist der Text nur ein Kürzel der DHL (z. B. „AE“, „VA“, „ES“)?
+	 *
+	 * @param string|null $text Text.
+	 * @return bool
+	 */
+	public static function is_code( $text ) {
+		return 1 === preg_match( '/^[A-Z0-9]{1,5}$/', trim( (string) $text ) );
+	}
+
+	/**
+	 * Lesbarster Text eines Status- oder Ereignis-Objekts der DHL.
+	 *
+	 * Reihenfolge: description, status, remark – der erste, der kein bloßes
+	 * Kürzel ist. Bleibt nur ein Kürzel, kommt es zurück (die Anzeige
+	 * übersetzt es dann über die Statusklasse).
+	 *
+	 * @param array $obj Objekt aus der Antwort.
+	 * @return string Höchstens 100 Zeichen (Spaltenbreite).
+	 */
+	public static function readable_from( array $obj ) {
+		$kuerzel = '';
+
+		foreach ( array( 'description', 'status', 'remark' ) as $feld ) {
+			if ( ! isset( $obj[ $feld ] ) || ! is_scalar( $obj[ $feld ] ) ) {
+				continue;
+			}
+			$text = trim( preg_replace( '/\s+/', ' ', (string) $obj[ $feld ] ) );
+			if ( '' === $text ) {
+				continue;
+			}
+			if ( self::is_code( $text ) ) {
+				$kuerzel = '' === $kuerzel ? $text : $kuerzel;
+				continue;
+			}
+			return function_exists( 'mb_substr' ) ? mb_substr( $text, 0, 100 ) : substr( $text, 0, 100 );
+		}
+
+		return $kuerzel;
+	}
+
+	/**
+	 * Deutscher Text je Statusklasse der DHL.
+	 *
+	 * @return array statusCode => Text.
+	 */
+	public static function code_labels() {
+		return array(
+			'pre-transit' => __( 'Sendungsdaten an DHL übermittelt', 'lindenweg16' ),
+			'transit'     => __( 'Unterwegs', 'lindenweg16' ),
+			'delivered'   => __( 'Zugestellt', 'lindenweg16' ),
+			'failure'     => __( 'Problem bei der Zustellung', 'lindenweg16' ),
+			'unknown'     => __( 'Status unbekannt', 'lindenweg16' ),
+		);
+	}
+
+	/**
+	 * Gespeicherten Status lesbar machen – reine Logik.
+	 *
+	 * Fehlermeldungen und Klartext bleiben, „zugestellt“ wird „Zugestellt“, ein
+	 * Kürzel wird über die Statusklasse übersetzt. Ohne Statusklasse (ältere
+	 * Daten) bleibt „Statusmeldung der DHL“; das Kürzel steht dann getrennt
+	 * in „kuerzel“, damit das Backend es zeigen kann.
+	 *
+	 * @param string|null $text Gespeicherter Status.
+	 * @param string|null $code Statusklasse (statusCode), falls bekannt.
+	 * @return array{text: string, kuerzel: string}
+	 */
+	public static function status_label( $text, $code = '' ) {
+		$text   = trim( (string) $text );
+		$code   = strtolower( trim( (string) $code ) );
+		$labels = self::code_labels();
+
+		if ( '' === $text ) {
+			return array( 'text' => isset( $labels[ $code ] ) ? $labels[ $code ] : '', 'kuerzel' => '' );
+		}
+
+		if ( in_array( strtolower( $text ), array( 'zugestellt', 'delivered' ), true ) ) {
+			return array( 'text' => $labels['delivered'], 'kuerzel' => '' );
+		}
+
+		if ( ! self::is_code( $text ) ) {
+			return array( 'text' => $text, 'kuerzel' => '' );
+		}
+
+		return array(
+			'text'    => isset( $labels[ $code ] ) ? $labels[ $code ] : __( 'Statusmeldung der DHL', 'lindenweg16' ),
+			'kuerzel' => $text,
+		);
+	}
+
+	/**
+	 * Lesbarer Status fürs Backend: Text, das DHL-Kürzel klein dahinter.
+	 *
+	 * @param string|null $text Gespeicherter Status.
+	 * @param string|null $code Statusklasse.
+	 * @return string Unescaped.
+	 */
+	public static function status_text( $text, $code = '' ) {
+		$l = self::status_label( $text, $code );
+
+		return '' !== $l['kuerzel'] ? $l['text'] . ' (' . $l['kuerzel'] . ')' : $l['text'];
+	}
+
+	/**
+	 * Lesbarer Text eines gespeicherten Ereignisses für Kunden – reine Logik.
+	 *
+	 * Ältere Einträge haben nur das Kürzel in „status“; neuere den Text und
+	 * das Kürzel getrennt. Kunden sehen nie ein bloßes Kürzel.
+	 *
+	 * @param array $ev Ereignis aus dem Cache.
+	 * @return string Unescaped.
+	 */
+	public static function event_label( array $ev ) {
+		$l = self::status_label(
+			isset( $ev['status'] ) && is_scalar( $ev['status'] ) ? (string) $ev['status'] : '',
+			isset( $ev['code'] ) && is_scalar( $ev['code'] ) ? (string) $ev['code'] : ''
+		);
+
+		return $l['text'];
+	}
+
+	/**
+	 * Stufe 1–4 aus Statusklasse, sonst aus dem Text – reine Logik.
+	 *
+	 * @param string|null $text Status.
+	 * @param string|null $code Statusklasse.
+	 * @return int
+	 */
+	public static function step_for( $text, $code = '' ) {
+		switch ( strtolower( trim( (string) $code ) ) ) {
+			case 'delivered':
+				return 4;
+			case 'pre-transit':
+				return 1;
+			case 'transit':
+				// Der Text kann genauer sein („in Zustellung“), nie aber hinter „Unterwegs“ zurück.
+				return max( 2, min( 3, self::status_step( (string) $text ) ) );
+			case 'failure':
+				return 2;
+		}
+
+		return self::status_step( (string) $text );
 	}
 
 	/**
@@ -951,7 +1112,7 @@ class DhlTracking {
 				<div class="lw16-tp-event <?php echo 0 === $i ? 'lw16-tp-event-latest' : ''; ?>">
 					<div class="lw16-tp-event-dot"></div>
 					<div class="lw16-tp-event-content">
-						<div class="lw16-tp-event-status"><?php echo esc_html( isset( $ev['status'] ) ? (string) $ev['status'] : '' ); ?></div>
+						<div class="lw16-tp-event-status"><?php echo esc_html( self::event_label( $ev ) ); ?></div>
 						<?php if ( ! empty( $ev['ort'] ) ) : ?>
 							<div class="lw16-tp-event-loc"><?php echo esc_html( (string) $ev['ort'] ); ?></div>
 						<?php endif; ?>
@@ -987,7 +1148,7 @@ class DhlTracking {
 			$pakete[] = array(
 				'row'    => $row,
 				'events' => $events,
-				'step'   => $events ? self::status_step( (string) $row->aktueller_status ) : 1,
+				'step'   => $events ? self::step_for( (string) $row->aktueller_status, isset( $row->status_code ) ? $row->status_code : '' ) : 1,
 			);
 		}
 
@@ -995,7 +1156,7 @@ class DhlTracking {
 			? self::combined_step(
 				array_map(
 					function ( $p ) {
-						return array( $p['row']->aktueller_status, (bool) $p['events'] );
+						return array( $p['row']->aktueller_status, (bool) $p['events'], isset( $p['row']->status_code ) ? $p['row']->status_code : '' );
 					},
 					$pakete
 				)

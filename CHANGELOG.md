@@ -7,6 +7,16 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.117.0] – 2026-12-07
+
+### Geändert: Sendungsstatus im Klartext statt DHL-Kürzel
+- **Klartext aus der DHL-Antwort:** `DhlTracking::parse_response()` nimmt für Status und Ereignisse den ersten Text aus `description`, `status`, `remark`, der kein bloßes Kürzel wie „AE“ ist (`readable_from()`, höchstens 100 Zeichen). Das Kürzel bleibt je Ereignis in `kuerzel` erhalten.
+- **Statusklasse mitgespeichert (DB_VERSION 67):** neue Spalte `tracking_cache.status_code` (`pre-transit`, `transit`, `delivered`, `failure`, `unknown`), je Ereignis `code`. Liefert die DHL nur ein Kürzel, zeigt das ERP die Klasse auf Deutsch: „Sendungsdaten an DHL übermittelt“, „Unterwegs“, „Zugestellt“, „Problem bei der Zustellung“, „Status unbekannt“ (`status_label()`, `status_text()`). Kürzel werden nicht geraten.
+- **Anzeige:** Kundenkonto ohne Kürzel (`event_label()`); Metabox der Bestellung, Versandliste, ERP-Versand und Versandmonitor zeigen den Klartext, das Kürzel klein in Klammern. Fehlermeldungen bleiben unverändert (rot im Versandmonitor).
+- **Fortschritt:** Die Stufe (Versendet/Unterwegs/In Zustellung/Zugestellt) folgt der Statusklasse, wenn bekannt (`step_for()`), sonst wie bisher dem Text.
+- **Abruf:** Der Cron fragt Pakete mit Statusklasse `delivered` nicht mehr ab, auch wenn ihr Status ein Klartext statt „zugestellt“ ist.
+- Ältere Stände ohne Statusklasse heißen bis zum nächsten Abruf „Statusmeldung der DHL“. Betriebsanleitung B.8 „Status im Klartext“, B.9 angepasst. Tests in `tests/DhlTrackingStatusTest.php`.
+
 ## [0.116.0] – 2026-12-07
 
 ### Neu: „Heute“ meldet, was gefertigt werden muss
