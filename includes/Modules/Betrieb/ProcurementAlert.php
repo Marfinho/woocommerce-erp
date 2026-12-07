@@ -85,8 +85,14 @@ class ProcurementAlert {
 		// Einmal summieren statt je Artikel erneut: Die Bewegungstabelle ist
 		// die größte des Moduls.
 		$balances = StockRepository::balances();
+		// In der Kasse angelegte Produkte, wenn sie ausgeklammert sind.
+		$skip = DemandPlanner::skipped_articles();
 
 		foreach ( ArticleRepository::selectable() as $article ) {
+			if ( isset( $skip[ (int) $article['id'] ] ) ) {
+				continue;
+			}
+
 			// Gedruckte Rohlinge und montierte Halbzeuge werden gefertigt,
 			// nicht bestellt – sie gehören nicht in den Beschaffungsalarm.
 			if ( in_array( $article['sourcing_type'], array( 'druck', 'montage' ), true ) ) {

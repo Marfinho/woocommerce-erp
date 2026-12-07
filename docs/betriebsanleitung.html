@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.115.0">
+<meta name="anleitung-stand" content="0.116.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.115.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.116.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.115.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.116.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -699,6 +699,7 @@ svg.sv{display:block;width:100%;height:auto}
 <tr><td>… Bestellungen kommissionieren</td><td>Bestellungen sind bezahlt, die Ware muss geholt und gescannt werden</td><td>Teil B, Schritt 3</td></tr>
 <tr><td>… Pakete packen und versenden</td><td>Bestellungen sind kommissioniert und warten auf Packen und Label</td><td>Teil B, Schritt 4 bis 6</td></tr>
 <tr><td>… Drucker brauchen Wartung</td><td>Eine Wartung ist fällig oder wurde noch nie erfasst</td><td>Kapitel A.10</td></tr>
+<tr><td>… Artikel fehlen – Platten planen / Montage planen</td><td>Ein Artikel liegt unter seinem Sollbestand oder ist bestellt und nicht im Lager, und noch keine Platte und kein Auftrag deckt das ab</td><td>Kapitel A.3, <span class="weg">Fertigung → Workflow</span></td></tr>
 <tr><td>… Positionen nachbestellen</td><td>Filament oder ein Kleinteil reicht nicht mehr lange</td><td>Kapitel A.9, <span class="weg">Lager → Einkauf</span></td></tr>
 <tr><td>… Lieferungen überfällig</td><td>Bestelltes Material ist nicht pünktlich angekommen</td><td>Betriebsleitung, <span class="weg">Lager → Einkauf</span></td></tr>
 <tr><td>… Rechnungen überfällig</td><td>Ein Händler hat eine Rechnung nicht bezahlt</td><td>Betriebsleitung, Kundenakte (Kapitel B.13)</td></tr>
@@ -709,6 +710,30 @@ svg.sv{display:block;width:100%;height:auto}
 </tbody>
 </table>
 </div>
+
+<h3>Wenn etwas fehlt: Platte planen</h3>
+<!-- schaubild:prod-heute|Wenn etwas fehlt: Platte planen -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Vom Fehlbestand zur Karte „Platte planen“">
+<div class="sb-kopf">Schaubild · Vom Fehlbestand zur Karte „Platte planen“</div>
+<ol class="fluss c5">
+	<li class="erp"><b>Lager unter Soll</b><span>oder ein Artikel ist bestellt und nicht da</span><ul class="alt"><li>abzüglich Bestand und dem, was schon auf Platten steckt</li></ul></li>
+	<li class="warn"><b>Kassenprodukte?</b><span>in der Kasse angelegte Produkte zählen nicht mit</span><ul class="alt"><li>Schalter in den Workflow-Einstellungen</li></ul></li>
+	<li class="erp"><b>Karte auf „Heute“</b><span>„3 Artikel fehlen – Platten planen“, getrennt nach Drucken und Montage</span></li>
+	<li class="du"><b>Zum Workflow</b><span>Plan aus dem Bedarf freigeben</span></li>
+	<li class="ok"><b>Karte weg</b><span>sobald die Menge auf einer Platte oder in einem Auftrag steckt</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="warn">Pflicht oder Ausnahme</span> <span class="ok">Ergebnis</span></p>
+</figure>
+<!-- /schaubild:prod-heute|Wenn etwas fehlt: Platte planen -->
+
+<p>Liegt ein Artikel im Lager <strong>unter seinem Sollbestand</strong> (Kapitel A.13, „Sollbestand“) oder ist er <strong>bestellt und nicht da</strong>, erscheint auf „Heute“ die Karte <em>„3 Artikel fehlen – Platten planen“</em>. Darunter stehen die ersten zwei Artikel mit Menge und Grund, zum Beispiel <em>5× Vase (unter Soll), 2× Schale (bestellt)</em>; Bestelltes steht vorn. Was montiert statt gedruckt wird, bekommt eine eigene Karte <em>„… Montage planen“</em>. Der Knopf führt in den <span class="weg">Workflow</span>, wo du den Plan aus dem Bedarf freigibst (Kapitel A.3).</p>
+<ul>
+	<li>Gezählt wird, was nach Abzug von Lagerbestand und dem, was schon auf Platten oder in Montageaufträgen steckt, noch fehlt. Sobald die Menge eingeplant ist, verschwindet die Karte.</li>
+	<li>Die Karte rechnet ohne die Hochrechnung aus dem Verkauf; die siehst du nur im Workflow selbst.</li>
+	<li>Zugekaufte Artikel stehen hier nicht. Für sie gibt es die Karte <em>„… Positionen nachbestellen“</em>.</li>
+	<li><strong>In der Kasse angelegte Produkte</strong> (Kapitel D.15, Kassenprodukte) zählen nicht mit: Sie erzeugen keinen Bedarf, keine Karte und keinen Nachbestell-Alarm. Das steuert der Schalter <em>In der Kasse angelegte Produkte ausklammern</em> in den Workflow-Einstellungen (Kapitel A.3); er ist von selbst an.</li>
+	<li>Den Mindestbestand des alten Lagermoduls im wp-admin wertet die Karte nicht aus, nur den Sollbestand im ERP-Lager.</li>
+</ul>
 
 <h3>Der Überblick am Morgen aufs Handy</h3>
 <!-- schaubild:prod-heute|Der Überblick am Morgen aufs Handy -->
@@ -955,6 +980,7 @@ svg.sv{display:block;width:100%;height:auto}
 <tr><td><strong>Etikettendrucker, Rolle / Größe, Kopien</strong></td><td>Wohin die Plattenetiketten gehen und wie sie aussehen. Der Drucker muss vorher unter <span class="weg">Profilmenü → Etikettendrucker</span> angelegt sein.</td></tr>
 <tr><td><strong>Beim Freigeben des Plans automatisch drucken</strong></td><td>Setzt den Haken <em>Etiketten drucken</em> beim Freigeben vor.</td></tr>
 <tr><td><strong>Verkaufsverlauf (Wochen)</strong> und <strong>Bestand soll reichen für (Wochen)</strong></td><td>Wie weit der Bedarf aus dem Verkauf der letzten Wochen in die Zukunft gerechnet wird.</td></tr>
+<tr><td><strong>In der Kasse angelegte Produkte ausklammern</strong></td><td>Von selbst an. Produkte, die jemand in der Kasse schnell angelegt hat, erzeugen dann keinen Bedarf, keine Karte „Platte planen“ auf „Heute“ und keinen Nachbestell-Alarm im Einkauf, auch wenn ihr Bestand unter dem Soll liegt. Haken weg, wenn sie mitgeplant werden sollen.</td></tr>
 <tr><td><strong>Lieferzeit</strong> und <strong>Sicherheitspuffer</strong> beim Filament</td><td>Der Alarm kommt, sobald eine Farbe bei dem Verbrauch der letzten vier Wochen kürzer reicht als Lieferzeit plus Puffer.</td></tr>
 <tr><td><strong>wp-admin nur für die Website</strong></td><td>Leitet ERP-Nutzer ohne Websiteverwaltung nach der Anmeldung ins ERP um und blendet die klassischen Menüs aus.</td></tr>
 </tbody>
@@ -4953,6 +4979,8 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Die Kachelliste zeigt <em>nur</em> Kassenprodukte – Artikel aus dem Shop oder aus WooCommerce stehen dort nicht.</p>
 
+<p>Kassenprodukte laufen nicht in die Planung: Sie erzeugen keinen Bedarf im Workflow, keine Karte „Platte planen“ auf „Heute“ und keinen Nachbestell-Alarm (Kapitel A.2). Wer sie doch mitplanen will, nimmt in den Workflow-Einstellungen den Haken <em>In der Kasse angelegte Produkte ausklammern</em> weg (Kapitel A.3).</p>
+
 <h4>Verkaufen am Stand</h4>
 
 <p>Die Ware steht als <strong>Kachelliste</strong> da – Produktbild, Bezeichnung, Preis. <strong>Jeder Tipp auf eine Kachel legt ein Stück auf den Bon</strong> (rechts); ein Zähler an der Kachel zeigt, wie oft sie schon liegt. Im Bon änderst du mit <strong>− / +</strong> die Menge, korrigierst bei Bedarf den Einzelpreis oder entfernst die Zeile mit <strong>×</strong>. Ein Tipp auf <strong>Kassieren</strong> bucht den ganzen Bon auf einmal. Darüber filtert ein Suchfeld die Kacheln.</p>
@@ -5985,7 +6013,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.115.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.116.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

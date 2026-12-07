@@ -7,6 +7,13 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.116.0] – 2026-12-07
+
+### Neu: „Heute“ meldet, was gefertigt werden muss
+- **Karte „… Artikel fehlen – Platten planen“** auf „Heute“ (und damit im Überblick und im Tagesüberblick am Morgen): Artikel unter ihrem Sollbestand im ERP-Lager oder bestellt und nicht da, abzüglich Bestand und dem, was schon auf Platten oder in Aufträgen steckt. Gedrucktes und Montiertes je eine Karte („… Montage planen“), darunter die ersten zwei Artikel mit Menge und Grund, Bestelltes zuerst; der Knopf führt in den Workflow. Recht `fertigung.workflow`. Ohne Hochrechnung aus dem Verkauf, weil „Heute“ jede Minute neu lädt (`Tasks::plan_tasks()`, Rang zwischen Wartung und Nachbestellen).
+- **Kassenprodukte ausklammern:** Neuer Schalter in den Workflow-Einstellungen „In der Kasse angelegte Produkte ausklammern“ (`skip_pos`, von selbst an). Artikel mit `pos_only` erzeugen dann keinen Bedarf (`DemandPlanner::collect()`, auch Bedarfsseite, Lager → Bedarf und Prognose), keine Hochrechnung im Workflow und keinen Nachbestell-Alarm (`ProcurementAlert::purchased_articles()`).
+- Betriebsanleitung A.2: Abschnitt „Wenn etwas fehlt: Platte planen“ mit Schaubild und neuer Zeile in der Kartentabelle; A.3 (Einstellungen) und D.15 (Kassenprodukte) ergänzt. Tests in `tests/ErpKassenprodukteAusklammernTest.php`.
+
 ## [0.115.0] – 2026-12-07
 
 ### Neu: Mehrere Pakete je Bestellung verfolgen
