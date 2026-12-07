@@ -87,11 +87,28 @@
 
 .lw16-tp-pending { color: #50575e; font-style: italic; margin-top: 8px; }
 
+/* Mehrere Pakete: je Paket eine Karte mit Stand-Schild und aufklappbarem Verlauf. */
+.lw16-tp-paket { border: 1px solid #e2e4e7; border-radius: 10px; padding: 14px 16px; margin-top: 14px; }
+.lw16-tp-paket-kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lw16-tp-paket-titel { font-weight: 700; font-size: 15px; color: #1d2327; }
+.lw16-tp-badge { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: #f0f0f1; color: #50575e; white-space: nowrap; }
+.lw16-tp-badge--2, .lw16-tp-badge--3 { background: #f0f7ff; color: #135e96; }
+.lw16-tp-badge--4 { background: #edf7ed; color: #2e7d32; }
+.lw16-tp-paket-nr { font-size: 13px; color: #646970; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+.lw16-tp-verlauf { margin-top: 12px; border-top: 1px solid #f0f0f1; padding-top: 10px; }
+.lw16-tp-verlauf > summary { cursor: pointer; font-size: 14px; font-weight: 600; color: #1d2327; list-style: none; padding: 2px 0; }
+.lw16-tp-verlauf > summary::-webkit-details-marker { display: none; }
+.lw16-tp-verlauf > summary::before { content: "▸"; display: inline-block; width: 12px; margin-right: 4px; text-align: center; color: #646970; transition: transform .15s; transform-origin: 50% 50%; }
+.lw16-tp-verlauf[open] > summary::before { transform: rotate(90deg); }
+.lw16-tp-verlauf .lw16-tp-events { margin-top: 12px; }
+.lw16-tp-paket .lw16-tp-pending { font-size: 14px; margin: 10px 0 0; }
+
 @media (max-width: 480px) {
 	.lw16-tracking-page { padding: 16px; }
 	.lw16-tp-label { font-size: 9px; }
 	.lw16-tp-step { min-width: 44px; }
 	.lw16-tp-dot { width: 16px; height: 16px; }
+	.lw16-tp-paket { padding: 12px; }
 }
 
 /* Ladeplatzhalter (Skeleton) */

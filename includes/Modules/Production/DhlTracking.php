@@ -934,6 +934,37 @@ class DhlTracking {
 	/**
 	 * Sendungsverfolgung im Kundenkonto – Amazon/Temu-Style.
 	 */
+	/**
+	 * Ereignisliste eines Pakets (Zeitleiste), neueste oben wie von der DHL geliefert.
+	 *
+	 * @param array $events Ereignisse.
+	 */
+	protected function render_event_list( array $events ) {
+		?>
+		<div class="lw16-tp-events">
+			<?php foreach ( array_values( $events ) as $i => $ev ) : ?>
+				<?php
+				if ( ! is_array( $ev ) ) {
+					continue;
+				}
+				?>
+				<div class="lw16-tp-event <?php echo 0 === $i ? 'lw16-tp-event-latest' : ''; ?>">
+					<div class="lw16-tp-event-dot"></div>
+					<div class="lw16-tp-event-content">
+						<div class="lw16-tp-event-status"><?php echo esc_html( isset( $ev['status'] ) ? (string) $ev['status'] : '' ); ?></div>
+						<?php if ( ! empty( $ev['ort'] ) ) : ?>
+							<div class="lw16-tp-event-loc"><?php echo esc_html( (string) $ev['ort'] ); ?></div>
+						<?php endif; ?>
+						<?php if ( ! empty( $ev['zeitstempel'] ) ) : ?>
+							<div class="lw16-tp-event-time"><?php echo esc_html( date_i18n( 'd.m.Y, H:i \U\h\r', strtotime( (string) $ev['zeitstempel'] ) ) ); ?></div>
+						<?php endif; ?>
+					</div>
+				</div>
+			<?php endforeach; ?>
+		</div>
+		<?php
+	}
+
 	public function render_tracking( $order ) {
 		$rows = self::rows_for_order( $order->get_id() );
 
@@ -1024,56 +1055,56 @@ class DhlTracking {
 			</div>
 
 			<?php foreach ( $pakete as $n => $p ) : ?>
-				<?php $row = $p['row']; ?>
+				<?php
+				$row   = $p['row'];
+				$stufe = max( 1, min( 4, (int) $p['step'] ) );
+				?>
 				<?php if ( $mehrere ) : ?>
-					<h3 class="lw16-tp-paket">
-						<?php
-						echo esc_html(
-							sprintf(
-								/* translators: 1: Nummer des Pakets, 2: Anzahl, 3: Stand. */
-								__( 'Paket %1$d von %2$d: %3$s', 'lindenweg16' ),
-								$n + 1,
-								count( $pakete ),
-								$steps[ max( 1, min( 4, (int) $p['step'] ) ) ]
-							)
-						);
-						?>
-					</h3>
-				<?php endif; ?>
-
-				<?php if ( $row->tracking_nummer ) : ?>
-				<p class="lw16-tp-nr">
-					<?php echo esc_html( sprintf( /* translators: %s: Sendungsnummer. */ __( 'Sendungsnummer: %s', 'lindenweg16' ), $row->tracking_nummer ) ); ?>
-				</p>
-				<?php endif; ?>
-
-				<?php if ( $p['events'] ) : ?>
-				<div class="lw16-tp-details">
-					<h3><?php esc_html_e( 'Sendungsverlauf', 'lindenweg16' ); ?></h3>
-					<div class="lw16-tp-events">
-						<?php foreach ( $p['events'] as $i => $ev ) : ?>
-							<?php
-							if ( ! is_array( $ev ) ) {
-								continue;
-							}
-							?>
-							<div class="lw16-tp-event <?php echo 0 === $i ? 'lw16-tp-event-latest' : ''; ?>">
-								<div class="lw16-tp-event-dot"></div>
-								<div class="lw16-tp-event-content">
-									<div class="lw16-tp-event-status"><?php echo esc_html( isset( $ev['status'] ) ? (string) $ev['status'] : '' ); ?></div>
-									<?php if ( ! empty( $ev['ort'] ) ) : ?>
-										<div class="lw16-tp-event-loc"><?php echo esc_html( (string) $ev['ort'] ); ?></div>
-									<?php endif; ?>
-									<?php if ( ! empty( $ev['zeitstempel'] ) ) : ?>
-										<div class="lw16-tp-event-time"><?php echo esc_html( date_i18n( 'd.m.Y, H:i \U\h\r', strtotime( (string) $ev['zeitstempel'] ) ) ); ?></div>
-									<?php endif; ?>
-								</div>
-							</div>
-						<?php endforeach; ?>
+					<?php // Je Paket eine Karte; der Verlauf eines zugestellten Pakets ist zugeklappt. ?>
+					<div class="lw16-tp-paket">
+						<div class="lw16-tp-paket-kopf">
+							<span class="lw16-tp-paket-titel">
+								<?php
+								/* translators: 1: Nummer des Pakets, 2: Anzahl Pakete. */
+								echo esc_html( sprintf( __( 'Paket %1$d von %2$d', 'lindenweg16' ), $n + 1, count( $pakete ) ) );
+								?>
+							</span>
+							<span class="lw16-tp-badge lw16-tp-badge--<?php echo (int) $stufe; ?>"><?php echo esc_html( $steps[ $stufe ] ); ?></span>
+						</div>
+						<?php if ( $row->tracking_nummer ) : ?>
+							<p class="lw16-tp-paket-nr">
+								<?php echo esc_html( sprintf( /* translators: %s: Sendungsnummer. */ __( 'Sendungsnummer: %s', 'lindenweg16' ), $row->tracking_nummer ) ); ?>
+							</p>
+						<?php endif; ?>
+						<?php if ( $p['events'] ) : ?>
+							<details class="lw16-tp-verlauf"<?php echo $stufe < 4 ? ' open' : ''; ?>>
+								<summary>
+									<?php
+									/* translators: %d: Anzahl Ereignisse. */
+									echo esc_html( sprintf( _n( 'Sendungsverlauf (%d Ereignis)', 'Sendungsverlauf (%d Ereignisse)', count( $p['events'] ), 'lindenweg16' ), count( $p['events'] ) ) );
+									?>
+								</summary>
+								<?php $this->render_event_list( $p['events'] ); ?>
+							</details>
+						<?php else : ?>
+							<p class="lw16-tp-pending"><?php esc_html_e( 'Dieses Paket wurde soeben versendet. Die Sendungsdetails werden in Kürze aktualisiert.', 'lindenweg16' ); ?></p>
+						<?php endif; ?>
 					</div>
-				</div>
 				<?php else : ?>
-					<p class="lw16-tp-pending"><?php esc_html_e( 'Dein Paket wurde soeben versendet. Die Sendungsdetails werden in Kürze aktualisiert.', 'lindenweg16' ); ?></p>
+					<?php if ( $row->tracking_nummer ) : ?>
+					<p class="lw16-tp-nr">
+						<?php echo esc_html( sprintf( /* translators: %s: Sendungsnummer. */ __( 'Sendungsnummer: %s', 'lindenweg16' ), $row->tracking_nummer ) ); ?>
+					</p>
+					<?php endif; ?>
+
+					<?php if ( $p['events'] ) : ?>
+					<div class="lw16-tp-details">
+						<h3><?php esc_html_e( 'Sendungsverlauf', 'lindenweg16' ); ?></h3>
+						<?php $this->render_event_list( $p['events'] ); ?>
+					</div>
+					<?php else : ?>
+						<p class="lw16-tp-pending"><?php esc_html_e( 'Dein Paket wurde soeben versendet. Die Sendungsdetails werden in Kürze aktualisiert.', 'lindenweg16' ); ?></p>
+					<?php endif; ?>
 				<?php endif; ?>
 			<?php endforeach; ?>
 
