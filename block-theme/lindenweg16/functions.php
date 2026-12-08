@@ -434,13 +434,15 @@ function lindenweg16_front_image_slots(): array {
 		'hero'   => __( 'Großes Bild oben (Hero)', 'lindenweg16' ),
 		'sets'   => __( 'Kachel „Sets“', 'lindenweg16' ),
 		'module' => __( 'Kachel „Module“', 'lindenweg16' ),
+		'journal-titel'  => __( 'Werkstatt-Journal: Titelbild (Foto im Einsatz, quer)', 'lindenweg16' ),
+		'journal-detail' => __( 'Werkstatt-Journal: zweites Foto (Detail)', 'lindenweg16' ),
 	);
 }
 
 /**
  * Gewähltes Foto für einen Bildplatz der Startseite.
  *
- * @param string $slot hero, sets oder module.
+ * @param string $slot hero, sets, module, journal-titel oder journal-detail.
  * @return array{id:int,url:string,alt:string}|null Null, solange keins gewählt ist – dann bleibt die Illustration.
  */
 function lindenweg16_front_image( string $slot ): ?array {

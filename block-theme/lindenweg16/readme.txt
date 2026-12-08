@@ -3,7 +3,7 @@ Contributors: lindenweg16
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.9.16
+Stable tag: 1.9.17
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 WC requires at least: 10.0
@@ -253,6 +253,10 @@ Filter: lindenweg16_shop_inserts (Zitat und Hinweis im Shop-Raster).
 Aktion: lindenweg16_newsletter_confirmed (bei jeder bestätigten Adresse).
 
 == Changelog ==
+
+= 1.9.17 =
+* Neuer Stil „Werkstatt-Journal“ unter Design → Lindenweg16 → Stil: Startseite als kleines Magazin (großes Foto im Einsatz, Text mit verlinkten Modulen und Preisen, Zitat, Modulverzeichnis, Sets), dazu derselbe ruhige Look auf Shop, Kategorien, Produktseite, Warenkorb, Kasse, Konto, Über uns, Kontakt, Blog, Suche und 404. Zwei neue Bildplätze für das Journal (fallen auf die bisherigen Startseiten-Fotos zurück).
+* Die drei Probe-Stile Montageplan, Systemkatalog und Werkzeugwand sind wieder entfernt.
 
 = 1.9.16 =
 * Design → Lindenweg16 → Stil: drei ruhige Stile zur Auswahl (Montageplan, Systemkatalog, Werkzeugwand), Vorschau über ?lw16-stil=…; Standard bleibt „Verspielt“, die Seite ändert sich erst nach dem Umschalten. Farben und Schriften bleiben gleich.

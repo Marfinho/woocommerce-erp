@@ -1,0 +1,1406 @@
+/*
+ * Stil „Werkstatt-Journal“ – die Website liest sich wie ein kleines Magazin.
+ *
+ * Große Fotos, Überschriften in Bricolage mit enger Laufweite, Fließtext in
+ * Inter in Lesegröße, Produkte als Links mit Preis im Text. Linien statt
+ * Karten, keine Schatten, kaum Rundungen. Rot (accent-1) nur als dünner
+ * Unterstrich unter Produktlinks und als Anführungszeichen.
+ *
+ * Gilt auf allen Seiten; liegt über theme.css und stil-basis.css.
+ */
+
+body.lw16-stil-journal {
+	--lw-r-field: 2px;
+	--lw-r-image: 0px;
+	--lw-r-card: 0px;
+	--lw-r-button: 2px;
+	--lw-j-rand: clamp(1rem, 0.4rem + 2.6vw, 3.5rem);
+	--lw-j-lese: 680px;
+	--lw-j-titel: clamp(2.5rem, 1.4rem + 3.6vw, 5.25rem);
+	--lw-j-h2: clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem);
+	--lw-j-text: clamp(1.0625rem, 0.98rem + 0.35vw, 1.3125rem);
+}
+
+/* --------------------------------------------------------------------------
+ * Schrift: Überschriften, Lesetext, Links
+ * ----------------------------------------------------------------------- */
+
+.lw16-stil-journal :is(h1, h2, h3, h4) {
+	font-family: var(--lw-font-heading);
+	font-weight: 700;
+	letter-spacing: -0.035em;
+	text-wrap: balance;
+}
+
+.lw16-stil-journal main h1,
+.lw16-stil-journal main .wp-block-post-title:is(h1),
+.lw16-stil-journal main .wp-block-query-title {
+	font-size: var(--lw-j-titel) !important;
+	line-height: 0.98;
+	letter-spacing: -0.045em;
+}
+
+.lw16-stil-journal main h2.wp-block-heading,
+.lw16-stil-journal main .lw16-section-head h2 {
+	font-size: var(--lw-j-h2);
+	line-height: 1.05;
+	letter-spacing: -0.03em;
+}
+
+/* Markierungen im Titel (Unterstrich der verspielten Startseite) sind hier nur Text. */
+.lw16-stil-journal main h1 mark {
+	background: none !important;
+	color: inherit !important;
+	text-decoration: none !important;
+	box-shadow: none !important;
+}
+
+.lw16-stil-journal main h1 mark::after,
+.lw16-stil-journal main h1 mark::before {
+	display: none !important;
+}
+
+.lw16-stil-journal .lw16-vorspann {
+	font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+	line-height: 1.5;
+}
+
+/* Links im Fließtext: schwarz, darunter eine dünne rote Linie. */
+.lw16-stil-journal main :is(p, li) a:not(.wp-block-button__link):not(.wp-element-button) {
+	color: var(--lw-text);
+	text-decoration-line: underline;
+	text-decoration-color: var(--lw-accent-1);
+	text-decoration-thickness: 2px;
+	text-underline-offset: 0.22em;
+}
+
+.lw16-stil-journal main :is(p, li) a:not(.wp-block-button__link):hover {
+	text-decoration-color: var(--lw-text);
+}
+
+/* Produkt im Text: Name fett, Preis in DM Mono. */
+.lw16-journal__produkt {
+	font-weight: 600;
+	color: var(--lw-text);
+	text-decoration-line: underline;
+	text-decoration-color: var(--lw-accent-1);
+	text-decoration-thickness: 2px;
+	text-underline-offset: 0.22em;
+}
+
+.lw16-journal__preis {
+	font-family: var(--lw-font-mono);
+	font-weight: 400;
+	font-size: 0.85em;
+	color: var(--lw-text-muted);
+	white-space: nowrap;
+}
+
+/* Preise überall in DM Mono, ohne Pille. */
+.lw16-stil-journal .wc-block-components-product-price,
+.lw16-stil-journal .wp-block-woocommerce-product-price,
+.lw16-stil-journal .price {
+	font-family: var(--lw-font-mono);
+	font-weight: 400;
+	background: none !important;
+	padding: 0 !important;
+}
+
+/* Kleine Hinweise in Grau statt Etiketten. */
+.lw16-stil-journal :is(.is-style-sticker, .lw16-sticker, .lw16-hero__sticker) {
+	display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+ * Knöpfe: flach, Schwarz oder mit Rahmen
+ * ----------------------------------------------------------------------- */
+
+.lw16-stil-journal .wp-block-button__link,
+.lw16-stil-journal .wp-element-button,
+.lw16-stil-journal .wc-block-components-button:not(.is-link) {
+	border-radius: var(--lw-r-button) !important;
+	font-weight: 600;
+	letter-spacing: 0;
+}
+
+/* --------------------------------------------------------------------------
+ * Kopf: Logo links, Navigation mittig, ruhige Linie darunter
+ * ----------------------------------------------------------------------- */
+
+.lw16-stil-journal .lw16-header {
+	border-bottom: 1px solid transparent;
+}
+
+.lw16-stil-journal .lw16-is-scrolled .lw16-header,
+.lw16-stil-journal.lw16-is-scrolled .lw16-header {
+	border-bottom-color: var(--lw-line);
+}
+
+.lw16-stil-journal .lw16-header .wp-block-navigation-item__content {
+	font-size: 15px;
+	font-weight: 500;
+}
+
+/* --------------------------------------------------------------------------
+ * Startseite
+ * ----------------------------------------------------------------------- */
+
+.lw16-stil-journal .lw16-main--front {
+	padding-top: 0 !important;
+}
+
+.lw16-journal-titelbild {
+	margin: 0 auto !important;
+	max-width: var(--wp--style--global--wide-size, 1280px);
+}
+
+.lw16-journal-titelbild img,
+.lw16-journal__foto {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.lw16-journal-titelbild img {
+	height: min(72vh, 760px);
+	min-height: 360px;
+	object-fit: cover;
+	object-position: 50% 45%;
+}
+
+.lw16-journal-aufmacher {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--wp--preset--spacing--40);
+	margin-top: var(--wp--preset--spacing--50) !important;
+}
+
+@media (min-width: 900px) {
+	.lw16-journal-aufmacher {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: var(--wp--preset--spacing--70);
+	}
+}
+
+.lw16-journal-aufmacher h1 {
+	margin: 0;
+}
+
+.lw16-journal-aufmacher__vorspann {
+	padding-top: 0.6rem;
+}
+
+.lw16-journal-aufmacher__vorspann > * {
+	margin: 0;
+}
+
+.lw16-journal__herkunft {
+	margin-top: var(--wp--preset--spacing--30) !important;
+	color: var(--lw-text-muted);
+	font-size: var(--wp--preset--font-size--small);
+}
+
+/* Lesespalte */
+.lw16-journal-text,
+.lw16-stil-journal .lw16-about-story__content,
+.lw16-stil-journal .single-post main .wp-block-post-content,
+.lw16-stil-journal main > .wp-block-post-content {
+	font-size: var(--lw-j-text);
+	line-height: 1.65;
+}
+
+.lw16-journal-text {
+	max-width: var(--lw-j-lese) !important;
+	margin: var(--wp--preset--spacing--70) auto 0 !important;
+}
+
+.lw16-journal-text p {
+	margin: 0 0 1.1em;
+}
+
+/* Bild und Zitat */
+.lw16-journal-paar {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--wp--preset--spacing--50);
+	align-items: end;
+	margin-top: var(--wp--preset--spacing--60) !important;
+}
+
+@media (min-width: 900px) {
+	.lw16-journal-paar {
+		grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+		gap: var(--wp--preset--spacing--50);
+	}
+}
+
+.lw16-journal-paar__bild {
+	margin: 0;
+}
+
+.lw16-journal-paar__bild img {
+	aspect-ratio: 5 / 4;
+	object-fit: cover;
+}
+
+.lw16-journal-paar__bild figcaption {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 0.4rem 1.5rem;
+	margin-top: 0.75rem;
+	color: var(--lw-text-muted);
+	font-size: var(--wp--preset--font-size--small);
+}
+
+.lw16-journal-paar__zitat {
+	padding-bottom: var(--wp--preset--spacing--50);
+}
+
+.lw16-stil-journal .lw16-journal-zitat,
+.lw16-stil-journal main .wp-block-quote {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+}
+
+.lw16-stil-journal .lw16-journal-zitat p,
+.lw16-stil-journal main .wp-block-quote p {
+	font-family: var(--lw-font-heading);
+	font-weight: 700;
+	font-size: clamp(1.9rem, 1.3rem + 1.9vw, 3.25rem);
+	line-height: 1.05;
+	letter-spacing: -0.035em;
+	text-wrap: balance;
+}
+
+.lw16-stil-journal .lw16-journal-zitat p::before,
+.lw16-stil-journal main .wp-block-quote p:first-child::before {
+	content: "„";
+	color: var(--lw-accent-1);
+}
+
+.lw16-stil-journal .lw16-journal-zitat cite,
+.lw16-stil-journal main .wp-block-quote cite {
+	display: block;
+	margin-top: 1.25rem;
+	font-style: normal;
+	font-size: var(--wp--preset--font-size--small);
+	color: var(--lw-text-muted);
+}
+
+/* Verzeichnis der Module */
+.lw16-journal-register,
+.lw16-journal-regal {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--wp--preset--spacing--40) var(--wp--preset--spacing--60);
+	margin-top: var(--wp--preset--spacing--80) !important;
+	padding-top: var(--wp--preset--spacing--30);
+	border-top: 2px solid var(--lw-text);
+}
+
+@media (min-width: 900px) {
+	.lw16-journal-register,
+	.lw16-journal-regal {
+		grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+	}
+}
+
+:is(.lw16-journal-register__kopf, .lw16-journal-regal__kopf) > * {
+	margin: 0 !important;
+}
+
+:is(.lw16-journal-register__kopf, .lw16-journal-regal__kopf) p {
+	margin-top: 0.75rem !important;
+	max-width: 34ch;
+	color: var(--lw-text-muted);
+}
+
+.lw16-journal-regal__alle {
+	margin-top: 1.25rem !important;
+	color: var(--lw-text) !important;
+	font-weight: 600;
+}
+
+.lw16-journal-register__liste {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.lw16-journal-register__liste li + li {
+	border-top: 1px solid var(--lw-line);
+}
+
+.lw16-journal-register__liste a {
+	display: grid;
+	grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) auto;
+	gap: 0.25rem 1.5rem;
+	align-items: baseline;
+	padding: 1rem 0;
+	color: var(--lw-text);
+	text-decoration: none !important;
+}
+
+.lw16-journal-register__name {
+	font-weight: 600;
+	font-size: var(--wp--preset--font-size--large);
+}
+
+.lw16-journal-register__text {
+	color: var(--lw-text-muted);
+}
+
+.lw16-journal-register__preis {
+	font-family: var(--lw-font-mono);
+}
+
+.lw16-journal-register__liste a:is(:hover, :focus-visible) .lw16-journal-register__name {
+	text-decoration: underline;
+	text-decoration-color: var(--lw-accent-1);
+	text-decoration-thickness: 2px;
+	text-underline-offset: 0.22em;
+}
+
+.lw16-journal-register__basis {
+	border-top: 2px solid var(--lw-text) !important;
+}
+
+@media (max-width: 640px) {
+	.lw16-journal-register__liste a {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+
+	.lw16-journal-register__text {
+		grid-column: 1 / -1;
+		grid-row: 2;
+		font-size: var(--wp--preset--font-size--small);
+	}
+}
+
+/* Sets */
+.lw16-journal-regal + * {
+	margin-top: var(--wp--preset--spacing--80) !important;
+}
+
+/* --------------------------------------------------------------------------
+ * Produktraster überall: Foto, darunter Name und Preis in einer Zeile
+ * ----------------------------------------------------------------------- */
+
+.lw16-stil-journal .wc-block-product-template {
+	gap: var(--wp--preset--spacing--50) var(--wp--preset--spacing--40) !important;
+}
+
+.lw16-stil-journal .wc-block-product {
+	padding: 0 !important;
+	background: none !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	gap: 0 !important;
+}
+
+.lw16-stil-journal .wc-block-product .wc-block-components-product-image {
+	margin: 0 0 0.9rem !important;
+	background: var(--lw-surface);
+}
+
+.lw16-stil-journal .wc-block-product .wc-block-components-product-image img {
+	aspect-ratio: 4 / 5;
+	object-fit: cover;
+	border-radius: 0 !important;
+}
+
+.lw16-stil-journal .wc-block-product .wp-block-post-title {
+	margin: 0 !important;
+	font-family: var(--lw-font-body, inherit) !important;
+	font-size: var(--wp--preset--font-size--medium) !important;
+	font-weight: 600 !important;
+	letter-spacing: 0 !important;
+	line-height: 1.35;
+	text-transform: none;
+}
+
+.lw16-stil-journal .wc-block-product .wp-block-post-title a {
+	text-decoration: none;
+}
+
+.lw16-stil-journal .wc-block-product .wp-block-post-title a:hover {
+	text-decoration: underline;
+	text-decoration-color: var(--lw-accent-1);
+	text-decoration-thickness: 2px;
+	text-underline-offset: 0.22em;
+}
+
+.lw16-stil-journal .wc-block-product .wc-block-components-product-price {
+	margin: 0.15rem 0 0 !important;
+	font-size: var(--wp--preset--font-size--medium) !important;
+	text-align: left !important;
+}
+
+.lw16-journal-karte__zeile {
+	gap: 1rem !important;
+}
+
+.lw16-journal-karte__zeile .wc-block-components-product-price {
+	margin: 0 !important;
+	white-space: nowrap;
+}
+
+.lw16-stil-journal .wc-block-product :is(.wp-block-woocommerce-product-summary, .wc-block-components-product-summary) {
+	margin: 0.3rem 0 0 !important;
+	color: var(--lw-text-muted);
+	font-size: var(--wp--preset--font-size--small);
+	line-height: 1.5;
+}
+
+/* Schnell-in-den-Warenkorb nur beim Zeigen, als schlichter Knopf am Fotorand. */
+.lw16-stil-journal .lw16-quick-add .wp-block-button__link,
+.lw16-stil-journal .lw16-quick-add :is(button, a) {
+	border-radius: var(--lw-r-button) !important;
+	box-shadow: none !important;
+}
+
+/* Einschübe im Shop-Raster: Zitat und Hinweis als Text, ohne farbige Fläche. */
+.lw16-stil-journal .lw16-insert {
+	background: none !important;
+	color: var(--lw-text) !important;
+	border-top: 2px solid var(--lw-text) !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	padding: var(--wp--preset--spacing--30) 0 0 !important;
+	min-height: 0 !important;
+	justify-content: flex-start !important;
+}
+
+.lw16-stil-journal .lw16-insert--quote q {
+	font-family: var(--lw-font-heading);
+	font-weight: 700;
+	font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.4rem);
+	line-height: 1.05;
+	letter-spacing: -0.035em;
+	quotes: "„" "“";
+}
+
+.lw16-stil-journal .lw16-insert--quote q::before {
+	color: var(--lw-accent-1);
+}
+
+.lw16-stil-journal .lw16-insert :is(small, span) {
+	color: var(--lw-text-muted) !important;
+	opacity: 1 !important;
+}
+
+.lw16-stil-journal .lw16-insert--tip b {
+	display: block;
+	font-family: var(--lw-font-heading);
+	font-size: var(--wp--preset--font-size--x-large);
+	letter-spacing: -0.03em;
+	line-height: 1.1;
+	margin: 0.4rem 0;
+	color: var(--lw-text) !important;
+}
+
+.lw16-stil-journal .lw16-insert__eyebrow {
+	display: block !important;
+	font-family: var(--lw-font-mono);
+	font-size: var(--wp--preset--font-size--x-small) !important;
+	text-transform: none !important;
+	letter-spacing: 0 !important;
+}
+
+/* Hervorgehobenes Produkt vorn im Shop: groß, ohne Rahmen. */
+.lw16-stil-journal .lw16-feature .wc-block-components-product-image img {
+	aspect-ratio: auto;
+}
+
+/* --------------------------------------------------------------------------
+ * Shop, Kategorien, Suche
+ * ----------------------------------------------------------------------- */
+
+.lw16-stil-journal .wc-block-breadcrumbs,
+.lw16-stil-journal .woocommerce-breadcrumb {
+	font-size: var(--wp--preset--font-size--small);
+	color: var(--lw-text-muted);
+}
+
+.lw16-stil-journal .lw16-archive-head {
+	display: grid !important;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--wp--preset--spacing--30) var(--wp--preset--spacing--70);
+	align-items: end;
+	padding: var(--wp--preset--spacing--40) 0 var(--wp--preset--spacing--40) !important;
+	border-bottom: 2px solid var(--lw-text) !important;
+}
+
+@media (min-width: 900px) {
+	.lw16-stil-journal .lw16-archive-head {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	}
+}
+
+.lw16-stil-journal .lw16-archive-head > * {
+	margin: 0 !important;
+}
+
+.lw16-stil-journal .lw16-archive-head .wp-block-term-description {
+	font-size: clamp(1.125rem, 1rem + 0.4vw, 1.3125rem);
+	line-height: 1.5;
+	color: var(--lw-text);
+	max-width: 46ch;
+}
+
+/* Filter als ruhige Zeile unter dem Titel. */
+.lw16-stil-journal .lw16-shop-filters {
+	border-bottom: 1px solid var(--lw-line) !important;
+}
+
+.lw16-stil-journal .lw16-shop-filters :is(h2, h3, .wp-block-heading) {
+	font-family: var(--lw-font-mono) !important;
+	font-size: var(--wp--preset--font-size--x-small) !important;
+	font-weight: 400 !important;
+	letter-spacing: 0 !important;
+	text-transform: none !important;
+	color: var(--lw-text-muted);
+}
+
+.lw16-stil-journal .lw16-shop-toolbar {
+	font-size: var(--wp--preset--font-size--small);
+	color: var(--lw-text-muted);
+}
+
+.lw16-stil-journal .lw16-shop-toolbar select,
+.lw16-stil-journal .wc-block-sort-select__select {
+	border-radius: var(--lw-r-field) !important;
+	background-color: transparent !important;
+	border: 1px solid var(--lw-line) !important;
+}
+
+/* --------------------------------------------------------------------------
+ * Produktseite
+ * ----------------------------------------------------------------------- */
+
+@media (min-width: 900px) {
+	.lw16-stil-journal .lw16-product {
+		gap: var(--wp--preset--spacing--70) !important;
+	}
+
+	.lw16-stil-journal .lw16-product__gallery {
+		flex-basis: 58% !important;
+	}
+
+	.lw16-stil-journal .lw16-product__summary {
+		flex-basis: 42% !important;
+		position: sticky;
+		top: calc(var(--lw-header-space, 80px) + 1.5rem);
+		align-self: flex-start;
+	}
+}
+
+.lw16-stil-journal .lw16-product__gallery :is(img, .woocommerce-product-gallery__image) {
+	border-radius: 0 !important;
+}
+
+.lw16-stil-journal .lw16-product__summary .is-style-eyebrow,
+.lw16-stil-journal .lw16-product__summary .wp-block-post-terms.is-style-eyebrow {
+	display: block !important;
+	font-family: var(--lw-font-mono);
+	font-size: var(--wp--preset--font-size--small);
+	text-transform: none !important;
+	letter-spacing: 0 !important;
+	color: var(--lw-text-muted);
+}
+
+.lw16-stil-journal .lw16-product__summary .is-style-eyebrow a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.lw16-stil-journal .lw16-product__summary h1 {
+	margin-top: 0.4rem !important;
+	font-size: clamp(2.25rem, 1.6rem + 2.2vw, 3.75rem) !important;
+}
+
+.lw16-stil-journal .lw16-product__summary .wp-block-woocommerce-product-price {
+	font-size: var(--wp--preset--font-size--x-large) !important;
+	margin-top: 0.75rem !important;
+}
+
+.lw16-stil-journal .lw16-product__summary .wp-block-post-excerpt {
+	font-size: clamp(1.125rem, 1rem + 0.4vw, 1.3125rem);
+	line-height: 1.55;
+	color: var(--lw-text);
+	padding-top: var(--wp--preset--spacing--30);
+	border-top: 1px solid var(--lw-line);
+}
+
+.lw16-stil-journal .lw16-product__summary .wp-block-post-excerpt__excerpt {
+	color: var(--lw-text);
+}
+
+.lw16-stil-journal .lw16-trust-chips,
+.lw16-stil-journal .lw16-trust {
+	gap: 0.25rem 1.25rem !important;
+}
+
+.lw16-stil-journal :is(.lw16-trust-chips, .lw16-trust) :is(li, span, p, .lw16-chip) {
+	background: none !important;
+	border: 0 !important;
+	padding: 0 !important;
+	border-radius: 0 !important;
+	color: var(--lw-text-muted);
+	font-size: var(--wp--preset--font-size--small);
+}
+
+/* Mengenfeld: Rahmen mit Linie, eckig. */
+.lw16-stil-journal .quantity,
+.lw16-stil-journal .wc-block-components-quantity-selector {
+	border-radius: var(--lw-r-field) !important;
+	box-shadow: none !important;
+	border: 1px solid var(--lw-text) !important;
+	background: transparent !important;
+}
+
+.lw16-stil-journal .quantity :is(input, button),
+.lw16-stil-journal .wc-block-components-quantity-selector :is(input, button) {
+	background: transparent !important;
+	border-radius: 0 !important;
+}
+
+/* Beschreibung als Lesespalte, ohne Reiter-Kasten. */
+.lw16-stil-journal .wp-block-woocommerce-product-details {
+	margin-top: var(--wp--preset--spacing--70) !important;
+	padding-top: var(--wp--preset--spacing--30);
+	border-top: 2px solid var(--lw-text);
+}
+
+.lw16-stil-journal .wp-block-woocommerce-product-details :is(.wc-tabs, .tabs) {
+	border: 0 !important;
+	padding: 0 !important;
+	margin: 0 0 var(--wp--preset--spacing--30) !important;
+	display: flex;
+	gap: 1.5rem;
+}
+
+.lw16-stil-journal .wp-block-woocommerce-product-details :is(.wc-tabs, .tabs) li {
+	background: none !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	padding: 0 !important;
+	margin: 0 !important;
+}
+
+.lw16-stil-journal .wp-block-woocommerce-product-details :is(.wc-tabs, .tabs) li a {
+	padding: 0 0 0.35rem !important;
+	font-weight: 600;
+	color: var(--lw-text-muted) !important;
+	text-decoration: none !important;
+	border-bottom: 2px solid transparent;
+}
+
+.lw16-stil-journal .wp-block-woocommerce-product-details :is(.wc-tabs, .tabs) li.active a {
+	color: var(--lw-text) !important;
+	border-bottom-color: var(--lw-accent-1);
+}
+
+.lw16-stil-journal .wp-block-woocommerce-product-details :is(.wc-tabs, .tabs) li::before,
+.lw16-stil-journal .wp-block-woocommerce-product-details :is(.wc-tabs, .tabs) li::after,
+.lw16-stil-journal .wp-block-woocommerce-product-details :is(.wc-tabs, .tabs)::before {
+	display: none !important;
+}
+
+.lw16-stil-journal .wp-block-woocommerce-product-details .woocommerce-Tabs-panel {
+	max-width: var(--lw-j-lese);
+	padding: 0 !important;
+	background: none !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	font-size: var(--lw-j-text);
+	line-height: 1.65;
+}
+
+.lw16-stil-journal .lw16-legal-guarantee {
+	background: none !important;
+	border: 0 !important;
+	border-top: 1px solid var(--lw-line) !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	padding: var(--wp--preset--spacing--30) 0 0 !important;
+}
+
+/* Passende Produkte: wie das Regal auf der Startseite. */
+.lw16-stil-journal .wp-block-woocommerce-related-products,
+.lw16-stil-journal .lw16-related {
+	margin-top: var(--wp--preset--spacing--70) !important;
+	padding-top: var(--wp--preset--spacing--30);
+	border-top: 2px solid var(--lw-text);
+}
+
+/* Leiste „In den Warenkorb“ beim Scrollen: flach. */
+.lw16-stil-journal .lw16-sticky-atc {
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	background: var(--lw-bg) !important;
+	border-top: 1px solid var(--lw-text) !important;
+	backdrop-filter: none !important;
+}
+
+/* --------------------------------------------------------------------------
+ * Warenkorb, Kasse, Bestätigung, Konto
+ * ----------------------------------------------------------------------- */
+
+.lw16-stil-journal :is(.lw16-cart-main, .lw16-checkout-main) > .wp-block-post-title {
+	padding-bottom: var(--wp--preset--spacing--30);
+	border-bottom: 2px solid var(--lw-text);
+	margin-bottom: var(--wp--preset--spacing--50) !important;
+}
+
+.lw16-stil-journal :is(.wc-block-cart, .wc-block-checkout) :is(.wc-block-components-sidebar, .wc-block-components-totals-wrapper, .wp-block-woocommerce-checkout-order-summary-block, .wc-block-components-checkout-step, .wp-block-woocommerce-cart-totals-block) {
+	background: none !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+}
+
+.lw16-stil-journal .wc-block-checkout .wc-block-components-checkout-step {
+	padding: var(--wp--preset--spacing--30) 0 !important;
+	border: 0 !important;
+	border-top: 1px solid var(--lw-line) !important;
+	margin: 0 !important;
+}
+
+.lw16-stil-journal .wc-block-checkout .wc-block-components-checkout-step__title {
+	font-family: var(--lw-font-heading);
+	font-size: var(--wp--preset--font-size--x-large) !important;
+	font-weight: 700;
+	letter-spacing: -0.03em;
+}
+
+.lw16-stil-journal :is(.wc-block-cart, .wc-block-checkout) .wc-block-components-sidebar {
+	padding: var(--wp--preset--spacing--30) 0 0 !important;
+	border-top: 2px solid var(--lw-text) !important;
+}
+
+.lw16-stil-journal .wc-block-cart .wc-block-cart-items {
+	border-top: 2px solid var(--lw-text);
+}
+
+.lw16-stil-journal .wc-block-cart .wc-block-cart-items th {
+	font-family: var(--lw-font-mono);
+	font-weight: 400;
+	font-size: var(--wp--preset--font-size--x-small);
+	text-transform: none;
+	letter-spacing: 0;
+	color: var(--lw-text-muted);
+}
+
+.lw16-stil-journal .wc-block-cart-item__image img {
+	border-radius: 0 !important;
+}
+
+.lw16-stil-journal .wc-block-components-product-name {
+	font-weight: 600;
+	color: var(--lw-text) !important;
+	text-decoration: none;
+}
+
+.lw16-stil-journal .wc-block-components-totals-item__label,
+.lw16-stil-journal .wc-block-components-totals-item__value {
+	font-size: var(--wp--preset--font-size--medium);
+}
+
+.lw16-stil-journal .wc-block-components-totals-footer-item .wc-block-components-totals-item__value,
+.lw16-stil-journal .wc-block-components-totals-item__value {
+	font-family: var(--lw-font-mono);
+	font-weight: 400;
+}
+
+.lw16-stil-journal .wc-block-components-totals-footer-item .wc-block-components-totals-item__label {
+	font-family: var(--lw-font-heading);
+	font-size: var(--wp--preset--font-size--x-large);
+	letter-spacing: -0.03em;
+}
+
+/* Felder: weiße Fläche mit feiner Linie. */
+.lw16-stil-journal :is(.wc-block-components-text-input, .wc-block-components-combobox, .wc-blocks-components-select) :is(input, select, .components-combobox-control__input, .wc-blocks-components-select__select),
+.lw16-stil-journal :is(input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="search"], input[type="number"], textarea, select):not(.wc-block-components-quantity-selector__input) {
+	background: var(--lw-surface) !important;
+	border: 1px solid var(--lw-line) !important;
+	border-radius: var(--lw-r-field) !important;
+	box-shadow: none !important;
+}
+
+.lw16-stil-journal :is(input, textarea, select):focus {
+	border-color: var(--lw-text) !important;
+	outline: 2px solid var(--lw-text);
+	outline-offset: 0;
+}
+
+.lw16-stil-journal .lw16-freeship {
+	background: none !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	padding: 0 0 0.75rem !important;
+	box-shadow: none !important;
+}
+
+.lw16-stil-journal .lw16-freeship__bar {
+	border-radius: 0 !important;
+	height: 3px !important;
+	background: var(--lw-line) !important;
+}
+
+.lw16-stil-journal .lw16-freeship__bar > * {
+	border-radius: 0 !important;
+	background: var(--lw-text) !important;
+}
+
+.lw16-stil-journal .wc-block-components-notice-banner,
+.lw16-stil-journal .woocommerce-message,
+.lw16-stil-journal .woocommerce-info,
+.lw16-stil-journal .woocommerce-error {
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	border-width: 0 0 0 3px !important;
+}
+
+/* Bestellbestätigung */
+.lw16-stil-journal .lw16-thanks {
+	background: none !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	align-items: flex-start !important;
+	text-align: left !important;
+	padding: var(--wp--preset--spacing--50) 0 !important;
+	border-bottom: 2px solid var(--lw-text) !important;
+}
+
+.lw16-stil-journal .lw16-thanks .lw16-checkmark {
+	display: none;
+}
+
+/* Konto */
+.lw16-stil-journal .woocommerce-account main .wp-block-post-title,
+.lw16-stil-journal.woocommerce-account main .wp-block-post-title {
+	text-align: left !important;
+	padding-bottom: var(--wp--preset--spacing--30);
+	border-bottom: 2px solid var(--lw-text);
+	max-width: var(--wp--style--global--wide-size, 1280px);
+}
+
+.lw16-stil-journal :is(.woocommerce-form-login, .woocommerce-form-register, .woocommerce-ResetPassword, .lw16-konto, .woocommerce-MyAccount-content, .woocommerce-MyAccount-navigation) {
+	background: none !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+}
+
+.lw16-stil-journal :is(.woocommerce-form-login, .woocommerce-form-register) {
+	padding: 0 !important;
+}
+
+.lw16-stil-journal .woocommerce-MyAccount-navigation ul {
+	border-top: 2px solid var(--lw-text);
+}
+
+.lw16-stil-journal .woocommerce-MyAccount-navigation li {
+	border-bottom: 1px solid var(--lw-line);
+	background: none !important;
+	border-radius: 0 !important;
+}
+
+.lw16-stil-journal .woocommerce-MyAccount-navigation li a {
+	display: block;
+	padding: 0.75rem 0 !important;
+	background: none !important;
+	border-radius: 0 !important;
+	color: var(--lw-text);
+	text-decoration: none;
+}
+
+.lw16-stil-journal .woocommerce-MyAccount-navigation li.is-active a {
+	font-weight: 600;
+	text-decoration: underline;
+	text-decoration-color: var(--lw-accent-1);
+	text-decoration-thickness: 2px;
+	text-underline-offset: 0.22em;
+}
+
+/* --------------------------------------------------------------------------
+ * Über uns: wie ein Artikel. Foto oben, Titel und Vorspann darunter.
+ * ----------------------------------------------------------------------- */
+
+.lw16-stil-journal .lw16-marquee,
+.lw16-stil-journal .lw16-band {
+	display: none !important;
+}
+
+.lw16-stil-journal .lw16-about-hero .lw16-hero__columns {
+	display: flex !important;
+	flex-direction: column-reverse !important;
+	gap: var(--wp--preset--spacing--50) !important;
+}
+
+.lw16-stil-journal .lw16-about-hero .lw16-hero__columns > .wp-block-column {
+	flex-basis: auto !important;
+	width: 100%;
+}
+
+.lw16-stil-journal .lw16-about-hero .lw16-hero__media {
+	background: none !important;
+	border-radius: 0 !important;
+	padding: 0 !important;
+	transform: none !important;
+	box-shadow: none !important;
+}
+
+.lw16-stil-journal .lw16-about-hero .lw16-hero__media img {
+	width: 100%;
+	height: min(68vh, 720px) !important;
+	object-fit: cover;
+	border-radius: 0 !important;
+	transform: none !important;
+	box-shadow: none !important;
+}
+
+@media (min-width: 900px) {
+	.lw16-stil-journal .lw16-about-hero .lw16-hero__columns > .wp-block-column:first-child {
+		display: grid !important;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		column-gap: var(--wp--preset--spacing--70);
+		align-items: start;
+	}
+
+	.lw16-stil-journal .lw16-about-hero .lw16-hero__columns > .wp-block-column:first-child > h1 {
+		grid-column: 1;
+		grid-row: 1 / span 3;
+	}
+
+	.lw16-stil-journal .lw16-about-hero .lw16-hero__columns > .wp-block-column:first-child > :not(h1) {
+		grid-column: 2;
+	}
+}
+
+.lw16-stil-journal .lw16-about-hero h1 {
+	margin: 0 !important;
+}
+
+.lw16-stil-journal .lw16-about-hero h1 + p {
+	margin-top: 0.6rem !important;
+	color: var(--lw-text) !important;
+	font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem) !important;
+	line-height: 1.5;
+}
+
+.lw16-stil-journal .lw16-about-hero .wp-block-buttons {
+	display: none;
+}
+
+.lw16-stil-journal .lw16-about-story__inner {
+	max-width: var(--lw-j-lese);
+	margin-inline: auto;
+	display: block !important;
+}
+
+.lw16-stil-journal .lw16-about-story .is-style-eyebrow {
+	display: none !important;
+}
+
+.lw16-stil-journal .lw16-about-story__content :is(h2, h3) {
+	font-size: var(--lw-j-h2);
+	margin-top: 1.6em;
+}
+
+/* Liste „Was bei uns entsteht“ */
+.lw16-stil-journal .lw16-ledger {
+	border-top: 2px solid var(--lw-text);
+}
+
+.lw16-stil-journal .lw16-ledger__row {
+	border-color: var(--lw-line) !important;
+	padding-block: 1.1rem !important;
+}
+
+.lw16-stil-journal .lw16-ledger__number {
+	font-family: var(--lw-font-mono);
+	color: var(--lw-text-muted) !important;
+}
+
+.lw16-stil-journal .lw16-ledger__title {
+	font-size: var(--wp--preset--font-size--x-large) !important;
+}
+
+.lw16-stil-journal .lw16-about-end {
+	border-top: 2px solid var(--lw-text);
+	padding-top: var(--wp--preset--spacing--40);
+}
+
+/* --------------------------------------------------------------------------
+ * Kontakt
+ * ----------------------------------------------------------------------- */
+
+.lw16-stil-journal .lw16-kontakt-intro .is-style-sticker {
+	display: none !important;
+}
+
+.lw16-stil-journal .lw16-kontakt-intro__chips :is(a, p, span, .lw16-chip) {
+	background: none !important;
+	border: 0 !important;
+	padding: 0 !important;
+	border-radius: 0 !important;
+}
+
+.lw16-stil-journal .lw16-kontakt-topics__grid {
+	gap: 0 !important;
+	border-top: 2px solid var(--lw-text);
+}
+
+.lw16-stil-journal .lw16-kontakt-topics__grid > * {
+	background: none !important;
+	color: var(--lw-text) !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	border: 0 !important;
+	border-bottom: 1px solid var(--lw-line) !important;
+	padding: 1.1rem 1.25rem 1.1rem 0 !important;
+	transform: none !important;
+}
+
+@media (min-width: 900px) {
+	.lw16-stil-journal .lw16-kontakt-topics__grid > * + * {
+		border-left: 1px solid var(--lw-line) !important;
+		padding-left: 1.25rem !important;
+	}
+}
+
+.lw16-stil-journal .lw16-kontakt-topics__grid :is(.lw16-bento__arrow, .wp-block-buttons) {
+	display: none !important;
+}
+
+.lw16-stil-journal :is(.lw16-kontakt-form, .lw16-kontakt-direct) {
+	background: none !important;
+	border: 0 !important;
+	border-top: 2px solid var(--lw-text) !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	padding: var(--wp--preset--spacing--30) 0 0 !important;
+}
+
+/* --------------------------------------------------------------------------
+ * Blog, Seiten, 404, Suche ohne Treffer
+ * ----------------------------------------------------------------------- */
+
+.lw16-stil-journal .single-post main,
+.lw16-stil-journal.single-post main {
+	--lw-j-titel: clamp(2.25rem, 1.4rem + 3vw, 4.25rem);
+}
+
+.lw16-stil-journal.single-post main .wp-block-post-title,
+.lw16-stil-journal.page-template-default main .wp-block-post-title,
+.lw16-stil-journal.page main > .wp-block-post-title {
+	padding-bottom: var(--wp--preset--spacing--30);
+	border-bottom: 2px solid var(--lw-text);
+	margin-bottom: var(--wp--preset--spacing--50) !important;
+}
+
+.lw16-stil-journal main .wp-block-post-date,
+.lw16-stil-journal main .wp-block-post-author {
+	font-family: var(--lw-font-mono);
+	font-size: var(--wp--preset--font-size--small);
+	color: var(--lw-text-muted);
+}
+
+.lw16-stil-journal .lw16-post-grid .wp-block-post-featured-image img {
+	border-radius: 0 !important;
+}
+
+.lw16-stil-journal .lw16-post-grid .wp-block-post-title {
+	font-size: var(--wp--preset--font-size--x-large) !important;
+	letter-spacing: -0.03em;
+}
+
+.lw16-stil-journal .lw16-post-grid .wp-block-post-title a {
+	text-decoration: none;
+}
+
+.lw16-stil-journal :is(.wp-block-comments, .comment-respond) {
+	margin-top: var(--wp--preset--spacing--60);
+	padding-top: var(--wp--preset--spacing--30);
+	border-top: 2px solid var(--lw-text);
+}
+
+.lw16-stil-journal .wp-block-comment-template li,
+.lw16-stil-journal .wp-block-comment-template .comment {
+	background: none !important;
+	border: 0 !important;
+	border-bottom: 1px solid var(--lw-line) !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	padding: 1rem 0 !important;
+}
+
+.lw16-stil-journal main .is-style-card,
+.lw16-stil-journal main .lw16-empty {
+	background: none !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	padding-inline: 0 !important;
+}
+
+.lw16-stil-journal .lw16-main:has(> .lw16-404, > .wp-block-group > .lw16-404) {
+	text-align: left;
+}
+
+/* --------------------------------------------------------------------------
+ * Häufige Fragen und Newsletter auf allen Seiten
+ * ----------------------------------------------------------------------- */
+
+.lw16-stil-journal .lw16-faq__list {
+	border-top: 2px solid var(--lw-text);
+}
+
+.lw16-stil-journal .lw16-faq__item {
+	background: none !important;
+	border: 0 !important;
+	border-bottom: 1px solid var(--lw-line) !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	padding-inline: 0 !important;
+}
+
+.lw16-stil-journal .lw16-faq__item summary {
+	font-size: var(--wp--preset--font-size--large);
+	font-weight: 600;
+}
+
+.lw16-stil-journal .lw16-newsletter {
+	background: none !important;
+	border: 0 !important;
+	border-top: 2px solid var(--lw-text) !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	padding: var(--wp--preset--spacing--40) 0 0 !important;
+	align-items: flex-start !important;
+}
+
+.lw16-stil-journal .lw16-newsletter :is(h2, p) {
+	text-align: left !important;
+}
+
+.lw16-stil-journal .lw16-newsletter .is-style-eyebrow {
+	display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+ * Fuß: wie das Impressum eines Magazins
+ * ----------------------------------------------------------------------- */
+
+.lw16-stil-journal .lw16-footer {
+	background: none !important;
+	color: var(--lw-text) !important;
+	border-top: 2px solid var(--lw-text);
+	border-radius: 0 !important;
+	margin-top: var(--wp--preset--spacing--80) !important;
+}
+
+.lw16-stil-journal .lw16-footer__heading {
+	font-family: var(--lw-font-mono) !important;
+	font-size: var(--wp--preset--font-size--x-small) !important;
+	font-weight: 400 !important;
+	letter-spacing: 0 !important;
+	text-transform: none !important;
+	color: var(--lw-text-muted) !important;
+}
+
+.lw16-stil-journal .lw16-footer__links a {
+	color: var(--lw-text);
+	text-decoration: none;
+}
+
+.lw16-stil-journal .lw16-footer__links a:hover {
+	text-decoration: underline;
+	text-decoration-color: var(--lw-accent-1);
+	text-decoration-thickness: 2px;
+	text-underline-offset: 0.22em;
+}
+
+.lw16-stil-journal .lw16-payments :is(li, span, p) {
+	background: none !important;
+	border: 0 !important;
+	padding: 0 !important;
+	border-radius: 0 !important;
+	color: var(--lw-text-muted);
+}
+
+.lw16-stil-journal .lw16-footer__bottom {
+	border-top: 1px solid var(--lw-line) !important;
+	color: var(--lw-text-muted);
+}
+
+/* --------------------------------------------------------------------------
+ * Mobil
+ * ----------------------------------------------------------------------- */
+
+@media (max-width: 899px) {
+	.lw16-journal-titelbild {
+		margin-inline: calc(var(--wp--style--root--padding-left, 1rem) * -1) !important;
+	}
+
+	.lw16-journal-titelbild img {
+		height: 62vh;
+	}
+
+	.lw16-journal-text {
+		margin-top: var(--wp--preset--spacing--50) !important;
+	}
+}
+
+/* --------------------------------------------------------------------------
+ * Nachträge aus der Durchsicht
+ * ----------------------------------------------------------------------- */
+
+/* Reiter: nur Wörter mit rotem Strich, keine graue Leiste. */
+.lw16-stil-journal .woocommerce-tabs ul.tabs.wc-tabs {
+	display: flex !important;
+	gap: 1.75rem;
+	padding: 0 !important;
+	border-radius: 0;
+	background: none;
+}
+
+.lw16-stil-journal .woocommerce-tabs ul.tabs.wc-tabs li,
+.lw16-stil-journal .woocommerce-tabs ul.tabs.wc-tabs li.active {
+	background: none !important;
+	box-shadow: none !important;
+	border-radius: 0 !important;
+}
+
+.lw16-stil-journal .woocommerce-tabs ul.tabs.wc-tabs li a {
+	padding: 0 0 0.35rem !important;
+	border-radius: 0;
+	border-bottom: 2px solid transparent;
+	font-size: var(--wp--preset--font-size--large);
+}
+
+.lw16-stil-journal .woocommerce-tabs ul.tabs.wc-tabs li.active a {
+	border-bottom-color: var(--lw-accent-1);
+}
+
+/* Gesetzliche Gewährleistung: ohne weiße Karte. */
+.lw16-stil-journal .lw16-bubble {
+	padding: 0 !important;
+	border-radius: 0 !important;
+	background: none !important;
+	box-shadow: none !important;
+}
+
+/* Produktnamen in Rastern: kein Linkstrich. */
+.lw16-stil-journal main .wc-block-product .wp-block-post-title a,
+.lw16-stil-journal main .wc-block-product .wp-block-post-title a:hover {
+	text-decoration: none !important;
+}
+
+.lw16-stil-journal main .wc-block-product:hover .wp-block-post-title a {
+	text-decoration: underline !important;
+	text-decoration-color: var(--lw-accent-1) !important;
+	text-decoration-thickness: 2px !important;
+	text-underline-offset: 0.22em;
+}
+
+/* Name, darunter Preis – auch im Regal der Startseite. */
+.lw16-journal-karte__zeile {
+	flex-direction: column !important;
+	align-items: flex-start !important;
+	gap: 0.15rem !important;
+}
+
+/* Preishinweis „zzgl. Versand“: klein und grau, Link ohne Rot. */
+.lw16-stil-journal .lw16-price-note,
+.lw16-stil-journal .lw16-price-note a {
+	color: var(--lw-text-muted) !important;
+	text-decoration-color: currentColor !important;
+	text-decoration-thickness: 1px !important;
+}
+
+/* Quelle unter Zitaten in Inter. */
+.lw16-stil-journal .lw16-insert--quote small,
+.lw16-stil-journal .lw16-journal-zitat cite {
+	font-family: inherit !important;
+	font-weight: 400 !important;
+	text-transform: none !important;
+	letter-spacing: 0 !important;
+}
+
+/* Filterknöpfe im Shop: Linie statt weißer Fläche. */
+.lw16-stil-journal .lw16-shop-filters :is(.wc-block-product-filter-chips__item, .wc-block-components-filter-chip, button[class*="chip"], label[class*="chip"]) {
+	background: transparent !important;
+	border: 1px solid var(--lw-line) !important;
+	box-shadow: none !important;
+}
+
+.lw16-stil-journal .lw16-shop-filters input:not([type="checkbox"]):not([type="radio"]) {
+	background: transparent !important;
+}
+
+/* Titelbild: Ausschnitt mit Ablage und Flasche. */
+.lw16-journal-titelbild img {
+	object-position: 50% 58%;
+}
+
+.lw16-journal-register__liste a {
+	grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) auto;
+}
+
+/* Filterspalte bei Suche und Kategorien: ohne weiße Karte. */
+.lw16-stil-journal .lw16-shop-sidebar,
+.lw16-stil-journal .lw16-shop-sidebar > * {
+	background: none !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	padding-inline: 0 !important;
+}
+
+.lw16-stil-journal .lw16-shop-sidebar {
+	border-top: 2px solid var(--lw-text) !important;
+	padding-top: var(--wp--preset--spacing--20) !important;
+}
+
+.lw16-stil-journal input[type="url"] {
+	background: var(--lw-surface) !important;
+	border: 1px solid var(--lw-line) !important;
+	border-radius: var(--lw-r-field) !important;
+}
+
+/* Warenkorb und Kasse: Gruppen ohne Karte. */
+.lw16-stil-journal .wc-block-cart .wc-block-cart-items,
+.lw16-stil-journal .wc-block-cart .wp-block-woocommerce-cart-order-summary-block,
+.lw16-stil-journal .wc-block-checkout__main .wc-block-components-checkout-step,
+.lw16-stil-journal .wc-block-components-sidebar .wp-block-woocommerce-checkout-order-summary-block,
+.lw16-stil-journal .wc-block-checkout__main .wc-block-components-express-payment--checkout {
+	background: none !important;
+	box-shadow: none !important;
+	border-radius: 0 !important;
+}
+
+.lw16-stil-journal .wc-block-cart .wp-block-woocommerce-cart-order-summary-block {
+	padding-inline: 0 !important;
+}
+
+.lw16-stil-journal .wc-block-cart .wc-block-cart__totals-title {
+	font-family: var(--lw-font-mono) !important;
+	font-size: var(--wp--preset--font-size--x-small) !important;
+	font-weight: 400 !important;
+	text-transform: none !important;
+	letter-spacing: 0 !important;
+	color: var(--lw-text-muted) !important;
+}
+
+/* Großes Produkt vorn im Shop: auf dem Handy nicht höher als die anderen. */
+@media (max-width: 781px) {
+	.lw16-stil-journal .lw16-feature .wc-block-components-product-image img {
+		aspect-ratio: 4 / 5;
+	}
+}
