@@ -689,7 +689,7 @@ class Postfach {
 				'id'   => (int) $a['id'],
 				'name' => (string) $a['filename'],
 				'size' => size_format( (int) $a['size'] ),
-				'url'  => wp_nonce_url( add_query_arg( array( 'action' => 'lw16_mail_attachment', 'id' => (int) $a['id'] ), admin_url( 'admin-post.php' ) ), 'lw16_mail_att_' . (int) $a['id'] ),
+				'url'  => \Lindenweg16\Erp\Shell::nonce_url( add_query_arg( array( 'action' => 'lw16_mail_attachment', 'id' => (int) $a['id'] ), admin_url( 'admin-post.php' ) ), 'lw16_mail_att_' . (int) $a['id'] ),
 			);
 		}
 

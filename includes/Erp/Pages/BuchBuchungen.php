@@ -803,7 +803,7 @@ class BuchBuchungen {
 			'erstellt'    => (string) $r->erstellt_am,
 			'storniert'   => 1 === (int) $r->storniert,
 			'storno_grund' => isset( $r->storno_grund ) ? (string) $r->storno_grund : '',
-			'url'         => ! empty( $r->datei_pfad ) ? wp_nonce_url( admin_url( 'admin-post.php?action=lw16_rechnung&id=' . (int) $r->id ), 'lw16_rechnung_' . (int) $r->id ) : '',
+			'url'         => ! empty( $r->datei_pfad ) ? \Lindenweg16\Erp\Shell::nonce_url( admin_url( 'admin-post.php?action=lw16_rechnung&id=' . (int) $r->id ), 'lw16_rechnung_' . (int) $r->id ) : '',
 		);
 	}
 

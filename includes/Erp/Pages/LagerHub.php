@@ -92,7 +92,7 @@ class LagerHub {
 	 * @return string
 	 */
 	protected static function druck_url( $id ) {
-		return wp_nonce_url( admin_url( 'admin-post.php?action=lw16_lager_druck&id=' . (int) $id ), 'lw16_lager_druck' . (int) $id );
+		return \Lindenweg16\Erp\Shell::nonce_url( admin_url( 'admin-post.php?action=lw16_lager_druck&id=' . (int) $id ), 'lw16_lager_druck' . (int) $id );
 	}
 
 	/**

@@ -1853,7 +1853,7 @@ class Lager {
 
 		$sheet = '';
 		if ( $labels ) {
-			$sheet = wp_nonce_url(
+			$sheet = \Lindenweg16\Erp\Shell::nonce_url(
 				add_query_arg(
 					array(
 						'action' => 'lw16_betrieb_labels',

@@ -11,7 +11,9 @@ class ErpDownloadLinkTest extends TestCase {
 
 	public function test_erp_nutzt_kein_wp_nonce_url() {
 		// wp_nonce_url() liefert „&#038;“; im href zerlegt das die Adresse (Lieferschein, Label, Live-Bild, Datei).
-		foreach ( (array) glob( dirname( __DIR__ ) . '/includes/Erp/*.php' ) as $file ) {
+		// Auch die Seiten unter Pages/: Ihre Links gehen als JSON ans JS (EÜR als PDF, Belege, Rechnungen).
+		$files = array_merge( (array) glob( dirname( __DIR__ ) . '/includes/Erp/*.php' ), (array) glob( dirname( __DIR__ ) . '/includes/Erp/Pages/*.php' ) );
+		foreach ( $files as $file ) {
 			$code = (string) file_get_contents( $file );
 			$code = preg_replace( '#/\*.*?\*/#s', '', $code );
 			$this->assertStringNotContainsString( 'wp_nonce_url(', $code, basename( $file ) );

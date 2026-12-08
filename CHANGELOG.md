@@ -7,6 +7,13 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.117.1] – 2026-12-08
+
+### Behoben: „EÜR als PDF“ meldete „Der Link ist abgelaufen“
+- Die ERP-Seiten bauten ihre Download-Links mit `wp_nonce_url()`. Das gibt HTML zurück (`&#038;_wpnonce=…`); vom JavaScript unverändert ins `href` gesetzt, kam die Prüfzahl nie an, und WordPress meldete „Der Link, dem du gefolgt bist, ist abgelaufen“.
+- Alle Links in `includes/Erp/Pages/` nutzen jetzt `Shell::nonce_url()`: EÜR als PDF (Zahlen, Abschluss), Verfahrensdokumentation, Belegdateien und Rechnungen (Zahlen, Buchungen, Marketing), Picklisten-Druck, Etikettenbogen, Mail-Anhänge und Verfahrensdoku Betrieb.
+- `tests/ErpDownloadLinkTest.php` prüft jetzt auch `includes/Erp/Pages/` (bisher nur `includes/Erp/`, darum fiel der Fehler nicht auf).
+
 ## [0.117.0] – 2026-12-07
 
 ### Geändert: Sendungsstatus im Klartext statt DHL-Kürzel
