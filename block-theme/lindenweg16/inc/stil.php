@@ -4,9 +4,9 @@
  * legt nur Formen, Abstände, Bewegung und den Aufbau der Startseite fest.
  *
  * „verspielt“ ist das bisherige Aussehen (Glas, Sticker, federnde Bewegung).
- * Die drei ruhigen Stile laden zusätzlich assets/css/stil-basis.css und ihre
- * eigene Datei assets/css/stil-<slug>.css und bauen die Startseite aus ihren
- * eigenen Abschnitten.
+ * „journal“ (Werkstatt-Journal) lädt zusätzlich assets/css/stil-basis.css
+ * (räumt Glas, Schatten und Pillen ab) und assets/css/stil-journal.css (der
+ * Look auf allen Seiten) und baut die Startseite aus eigenen Abschnitten.
  *
  * Vorschau ohne Umschalten: Wer das Design bearbeiten darf, hängt
  * ?lw16-stil=<slug> an eine Adresse an.
@@ -27,21 +27,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function lindenweg16_stile(): array {
 	return array(
-		'verspielt'   => array(
+		'verspielt' => array(
 			__( 'Verspielt (bisher)', 'lindenweg16' ),
 			__( 'Glas-Header, Sticker, große Rundungen und federnde Bewegung.', 'lindenweg16' ),
 		),
-		'montageplan' => array(
-			__( 'Montageplan', 'lindenweg16' ),
-			__( 'Wie die Anleitung im Paket: feine Linien, nummerierte Module, Stückliste statt Karten, fast eckig, keine Schatten.', 'lindenweg16' ),
-		),
-		'katalog'     => array(
-			__( 'Systemkatalog', 'lindenweg16' ),
-			__( 'Ruhig wie ein Möbelkatalog: große Produktfotos auf heller Fläche, die Holzstange als roter Faden, Preise schlicht gesetzt.', 'lindenweg16' ),
-		),
-		'wand'        => array(
-			__( 'Werkzeugwand', 'lindenweg16' ),
-			__( 'Die Seite als Wand: Jedes Modul hat seinen umrissenen Platz an der Stange, flache Flächen statt Karten, keine Schatten.', 'lindenweg16' ),
+		'journal'   => array(
+			__( 'Werkstatt-Journal', 'lindenweg16' ),
+			__( 'Wie ein kleines Magazin: große Fotos, Text in Lesegröße, Produkte mit Preis im Fließtext, feine Linien statt Karten. Auf jeder Seite.', 'lindenweg16' ),
 		),
 	);
 }
@@ -72,7 +64,7 @@ function lindenweg16_stil(): string {
 }
 
 /**
- * Ist einer der drei ruhigen Stile aktiv?
+ * Ist ein ruhiger Stil (nicht „verspielt“) aktiv?
  */
 function lindenweg16_stil_ruhig(): bool {
 	return 'verspielt' !== lindenweg16_stil();
@@ -116,17 +108,6 @@ function lindenweg16_stil_assets(): void {
 		array( 'lindenweg16-stil-basis' ),
 		lindenweg16_asset_version( $file )
 	);
-
-	wp_enqueue_script(
-		'lindenweg16-stil',
-		get_theme_file_uri( 'assets/js/stil.js' ),
-		array(),
-		lindenweg16_asset_version( 'assets/js/stil.js' ),
-		array(
-			'in_footer' => true,
-			'strategy'  => 'defer',
-		)
-	);
 }
 add_action( 'wp_enqueue_scripts', 'lindenweg16_stil_assets', 20 );
 
@@ -137,13 +118,8 @@ add_action( 'wp_enqueue_scripts', 'lindenweg16_stil_assets', 20 );
  * @return string[]
  */
 function lindenweg16_stil_front_page_sections( array $sections ): array {
-	switch ( lindenweg16_stil() ) {
-		case 'montageplan':
-			return array( 'lindenweg16/montageplan-start', 'lindenweg16/montageplan-stueckliste', 'lindenweg16/faq', 'lindenweg16/newsletter' );
-		case 'katalog':
-			return array( 'lindenweg16/katalog-start', 'lindenweg16/katalog-sets', 'lindenweg16/katalog-module', 'lindenweg16/faq', 'lindenweg16/newsletter' );
-		case 'wand':
-			return array( 'lindenweg16/wand-start', 'lindenweg16/wand-sets', 'lindenweg16/faq', 'lindenweg16/newsletter' );
+	if ( 'journal' === lindenweg16_stil() ) {
+		return array( 'lindenweg16/journal-start', 'lindenweg16/journal-geschichte', 'lindenweg16/journal-sets', 'lindenweg16/faq', 'lindenweg16/newsletter' );
 	}
 
 	return $sections;
@@ -151,8 +127,7 @@ function lindenweg16_stil_front_page_sections( array $sections ): array {
 add_filter( 'lindenweg16_front_page_sections', 'lindenweg16_stil_front_page_sections' );
 
 /**
- * Die Module des Haster Haken, wie sie in den Zeichnungen erscheinen.
- * Reihenfolge von oben nach unten an der Stange.
+ * Die Module des Haster Haken, von oben nach unten an der Stange.
  *
  * @return array<string, array{name: string, text: string}> Kürzel => Angaben.
  */
@@ -176,7 +151,7 @@ function lindenweg16_stil_module(): array {
 		),
 		'shr'  => array(
 			'name' => __( 'Schuhhalter', 'lindenweg16' ),
-			'text' => __( 'Radschuhe trocken an der Wand', 'lindenweg16' ),
+			'text' => __( 'ein Paar Radschuhe an der Wand', 'lindenweg16' ),
 		),
 	);
 }
@@ -239,92 +214,35 @@ function lindenweg16_stil_modul_preis( string $kuerzel ): string {
 }
 
 /**
- * Linien der Module in der Zeichnung, von oben nach unten an der Stange.
+ * Foto für das Werkstatt-Journal als <img> mit srcset.
  *
- * @return array<string, array{pfade: string, marke: int}> Kürzel => SVG-Pfade und Höhe der Positionsmarke.
- */
-function lindenweg16_stil_modul_pfade(): array {
-	return array(
-		'hmhr' => array(
-			'marke' => 150,
-			'pfade' => '<path d="M210 96h26v18h-26"/><path class="lw16-umriss" d="M232 114c-46 0-82 30-82 74h164c0-44-36-74-82-74Z"/><path d="M170 168c14-22 36-32 62-32M262 140c18 8 32 22 38 42"/>',
-		),
-		'bhr'  => array(
-			'marke' => 252,
-			'pfade' => '<path d="M210 236h120"/><path d="M210 230h10v12h-10"/><path class="lw16-umriss" d="M244 238c0 18 10 30 28 30s26-10 30-24ZM306 244c4 14 14 24 30 24s26-12 26-30Z"/>',
-		),
-		'mfa'  => array(
-			'marke' => 352,
-			'pfade' => '<path d="M210 330h18v10h-18"/><path class="lw16-umriss" d="M200 340h150v8c0 8-6 14-14 14H214c-8 0-14-6-14-14Z"/><path d="M200 340v-6M350 340v-6"/>',
-		),
-		'fhr'  => array(
-			'marke' => 432,
-			'pfade' => '<path d="M210 432h24"/><rect x="234" y="414" width="22" height="36" rx="11"/><rect class="lw16-umriss" x="256" y="404" width="100" height="56" rx="14"/><path d="M356 422h14c4 0 6 4 6 10s-2 10-6 10h-14"/>',
-		),
-		'shr'  => array(
-			'marke' => 534,
-			'pfade' => '<path d="M210 514h34M210 530h34"/><path d="M244 508v28"/><path class="lw16-umriss" d="M244 512c40-4 76 8 92 28 8 10 4 20-10 20h-74c-6 0-8-4-8-10Z"/><path d="M244 526c30 2 56 10 70 22" stroke-width="1" opacity=".5"/>',
-		),
-	);
-}
-
-/**
- * Die Zeichnung des Haster Haken: Wandhalter, senkrechte Holzstange und die
- * Module, als feine Linien. Jedes Modul trägt data-modul, damit Liste und
- * Zeichnung sich gegenseitig hervorheben können.
+ * Ohne eigenes Foto im Bildplatz nimmt das Journal die Fotos der bisherigen
+ * Startseite: Titelbild → Kachel „Sets“ → Hero, Detail → Kachel „Module“ → Hero.
  *
- * @param string $modus „plan“: mit Positionsnummern links (Montageplan).
- *                      „wand“: jedes Modul ist ein Link mit Namen und Preis
- *                      rechts daneben (Werkzeugwand).
+ * @param string $platz titel oder detail.
+ * @param string $sizes sizes-Attribut.
+ * @return string HTML oder leer, wenn kein Foto gewählt ist.
  */
-function lindenweg16_stil_zeichnung( string $modus = 'plan' ): string {
-	$module = lindenweg16_stil_module();
-	$pfade  = lindenweg16_stil_modul_pfade();
-	$wand   = 'wand' === $modus;
-	$i      = 0;
+function lindenweg16_journal_bild( string $platz, string $sizes = '100vw' ): string {
+	$reihe = 'titel' === $platz ? array( 'journal-titel', 'sets', 'hero' ) : array( 'journal-detail', 'module', 'hero' );
 
-	ob_start();
-	?>
-<svg class="lw16-zeichnung lw16-zeichnung--<?php echo esc_attr( $modus ); ?>" viewBox="<?php echo $wand ? '110 0 560 640' : '0 0 400 640'; ?>" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="<?php echo $wand ? 'group' : 'img'; ?>" aria-labelledby="lw16-zeichnung-titel-<?php echo esc_attr( $modus ); ?>">
-	<title id="lw16-zeichnung-titel-<?php echo esc_attr( $modus ); ?>"><?php esc_html_e( 'Haster Haken: senkrechte Holzstange an zwei Wandhaltern, daran von oben nach unten Helmhalter, Brillenhalter, Ablage, Flaschenhalter und Schuhhalter', 'lindenweg16' ); ?></title>
-	<?php if ( ! $wand ) : ?>
-	<g class="lw16-zeichnung__wand" stroke-width="1" opacity=".35"><path d="M120 16v608"/></g>
-	<?php endif; ?>
-	<g class="lw16-zeichnung__stange">
-		<rect x="190" y="20" width="20" height="600" rx="3"/>
-		<path d="M196 60v40M204 150v70M196 300v50M204 420v60M196 520v40" stroke-width="1" opacity=".45"/>
-		<path d="M150 36h40M150 604h40"/><rect x="132" y="28" width="22" height="16" rx="2"/><rect x="132" y="596" width="22" height="16" rx="2"/>
-	</g>
-	<?php
-	foreach ( $module as $kuerzel => $m ) :
-		++$i;
-		$y = $pfade[ $kuerzel ]['marke'];
-		if ( $wand ) :
-			$preis = lindenweg16_stil_modul_preis( $kuerzel );
-			?>
-	<a class="lw16-wand__platz" data-modul="<?php echo esc_attr( $kuerzel ); ?>" href="<?php echo esc_url( lindenweg16_stil_modul_url( $kuerzel ) ); ?>">
-		<rect class="lw16-wand__treffer" x="140" y="<?php echo (int) $y - 50; ?>" width="530" height="92" fill="transparent" stroke="none" pointer-events="all"/>
-		<g class="lw16-zeichnung__modul"><?php echo $pfade[ $kuerzel ]['pfade']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- feste Pfade. ?></g>
-		<path class="lw16-wand__faden" d="M384 <?php echo (int) $y; ?>h24" stroke-width="1"/>
-		<text class="lw16-wand__name" x="418" y="<?php echo (int) $y - 2; ?>" stroke="none" fill="currentColor"><?php echo esc_html( $m['name'] ); ?></text>
-		<text class="lw16-wand__preis" x="418" y="<?php echo (int) $y + 24; ?>" stroke="none" fill="currentColor"><?php echo esc_html( $preis ); ?></text>
-	</a>
-			<?php
-		else :
-			?>
-	<g class="lw16-zeichnung__modul" data-modul="<?php echo esc_attr( $kuerzel ); ?>"><?php echo $pfade[ $kuerzel ]['pfade']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- feste Pfade. ?></g>
-	<g class="lw16-zeichnung__nummer" data-modul="<?php echo esc_attr( $kuerzel ); ?>" stroke-width="1">
-		<path d="M184 <?php echo (int) $y; ?>H70"/>
-		<circle cx="56" cy="<?php echo (int) $y; ?>" r="14"/>
-		<text x="56" y="<?php echo (int) $y + 5; ?>" text-anchor="middle" stroke="none" fill="currentColor"><?php echo (int) $i; ?></text>
-	</g>
-			<?php
-		endif;
-	endforeach;
-	?>
-</svg>
-	<?php
-	return (string) ob_get_clean();
+	foreach ( $reihe as $slot ) {
+		$bild = lindenweg16_front_image( $slot );
+		if ( $bild ) {
+			return wp_get_attachment_image(
+				$bild['id'],
+				'2048x2048',
+				false,
+				array(
+					'class'   => 'lw16-journal__foto',
+					'sizes'   => $sizes,
+					'loading' => 'titel' === $platz ? 'eager' : 'lazy',
+				)
+			);
+		}
+	}
+
+	return '';
 }
 
 /**

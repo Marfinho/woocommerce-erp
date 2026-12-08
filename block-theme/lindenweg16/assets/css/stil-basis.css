@@ -1,5 +1,5 @@
 /*
- * Ruhige Stile – gemeinsame Grundlage (Montageplan, Systemkatalog, Werkzeugwand).
+ * Ruhige Stile – gemeinsame Grundlage (derzeit: Werkstatt-Journal).
  *
  * Lädt nur, wenn unter Design → Lindenweg16 → Stil einer der drei ruhigen
  * Stile gewählt ist. Farben und Schriften bleiben unberührt: Hier ändern sich
@@ -390,19 +390,6 @@ body.lw16-ruhig {
 	border-radius: 0 !important;
 	box-shadow: none !important;
 	border-left: var(--lw-rule);
-}
-
-/* Zeichnung des Haster Haken (inc/stil.php): Linien in Textfarbe. */
-.lw16-zeichnung {
-	display: block;
-	width: 100%;
-	height: auto;
-	color: var(--lw-text);
-}
-
-.lw16-zeichnung text {
-	font-family: var(--lw-font-mono);
-	font-size: 13px;
 }
 
 /* --------------------------------------------------------------------------
