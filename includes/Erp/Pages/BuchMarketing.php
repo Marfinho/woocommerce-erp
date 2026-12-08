@@ -619,7 +619,7 @@ class BuchMarketing {
 				'account'    => $e['konto'] ? Kontenrahmen::label( $e['konto'] ) : (string) $b->eur_kategorie,
 				'amount'     => (float) $b->betrag,
 				'free'       => (float) $free,
-				'file'       => ! empty( $b->datei_pfad ) ? wp_nonce_url( admin_url( 'admin-post.php?action=lw16_beleg_datei&id=' . $id ), 'lw16_beleg_datei_' . $id ) : '',
+				'file'       => ! empty( $b->datei_pfad ) ? \Lindenweg16\Erp\Shell::nonce_url( admin_url( 'admin-post.php?action=lw16_beleg_datei&id=' . $id ), 'lw16_beleg_datei_' . $id ) : '',
 				'suggestion' => $sug ? array(
 					'id'     => $sug[0]['id'],
 					'label'  => $labels[ $sug[0]['id'] ],

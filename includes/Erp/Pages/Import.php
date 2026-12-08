@@ -950,7 +950,7 @@ class Import {
 
 		return new WP_REST_Response( array(
 			'lines'   => $lines,
-			'pdf_url' => wp_nonce_url( admin_url( 'admin-post.php?action=lw16_betrieb_verfahren' ), 'lw16_betrieb_verfahren' ),
+			'pdf_url' => \Lindenweg16\Erp\Shell::nonce_url( admin_url( 'admin-post.php?action=lw16_betrieb_verfahren' ), 'lw16_betrieb_verfahren' ),
 		) );
 	}
 }

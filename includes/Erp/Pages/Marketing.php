@@ -1088,7 +1088,7 @@ class Marketing {
 				'part'    => (float) $b->anteil_betrag,
 				'is_km'   => $is_km,
 				'counts'  => $counts,
-				'file'    => ! empty( $b->datei_pfad ) ? wp_nonce_url( admin_url( 'admin-post.php?action=lw16_beleg_datei&id=' . (int) $b->id ), 'lw16_beleg_datei_' . (int) $b->id ) : '',
+				'file'    => ! empty( $b->datei_pfad ) ? \Lindenweg16\Erp\Shell::nonce_url( admin_url( 'admin-post.php?action=lw16_beleg_datei&id=' . (int) $b->id ), 'lw16_beleg_datei_' . (int) $b->id ) : '',
 			);
 		}
 

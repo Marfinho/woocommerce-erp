@@ -1574,7 +1574,7 @@ class BuchAbschluss {
 				'vergleich'        => $delta,
 				'kleinunternehmer' => 1 === (int) Settings::get( 'kleinunternehmer', 1 ),
 				'darf_export'      => $darf_export,
-				'pdf_url'          => $darf_export ? wp_nonce_url(
+				'pdf_url'          => $darf_export ? \Lindenweg16\Erp\Shell::nonce_url(
 					admin_url( 'admin-post.php?action=lw16_euer_pdf&from=' . rawurlencode( $period['von'] ) . '&to=' . rawurlencode( $period['bis'] ) ),
 					'lw16_euer_pdf'
 				) : '',
@@ -1793,7 +1793,7 @@ class BuchAbschluss {
 				'jahr'       => $jahr,
 				'admin_post' => $admin_post,
 				'bp_nonce'   => wp_create_nonce( 'lw16_bp_export' ),
-				'doku_url'   => wp_nonce_url( add_query_arg( 'action', 'lw16_verfahrensdoku', $admin_post ), 'lw16_verfahrensdoku' ),
+				'doku_url'   => \Lindenweg16\Erp\Shell::nonce_url( add_query_arg( 'action', 'lw16_verfahrensdoku', $admin_post ), 'lw16_verfahrensdoku' ),
 				'zip_ok'     => class_exists( 'ZipArchive' ),
 				'frueher'    => self::export_history(),
 				'dateien'    => self::export_files(),

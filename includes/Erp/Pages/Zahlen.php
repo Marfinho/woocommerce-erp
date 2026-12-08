@@ -1139,7 +1139,7 @@ class Zahlen {
 				'jahr'             => $jahr,
 				'admin_post'       => $admin_post,
 				'bp_nonce'         => wp_create_nonce( 'lw16_bp_export' ),
-				'doku_url'         => wp_nonce_url( add_query_arg( 'action', 'lw16_verfahrensdoku', $admin_post ), 'lw16_verfahrensdoku' ),
+				'doku_url'         => \Lindenweg16\Erp\Shell::nonce_url( add_query_arg( 'action', 'lw16_verfahrensdoku', $admin_post ), 'lw16_verfahrensdoku' ),
 				'kleinunternehmer' => 1 === (int) Settings::get( 'kleinunternehmer', 1 ),
 			)
 		);
@@ -1166,7 +1166,7 @@ class Zahlen {
 				'betrag'    => (float) $b->betrag,
 				'quelle'    => self::source_label( $b->quelle ),
 				'status'    => $status,
-				'datei'     => $b->datei_pfad ? wp_nonce_url( admin_url( 'admin-post.php?action=lw16_beleg_datei&id=' . (int) $b->id ), 'lw16_beleg_datei_' . (int) $b->id ) : '',
+				'datei'     => $b->datei_pfad ? \Lindenweg16\Erp\Shell::nonce_url( admin_url( 'admin-post.php?action=lw16_beleg_datei&id=' . (int) $b->id ), 'lw16_beleg_datei_' . (int) $b->id ) : '',
 			);
 		}
 
@@ -1198,7 +1198,7 @@ class Zahlen {
 				'betrag'     => (float) $r->betrag,
 				'erstellt'   => (string) $r->erstellt_am,
 				'storniert'  => isset( $r->storniert ) && 1 === (int) $r->storniert,
-				'url'        => wp_nonce_url( admin_url( 'admin-post.php?action=lw16_rechnung&id=' . (int) $r->id ), 'lw16_rechnung_' . (int) $r->id ),
+				'url'        => \Lindenweg16\Erp\Shell::nonce_url( admin_url( 'admin-post.php?action=lw16_rechnung&id=' . (int) $r->id ), 'lw16_rechnung_' . (int) $r->id ),
 			);
 		}
 
@@ -1279,7 +1279,7 @@ class Zahlen {
 				'ausgaben'         => (float) $rep['ausgaben_summe'],
 				'gewinn'           => (float) $rep['gewinn'],
 				'kleinunternehmer' => 1 === (int) Settings::get( 'kleinunternehmer', 1 ),
-				'pdf_url'          => wp_nonce_url(
+				'pdf_url'          => \Lindenweg16\Erp\Shell::nonce_url(
 					admin_url( 'admin-post.php?action=lw16_euer_pdf&from=' . rawurlencode( $von ) . '&to=' . rawurlencode( $bis ) ),
 					'lw16_euer_pdf'
 				),
