@@ -310,6 +310,8 @@ function lindenweg16_admin_page(): void {
 	);
 	$palette = lindenweg16_default_palette();
 
+	lindenweg16_stil_admin_card();
+
 	echo '<div class="card" id="lw16-farben" style="max-width:760px">';
 	echo '<h2>' . esc_html__( 'Farben', 'lindenweg16' ) . '</h2>';
 	if ( 'saved' === ( isset( $_GET['lw16-colors'] ) ? sanitize_key( wp_unslash( (string) $_GET['lw16-colors'] ) ) : '' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- nur Anzeige.

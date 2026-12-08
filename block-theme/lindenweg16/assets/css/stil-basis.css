@@ -1,0 +1,448 @@
+/*
+ * Ruhige Stile – gemeinsame Grundlage (Montageplan, Systemkatalog, Werkzeugwand).
+ *
+ * Lädt nur, wenn unter Design → Lindenweg16 → Stil einer der drei ruhigen
+ * Stile gewählt ist. Farben und Schriften bleiben unberührt: Hier ändern sich
+ * nur Formen, Tiefe und Bewegung. Die Stil-Dateien setzen darauf auf.
+ *
+ * Weg fällt: Glas, Farbflecken im Hintergrund, gedrehte Sticker, Eyebrow-
+ * Pillen über Überschriften, federnde Bewegung, schwebende Schatten.
+ */
+
+body.lw16-ruhig {
+	--lw-r-field: 4px;
+	--lw-r-image: 4px;
+	--lw-r-card: 6px;
+	--lw-r-large: 6px;
+	--lw-r-xl: 8px;
+	--lw-r-button: 4px;
+	--lw-r-pill: var(--lw-r-field);
+
+	--lw-spring: cubic-bezier(0.22, 1, 0.36, 1);
+	--lw-shadow-card: none;
+	--lw-shadow-hover: none;
+	--lw-shadow-float: 0 1px 0 var(--lw-line);
+	--lw-shadow-sticker: none;
+
+	--lw-glass: var(--lw-bg);
+	--lw-glass-filter: none;
+	--lw-glass-edge: transparent;
+
+	--lw-ring: none;
+	--lw-header-space: 72px;
+	--lw-rule: 1px solid var(--lw-line);
+	--lw-rule-strong: 1px solid var(--lw-text);
+}
+
+/* Keine Farbflecken hinter der Seite. */
+.lw16-ruhig .wp-site-blocks::before {
+	content: none;
+}
+
+.lw16-ruhig ::selection {
+	background: var(--lw-accent-1);
+	color: var(--lw-on-primary);
+}
+
+/* Fokus: ein klarer Rahmen ohne Hof. */
+.lw16-ruhig :where(a, button, input, select, textarea, summary, [tabindex], .wp-element-button):focus-visible {
+	outline: 2px solid var(--lw-text);
+	outline-offset: 3px;
+	box-shadow: none;
+}
+
+/* Keine Einblend-Bewegung für ganze Abschnitte. */
+@media (prefers-reduced-motion: no-preference) {
+	.lw16-ruhig main > *,
+	.lw16-ruhig main > .lw16-section {
+		animation: none !important;
+	}
+
+	.lw16-ruhig :is(h1, h2, .wp-block-heading) mark::before {
+		animation: none;
+	}
+}
+
+/* --------------------------------------------------------------------------
+ * Typografie
+ * ----------------------------------------------------------------------- */
+
+/* Die Überschrift trägt sich selbst – keine Pille darüber. */
+.lw16-ruhig .is-style-eyebrow:not(.wp-block-post-terms) {
+	display: none;
+}
+
+.lw16-ruhig .wp-block-post-terms.is-style-eyebrow {
+	padding: 0;
+	border: 0;
+	background: none;
+	border-radius: 0;
+	letter-spacing: 0.08em;
+	color: var(--lw-text-muted);
+}
+
+/* Marker: eine flache Linie unter dem Wort statt eines gedrehten Balkens. */
+.lw16-ruhig :is(h1, h2, h3, h4, .wp-block-heading, .wp-block-post-title) mark::before {
+	inset: auto -0.02em 0.02em -0.02em;
+	height: 0.12em;
+	border-radius: 0;
+	transform: none;
+}
+
+/* Sticker werden schlichte Etiketten: gerade, ohne Schatten. */
+.lw16-ruhig :is(.is-style-sticker, .lw16-sticker) {
+	transform: none !important;
+	box-shadow: none;
+	border-radius: var(--lw-r-field);
+	padding: 0.35em 0.6em;
+	font-size: var(--wp--preset--font-size--x-small);
+	letter-spacing: 0.04em;
+}
+
+.lw16-ruhig :is(.is-style-sticker, .lw16-sticker):hover {
+	transform: none;
+}
+
+.lw16-ruhig :is(.is-style-chip, .lw16-chip) {
+	border-radius: var(--lw-r-field);
+}
+
+/* --------------------------------------------------------------------------
+ * Header: eine feste Leiste über die ganze Breite statt einer Glas-Pille
+ * ----------------------------------------------------------------------- */
+
+.lw16-ruhig .lw16-site-header {
+	top: var(--wp-admin--admin-bar--height, 0px);
+	margin: 0;
+	padding: 0;
+	background: var(--lw-bg);
+	border-bottom: var(--lw-rule);
+}
+
+@media (max-width: 600px) {
+	.lw16-ruhig .lw16-site-header {
+		top: 0;
+	}
+}
+
+.lw16-ruhig .lw16-header {
+	padding: 10px var(--wp--preset--spacing--40);
+	border-radius: 0;
+	box-shadow: none !important;
+}
+
+.lw16-ruhig .lw16-header::before {
+	content: none;
+}
+
+.lw16-ruhig .lw16-header .wp-block-navigation .wp-block-navigation-item__content {
+	padding: 0.5em 0.85em;
+	border-radius: 0;
+	transition: color var(--lw-fast) ease;
+}
+
+.lw16-ruhig .lw16-header .wp-block-navigation .wp-block-navigation-item__content:hover {
+	background: none;
+	text-decoration: underline;
+	text-underline-offset: 0.35em;
+	text-decoration-thickness: 1px;
+}
+
+.lw16-ruhig .lw16-header .wp-block-navigation .current-menu-item > .wp-block-navigation-item__content,
+.lw16-ruhig .lw16-header .wp-block-navigation [aria-current="page"] {
+	background: none;
+	box-shadow: none;
+	text-decoration: underline;
+	text-underline-offset: 0.35em;
+	text-decoration-thickness: 2px;
+}
+
+.lw16-ruhig .lw16-header .wp-block-navigation__submenu-container {
+	border-radius: var(--lw-r-field);
+	box-shadow: none;
+}
+
+/* --------------------------------------------------------------------------
+ * Buttons: flach, kein Anheben, keine Schatten
+ * ----------------------------------------------------------------------- */
+
+.lw16-ruhig :where(
+	.wp-element-button,
+	.wp-block-button__link,
+	.wc-block-components-button:not(.is-link),
+	.woocommerce .button,
+	.woocommerce button.button,
+	.woocommerce a.button,
+	.woocommerce input.button,
+	.woocommerce #respond input#submit,
+	.single_add_to_cart_button
+) {
+	border-radius: var(--lw-r-button) !important;
+	transition: background-color var(--lw-fast) ease, color var(--lw-fast) ease, border-color var(--lw-fast) ease;
+	will-change: auto;
+}
+
+.lw16-ruhig :is(
+	.woocommerce .button,
+	.woocommerce button.button,
+	.woocommerce a.button,
+	.woocommerce input.button,
+	.woocommerce .button.alt,
+	.single_add_to_cart_button,
+	.wc-block-components-button:not(.is-link):not(.outlined),
+	.wp-block-button.is-style-primary .wp-block-button__link,
+	.wp-block-button.is-style-accent .wp-block-button__link,
+	.wp-block-button.is-style-soft .wp-block-button__link,
+	.wp-block-button.is-style-outline .wp-block-button__link,
+	.wc-block-components-button.outlined,
+	.wc-block-mini-cart__footer-cart
+) {
+	box-shadow: none !important;
+}
+
+.lw16-ruhig :is(
+	.wp-element-button,
+	.wp-block-button__link,
+	.wc-block-components-button:not(.is-link),
+	.woocommerce .button,
+	.single_add_to_cart_button
+):is(:hover, :active):not(:disabled):not([aria-disabled="true"]) {
+	transform: none;
+	box-shadow: none;
+}
+
+.lw16-ruhig :is(.woocommerce .button, .single_add_to_cart_button, .wc-block-components-button:not(.is-link):not(.outlined), .wp-block-button.is-style-primary .wp-block-button__link):hover:not(:disabled) {
+	background: color-mix(in srgb, var(--lw-primary) 82%, var(--lw-bg));
+}
+
+.lw16-ruhig :is(.wp-block-button.is-style-soft .wp-block-button__link, .wp-block-button.is-style-outline .wp-block-button__link, .wc-block-components-button.outlined) {
+	background: transparent !important;
+	border-color: var(--lw-text) !important;
+}
+
+.lw16-ruhig :is(.wp-block-button.is-style-soft .wp-block-button__link, .wp-block-button.is-style-outline .wp-block-button__link, .wc-block-components-button.outlined):hover {
+	background: var(--lw-text) !important;
+	color: var(--lw-bg) !important;
+}
+
+/* --------------------------------------------------------------------------
+ * Flächen: Karten werden Linien, Glas wird Fläche
+ * ----------------------------------------------------------------------- */
+
+.lw16-ruhig .wp-block-group.is-style-card {
+	border: var(--lw-rule);
+	box-shadow: none;
+}
+
+.lw16-ruhig .wp-block-group.is-style-card:hover {
+	transform: none;
+}
+
+.lw16-ruhig .wp-block-group.is-style-glass {
+	background: var(--lw-surface);
+	border: var(--lw-rule);
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+	box-shadow: none;
+}
+
+.lw16-ruhig :is(.wp-block-image.is-style-float img, .lw16-float) {
+	animation: none !important;
+	box-shadow: none;
+}
+
+/* --------------------------------------------------------------------------
+ * Produktkarten: Foto, Name, Preis – ohne Karte drumherum
+ * ----------------------------------------------------------------------- */
+
+.lw16-ruhig .wc-block-product-template .wc-block-product,
+.lw16-ruhig .lw16-products .wc-block-product {
+	padding: 0 0 12px;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+}
+
+.lw16-ruhig .wc-block-product-template .wc-block-product:is(:hover, :focus-within) {
+	transform: none;
+	box-shadow: none;
+}
+
+.lw16-ruhig .wc-block-product-template .wc-block-product > :not(.lw16-card-media) {
+	padding-inline: 0;
+}
+
+.lw16-ruhig .wc-block-product:hover .wc-block-components-product-image img {
+	transform: none;
+}
+
+.lw16-ruhig .wc-block-product .wc-block-components-product-image {
+	background: var(--lw-surface);
+}
+
+.lw16-ruhig .wc-block-product:hover .wp-block-post-title a {
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+
+/* --------------------------------------------------------------------------
+ * Gemeinsame Abschnitte: FAQ, Newsletter, Footer
+ * ----------------------------------------------------------------------- */
+
+.lw16-ruhig .lw16-faq__list {
+	gap: 0 !important;
+	border-top: var(--lw-rule-strong);
+}
+
+.lw16-ruhig .lw16-faq__item {
+	margin: 0 !important;
+	border-radius: 0 !important;
+	background: none !important;
+	box-shadow: none !important;
+	border-bottom: var(--lw-rule);
+}
+
+.lw16-ruhig .lw16-faq__item summary {
+	padding-inline: 0 !important;
+}
+
+.lw16-ruhig .lw16-faq__item > :not(summary) {
+	padding-inline: 0 !important;
+}
+
+.lw16-ruhig .lw16-newsletter {
+	border: 0 !important;
+	border-top: var(--lw-rule-strong) !important;
+	border-radius: 0 !important;
+	background: none !important;
+	padding-inline: 0 !important;
+}
+
+.lw16-ruhig .lw16-newsletter__form {
+	padding: 0;
+	gap: 0;
+	border-radius: var(--lw-r-field);
+	background: var(--lw-surface);
+	border: 1px solid var(--lw-text);
+}
+
+.lw16-ruhig .lw16-newsletter__form:focus-within {
+	box-shadow: none;
+	outline: 2px solid var(--lw-text);
+	outline-offset: 2px;
+}
+
+.lw16-ruhig .lw16-newsletter__form button {
+	align-self: stretch;
+	border-radius: 0;
+	transition: background-color var(--lw-fast) ease;
+}
+
+.lw16-ruhig .lw16-newsletter__form button:is(:hover, :active) {
+	transform: none;
+	background: color-mix(in srgb, var(--lw-primary) 82%, var(--lw-bg));
+}
+
+/* FAQ: schlichtes Plus, das zum Minus wird – kein Kreis, keine Feder. */
+.lw16-ruhig .lw16-faq__item > summary {
+	padding-right: 2.5em;
+}
+
+.lw16-ruhig .lw16-faq__item > summary::after {
+	content: none;
+}
+
+.lw16-ruhig .lw16-faq__item > summary::before {
+	right: 0;
+	transition: transform var(--lw-base) var(--lw-smooth);
+}
+
+/* Mobiles Menü: Knopf und Fläche ohne Rundung, Glas und Schatten. */
+.lw16-ruhig .wp-block-navigation__responsive-container-open {
+	background: none;
+	box-shadow: none;
+	border: 1px solid var(--lw-text);
+	border-radius: var(--lw-r-button);
+}
+
+.lw16-ruhig .lw16-header .wp-block-navigation__responsive-container.is-menu-open {
+	inset: 0;
+	border-radius: 0;
+	background: var(--lw-bg) !important;
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+	box-shadow: none;
+}
+
+.lw16-ruhig .lw16-payments .is-style-chip {
+	border-radius: 2px;
+	padding: 0.3em 0.55em;
+}
+
+/* Mini-Cart-Drawer und Suche: Fläche statt Glas. */
+.lw16-ruhig :is(.wc-block-mini-cart__drawer, .wc-block-components-drawer) {
+	-webkit-backdrop-filter: none !important;
+	backdrop-filter: none !important;
+}
+
+.lw16-ruhig .wc-block-components-drawer {
+	background: var(--lw-bg) !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	border-left: var(--lw-rule);
+}
+
+/* Zeichnung des Haster Haken (inc/stil.php): Linien in Textfarbe. */
+.lw16-zeichnung {
+	display: block;
+	width: 100%;
+	height: auto;
+	color: var(--lw-text);
+}
+
+.lw16-zeichnung text {
+	font-family: var(--lw-font-mono);
+	font-size: 13px;
+}
+
+/* --------------------------------------------------------------------------
+ * Shop-Seiten: Kopf und Filter ohne Kästen
+ * ----------------------------------------------------------------------- */
+
+.lw16-ruhig .lw16-archive-head {
+	padding: var(--wp--preset--spacing--30) 0 var(--wp--preset--spacing--20) !important;
+	border-radius: 0;
+	background: none;
+	border: 0;
+	border-bottom: var(--lw-rule-strong);
+	box-shadow: none;
+}
+
+.lw16-ruhig .lw16-shop-filters .wc-block-product-filters,
+.lw16-ruhig .lw16-shop-filters .wc-block-product-filters__overlay-content,
+.lw16-ruhig .lw16-shop-filters .wc-block-product-filters__overlay-dialog {
+	padding-inline: 0 !important;
+	border-radius: 0 !important;
+	background: none !important;
+	box-shadow: none !important;
+}
+
+.lw16-ruhig .lw16-shop-filters {
+	border-bottom: var(--lw-rule);
+	padding-bottom: var(--wp--preset--spacing--20);
+}
+
+.lw16-ruhig .wc-block-product-filter-chips__item {
+	transition: border-color var(--lw-fast) ease, background-color var(--lw-fast) ease;
+}
+
+.lw16-ruhig .wc-block-product-filter-chips__item:is(:hover, :active):not(:disabled) {
+	transform: none;
+	border-color: var(--lw-text) !important;
+}
+
+.lw16-ruhig .wc-block-product-filter-chips__item[aria-checked="true"] {
+	background: var(--lw-text) !important;
+	color: var(--lw-bg) !important;
+	border-color: var(--lw-text) !important;
+}

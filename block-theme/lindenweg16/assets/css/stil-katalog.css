@@ -1,0 +1,279 @@
+/*
+ * Stil „Systemkatalog“ – ruhig wie ein Katalog für Möbelsysteme.
+ *
+ * Große Produktfotos auf heller Fläche, viel Luft, Preise schlicht gesetzt.
+ * Die Holzstange läuft als sandfarbene Linie (accent-4) links an der Seite
+ * herunter: oben und unten ein Wandhalter, die Abschnitte hängen daran wie
+ * Module. Rot (accent-1) bleibt dem Unterstrich im Titel vorbehalten.
+ */
+
+body.lw16-stil-katalog {
+	--lw-r-field: 4px;
+	--lw-r-image: 2px;
+	--lw-r-card: 2px;
+	--lw-r-button: 999px;
+	--lw-stange: 6px;
+	--lw-stange-abstand: clamp(18px, 1rem + 3vw, 64px);
+}
+
+.lw16-stil-katalog main h2.wp-block-heading {
+	font-size: var(--wp--preset--font-size--xx-large);
+	letter-spacing: -0.03em;
+	line-height: 1.05;
+}
+
+/* --------------------------------------------------------------------------
+ * Die Stange: eine durchgehende Linie über alle Katalog-Abschnitte
+ * ----------------------------------------------------------------------- */
+
+.lw16-stil-katalog .lw16-kat {
+	position: relative;
+	margin-block: 0 !important;
+	padding-left: var(--lw-stange-abstand);
+	padding-block: var(--wp--preset--spacing--60) 0;
+	border-left: var(--lw-stange) solid var(--lw-accent-4);
+}
+
+.lw16-stil-katalog .lw16-kat--start {
+	margin-top: var(--wp--preset--spacing--50) !important;
+	padding-top: var(--wp--preset--spacing--40);
+}
+
+.lw16-stil-katalog .lw16-kat:last-of-type,
+.lw16-stil-katalog .lw16-kat--module {
+	padding-bottom: var(--wp--preset--spacing--60);
+}
+
+.lw16-stil-katalog .lw16-kat--module + * {
+	margin-top: var(--wp--preset--spacing--70) !important;
+}
+
+/* Wandhalter oben und unten an der Stange. */
+.lw16-stil-katalog .lw16-kat--start::before,
+.lw16-stil-katalog .lw16-kat--module::after {
+	content: "";
+	position: absolute;
+	left: calc(var(--lw-stange) * -1 - 7px);
+	width: calc(var(--lw-stange) + 14px);
+	height: 14px;
+	border: 2px solid var(--lw-text);
+	border-radius: 2px;
+	background: var(--lw-bg);
+}
+
+.lw16-stil-katalog .lw16-kat--start::before {
+	top: -2px;
+}
+
+.lw16-stil-katalog .lw16-kat--module::after {
+	bottom: -2px;
+}
+
+/* Jeder Abschnittskopf hängt mit einem kurzen Arm an der Stange. */
+.lw16-kat__kopf {
+	position: relative;
+	display: grid;
+	gap: var(--wp--preset--spacing--20) var(--wp--preset--spacing--60);
+	align-items: end;
+	margin-bottom: var(--wp--preset--spacing--50);
+}
+
+.lw16-kat__kopf::before {
+	content: "";
+	position: absolute;
+	top: 0.55em;
+	left: calc(var(--lw-stange-abstand) * -1);
+	width: calc(var(--lw-stange-abstand) - 12px);
+	height: 2px;
+	background: var(--lw-accent-4);
+}
+
+@media (min-width: 900px) {
+	.lw16-kat__kopf {
+		grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+	}
+}
+
+.lw16-kat__kopf :is(h2, p) {
+	margin: 0;
+}
+
+.lw16-kat__kopf p {
+	max-width: 46ch;
+	color: var(--lw-text-muted);
+}
+
+/* --------------------------------------------------------------------------
+ * Oben: Text links, großes Foto rechts
+ * ----------------------------------------------------------------------- */
+
+.lw16-kat-start {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--wp--preset--spacing--50);
+	align-items: center;
+}
+
+@media (min-width: 900px) {
+	.lw16-kat-start {
+		grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+		gap: var(--wp--preset--spacing--60);
+	}
+}
+
+.lw16-kat-start__text > * + * {
+	margin-top: var(--wp--preset--spacing--30);
+}
+
+.lw16-kat-start__titel {
+	margin: 0;
+	font-size: clamp(2.5rem, 1.6rem + 3.4vw, 4.5rem);
+	font-weight: 800;
+	letter-spacing: -0.04em;
+	line-height: 1;
+}
+
+.lw16-kat-start__intro {
+	max-width: 40ch;
+	color: var(--lw-text-muted);
+	font-size: var(--wp--preset--font-size--large);
+	line-height: 1.5;
+}
+
+.lw16-kat-start__preis {
+	font-weight: 600;
+}
+
+.lw16-kat-start__preis .lw-mono {
+	font-weight: 500;
+}
+
+.lw16-kat-start .wp-block-buttons {
+	margin-top: var(--wp--preset--spacing--40) !important;
+}
+
+.lw16-kat-start__foto {
+	justify-self: center;
+}
+
+.lw16-kat-start__foto .wp-block-image {
+	margin: 0;
+}
+
+.lw16-kat-start__foto img {
+	display: block;
+	width: auto;
+	max-width: 100%;
+	max-height: min(78vh, 780px);
+	border-radius: 0;
+}
+
+@media (max-width: 899px) {
+	.lw16-kat-start__foto img {
+		max-height: 58vh;
+	}
+}
+
+/* --------------------------------------------------------------------------
+ * Katalog-Raster: Sets groß, Module kleiner
+ * ----------------------------------------------------------------------- */
+
+.lw16-stil-katalog .lw16-kat__raster .wc-block-product-template {
+	gap: var(--wp--preset--spacing--50) var(--wp--preset--spacing--40) !important;
+}
+
+.lw16-stil-katalog .lw16-kat__raster .wc-block-product {
+	gap: 0;
+}
+
+.lw16-stil-katalog .lw16-kat__raster .wc-block-components-product-image {
+	margin-bottom: var(--wp--preset--spacing--30) !important;
+}
+
+.lw16-stil-katalog .lw16-kat__raster--sets .wc-block-components-product-image img {
+	aspect-ratio: 4 / 5;
+	object-fit: contain;
+	background: var(--lw-surface);
+}
+
+.lw16-stil-katalog .lw16-kat__raster .wp-block-post-title {
+	margin: 0 !important;
+	font-family: var(--lw-font-heading) !important;
+	font-weight: 800 !important;
+	letter-spacing: -0.02em;
+}
+
+.lw16-stil-katalog .lw16-kat__raster--sets .wp-block-post-title {
+	font-size: var(--wp--preset--font-size--x-large) !important;
+}
+
+.lw16-stil-katalog .lw16-kat__raster--module .wp-block-post-title {
+	font-size: var(--wp--preset--font-size--large) !important;
+}
+
+.lw16-stil-katalog .lw16-kat__raster .wp-block-woocommerce-product-summary,
+.lw16-stil-katalog .lw16-kat__raster .wc-block-components-product-summary {
+	margin: 0.4rem 0 0;
+	max-width: 44ch;
+	color: var(--lw-text-muted);
+	font-size: var(--wp--preset--font-size--small);
+	line-height: 1.5;
+}
+
+.lw16-stil-katalog .lw16-kat__raster--module .wp-block-woocommerce-product-summary {
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+.lw16-kat__kauf {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1rem;
+	margin-top: var(--wp--preset--spacing--30) !important;
+	padding-top: var(--wp--preset--spacing--20);
+	border-top: var(--lw-rule);
+}
+
+.lw16-kat__kauf .wc-block-components-product-price {
+	margin-right: auto !important;
+	font-size: var(--wp--preset--font-size--large);
+}
+
+.lw16-kat__kauf :is(.wp-block-button, .wp-block-woocommerce-product-button) {
+	margin: 0 !important;
+}
+
+.lw16-kat__kauf .wp-block-button__link {
+	min-height: 40px;
+	padding: 0.55em 1.1em !important;
+	font-size: var(--wp--preset--font-size--small);
+}
+
+.lw16-stil-katalog .lw16-kat__raster--module .wc-block-product-template {
+	grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+@media (min-width: 782px) {
+	.lw16-stil-katalog .lw16-kat__raster--module .wc-block-product-template {
+		grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+	}
+}
+
+@media (max-width: 600px) {
+	.lw16-stil-katalog .lw16-kat__raster--sets .wc-block-product-template {
+		grid-template-columns: minmax(0, 1fr) !important;
+	}
+}
+
+/* Übrige Seiten: Produktfotos auf heller Fläche, ohne Rahmen. */
+.lw16-stil-katalog .wc-block-product .wc-block-components-product-image img {
+	object-fit: contain;
+}
+
+.lw16-stil-katalog main :is(.lw16-section-head) {
+	padding-top: var(--wp--preset--spacing--30);
+	border-top: var(--lw-rule);
+}
