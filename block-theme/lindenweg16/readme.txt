@@ -3,7 +3,7 @@ Contributors: lindenweg16
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.9.15
+Stable tag: 1.9.16
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 WC requires at least: 10.0
@@ -253,6 +253,9 @@ Filter: lindenweg16_shop_inserts (Zitat und Hinweis im Shop-Raster).
 Aktion: lindenweg16_newsletter_confirmed (bei jeder bestätigten Adresse).
 
 == Changelog ==
+
+= 1.9.16 =
+* Design → Lindenweg16 → Stil: drei ruhige Stile zur Auswahl (Montageplan, Systemkatalog, Werkzeugwand), Vorschau über ?lw16-stil=…; Standard bleibt „Verspielt“, die Seite ändert sich erst nach dem Umschalten. Farben und Schriften bleiben gleich.
 
 = 1.9.15 =
 * Warenkorb: Fortschritt „Noch X € bis zum kostenlosen Versand“ jetzt auch über der Summen-Karte, nicht nur im Mini-Warenkorb

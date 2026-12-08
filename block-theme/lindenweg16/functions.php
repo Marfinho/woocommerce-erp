@@ -512,6 +512,7 @@ function lindenweg16_payment_methods(): array {
 }
 
 require_once get_template_directory() . '/inc/colors.php';
+require_once get_template_directory() . '/inc/stil.php';
 require_once get_template_directory() . '/inc/haster-logo.php';
 require_once get_template_directory() . '/inc/newsletter.php';
 require_once get_template_directory() . '/inc/kundenstimmen.php';

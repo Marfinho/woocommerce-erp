@@ -1,0 +1,287 @@
+/*
+ * Stil „Werkzeugwand“ – die Startseite ist die Wand neben dem Fahrrad.
+ *
+ * Oben eine Fläche in accent-4 (Sand, wie das Holzbrett in der Werkstatt).
+ * Darauf die Holzstange; jedes Modul hat seinen gestrichelten Umriss mit Name
+ * und Preis und führt zum Produkt. Liegt ein Modul im Warenkorb, füllt es
+ * seinen Platz in Rot (accent-1). Flache Flächen, keine Schatten.
+ */
+
+body.lw16-stil-wand {
+	--lw-r-field: 3px;
+	--lw-r-image: 0px;
+	--lw-r-card: 0px;
+	--lw-r-button: 3px;
+	--lw-wand: var(--lw-accent-4);
+}
+
+.lw16-stil-wand main h2.wp-block-heading {
+	font-size: var(--wp--preset--font-size--xx-large);
+	letter-spacing: -0.03em;
+	line-height: 1.05;
+}
+
+/* Die Startseite beginnt direkt mit der Wand unter dem Header. */
+.lw16-stil-wand .lw16-main--front {
+	padding-top: 0 !important;
+	margin-top: 0 !important;
+}
+
+.lw16-stil-wand .lw16-main--front > .lw16-wand:first-child {
+	margin-top: 0 !important;
+}
+
+/* --------------------------------------------------------------------------
+ * Die Wand
+ * ----------------------------------------------------------------------- */
+
+.lw16-wand {
+	background: var(--lw-wand);
+	color: var(--lw-on-accent);
+	padding: var(--wp--preset--spacing--60) var(--wp--preset--spacing--40) var(--wp--preset--spacing--50);
+}
+
+.lw16-wand__innen {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--wp--preset--spacing--50);
+	align-items: center;
+	max-width: var(--wp--style--global--wide-size, 1280px);
+	margin-inline: auto;
+}
+
+@media (min-width: 900px) {
+	.lw16-wand__innen {
+		grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+		gap: var(--wp--preset--spacing--60);
+	}
+}
+
+.lw16-wand__text > * + * {
+	margin-top: var(--wp--preset--spacing--30);
+}
+
+.lw16-wand__titel {
+	margin: 0;
+	font-size: clamp(2.6rem, 1.5rem + 4.2vw, 5.25rem);
+	font-weight: 800;
+	letter-spacing: -0.045em;
+	line-height: 0.95;
+	max-width: 10ch;
+}
+
+.lw16-wand__intro {
+	max-width: 42ch;
+	font-size: var(--wp--preset--font-size--large);
+	line-height: 1.5;
+}
+
+.lw16-wand__status {
+	font-family: var(--lw-font-mono);
+	font-size: var(--wp--preset--font-size--small);
+	letter-spacing: 0.01em;
+}
+
+.lw16-wand .wp-block-buttons {
+	margin-top: var(--wp--preset--spacing--40) !important;
+}
+
+/* Brett mit der Zeichnung */
+.lw16-wand__brett {
+	display: grid;
+	justify-items: center;
+	gap: var(--wp--preset--spacing--20);
+}
+
+.lw16-wand__brett .lw16-zeichnung {
+	width: 100%;
+	max-width: 620px;
+	max-height: min(80vh, 720px);
+	color: var(--lw-on-accent);
+	overflow: visible;
+}
+
+.lw16-zeichnung--wand .lw16-zeichnung__stange rect:first-child {
+	fill: var(--lw-bg);
+}
+
+.lw16-zeichnung--wand .lw16-zeichnung__stange rect + path {
+	opacity: 0.35;
+}
+
+/* Jeder Platz: gestrichelter Umriss, Name und Preis daneben. */
+.lw16-wand__platz {
+	color: var(--lw-on-accent);
+	text-decoration: none;
+	cursor: pointer;
+	outline: none;
+}
+
+.lw16-wand__platz .lw16-zeichnung__modul :is(path, rect) {
+	stroke-dasharray: 5 5;
+	transition: fill var(--lw-fast) ease;
+}
+
+.lw16-wand__platz .lw16-zeichnung__modul .lw16-umriss {
+	fill: color-mix(in srgb, var(--lw-on-accent) 6%, transparent);
+}
+
+.lw16-zeichnung .lw16-wand__name {
+	font-family: var(--lw-font-heading);
+	font-size: 27px;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+}
+
+.lw16-zeichnung .lw16-wand__preis {
+	font-family: var(--lw-font-mono);
+	font-size: 19px;
+}
+
+.lw16-wand__faden {
+	stroke-dasharray: 2 4;
+}
+
+.lw16-wand__platz:is(:hover, :focus-visible, .is-aktiv) .lw16-zeichnung__modul :is(path, rect) {
+	stroke-dasharray: none;
+}
+
+.lw16-wand__platz:is(:hover, :focus-visible, .is-aktiv) .lw16-zeichnung__modul .lw16-umriss {
+	fill: var(--lw-bg);
+}
+
+.lw16-wand__platz:is(:hover, :focus-visible, .is-aktiv) .lw16-wand__name {
+	text-decoration: underline;
+	text-decoration-thickness: 2px;
+	text-underline-offset: 4px;
+}
+
+.lw16-wand__platz:focus-visible .lw16-wand__name {
+	outline: 2px solid currentColor;
+}
+
+/* Liegt im Warenkorb: der Platz ist belegt. */
+.lw16-wand__platz.is-belegt .lw16-zeichnung__modul :is(path, rect) {
+	stroke-dasharray: none;
+}
+
+.lw16-wand__platz.is-belegt .lw16-zeichnung__modul .lw16-umriss {
+	fill: var(--lw-accent-1);
+}
+
+.lw16-wand__basis {
+	color: var(--lw-on-accent);
+	font-size: var(--wp--preset--font-size--small);
+	text-underline-offset: 0.25em;
+}
+
+@media (max-width: 899px) {
+	.lw16-wand__brett .lw16-zeichnung {
+		max-height: none;
+	}
+
+	.lw16-zeichnung .lw16-wand__name {
+		font-size: 32px;
+	}
+
+	.lw16-zeichnung .lw16-wand__preis {
+		font-size: 23px;
+	}
+}
+
+/* --------------------------------------------------------------------------
+ * Sets: drei Bretter
+ * ----------------------------------------------------------------------- */
+
+.lw16-wand-sets {
+	padding-top: var(--wp--preset--spacing--60);
+}
+
+.lw16-wand-sets__kopf {
+	display: grid;
+	gap: var(--wp--preset--spacing--20) var(--wp--preset--spacing--60);
+	align-items: end;
+	margin-bottom: var(--wp--preset--spacing--40);
+}
+
+@media (min-width: 900px) {
+	.lw16-wand-sets__kopf {
+		grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+	}
+}
+
+.lw16-wand-sets__kopf :is(h2, p) {
+	margin: 0;
+}
+
+.lw16-wand-sets__kopf p {
+	max-width: 46ch;
+	color: var(--lw-text-muted);
+}
+
+.lw16-stil-wand .lw16-wand-sets__raster .wc-block-product {
+	gap: 0;
+	padding: 0;
+	background: var(--lw-surface);
+}
+
+.lw16-stil-wand .lw16-wand-sets__raster .wc-block-components-product-image {
+	margin: 0 !important;
+	border-bottom: 4px solid var(--lw-wand);
+}
+
+.lw16-wand-sets__text {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	padding: var(--wp--preset--spacing--30);
+}
+
+.lw16-wand-sets__text .wp-block-post-title {
+	margin: 0 !important;
+	font-family: var(--lw-font-heading) !important;
+	font-size: var(--wp--preset--font-size--x-large) !important;
+	font-weight: 800 !important;
+	letter-spacing: -0.02em;
+}
+
+.lw16-wand-sets__text :is(.wp-block-woocommerce-product-summary, .wc-block-components-product-summary) {
+	margin: 0.4rem 0 0;
+	color: var(--lw-text-muted);
+	font-size: var(--wp--preset--font-size--small);
+	line-height: 1.5;
+}
+
+.lw16-wand-sets__kauf {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1rem;
+	margin-top: auto !important;
+	padding-top: var(--wp--preset--spacing--30);
+}
+
+.lw16-wand-sets__kauf .wc-block-components-product-price {
+	margin-right: auto !important;
+	font-size: var(--wp--preset--font-size--large);
+}
+
+.lw16-wand-sets__kauf :is(.wp-block-button, .wp-block-woocommerce-product-button) {
+	margin: 0 !important;
+}
+
+@media (max-width: 600px) {
+	.lw16-stil-wand .lw16-wand-sets__raster .wc-block-product-template {
+		grid-template-columns: minmax(0, 1fr) !important;
+	}
+}
+
+/* Übrige Seiten: Produktfotos mit einer sandfarbenen Kante, wie an der Wand. */
+.lw16-stil-wand .wc-block-product .wc-block-components-product-image {
+	border-bottom: 3px solid var(--lw-wand);
+}
+
+.lw16-stil-wand main :is(.lw16-section-head) {
+	padding-top: var(--wp--preset--spacing--30);
+	border-top: var(--lw-rule-strong);
+}
