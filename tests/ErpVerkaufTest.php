@@ -303,7 +303,7 @@ class ErpVerkaufTest extends TestCase {
 	public function test_preisliste_steuerhinweis() {
 		$this->assertStringContainsString( '§ 19 UStG', Verkauf::price_list_tax_note( true, 0.19 ) );
 		$this->assertStringNotContainsString( 'zuzüglich', Verkauf::price_list_tax_note( true, 0.19 ) );
-		$this->assertStringContainsString( 'zuzüglich 19 %', Verkauf::price_list_tax_note( false, 0.19 ) );
+		$this->assertStringContainsString( 'inklusive 19 %', Verkauf::price_list_tax_note( false, 0.19 ) );
 	}
 
 	public function test_preisliste_mailtext_mit_link_und_rabatt() {

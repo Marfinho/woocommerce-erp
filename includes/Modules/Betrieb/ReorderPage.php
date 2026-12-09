@@ -27,6 +27,12 @@ class ReorderPage {
 	const NONCE = 'lw16_nachbestellen';
 
 	/**
+	 * Shop-Kategorien (Slugs), aus denen Händler bestellen dürfen.
+	 * Kassenprodukte und alles andere gehören nicht ins Händlersortiment.
+	 */
+	const DEALER_CATEGORIES = array( 'module', 'sets', 'gutschein' );
+
+	/**
 	 * Hooks registrieren.
 	 */
 	public function register() {
@@ -127,7 +133,7 @@ class ReorderPage {
 
 			// Nur verkäufliche Artikel – ein Token darf keine internen
 			// Baugruppen bestellen.
-			if ( ! $article || ! $article['sellable'] ) {
+			if ( ! $article || ! $article['sellable'] || ! self::article_in_dealer_range( $article ) ) {
 				continue;
 			}
 
@@ -387,8 +393,10 @@ class ReorderPage {
 	 */
 	public static function catalog() {
 		$articles = array();
-		foreach ( ArticleRepository::selectable( true ) as $article ) {
-			$articles[ (int) $article['id'] ] = $article;
+		foreach ( ArticleRepository::selectable( true, true ) as $article ) {
+			if ( self::article_in_dealer_range( $article ) ) {
+				$articles[ (int) $article['id'] ] = $article;
+			}
 		}
 
 		// Ohne WooCommerce bleibt der Artikelstamm die einzige Quelle.
@@ -463,6 +471,40 @@ class ReorderPage {
 			'discountable' => (int) $article['discountable'],
 			'image'        => $product ? $product->get_image( 'thumbnail' ) : '',
 		);
+	}
+
+	/**
+	 * Gehört ein Produkt mit diesen Kategorien ins Händlersortiment? – reine Regel.
+	 *
+	 * @param string[] $slugs Kategorie-Slugs des Shop-Produkts.
+	 * @return bool
+	 */
+	public static function in_dealer_range( array $slugs ) {
+		return (bool) array_intersect( array_map( 'strval', $slugs ), self::DEALER_CATEGORIES );
+	}
+
+	/**
+	 * Gehört ein Betriebsartikel ins Händlersortiment?
+	 *
+	 * Nur Artikel mit Shop-Produkt in einer der Kategorien Module, Sets oder
+	 * Gutschein. Kassenprodukte haben kein Shop-Produkt und fallen damit
+	 * immer heraus.
+	 *
+	 * @param array $article Betriebsartikel.
+	 * @return bool
+	 */
+	public static function article_in_dealer_range( array $article ) {
+		if ( ! empty( $article['pos_only'] ) || empty( $article['wc_product_id'] ) ) {
+			return false;
+		}
+
+		if ( ! function_exists( 'wp_get_post_terms' ) ) {
+			return true;
+		}
+
+		$slugs = wp_get_post_terms( (int) $article['wc_product_id'], 'product_cat', array( 'fields' => 'slugs' ) );
+
+		return is_array( $slugs ) && self::in_dealer_range( $slugs );
 	}
 
 	/**

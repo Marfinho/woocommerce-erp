@@ -304,7 +304,7 @@ class Verkauf {
 		}
 
 		/* translators: %s: Steuersatz, z. B. 19 %. */
-		return sprintf( __( 'Alle Preise zuzüglich %s Umsatzsteuer.', 'lindenweg16' ), str_replace( '.', ',', (string) round( (float) $vat * 100, 1 ) ) . ' %' );
+		return sprintf( __( 'Alle Preise inklusive %s Umsatzsteuer.', 'lindenweg16' ), str_replace( '.', ',', (string) round( (float) $vat * 100, 1 ) ) . ' %' );
 	}
 
 	/**
@@ -1532,7 +1532,7 @@ class Verkauf {
 			'days'     => (int) $resolved['payment_terms_days'],
 			'source'   => (string) $resolved['source'],
 			'rows'     => self::price_list_rows(
-				ArticleRepository::all(),
+				array_filter( ArticleRepository::all(), array( ReorderPage::class, 'article_in_dealer_range' ) ),
 				array(
 					'vat'      => $vat,
 					'net_base' => $net_base,

@@ -174,14 +174,17 @@ class DiscountResolver {
 	/**
 	 * Rechnet der Grundpreis der Händler ohne Umsatzsteuer?
 	 *
-	 * Vorgabe: ja (Einstellung „haendler_grundpreis_netto“). Ohne
-	 * Kleinunternehmerregelung immer ja.
+	 * Nur für Kleinunternehmer, Vorgabe ja (Einstellung
+	 * „haendler_grundpreis_netto“). Wer Umsatzsteuer ausweist, speichert
+	 * Aufträge weiter brutto: Der Händler zieht die Vorsteuer ab, und die
+	 * Umsatzsteuer-Auswertung (Steuer::vat_with_manual) rechnet aus dem
+	 * Bruttowert heraus.
 	 *
 	 * @return bool
 	 */
 	public static function net_base() {
 		if ( 1 !== (int) \Lindenweg16\Core\Settings::get( 'kleinunternehmer', 1 ) ) {
-			return true;
+			return false;
 		}
 
 		return 1 === (int) \Lindenweg16\Core\Settings::get( 'haendler_grundpreis_netto', 1 );
