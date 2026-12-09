@@ -7,6 +7,18 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.120.2] – 2026-12-09
+
+### Behoben: Händlerrabatt fehlte auf der Nachbestellseite
+- Die Nachbestellseite zeigte je Artikel nur einen Preis. Der Händlerrabatt erschien erst nach dem Eintragen von Mengen in der Summe.
+- Jetzt zeigt jeder Artikel wie die Preisliste in der Akte **UVP**, **Händlerpreis** und **Ihr Preis** mit Rabatt-Plakette (`ReorderPage::row_prices()`). Erreicht die Bestellung eine bessere Staffel, ändern sich „Ihr Preis“ und die Plakette sofort mit.
+
+### Geändert: Design der Nachbestellseite
+- Karten je Artikel in Schwarz und Rot (CI), Plus- und Minus-Knöpfe für die Menge, große Ziele für den Daumen.
+- Bestellwert, Rabatt, Gesamtpreis und „Bestellung anfragen“ stehen unten fest im Bild.
+- Am Handy eine Spalte, ab 640 px Breite Preisspalten mit Überschriften.
+- Tests in `tests/ReorderPricesTest.php`. Betriebsanleitung B.12 ergänzt.
+
 ## [0.120.1] – 2026-12-09
 
 ### Behoben: Preisliste ließ sich nicht öffnen
