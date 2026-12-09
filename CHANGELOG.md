@@ -7,6 +7,18 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.120.0] – 2026-12-09
+
+### Neu: Überweisungen über FinTS (Vivid Business)
+- **Überweisungen** auf der Seite Bankabgleich (Knopf neben „Über FinTS abrufen“): SEPA-Einzelüberweisung, sofort ausgeführt. Vier Quellen: **frei**, **aus einem Beleg** (Händler, Betrag, Belegnummer), **Erstattung an einen Kunden** (Bestellnummer, Name, erstatteter Betrag) und **Auszahlung an einen Affiliate** (auszahlbares Guthaben, IBAN aus der Anforderung, wenn sie eine enthält). Eine bekannte IBAN zum Namen kommt aus früheren Überweisungen oder Umsätzen.
+- **Ablauf:** Entwurf anlegen → Senden → Empfängerprüfung der Bank (Verification of Payee) → Freigabe in der App. Passt der Name nicht genau, zeigt das ERP das Ergebnis und sendet nur nach „Trotzdem senden“. `Fints` treibt Abruf und Überweisung über denselben verschlüsselten Zwischenstand voran (`pending()`: Freigabe, Warten der Bank, Empfängerprüfung).
+- **pain.001.001.09 oder .03**, je nachdem, was die Bank in HISPAS nennt (`SepaTransfer::pain_xml()`). IBAN-Prüfziffer, BIC, SEPA-Zeichensatz, Höchstbetrag 50.000 € im ERP. Referenz `LW16-UEB-<id>` als End-to-End-ID.
+- **Zustände (DB_VERSION 69, Tabelle `bank_transfers`):** Entwurf, bei der Bank, gesendet, abgelehnt (kein Geld geflossen, erneut sendbar), **unklar** (Verbindung brach nach dem Senden ab; erst nach „In der App ausgeführt / Nicht ausgeführt“ wieder sendbar). Schutz gegen doppeltes Senden.
+- **Schutz:** Affiliate-Guthaben wird beim Senden erneut geprüft. Ein zweiter Start bricht einen offenen Vorgang nicht ab. Läuft eine Freigabe ab, wird „bei der Bank“ zu „unklar“ und „Empfängerprüfung offen“ wieder zum Entwurf. Erstattungen suchen zuerst die Bestellnummer und prüfen, dass sie passt.
+- **Folge nach dem Senden:** Affiliate-Auszahlung wird festgehalten (wie von Hand, mit Beleg, wenn eingestellt) und die Anforderung geschlossen. Bei Erstattungen bekommt die Bestellung eine Notiz.
+- **Recht „Überweisungen senden“** (`finanzen.ueberweisen`, Vorgabe: wer Einstellungen verwalten darf). Kontoinhaber als Absender im FinTS-Zugang.
+- Betriebsanleitung D.11 um „Überweisen“ ergänzt. Tests in `tests/ErpSepaTransferTest.php`.
+
 ## [0.119.0] – 2026-12-09
 
 ### Neu: Bankkonto per FinTS abrufen (Vivid Business)

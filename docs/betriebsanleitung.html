@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.119.0">
+<meta name="anleitung-stand" content="0.120.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.119.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.120.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.119.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.120.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -359,7 +359,7 @@ svg.sv{display:block;width:100%;height:auto}
 		<li><a href="#adm-stammdaten"><span class="nr">D.8</span> Stammdaten anlegen</a></li>
 		<li><a href="#adm-preise"><span class="nr">D.9</span> Kalkulation und Preise</a></li>
 		<li><a href="#adm-buchhaltung"><span class="nr">D.10</span> Buchhaltung</a></li>
-		<li><a href="#adm-bank"><span class="nr">D.11</span> Bankabgleich: Kontoauszug, Vivid und FinTS</a></li>
+		<li><a href="#adm-bank"><span class="nr">D.11</span> Bankabgleich und Überweisungen: Kontoauszug, Vivid und FinTS</a></li>
 		<li><a href="#adm-mahnwesen"><span class="nr">D.12</span> Offene Posten und Mahnungen</a></li>
 		<li><a href="#adm-steuer"><span class="nr">D.13</span> Steuer und DATEV</a></li>
 		<li><a href="#adm-liquiditaet"><span class="nr">D.14</span> Liquidität, Was wäre wenn und der tägliche Überblick</a></li>
@@ -4788,13 +4788,13 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Das Plugin rechnet, was du ihm gibst. Ob eine Ausgabe abziehbar ist, ob die Kleinunternehmerregelung noch passt und was in die EÜR gehört, entscheidet nicht die Software.</p>
 </div>
 
-<h2 id="adm-bank"><span class="nr">D.11</span> Bankabgleich: Kontoauszug, Vivid und FinTS</h2>
+<h2 id="adm-bank"><span class="nr">D.11</span> Bankabgleich und Überweisungen: Kontoauszug, Vivid und FinTS</h2>
 <p><span class="weg">Zahlen → Bank &amp; Posten → Bankabgleich</span></p>
 <!-- schaubild:adm-bank -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Vom Konto zur Zuordnung">
 <div class="sb-kopf">Schaubild · Vom Konto zur Zuordnung</div>
 <ol class="fluss c3">
-	<li class="ext"><b>Bank</b><span>Kontoauszug (CAMT, CSV), Vivid stündlich oder FinTS mit Freigabe</span></li>
+	<li class="ext"><b>Bank</b><span>Kontoauszug, Vivid stündlich oder FinTS; Überweisungen mit Freigabe</span></li>
 	<li class="erp"><b>Umsätze einlesen</b><span>Fingerabdruck verhindert Doppelte</span></li>
 	<li class="erp"><b>Vorschläge</b><span>Betrag + Nummer im Zweck + Name</span></li>
 	<li class="du"><b>Zuordnen</b><span>Auftrag · Shop-Bestellung · Beleg · ohne Zuordnung</span></li>
@@ -4838,12 +4838,30 @@ svg.sv{display:block;width:100%;height:auto}
 <li>Wenn die Bank noch eine Freigabe verlangt, zum Beispiel für die Umsätze, gib auch diese frei.</li>
 <li>Lies das Ergebnis: neue Umsätze, ergänzte Vivid-Umsätze und Umsätze, die schon da waren.</li>
 </ol>
-<p>Der erste Abruf holt 90 Tage. Jeder weitere holt ab 14 Tage vor dem letzten Abruf. Gleiche Umsätze legt das ERP nicht doppelt an. Umsätze aus der Vivid-API ergänzt es um Name, IBAN und Verwendungszweck. Damit entfällt der Upload des Umsatz-Exports. Eine Freigabe wartet höchstens 10 Minuten.</p>
+<p>Der erste Abruf holt je Konto 90 Tage. Jeder weitere holt ab 14 Tage vor dem letzten Abruf. Gleiche Umsätze legt das ERP nicht doppelt an. Umsätze aus der Vivid-API ergänzt es um Name, IBAN und Verwendungszweck. Damit entfällt der Upload des Umsatz-Exports. Eine Freigabe wartet höchstens 10 Minuten.</p>
 
 <div class="kasten achtung">
 	<span class="titel">Was Vivid nicht herausgibt</span>
 	<p>Vivid liefert über die API bei Überweisungen weder Namen noch Verwendungszweck und gibt nur 90 Tage rückwirkend her. Deshalb lässt sich zusätzlich der FinTS-Abruf nutzen oder der <strong>Umsatz-Export</strong> von Vivid einlesen: Gleiche Umsätze (Betrag, ±3 Tage) werden <em>zusammengeführt</em> und um Name, IBAN und Verwendungszweck ergänzt – nicht doppelt angelegt.</p>
 </div>
+
+<h3>Überweisen</h3>
+<p>Wer das Recht <strong>Überweisungen senden</strong> hat, sieht neben „Über FinTS abrufen“ den Knopf <strong>Überweisungen</strong>. Eine Überweisung kann frei sein, zu einem Beleg gehören, eine Erstattung an einen Kunden oder eine Auszahlung an einen Affiliate sein.</p>
+<ol>
+<li>Tippe auf <strong>Überweisungen</strong> und dann auf <strong>Neue Überweisung</strong>.</li>
+<li>Wähle unter „Wozu?“ die Quelle. Das ERP füllt Empfänger, Betrag und Verwendungszweck vor. Eine bekannte IBAN füllt es auch vor.</li>
+<li>Prüfe Name und IBAN. Der Name muss so lauten wie auf dem Konto des Empfängers.</li>
+<li>Tippe auf <strong>Anlegen</strong>. Das ERP legt einen Entwurf an und startet das Senden.</li>
+<li>Lies das Ergebnis der Empfängerprüfung. Passt der Name nicht, sende nur, wenn du sicher bist.</li>
+<li>Gib die Überweisung in der Vivid-App frei.</li>
+</ol>
+
+<div class="kasten achtung">
+	<span class="titel">Wenn die Verbindung abbricht</span>
+	<p>Bricht die Verbindung ab, nachdem die Bank die Überweisung haben konnte, steht sie auf <strong>unklar</strong>. Sieh in der Vivid-App nach. Tippe dann auf <strong>In der App ausgeführt</strong> oder <strong>Nicht ausgeführt</strong>. Erst danach lässt sie sich erneut senden. So entsteht keine doppelte Zahlung.</p>
+</div>
+
+<p>Nach dem Senden hält das ERP eine Affiliate-Auszahlung selbst fest und schließt die Anforderung. Bei einer Erstattung schreibt es eine Notiz an die Bestellung. Die Überweisung erscheint mit dem nächsten Abruf im Bankabgleich und lässt sich dort wie jeder Umsatz zuordnen. Mehr als 50.000 € überweist das ERP nicht.</p>
 
 <h3>Zuordnen</h3>
 <p>Für jeden Umsatz macht das ERP Vorschläge nach <strong>Betrag</strong>, <strong>Nummer im Verwendungszweck</strong> (Bestell-, Rechnungs-, Belegnummer) und <strong>Name</strong>. Was ein Klick auf „Zuordnen“ bewirkt, hängt vom Ziel ab:</p>
@@ -6101,7 +6119,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.119.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.120.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

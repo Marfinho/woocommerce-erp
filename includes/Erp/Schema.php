@@ -192,6 +192,31 @@ class Schema {
 		) {$charset_collate};";
 
 		// Versandte Mahnungen und Erinnerungen je offenem Posten (Auftrag).
+		// Überweisungen aus dem ERP (FinTS, freigegeben in der Bank-App). Siehe Erp\Transfers.
+		$t[] = "CREATE TABLE {$p}bank_transfers (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			status VARCHAR(20) NOT NULL DEFAULT 'entwurf',
+			source VARCHAR(20) NOT NULL DEFAULT 'frei',
+			source_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+			account_iban VARCHAR(40) NULL,
+			payee_name VARCHAR(70) NOT NULL DEFAULT '',
+			payee_iban VARCHAR(40) NOT NULL DEFAULT '',
+			payee_bic VARCHAR(11) NULL,
+			amount DECIMAL(14,2) NOT NULL,
+			purpose VARCHAR(140) NOT NULL DEFAULT '',
+			end_to_end VARCHAR(35) NULL,
+			vop_result VARCHAR(30) NULL,
+			note VARCHAR(255) NULL,
+			followed_up TINYINT(1) NOT NULL DEFAULT 0,
+			created_by BIGINT UNSIGNED NULL,
+			created_at DATETIME NOT NULL,
+			sent_by BIGINT UNSIGNED NULL,
+			sent_at DATETIME NULL,
+			PRIMARY KEY  (id),
+			KEY status (status),
+			KEY source (source, source_id)
+		) {$charset_collate};";
+
 		$t[] = "CREATE TABLE {$p}dunning_notices (
 			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			order_op_id BIGINT UNSIGNED NOT NULL DEFAULT 0,

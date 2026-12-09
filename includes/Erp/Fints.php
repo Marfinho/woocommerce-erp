@@ -266,6 +266,7 @@ class Fints {
 				'cache'         => '',
 				'last_sync'     => '',
 				'synced'        => array(),
+				'holder'        => '',
 				'last_error'    => '',
 				'last_error_at' => '',
 			),
@@ -411,12 +412,13 @@ class Fints {
 	}
 
 	/**
-	 * Abruf starten.
+	 * Abruf oder Überweisung starten.
 	 *
-	 * @param string $pin PIN für diesen Abruf (wenn keine gespeichert ist).
-	 * @return array {status: warten|fertig|fehler, message, poll_after, manual}
+	 * @param string $pin         PIN für diesen Vorgang (wenn keine gespeichert ist).
+	 * @param int    $transfer_id Überweisung (0 = Kontoabruf).
+	 * @return array {status: warten|bestaetigen|fertig|fehler, message, poll_after, manual, vop}
 	 */
-	public static function start( $pin = '' ) {
+	public static function start( $pin = '', $transfer_id = 0 ) {
 		$missing = self::missing_requirement();
 		if ( '' !== $missing ) {
 			return self::failed( $missing, false );
@@ -424,30 +426,43 @@ class Fints {
 		if ( ! self::configured() ) {
 			return self::failed( __( 'Bitte zuerst Handynummer und Produkt-ID eintragen.', 'lindenweg16' ), false );
 		}
+		if ( self::run() ) {
+			// Den offenen Vorgang nicht anfassen: er kann eine Überweisung bei der Bank sein.
+			return array( 'status' => 'fehler', 'message' => __( 'Ein anderer FinTS-Vorgang wartet noch auf die Freigabe. Bitte erst beenden oder abbrechen.', 'lindenweg16' ), 'poll_after' => 0, 'manual' => false );
+		}
 
 		$pin = '' !== (string) $pin ? (string) $pin : self::stored_pin();
 		if ( '' === $pin ) {
 			return self::failed( __( 'Bitte die FinTS-PIN eingeben.', 'lindenweg16' ), false );
 		}
 
+		if ( $transfer_id ) {
+			$t = Transfers::get( $transfer_id );
+			if ( ! $t || ! in_array( $t['status'], array( 'entwurf', 'fehler' ), true ) ) {
+				return self::failed( __( 'Diese Überweisung kann nicht (noch einmal) gesendet werden.', 'lindenweg16' ), false );
+			}
+		}
+
 		$run = array(
-			'started'  => time(),
-			'user_id'  => get_current_user_id(),
-			'pin'      => MailCrypto::encrypt( $pin ),
-			'step'     => 'login',
-			'index'    => 0,
-			'fints'    => '',
-			'action'   => '',
-			'accounts' => array(),
-			'range'    => array(),
-			'synced'   => array(),
-			'new'      => 0,
-			'merged'   => 0,
-			'skipped'  => 0,
-			'notes'    => array(),
+			'started'     => time(),
+			'user_id'     => get_current_user_id(),
+			'pin'         => MailCrypto::encrypt( $pin ),
+			'kind'        => $transfer_id ? 'ueberweisung' : 'abruf',
+			'transfer_id' => (int) $transfer_id,
+			'step'        => 'login',
+			'index'       => 0,
+			'fints'       => '',
+			'action'      => '',
+			'accounts'    => array(),
+			'range'       => array(),
+			'synced'      => array(),
+			'new'         => 0,
+			'merged'      => 0,
+			'skipped'     => 0,
+			'notes'       => array(),
 		);
 
-		return self::drive( $run, false );
+		return self::drive( $run, 'start' );
 	}
 
 	/**
@@ -458,44 +473,89 @@ class Fints {
 	public static function poll() {
 		$run = self::run();
 		if ( ! $run ) {
-			return array( 'status' => 'fehler', 'message' => __( 'Kein Abruf offen. Die Freigabe ist nach 10 Minuten abgelaufen. Bitte neu starten.', 'lindenweg16' ), 'poll_after' => 0, 'manual' => false );
+			return array( 'status' => 'fehler', 'message' => __( 'Kein Vorgang offen. Die Freigabe ist nach 10 Minuten abgelaufen. Bitte neu starten.', 'lindenweg16' ), 'poll_after' => 0, 'manual' => false );
 		}
 
-		return self::drive( $run, true );
+		return self::drive( $run, 'poll' );
 	}
 
 	/**
-	 * Fehler festhalten und Abruf beenden.
+	 * Überweisung trotz Ergebnis der Empfängerprüfung senden.
+	 *
+	 * @return array Wie start().
+	 */
+	public static function confirm_payee() {
+		$run = self::run();
+		if ( ! $run || 'ueberweisung' !== $run['kind'] ) {
+			return array( 'status' => 'fehler', 'message' => __( 'Keine Überweisung offen.', 'lindenweg16' ), 'poll_after' => 0, 'manual' => false );
+		}
+
+		return self::drive( $run, 'vop_ok' );
+	}
+
+	/**
+	 * Offenen Vorgang abbrechen.
+	 *
+	 * @return string Hinweis.
+	 */
+	public static function cancel() {
+		$run = self::run();
+		self::clear_run();
+
+		if ( $run && 'ueberweisung' === $run['kind'] && $run['transfer_id'] ) {
+			if ( 'senden' === $run['step'] && 'tan' === ( isset( $run['waiting'] ) ? $run['waiting'] : '' ) ) {
+				// Vielleicht schon in der App freigegeben: nicht als „nicht gesendet“ werten.
+				Transfers::mark( $run['transfer_id'], 'unklar', __( 'Abgebrochen, während die Freigabe offen war. Prüfe in der App, ob die Überweisung ausgeführt wurde.', 'lindenweg16' ) );
+				return __( 'Abgebrochen. Prüfe in der Vivid-App, ob die Überweisung schon freigegeben wurde.', 'lindenweg16' );
+			}
+			Transfers::mark( $run['transfer_id'], 'entwurf', '' );
+		}
+
+		return __( 'Abgebrochen.', 'lindenweg16' );
+	}
+
+	/**
+	 * Fehler festhalten und Vorgang beenden.
 	 *
 	 * @param string $msg     Text.
 	 * @param bool   $persist Als letzten Fehler speichern.
+	 * @param array  $run     Vorgang (für die Überweisung).
+	 * @param string $status  Zustand der Überweisung: fehler oder unklar.
 	 * @return array
 	 */
-	protected static function failed( $msg, $persist = true ) {
+	protected static function failed( $msg, $persist = true, array $run = array(), $status = 'fehler' ) {
 		self::clear_run();
 		if ( $persist ) {
 			self::update_state( array( 'last_error' => $msg, 'last_error_at' => current_time( 'mysql', true ) ) );
 			\Lindenweg16\Core\Log::error( 'bank', 'FinTS: ' . $msg );
+		}
+		if ( ! empty( $run['transfer_id'] ) ) {
+			// Erst ab dem Senden kann die Bank die Überweisung schon haben.
+			$status = 'senden' === $run['step'] ? $status : 'fehler';
+			Transfers::mark( $run['transfer_id'], $status, $msg );
+			if ( 'unklar' === $status ) {
+				$msg .= ' ' . __( 'Ob die Überweisung angekommen ist, ist unklar. Prüfe sie in der Vivid-App, bevor du sie noch einmal sendest.', 'lindenweg16' );
+			}
 		}
 
 		return array( 'status' => 'fehler', 'message' => $msg, 'poll_after' => 0, 'manual' => false );
 	}
 
 	/**
-	 * Ablauf vorantreiben, bis eine Freigabe nötig ist oder alles fertig ist.
+	 * Ablauf vorantreiben, bis die Bank etwas von dir braucht oder alles fertig ist.
 	 *
-	 * @param array $run    Abruf.
-	 * @param bool  $resume Wartet ein Schritt auf die Freigabe?
+	 * @param array  $run  Vorgang.
+	 * @param string $mode start, poll oder vop_ok.
 	 * @return array
 	 */
-	protected static function drive( array $run, $resume ) {
+	protected static function drive( array $run, $mode ) {
 		if ( ! self::load_library() ) {
 			return self::failed( self::missing_requirement(), false );
 		}
 
 		$lock = 'lw16_erp_fints_busy';
 		if ( get_transient( $lock ) ) {
-			return array( 'status' => 'warten', 'message' => __( 'Der Abruf läuft gerade.', 'lindenweg16' ), 'poll_after' => 3, 'manual' => false );
+			return array( 'status' => 'warten', 'message' => __( 'Der Vorgang läuft gerade.', 'lindenweg16' ), 'poll_after' => 3, 'manual' => false );
 		}
 		set_transient( $lock, 1, 2 * MINUTE_IN_SECONDS );
 
@@ -511,23 +571,37 @@ class Fints {
 			$credentials             = \Fhp\Options\Credentials::create( $s['user'], (string) $pin );
 			$pin                     = null;
 
-			// Zwischenstand des laufenden Abrufs, sonst der Stand vom letzten Abruf (spart Rundreisen, Kundensystem-ID).
+			// Zwischenstand des laufenden Vorgangs, sonst der Stand vom letzten Mal (spart Rundreisen, Kundensystem-ID).
 			$persisted = '' !== $run['fints'] ? (string) base64_decode( $run['fints'] ) : ( '' !== $s['cache'] ? (string) base64_decode( (string) MailCrypto::decrypt( $s['cache'] ) ) : '' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
 			$fints     = \Fhp\FinTs::new( $options, $credentials, '' !== $persisted ? $persisted : null );
 			$fints->setTimeouts( 15, 45 );
 
-			if ( ! $resume ) {
+			if ( 'start' === $mode ) {
 				self::choose_tan_mode( $fints );
 			}
 
-			if ( $resume && '' !== $run['action'] ) {
+			if ( 'start' !== $mode && '' !== $run['action'] ) {
 				// Selbst verschlüsselt (libsodium, mit Prüfsumme): kann nicht von außen untergeschoben werden.
 				$action = unserialize( base64_decode( $run['action'] ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
 				if ( ! $action instanceof \Fhp\BaseAction ) {
 					throw new \RuntimeException( 'Zwischenstand unlesbar.' );
 				}
-				if ( ! $fints->checkDecoupledSubmission( $action ) ) {
-					return self::wait( $fints, $action, $run, $lock );
+
+				if ( $action->needsVopConfirmation() ) {
+					if ( 'vop_ok' !== $mode ) {
+						return self::pending( $fints, $action, $run, $lock );
+					}
+					Transfers::mark( $run['transfer_id'], 'wird_gesendet', __( 'Empfängerprüfung bestätigt.', 'lindenweg16' ) );
+					$fints->confirmVop( $action );
+				} elseif ( $action->needsPollingWait() ) {
+					$fints->pollAction( $action );
+				} elseif ( $action->needsTan() && ! $fints->checkDecoupledSubmission( $action ) ) {
+					return self::pending( $fints, $action, $run, $lock );
+				}
+
+				$wait = self::pending( $fints, $action, $run, $lock );
+				if ( $wait ) {
+					return $wait;
 				}
 				self::finish_step( $action, $run );
 			}
@@ -537,23 +611,31 @@ class Fints {
 				if ( null === $action ) {
 					continue; // Schritt übersprungen (z. B. Saldo nicht angeboten).
 				}
-				if ( $action->needsTan() ) {
-					return self::wait( $fints, $action, $run, $lock );
+				$wait = self::pending( $fints, $action, $run, $lock );
+				if ( $wait ) {
+					return $wait;
 				}
 				self::finish_step( $action, $run );
 			}
 
 			$fints->close();
-			self::update_state(
-				array(
-					'cache'      => MailCrypto::encrypt( base64_encode( $fints->persist() ) ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
-					'last_sync'  => current_time( 'mysql', true ),
-					'synced'     => array_merge( (array) $s['synced'], $run['synced'] ),
-					'last_error' => '',
-				)
+			$change = array(
+				'cache'      => MailCrypto::encrypt( base64_encode( $fints->persist() ) ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
+				'last_error' => '',
 			);
+			if ( 'abruf' === $run['kind'] ) {
+				$change['last_sync'] = current_time( 'mysql', true );
+				$change['synced']    = array_merge( (array) $s['synced'], $run['synced'] );
+			}
+			self::update_state( $change );
 			self::clear_run();
 			delete_transient( $lock );
+
+			if ( 'ueberweisung' === $run['kind'] ) {
+				$t = Transfers::get( $run['transfer_id'] );
+				/* translators: 1: Betrag, 2: Empfänger. */
+				return array( 'status' => 'fertig', 'message' => sprintf( __( 'Überweisung über %1$s € an %2$s ist bei der Bank. Sie erscheint mit dem nächsten Abruf im Bankabgleich.', 'lindenweg16' ), number_format( (float) $t['amount'], 2, ',', '.' ), $t['payee_name'] ), 'poll_after' => 0, 'manual' => false );
+			}
 
 			/* translators: 1: Konten, 2: neu, 3: ergänzt, 4: schon da. */
 			$msg = sprintf( __( 'FinTS-Abruf fertig: %1$d Konto/Konten, %2$d neue Umsätze, %3$d Vivid-Umsätze ergänzt, %4$d waren schon da.', 'lindenweg16' ), count( $run['accounts'] ), $run['new'], $run['merged'], $run['skipped'] );
@@ -576,16 +658,86 @@ class Fints {
 				self::update_state( array( 'pin' => '', 'cache' => '' ) );
 				$codes[] = $e->indicatesLocked() ? 9933 : 9942;
 			}
-			return self::failed( self::error_text( $codes, $texts ) );
+			// Die Bank hat ausdrücklich abgelehnt: die Überweisung ist nicht ausgeführt.
+			return self::failed( self::error_text( $codes, $texts ), true, $run, 'fehler' );
+		} catch ( \DomainException $e ) {
+			// Eigene Prüfung vor dem Senden: es ist kein Geld geflossen.
+			delete_transient( $lock );
+			$run['step'] = 'senden' === $run['step'] ? 'konten' : $run['step'];
+			return self::failed( $e->getMessage(), true, $run, 'fehler' );
+		} catch ( \Fhp\UnsupportedException $e ) {
+			// Vor dem Senden erkannt: die Bank bietet den Auftrag nicht an.
+			delete_transient( $lock );
+			$run['step'] = 'senden' === $run['step'] ? 'konten' : $run['step'];
+			return self::failed( __( 'Die Bank bietet diesen Auftrag über FinTS nicht an.', 'lindenweg16' ), true, $run, 'fehler' );
 		} catch ( \Fhp\CurlException $e ) {
 			delete_transient( $lock );
-			return self::failed( __( 'Der FinTS-Server der Bank ist nicht erreichbar. Bitte später erneut versuchen.', 'lindenweg16' ) );
+			return self::failed( __( 'Der FinTS-Server der Bank ist nicht erreichbar. Bitte später erneut versuchen.', 'lindenweg16' ), true, $run, 'unklar' );
 		} catch ( \Throwable $e ) {
 			delete_transient( $lock );
 			// Nur die Art des Fehlers, nie den Text (er kann Kontodaten enthalten).
 			/* translators: %s: Art des Fehlers. */
-			return self::failed( sprintf( __( 'Der FinTS-Abruf ist fehlgeschlagen (%s). Bitte erneut versuchen.', 'lindenweg16' ), get_class( $e ) ) );
+			return self::failed( sprintf( __( 'Der FinTS-Vorgang ist fehlgeschlagen (%s). Bitte erneut versuchen.', 'lindenweg16' ), get_class( $e ) ), true, $run, 'unklar' );
 		}
+	}
+
+	/**
+	 * Braucht die Aktion noch etwas (Freigabe, Warten, Empfängerprüfung)? Dann Zwischenstand sichern.
+	 *
+	 * @param \Fhp\FinTs      $fints  Verbindung.
+	 * @param \Fhp\BaseAction $action Aktion.
+	 * @param array           $run    Vorgang.
+	 * @param string          $lock   Sperre.
+	 * @return array|null Null, wenn die Aktion fertig ist.
+	 */
+	protected static function pending( $fints, $action, array $run, $lock ) {
+		if ( $action->needsTan() ) {
+			return self::wait( $fints, $action, $run, $lock );
+		}
+		if ( $action->needsPollingWait() ) {
+			$info = $action->getPollingInfo();
+			$run['waiting'] = 'bank';
+			self::save_state( $fints, $action, $run, $lock );
+			return array(
+				'status'     => 'warten',
+				'message'    => $info && $info->getInformationForUser() ? Kit::cut( wp_strip_all_tags( (string) $info->getInformationForUser() ), 300 ) : __( 'Die Bank prüft den Empfänger.', 'lindenweg16' ),
+				'poll_after' => $info && $info->getNextAttemptInSeconds() ? max( 1, min( 10, (int) $info->getNextAttemptInSeconds() ) ) : 2,
+				'manual'     => false,
+			);
+		}
+		if ( $action->needsVopConfirmation() ) {
+			$req = $action->getVopConfirmationRequest();
+			$vop = SepaTransfer::vop_text( (string) $req->getVerificationResult(), (string) $req->getDifferingPayeeName(), (string) $req->getVerificationNotApplicableReason() );
+			$run['waiting'] = 'vop';
+			Transfers::mark( $run['transfer_id'], 'pruefung', $vop['text'], (string) $req->getVerificationResult() );
+			self::save_state( $fints, $action, $run, $lock );
+			$info = $req->getInformationForUser() ? Kit::cut( wp_strip_all_tags( (string) $req->getInformationForUser() ), 300 ) : '';
+			return array(
+				'status'     => 'bestaetigen',
+				'message'    => $vop['text'],
+				'info'       => $info,
+				'level'      => $vop['level'],
+				'poll_after' => 0,
+				'manual'     => false,
+			);
+		}
+
+		return null;
+	}
+
+	/**
+	 * Zwischenstand verschlüsselt sichern und Sperre lösen.
+	 *
+	 * @param \Fhp\FinTs      $fints  Verbindung.
+	 * @param \Fhp\BaseAction $action Aktion.
+	 * @param array           $run    Vorgang.
+	 * @param string          $lock   Sperre.
+	 */
+	protected static function save_state( $fints, $action, array $run, $lock ) {
+		$run['action'] = base64_encode( serialize( $action ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
+		$run['fints']  = base64_encode( $fints->persist() ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions -- nicht immer UTF-8.
+		self::save_run( $run );
+		delete_transient( $lock );
 	}
 
 	/**
@@ -638,6 +790,9 @@ class Fints {
 				$a = \Fhp\Action\GetSEPAAccounts::create();
 				$fints->execute( $a );
 				return $a;
+
+			case 'senden':
+				return self::send_action( $fints, $run );
 
 			case 'umsatz':
 			case 'saldo':
@@ -709,8 +864,15 @@ class Fints {
 			foreach ( $run['accounts'] as $acc ) {
 				self::account_id( $acc );
 			}
-			$run['step']  = 'umsatz';
+			$run['step']  = 'ueberweisung' === $run['kind'] ? 'senden' : 'umsatz';
 			$run['index'] = 0;
+			return;
+		}
+
+		if ( $action instanceof \Fhp\Action\SendSEPATransfer ) {
+			$action->ensureDone();
+			Transfers::mark( $run['transfer_id'], 'gesendet', '' );
+			$run['step'] = 'fertig';
 			return;
 		}
 
@@ -799,13 +961,11 @@ class Fints {
 
 		if ( $mode && ! $mode->isDecoupled() ) {
 			delete_transient( $lock );
-			return self::failed( __( 'Die Bank verlangt eine TAN zum Eintippen. Das ERP kann nur Freigaben in der App.', 'lindenweg16' ) );
+			return self::failed( __( 'Die Bank verlangt eine TAN zum Eintippen. Das ERP kann nur Freigaben in der App.', 'lindenweg16' ), true, $run, 'fehler' );
 		}
 
-		$run['action'] = base64_encode( serialize( $action ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
-		$run['fints']  = base64_encode( $fints->persist() ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions -- nicht immer UTF-8.
-		self::save_run( $run );
-		delete_transient( $lock );
+		$run['waiting'] = 'tan';
+		self::save_state( $fints, $action, $run, $lock );
 
 		$req       = $action->getTanRequest();
 		$challenge = $req && null !== $req->getChallenge() ? trim( wp_strip_all_tags( (string) $req->getChallenge() ) ) : '';
@@ -813,10 +973,70 @@ class Fints {
 
 		return array(
 			'status'     => 'warten',
-			'message'    => '' !== $challenge ? Kit::cut( $challenge, 300 ) : __( 'Bitte den Zugriff in der Vivid-App freigeben.', 'lindenweg16' ),
+			'message'    => '' !== $challenge ? Kit::cut( $challenge, 300 ) : __( 'Bitte in der Vivid-App freigeben.', 'lindenweg16' ),
 			'poll_after' => $delay,
 			'manual'     => $mode ? ! $mode->allowsAutomatedPolling() : false,
 		);
+	}
+
+	/**
+	 * Überweisung an die Bank geben (pain.001 im Format, das die Bank kann).
+	 *
+	 * @param \Fhp\FinTs $fints Verbindung.
+	 * @param array      $run   Vorgang.
+	 * @return \Fhp\Action\SendSEPATransfer
+	 */
+	protected static function send_action( $fints, array &$run ) {
+		$t = Transfers::get( $run['transfer_id'] );
+		if ( ! $t || ! in_array( $t['status'], array( 'entwurf', 'fehler' ), true ) ) {
+			$run['transfer_id'] = 0; // Zustand der Überweisung nicht anfassen.
+			throw new \DomainException( __( 'Diese Überweisung kann nicht (noch einmal) gesendet werden.', 'lindenweg16' ) );
+		}
+
+		if ( 'affiliate' === $t['source'] ) {
+			// Guthaben erneut prüfen: ein anderer Entwurf kann es inzwischen verbraucht haben.
+			$guthaben = Transfers::affiliate_balance( (int) $t['source_id'] );
+			$rule     = null === $guthaben ? array( 'errors' => array( __( 'Diesen Affiliate gibt es nicht (mehr).', 'lindenweg16' ) ) ) : \Lindenweg16\Modules\Affiliate\Rules::check_payout( (float) $t['amount'], $guthaben );
+			if ( $rule['errors'] ) {
+				$run['step'] = 'konten';
+				throw new \DomainException( implode( ' ', $rule['errors'] ) );
+			}
+		}
+
+		$acc = null;
+		foreach ( $run['accounts'] as $a ) {
+			if ( '' === $t['account_iban'] || strtoupper( $a['iban'] ) === $t['account_iban'] ) {
+				$acc = $a;
+				break;
+			}
+		}
+		if ( ! $acc ) {
+			// Kein Geld bewegt: sauber als Fehler, nicht als „unklar“.
+			$run['step'] = 'konten';
+			throw new \DomainException( __( 'Das Konto, von dem überwiesen werden soll, kennt die Bank unter diesem Zugang nicht.', 'lindenweg16' ) );
+		}
+
+		$hispas = $fints->getBpd()->requireLatestSupportedParameters( 'HISPAS' );
+		$schema = SepaTransfer::pick_schema( (array) $hispas->getParameter()->getUnterstuetzteSEPADatenformate() );
+		if ( '' === $schema ) {
+			$run['step'] = 'konten';
+			throw new \DomainException( __( 'Die Bank nennt kein SEPA-Format, das das ERP schreiben kann (pain.001.001.09 oder .03).', 'lindenweg16' ) );
+		}
+
+		$holder = (string) self::state()['holder'];
+		$holder = '' !== $holder ? $holder : (string) get_option( 'blogname', 'Lindenweg16' );
+		$debtor = array(
+			'name' => SepaTransfer::sepa_text( $holder, 70 ),
+			'iban' => strtoupper( $acc['iban'] ),
+			'bic'  => strtoupper( (string) $acc['bic'] ),
+		);
+		$xml    = SepaTransfer::pain_xml( $schema, $debtor, $t, 'LW16-UEB-' . (int) $t['id'] . '-' . time(), current_time( 'Y-m-d\TH:i:s' ) );
+
+		Transfers::mark( $t['id'], 'wird_gesendet', '', '', strtoupper( $acc['iban'] ) );
+		$a = \Fhp\Action\SendSEPATransfer::create( self::account_model( $acc ), $xml );
+		$fints->execute( $a );
+
+		return $a;
 	}
 
 	/**
