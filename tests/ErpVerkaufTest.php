@@ -256,22 +256,104 @@ class ErpVerkaufTest extends TestCase {
 		$this->assertSame( 0, $out['display_provided'] );
 	}
 
-	public function test_preisliste_nimmt_nur_verkaufbares_mit_haendlerpreis() {
+	public function test_preisliste_nimmt_nur_verkaufbares_mit_preis() {
 		$rows = Verkauf::price_list_rows(
 			array(
-				array( 'sku' => 'B', 'name' => 'Beta', 'sellable' => 1, 'status' => 'aktiv', 'price_gross' => '11.90', 'dealer_price' => '8.33' ),
-				array( 'sku' => 'A', 'name' => 'Alpha', 'sellable' => 1, 'status' => 'aktiv', 'price_gross' => '23.80', 'dealer_price' => '11.90' ),
-				array( 'sku' => 'C', 'name' => 'Ohne Preis', 'sellable' => 1, 'status' => 'aktiv', 'price_gross' => '5', 'dealer_price' => null ),
-				array( 'sku' => 'D', 'name' => 'Nicht verkäuflich', 'sellable' => 0, 'status' => 'aktiv', 'price_gross' => '5', 'dealer_price' => '3' ),
-				array( 'sku' => 'E', 'name' => 'Ausgelaufen', 'sellable' => 1, 'status' => 'ausgelaufen', 'price_gross' => '5', 'dealer_price' => '3' ),
+				array( 'sku' => 'B', 'name' => 'Beta', 'sellable' => 1, 'status' => 'aktiv', 'price_gross' => '11.90' ),
+				array( 'sku' => 'A', 'name' => 'Alpha', 'sellable' => 1, 'status' => 'aktiv', 'price_gross' => '23.80' ),
+				array( 'sku' => 'C', 'name' => 'Ohne Preis', 'sellable' => 1, 'status' => 'aktiv', 'price_gross' => null ),
+				array( 'sku' => 'D', 'name' => 'Nicht verkäuflich', 'sellable' => 0, 'status' => 'aktiv', 'price_gross' => '5' ),
+				array( 'sku' => 'E', 'name' => 'Ausgelaufen', 'sellable' => 1, 'status' => 'ausgelaufen', 'price_gross' => '5' ),
+				array( 'sku' => 'F', 'name' => 'Gesperrt', 'sellable' => 1, 'status' => 'gesperrt', 'price_gross' => '5' ),
 			),
-			0.19
+			array( 'vat' => 0.19 )
 		);
 
 		$this->assertSame( array( 'A', 'B' ), array_column( $rows, 'sku' ) );
-		$this->assertSame( 10.0, $rows[0]['dealer_net'] );
-		$this->assertSame( 7.0, $rows[1]['dealer_net'] );
 		$this->assertSame( 23.8, $rows[0]['uvp'] );
+		$this->assertSame( 23.8, $rows[0]['list'] );
+		$this->assertSame( 23.8, $rows[0]['price'] );
+	}
+
+	public function test_preisliste_grundpreis_ohne_ust_und_haendlerrabatt() {
+		$rows = Verkauf::price_list_rows(
+			array(
+				array( 'sku' => 'M-BHR', 'name' => 'Brillenhalter', 'sellable' => 1, 'status' => 'aktiv', 'price_gross' => '22', 'discountable' => 1 ),
+				array( 'sku' => 'G', 'name' => 'Gutschein', 'sellable' => 1, 'status' => 'aktiv', 'price_gross' => '11.90', 'discountable' => 0 ),
+			),
+			array( 'vat' => 0.19, 'net_base' => true, 'base_pct' => 15 )
+		);
+
+		$this->assertSame( 10.0, $rows[0]['list'] );
+		$this->assertSame( 10.0, $rows[0]['price'], 'Ohne Rabatt bleibt der Grundpreis.' );
+		$this->assertSame( 18.49, $rows[1]['list'] );
+		$this->assertSame( 15.71, $rows[1]['price'] );
+	}
+
+	public function test_preisliste_rabatt_auf_uvp() {
+		$rows = Verkauf::price_list_rows(
+			array( array( 'sku' => 'M-BHR', 'name' => 'Brillenhalter', 'sellable' => 1, 'status' => 'aktiv', 'price_gross' => '22' ) ),
+			array( 'vat' => 0.19, 'net_base' => false, 'base_pct' => 15 )
+		);
+
+		$this->assertSame( 22.0, $rows[0]['list'] );
+		$this->assertSame( 18.7, $rows[0]['price'] );
+	}
+
+	public function test_preisliste_steuerhinweis() {
+		$this->assertStringContainsString( '§ 19 UStG', Verkauf::price_list_tax_note( true, 0.19 ) );
+		$this->assertStringNotContainsString( 'zuzüglich', Verkauf::price_list_tax_note( true, 0.19 ) );
+		$this->assertStringContainsString( 'zuzüglich 19 %', Verkauf::price_list_tax_note( false, 0.19 ) );
+	}
+
+	public function test_preisliste_mailtext_mit_link_und_rabatt() {
+		$t = Verkauf::price_list_mail_text( 'Radhaus', 'Frau Muster', 'Lindenweg16', 'https://example.org/nachbestellen/abc/', 15 );
+
+		$this->assertSame( 'Preisliste Lindenweg16 für Radhaus', $t['subject'] );
+		$this->assertStringStartsWith( 'Hallo Frau Muster,', $t['body'] );
+		$this->assertStringContainsString( 'https://example.org/nachbestellen/abc/', $t['body'] );
+		$this->assertStringContainsString( 'Händlerrabatt von 15 %', $t['body'] );
+	}
+
+	public function test_preisliste_mailtext_ohne_link() {
+		$t = Verkauf::price_list_mail_text( 'Radhaus', '', 'Lindenweg16', '', 0 );
+
+		$this->assertStringStartsWith( 'Guten Tag,', $t['body'] );
+		$this->assertStringNotContainsString( 'nachbestellen', $t['body'] );
+		$this->assertStringNotContainsString( 'Händlerrabatt', $t['body'] );
+	}
+
+	public function test_preisliste_pdf_spalten() {
+		$this->assertSame( array( 'uvp', 'list', 'price' ), \Lindenweg16\Erp\PriceListPdf::columns( true, 15 ) );
+		$this->assertSame( array( 'uvp', 'list' ), \Lindenweg16\Erp\PriceListPdf::columns( true, 0 ) );
+		$this->assertSame( array( 'uvp', 'price' ), \Lindenweg16\Erp\PriceListPdf::columns( false, 15 ) );
+	}
+
+	public function test_preisliste_pdf_ist_pdf() {
+		$pdf = \Lindenweg16\Erp\PriceListPdf::build(
+			array(
+				'date'     => '2026-12-09',
+				'net_base' => true,
+				'base_pct' => 15.0,
+				'tax_note' => Verkauf::price_list_tax_note( true, 0.19 ),
+				'contact'  => array( 'company' => 'Radhaus', 'person' => '', 'street' => '', 'city' => '', 'vat_id' => '' ),
+				'tiers'    => array( array( 'min' => 1000, 'pct' => 30 ) ),
+				'days'     => 14,
+				'rows'     => array( array( 'sku' => 'M-BHR', 'name' => 'Brillenhalter', 'uvp' => 22.0, 'list' => 18.49, 'price' => 15.71, 'discountable' => true ) ),
+			)
+		);
+
+		$this->assertStringStartsWith( '%PDF-', $pdf );
+	}
+
+	public function test_profil_haendlerrabatt() {
+		$this->assertSame( '15', Verkauf::profile_merge( null, array( 'base_discount_pct' => '15 %' ) )['base_discount_pct'] );
+		$this->assertSame( '12.5', Verkauf::profile_merge( null, array( 'base_discount_pct' => '12,5' ) )['base_discount_pct'] );
+		$this->assertSame( '', Verkauf::profile_merge( null, array( 'base_discount_pct' => '0' ) )['base_discount_pct'] );
+		$this->assertSame( '20', Verkauf::profile_merge( array( 'base_discount_pct' => '20' ), array() )['base_discount_pct'] );
+		$this->assertNotEmpty( Verkauf::profile_errors( array( 'base_discount_pct' => '100' ) ) );
+		$this->assertNotEmpty( Verkauf::profile_errors( array( 'base_discount_pct' => 'viel' ) ) );
+		$this->assertSame( array(), Verkauf::profile_errors( array( 'base_discount_pct' => '15' ) ) );
 	}
 
 	public function test_erinnerungstext() {

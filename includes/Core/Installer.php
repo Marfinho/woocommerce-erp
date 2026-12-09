@@ -165,8 +165,11 @@ class Installer {
 	 *
 	 * DB_VERSION 67: tracking_cache um status_code (Statusklasse der DHL: pre-transit, transit,
 	 * delivered, failure, unknown) erweitert – damit lässt sich auch ein Kürzel wie „AE“ lesbar zeigen.
+	 *
+	 * DB_VERSION 68: contact_profiles um base_discount_pct (Händlerrabatt, gilt bis eine Staffel mehr
+	 * bringt); reorder_tokens um token_enc (Nachbestell-Link verschlüsselt, damit er wieder anzeigbar ist).
 	 */
-	const DB_VERSION = '67';
+	const DB_VERSION = '68';
 
 	/**
 	 * Aktivierungsroutine.

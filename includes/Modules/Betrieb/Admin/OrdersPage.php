@@ -201,7 +201,7 @@ class OrdersPage {
 			if ( ! $article ) {
 				continue;
 			}
-			$preis        = (float) $article['price_gross'];
+			$preis        = DiscountResolver::unit_price( $article['price_gross'] );
 			$brutto_uvp  += $preis * $qty;
 			$items[]      = array(
 				'article_id'       => (int) $article_id,

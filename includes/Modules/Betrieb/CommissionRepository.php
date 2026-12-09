@@ -87,7 +87,7 @@ class CommissionRepository {
 				'article_id'       => (int) $line['article_id'],
 				'color'            => (string) $line['color'],
 				'qty'              => (float) $line['qty'],
-				'unit_price_gross' => (float) $article['price_gross'],
+				'unit_price_gross' => DiscountResolver::unit_price( $article['price_gross'] ),
 				'discountable'     => (int) $article['discountable'],
 			);
 		}

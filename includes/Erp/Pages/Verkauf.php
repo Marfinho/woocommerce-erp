@@ -50,6 +50,11 @@ use WP_REST_Response;
 class Verkauf {
 
 	/**
+	 * Platzhalter für den Nachbestell-Link im Mailentwurf; der Link entsteht erst beim Senden.
+	 */
+	const LINK_PLACEHOLDER = '[Nachbestell-Link]';
+
+	/**
 	 * Bestellungen je Seite in der Shop-Liste.
 	 */
 	const SHOP_PAGE = 40;
@@ -151,6 +156,14 @@ class Verkauf {
 			}
 		}
 
+		if ( isset( $in['base_discount_pct'] ) && '' !== trim( (string) $in['base_discount_pct'] ) ) {
+			$pct = self::number( rtrim( trim( (string) $in['base_discount_pct'] ), ' %' ) );
+
+			if ( null === $pct || $pct < 0 || $pct >= 100 ) {
+				$errors[] = __( 'Der Händlerrabatt muss eine Zahl von 0 bis unter 100 sein.', 'lindenweg16' );
+			}
+		}
+
 		if ( isset( $in['next_expected_order'] ) && '' !== trim( (string) $in['next_expected_order'] ) && ! self::is_date( $in['next_expected_order'] ) ) {
 			$errors[] = __( 'Die nächste erwartete Bestellung ist kein gültiges Datum.', 'lindenweg16' );
 		}
@@ -180,6 +193,7 @@ class Verkauf {
 			'billing_company', 'billing_address', 'billing_email', 'vat_id', 'shipping_address', 'delivery_notes',
 			'decision_maker', 'goods_receiver', 'preferred_channel', 'best_time', 'preferred_colors', 'season_peak',
 			'order_frequency', 'packaging_preference', 'shelf_situation', 'competitor_products', 'next_expected_order', 'credit_limit',
+			'base_discount_pct',
 		);
 		$out  = array();
 
@@ -198,6 +212,11 @@ class Verkauf {
 		if ( isset( $out['credit_limit'] ) && '' !== $out['credit_limit'] ) {
 			$limit = self::number( $out['credit_limit'] );
 			$out['credit_limit'] = null === $limit ? '' : (string) $limit;
+		}
+
+		if ( isset( $out['base_discount_pct'] ) && '' !== $out['base_discount_pct'] ) {
+			$pct = self::number( rtrim( $out['base_discount_pct'], ' %' ) );
+			$out['base_discount_pct'] = null === $pct || $pct <= 0 ? '' : (string) min( 100.0, $pct );
 		}
 
 		foreach ( array( 'display_provided', 'commission_allowed' ) as $flag ) {
@@ -224,31 +243,41 @@ class Verkauf {
 	/**
 	 * Zeilen der Preisliste für einen Händler – reine Regel.
 	 *
-	 * Aufgenommen wird, was verkäuflich und nicht ausgelaufen ist und einen
-	 * Händlerpreis hat. Der Händlerpreis steht im Artikel brutto (die
-	 * Kalkulation rechnet ebenso); gezeigt wird er netto, denn Händler
-	 * kaufen netto ein.
+	 * Aufgenommen wird, was verkäuflich, nicht gesperrt oder ausgelaufen ist
+	 * und einen Verkaufspreis hat. Die Liste rechnet wie eine echte Bestellung
+	 * (DiscountResolver): Grundpreis ist die UVP, bei „net_base“ ohne die
+	 * Umsatzsteuer, die der Händler beim Weiterverkauf abführt. Darauf kommt
+	 * der Händlerrabatt, außer bei Artikeln ohne Rabatt.
 	 *
-	 * @param array $articles Artikel mit sku, name, sellable, status, price_gross, dealer_price.
-	 * @param float $vat      Umsatzsteuersatz als Anteil (0,19).
-	 * @param array $inactive Status, die nicht auf die Liste gehören.
-	 * @return array Liste aus sku, name, uvp, dealer_net.
+	 * @param array $articles Artikel mit sku, name, sellable, status, price_gross, discountable.
+	 * @param array $opt      vat (Anteil, 0,19), net_base (bool), base_pct (Prozent), inactive (Status).
+	 * @return array Liste aus sku, name, uvp, list, price, discountable.
 	 */
-	public static function price_list_rows( array $articles, $vat, array $inactive = array( 'gesperrt', 'ausgelaufen' ) ) {
-		$out = array();
+	public static function price_list_rows( array $articles, array $opt = array() ) {
+		$vat      = isset( $opt['vat'] ) ? max( 0.0, (float) $opt['vat'] ) : 0.19;
+		$net_base = ! empty( $opt['net_base'] );
+		$base_pct = isset( $opt['base_pct'] ) ? min( 100.0, max( 0.0, (float) $opt['base_pct'] ) ) : 0.0;
+		$inactive = isset( $opt['inactive'] ) ? (array) $opt['inactive'] : array( 'gesperrt', 'ausgelaufen' );
+		$out      = array();
 
 		foreach ( $articles as $a ) {
-			$dealer = isset( $a['dealer_price'] ) && null !== $a['dealer_price'] ? (float) $a['dealer_price'] : 0.0;
+			$uvp = isset( $a['price_gross'] ) && null !== $a['price_gross'] ? (float) $a['price_gross'] : 0.0;
 
-			if ( empty( $a['sellable'] ) || $dealer <= 0 || in_array( (string) $a['status'], $inactive, true ) ) {
+			if ( empty( $a['sellable'] ) || $uvp <= 0 || in_array( (string) $a['status'], $inactive, true ) ) {
 				continue;
 			}
 
+			$discountable = ! isset( $a['discountable'] ) || ! empty( $a['discountable'] );
+			$list         = DiscountResolver::dealer_price( $uvp, $vat, $net_base );
+			$price        = $discountable ? $list * ( 1 - $base_pct / 100 ) : $list;
+
 			$out[] = array(
-				'sku'        => (string) $a['sku'],
-				'name'       => (string) $a['name'],
-				'uvp'        => isset( $a['price_gross'] ) && null !== $a['price_gross'] ? round( (float) $a['price_gross'], 2 ) : null,
-				'dealer_net' => round( $vat > -1 ? $dealer / ( 1 + (float) $vat ) : $dealer, 2 ),
+				'sku'          => (string) $a['sku'],
+				'name'         => (string) $a['name'],
+				'uvp'          => round( $uvp, 2 ),
+				'list'         => round( $list, 2 ),
+				'price'        => round( $price, 2 ),
+				'discountable' => $discountable,
 			);
 		}
 
@@ -260,6 +289,22 @@ class Verkauf {
 		);
 
 		return $out;
+	}
+
+	/**
+	 * Hinweis zur Umsatzsteuer auf der Preisliste – reine Regel.
+	 *
+	 * @param bool  $kleinunternehmer Kleinunternehmer nach § 19 UStG.
+	 * @param float $vat              Steuersatz als Anteil.
+	 * @return string
+	 */
+	public static function price_list_tax_note( $kleinunternehmer, $vat ) {
+		if ( $kleinunternehmer ) {
+			return __( 'Alle Preise sind Endpreise. Gemäß § 19 UStG (Kleinunternehmerregelung) wird keine Umsatzsteuer berechnet.', 'lindenweg16' );
+		}
+
+		/* translators: %s: Steuersatz, z. B. 19 %. */
+		return sprintf( __( 'Alle Preise zuzüglich %s Umsatzsteuer.', 'lindenweg16' ), str_replace( '.', ',', (string) round( (float) $vat * 100, 1 ) ) . ' %' );
 	}
 
 	/**
@@ -867,6 +912,20 @@ class Verkauf {
 			'callback'            => array( __CLASS__, 'contact_price_list' ),
 			'permission_callback' => $kontakte,
 		) );
+		register_rest_route( $ns, '/erp/kontakte/(?P<id>\d+)/preisliste/pdf', array(
+			'methods'             => 'GET',
+			'callback'            => array( __CLASS__, 'price_list_pdf' ),
+			'permission_callback' => $kontakte,
+		) );
+		register_rest_route( $ns, '/erp/kontakte/(?P<id>\d+)/preisliste/drucken', array(
+			'methods'             => 'POST',
+			'callback'            => array( __CLASS__, 'price_list_print' ),
+			'permission_callback' => $kontakte,
+		) );
+		register_rest_route( $ns, '/erp/kontakte/(?P<id>\d+)/preisliste/mail', array(
+			array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'price_list_mail_draft' ), 'permission_callback' => $kontakte ),
+			array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'price_list_send' ), 'permission_callback' => $kontakte ),
+		) );
 		register_rest_route( $ns, '/erp/kontakte/(?P<id>\d+)/profil', array(
 			'methods'             => 'POST',
 			'callback'            => array( __CLASS__, 'contact_profile' ),
@@ -877,9 +936,8 @@ class Verkauf {
 			array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'commission_book' ), 'permission_callback' => $kontakte ),
 		) );
 		register_rest_route( $ns, '/erp/kontakte/(?P<id>\d+)/link', array(
-			'methods'             => 'POST',
-			'callback'            => array( __CLASS__, 'contact_link' ),
-			'permission_callback' => $kontakte,
+			array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'contact_link_show' ), 'permission_callback' => $kontakte ),
+			array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'contact_link' ), 'permission_callback' => $kontakte ),
 		) );
 
 		// Shop-Bestellungen: ERP-Recht und WordPress-Rolle wie beim Menüpunkt.
@@ -1264,13 +1322,18 @@ class Verkauf {
 			);
 		}
 
-		$link = array( 'state' => 'none', 'expires' => '', 'uses' => 0 );
+		$link = array( 'state' => 'none', 'expires' => '', 'uses' => 0, 'readable' => false );
 
 		foreach ( ReorderToken::for_contact( $id ) as $token ) {
 			$check = ReorderToken::check( $token );
 
 			if ( $check['valid'] ) {
-				$link = array( 'state' => 'active', 'expires' => substr( (string) $token['expires_at'], 0, 10 ), 'uses' => (int) $token['use_count'] );
+				$link = array(
+					'state'    => 'active',
+					'expires'  => substr( (string) $token['expires_at'], 0, 10 ),
+					'uses'     => (int) $token['use_count'],
+					'readable' => ! empty( $token['token_enc'] ),
+				);
 				break;
 			}
 		}
@@ -1404,6 +1467,7 @@ class Verkauf {
 			'billing_company', 'billing_address', 'billing_email', 'vat_id', 'shipping_address', 'delivery_notes',
 			'decision_maker', 'goods_receiver', 'preferred_channel', 'best_time', 'preferred_colors', 'season_peak',
 			'order_frequency', 'packaging_preference', 'shelf_situation', 'competitor_products', 'next_expected_order', 'credit_limit',
+			'base_discount_pct',
 		);
 		$out    = array();
 
@@ -1419,47 +1483,178 @@ class Verkauf {
 	}
 
 	/**
-	 * Preisliste für einen Händler: Händlerpreise netto, Staffel, Zahlungsziel.
+	 * Daten der Preisliste eines Kontakts.
+	 *
+	 * @param int $id Kontakt.
+	 * @return array|null Null, wenn es den Kontakt nicht gibt.
+	 */
+	public static function price_list_data( $id ) {
+		$contact = ContactRepository::find( (int) $id );
+
+		if ( ! $contact ) {
+			return null;
+		}
+
+		$vat      = DiscountResolver::vat_rate();
+		$ku       = 1 === (int) \Lindenweg16\Core\Settings::get( 'kleinunternehmer', 1 );
+		$net_base = DiscountResolver::net_base();
+		$resolved = DiscountResolver::tiers_for_contact( (int) $id, gmdate( 'Y-m-d' ) );
+		$base_pct = isset( $resolved['base_pct'] ) ? (float) $resolved['base_pct'] : 0.0;
+		$tiers    = array();
+
+		foreach ( $resolved['tiers'] as $tier ) {
+			if ( empty( $tier['base'] ) ) {
+				$tiers[] = array( 'min' => (float) $tier['min_order_value'], 'pct' => (float) $tier['discount_pct'] );
+			}
+		}
+
+		$profile = ContactRepository::profile( (int) $id );
+		$company = \Lindenweg16\Erp\Kit::company();
+
+		return array(
+			'date'     => gmdate( 'Y-m-d' ),
+			'vat'      => $vat,
+			'shop'     => $company['name'],
+			'net_base' => $net_base,
+			'base_pct' => $base_pct,
+			'tax_note' => self::price_list_tax_note( $ku, $vat ),
+			'contact'  => array(
+				'company' => (string) $contact['company'],
+				'person'  => (string) $contact['contact_person'],
+				'email'   => (string) $contact['email'],
+				'street'  => (string) $contact['street'],
+				'city'    => trim( $contact['zip'] . ' ' . $contact['city'] ),
+				'address' => trim( (string) $contact['street'] . ', ' . trim( $contact['zip'] . ' ' . $contact['city'] ), ' ,' ),
+				'vat_id'  => $profile ? (string) $profile['vat_id'] : '',
+				'billing' => $profile ? (string) $profile['billing_email'] : '',
+			),
+			'tiers'    => $tiers,
+			'days'     => (int) $resolved['payment_terms_days'],
+			'source'   => (string) $resolved['source'],
+			'rows'     => self::price_list_rows(
+				ArticleRepository::all(),
+				array(
+					'vat'      => $vat,
+					'net_base' => $net_base,
+					'base_pct' => $base_pct,
+				)
+			),
+		);
+	}
+
+	/**
+	 * Preisliste für einen Händler: Grundpreise, Händlerrabatt, Staffel, Zahlungsziel.
 	 *
 	 * @param WP_REST_Request $request Anfrage.
 	 * @return WP_REST_Response
 	 */
 	public static function contact_price_list( WP_REST_Request $request ) {
-		$id      = (int) $request['id'];
-		$contact = ContactRepository::find( $id );
+		$data = self::price_list_data( (int) $request['id'] );
 
-		if ( ! $contact ) {
+		if ( ! $data ) {
 			return self::fail( __( 'Diesen Kontakt gibt es nicht (mehr).', 'lindenweg16' ), 404 );
 		}
 
-		$settings = \Lindenweg16\Modules\Betrieb\CalculationContext::settings();
-		$vat      = isset( $settings['vat_rate'] ) ? (float) $settings['vat_rate'] : 0.19;
-		$resolved = DiscountResolver::tiers_for_contact( $id, gmdate( 'Y-m-d' ) );
-		$tiers    = array();
+		$data['printers'] = self::a4_printers();
 
-		foreach ( $resolved['tiers'] as $tier ) {
-			$tiers[] = array( 'min' => (float) $tier['min_order_value'], 'pct' => (float) $tier['discount_pct'] );
+		return new WP_REST_Response( $data );
+	}
+
+	/**
+	 * Drucker für A4-Blätter, voreingestellter zuerst.
+	 *
+	 * @return array Liste aus id, name, online.
+	 */
+	protected static function a4_printers() {
+		$default = sanitize_key( (string) \Lindenweg16\Core\Settings::get( 'lieferschein_druck_drucker', 'a4' ) );
+		$out     = array();
+
+		foreach ( \Lindenweg16\Modules\Betrieb\PrintQueue\PrinterRepository::all() as $p ) {
+			$out[] = array(
+				'id'      => (string) $p['printer_id'],
+				'name'    => (string) $p['name'],
+				'online'  => \Lindenweg16\Modules\Betrieb\PrintQueue\PrinterRepository::is_online( $p ),
+				'default' => (string) $p['printer_id'] === $default,
+			);
 		}
 
-		$profile = ContactRepository::profile( $id );
-
-		return new WP_REST_Response(
-			array(
-				'date'    => gmdate( 'Y-m-d' ),
-				'vat'     => $vat,
-				'shop'    => get_bloginfo( 'name' ),
-				'contact' => array(
-					'company' => (string) $contact['company'],
-					'person'  => (string) $contact['contact_person'],
-					'address' => trim( (string) $contact['street'] . ', ' . trim( $contact['zip'] . ' ' . $contact['city'] ), ' ,' ),
-					'vat_id'  => $profile ? (string) $profile['vat_id'] : '',
-				),
-				'tiers'   => $tiers,
-				'days'    => (int) $resolved['payment_terms_days'],
-				'source'  => (string) $resolved['source'],
-				'rows'    => self::price_list_rows( ArticleRepository::all(), $vat ),
-			)
+		usort(
+			$out,
+			static function ( $a, $b ) {
+				return (int) $b['default'] <=> (int) $a['default'];
+			}
 		);
+
+		return $out;
+	}
+
+	/**
+	 * Dateiname der Preisliste.
+	 *
+	 * @param array $data Daten aus price_list_data().
+	 * @return string
+	 */
+	protected static function price_list_filename( array $data ) {
+		return 'Preisliste-' . sanitize_title( $data['contact']['company'] ) . '-' . $data['date'] . '.pdf';
+	}
+
+	/**
+	 * Preisliste als PDF herunterladen.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response
+	 */
+	public static function price_list_pdf( WP_REST_Request $request ) {
+		$data = self::price_list_data( (int) $request['id'] );
+
+		if ( ! $data ) {
+			return self::fail( __( 'Diesen Kontakt gibt es nicht (mehr).', 'lindenweg16' ), 404 );
+		}
+
+		return \Lindenweg16\Erp\Kit::file_response( self::price_list_filename( $data ), 'application/pdf', \Lindenweg16\Erp\PriceListPdf::build( $data ) );
+	}
+
+	/**
+	 * Preisliste an einen ERP-Drucker schicken.
+	 *
+	 * @param WP_REST_Request $request Anfrage {printer}.
+	 * @return WP_REST_Response
+	 */
+	public static function price_list_print( WP_REST_Request $request ) {
+		$id   = (int) $request['id'];
+		$data = self::price_list_data( $id );
+
+		if ( ! $data ) {
+			return self::fail( __( 'Diesen Kontakt gibt es nicht (mehr).', 'lindenweg16' ), 404 );
+		}
+
+		$in      = self::input( $request );
+		$printer = isset( $in['printer'] ) ? sanitize_key( (string) $in['printer'] ) : '';
+
+		if ( '' === $printer ) {
+			$printer = sanitize_key( (string) \Lindenweg16\Core\Settings::get( 'lieferschein_druck_drucker', 'a4' ) );
+		}
+
+		if ( ! \Lindenweg16\Modules\Betrieb\PrintQueue\PrinterRepository::find_by_printer_id( $printer ) ) {
+			return self::fail( __( 'Diesen Drucker gibt es nicht. Bitte wähle einen aus der Liste.', 'lindenweg16' ) );
+		}
+
+		$job = \Lindenweg16\Modules\Betrieb\PrintQueue\PrintQueueService::enqueue_pdf_labels(
+			$printer,
+			\Lindenweg16\Erp\PriceListPdf::build( $data ),
+			'preisliste',
+			210,
+			297,
+			'A4'
+		);
+
+		if ( ! $job ) {
+			return self::fail( __( 'Der Druckauftrag ließ sich nicht anlegen. Bitte noch einmal versuchen.', 'lindenweg16' ), 500 );
+		}
+
+		AuditLog::record( 'erp_preisliste_gedruckt', 'contact', $id, array( 'drucker' => $printer, 'job' => $job ) );
+
+		return new WP_REST_Response( array( 'ok' => true, 'job' => $job, 'message' => __( 'Preisliste ist in der Druckwarteschlange.', 'lindenweg16' ) ), 201 );
 	}
 
 	/**
@@ -1584,6 +1779,146 @@ class Verkauf {
 		AuditLog::record( 'erp_zahlungserinnerung', 'contact', $id, array( 'posten' => count( $items ), 'summe' => round( $total, 2 ) ) );
 
 		return new WP_REST_Response( array( 'ok' => true, 'message' => __( 'Erinnerung verschickt. In einer Woche ist Wiedervorlage.', 'lindenweg16' ) ), 201 );
+	}
+
+	/**
+	 * Mailtext zur Preisliste – reine Regel.
+	 *
+	 * @param string $company Firma des Händlers.
+	 * @param string $person  Ansprechpartner (leer erlaubt).
+	 * @param string $shop    Absender.
+	 * @param string $link    Nachbestell-Link oder Platzhalter.
+	 * @param float  $base    Händlerrabatt in Prozent.
+	 * @return array {subject, body}
+	 */
+	public static function price_list_mail_text( $company, $person, $shop, $link, $base ) {
+		$hello = '' !== trim( (string) $person ) ? sprintf( /* translators: %s: Name. */ __( 'Hallo %s,', 'lindenweg16' ), trim( (string) $person ) ) : __( 'Guten Tag,', 'lindenweg16' );
+		$lines = array( $hello, '', __( 'anbei erhalten Sie unsere aktuelle Preisliste als PDF.', 'lindenweg16' ) );
+
+		if ( $base > 0 ) {
+			/* translators: %s: Prozent. */
+			$lines[] = sprintf( __( 'Ihr Händlerrabatt von %s ist darin schon eingerechnet.', 'lindenweg16' ), str_replace( '.', ',', (string) round( (float) $base, 1 ) ) . ' %' );
+		}
+
+		if ( '' !== (string) $link ) {
+			$lines[] = '';
+			$lines[] = __( 'Über Ihren persönlichen Link können Sie jederzeit nachbestellen:', 'lindenweg16' );
+			$lines[] = (string) $link;
+			$lines[] = __( 'Bitte geben Sie den Link nicht weiter. Er gilt nur für Ihr Geschäft.', 'lindenweg16' );
+		}
+
+		$lines[] = '';
+		$lines[] = __( 'Bei Fragen melden Sie sich gern.', 'lindenweg16' );
+		$lines[] = '';
+		$lines[] = __( 'Viele Grüße', 'lindenweg16' );
+		$lines[] = (string) $shop;
+
+		return array(
+			/* translators: 1: Absender, 2: Firma. */
+			'subject' => sprintf( __( 'Preisliste %1$s für %2$s', 'lindenweg16' ), $shop, $company ),
+			'body'    => implode( "\n", $lines ),
+		);
+	}
+
+	/**
+	 * Entwurf der Preislisten-Mail.
+	 *
+	 * Gibt es einen lesbaren gültigen Nachbestell-Link, steht er schon im
+	 * Text. Sonst steht dort ein Platzhalter; der Link entsteht beim Senden.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response
+	 */
+	public static function price_list_mail_draft( WP_REST_Request $request ) {
+		$id   = (int) $request['id'];
+		$data = self::price_list_data( $id );
+
+		if ( ! $data ) {
+			return self::fail( __( 'Diesen Kontakt gibt es nicht (mehr).', 'lindenweg16' ), 404 );
+		}
+
+		$active = ReorderToken::active( $id );
+		$link   = $active ? $active['url'] : self::LINK_PLACEHOLDER;
+		$text   = self::price_list_mail_text( $data['contact']['company'], $data['contact']['person'], $data['shop'], $link, $data['base_pct'] );
+		$to     = '' !== $data['contact']['billing'] ? $data['contact']['billing'] : $data['contact']['email'];
+
+		$response = new WP_REST_Response(
+			array(
+				'to'       => $to,
+				'subject'  => $text['subject'],
+				'body'     => $text['body'],
+				'link'     => $active ? 'aktiv' : 'neu',
+				'filename' => self::price_list_filename( $data ),
+			)
+		);
+		$response->header( 'Cache-Control', 'no-store' );
+
+		return $response;
+	}
+
+	/**
+	 * Preisliste per Mail schicken.
+	 *
+	 * @param WP_REST_Request $request Anfrage {to, subject, body}.
+	 * @return WP_REST_Response
+	 */
+	public static function price_list_send( WP_REST_Request $request ) {
+		$id   = (int) $request['id'];
+		$data = self::price_list_data( $id );
+
+		if ( ! $data ) {
+			return self::fail( __( 'Diesen Kontakt gibt es nicht (mehr).', 'lindenweg16' ), 404 );
+		}
+
+		$in      = self::input( $request );
+		$to      = isset( $in['to'] ) ? trim( (string) $in['to'] ) : '';
+		$subject = isset( $in['subject'] ) ? sanitize_text_field( (string) $in['subject'] ) : '';
+		$body    = isset( $in['body'] ) ? sanitize_textarea_field( (string) $in['body'] ) : '';
+
+		if ( ! is_email( $to ) ) {
+			return self::fail( __( 'Die E-Mail-Adresse stimmt nicht. Bitte prüfe sie oder trag sie in der Akte nach.', 'lindenweg16' ) );
+		}
+
+		if ( '' === $subject || '' === trim( $body ) ) {
+			return self::fail( __( 'Betreff und Text dürfen nicht leer sein.', 'lindenweg16' ) );
+		}
+
+		$lock = 'lw16_erp_preisliste_' . $id;
+
+		if ( get_transient( $lock ) ) {
+			return self::fail( __( 'Die Preisliste ist gerade eben schon rausgegangen. Bitte kurz warten, bevor du sie noch einmal schickst.', 'lindenweg16' ), 409 );
+		}
+
+		$new_link = false;
+
+		if ( false !== strpos( $body, self::LINK_PLACEHOLDER ) ) {
+			$link = ReorderToken::active_or_issue( $id );
+
+			if ( '' === $link['url'] ) {
+				return self::fail( __( 'Der Nachbestell-Link konnte nicht erzeugt werden. Bitte noch einmal versuchen.', 'lindenweg16' ), 500 );
+			}
+
+			$body     = str_replace( self::LINK_PLACEHOLDER, $link['url'], $body );
+			$new_link = $link['new'];
+		}
+
+		if ( ! \Lindenweg16\Erp\Kit::mail( $to, $subject, $body, self::price_list_filename( $data ), \Lindenweg16\Erp\PriceListPdf::build( $data ) ) ) {
+			return self::fail( __( 'Die Mail konnte nicht verschickt werden. Bitte die Mail-Einstellungen der Website prüfen.', 'lindenweg16' ), 502 );
+		}
+
+		set_transient( $lock, 1, 60 );
+
+		ContactRepository::add_activity(
+			array(
+				'contact_id'    => $id,
+				'activity_type' => 'mail',
+				/* translators: %s: Adresse. */
+				'summary'       => sprintf( __( 'Preisliste per Mail an %s geschickt.', 'lindenweg16' ), $to ) . ( $new_link ? ' ' . __( 'Dabei einen neuen Nachbestell-Link erzeugt.', 'lindenweg16' ) : '' ),
+			)
+		);
+		AuditLog::record( 'erp_preisliste_versendet', 'contact', $id, array( 'an' => $to, 'neuer_link' => $new_link ) );
+
+		return new WP_REST_Response( array( 'ok' => true, 'message' => __( 'Preisliste verschickt.', 'lindenweg16' ) ), 201 );
 	}
 
 	/**
@@ -1793,10 +2128,47 @@ class Verkauf {
 	}
 
 	/**
+	 * Gültigen Nachbestell-Link erneut anzeigen.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response
+	 */
+	public static function contact_link_show( WP_REST_Request $request ) {
+		$id      = (int) $request['id'];
+		$contact = ContactRepository::find( $id );
+
+		if ( ! $contact ) {
+			return self::fail( __( 'Diesen Kontakt gibt es nicht (mehr).', 'lindenweg16' ), 404 );
+		}
+
+		$active = ReorderToken::active( $id );
+
+		if ( ! $active ) {
+			return self::fail( __( 'Dieser Link lässt sich nicht mehr anzeigen. Er stammt aus der Zeit, als nur sein Hash gespeichert wurde. Ersetze ihn einmal durch einen neuen Link.', 'lindenweg16' ), 409 );
+		}
+
+		AuditLog::record( 'erp_nachbestelllink_angezeigt', 'contact', $id, array() );
+
+		$response = new WP_REST_Response(
+			array(
+				'ok'       => true,
+				'url'      => $active['url'],
+				'readable' => DeviceLabel::readable( $active['url'] ),
+				'qr'       => DeviceLabel::qr( $active['url'], 150, 'M' ),
+				'name'     => (string) $contact['company'],
+				'expires'  => $active['expires'],
+			)
+		);
+		$response->header( 'Cache-Control', 'no-store' );
+
+		return $response;
+	}
+
+	/**
 	 * Nachbestell-Link erzeugen oder widerrufen.
 	 *
-	 * Der Link steht nur in dieser einen Antwort; gespeichert wird allein sein
-	 * Hash (ReorderToken). Die Antwort darf nicht zwischengespeichert werden.
+	 * Gespeichert werden sein Hash und der verschlüsselte Link (ReorderToken).
+	 * Die Antwort darf nicht zwischengespeichert werden.
 	 *
 	 * @param WP_REST_Request $request Anfrage.
 	 * @return WP_REST_Response
