@@ -108,7 +108,7 @@
 		function rowCard(t) {
 			var main = h('div', { class: 'row-main' },
 				h('b', null, t.counterparty || (t.source === 'vivid' && t.ext_type === 'transfer' ? 'Überweisung (Name kommt mit dem Kontoauszug)' : 'ohne Namen')),
-				h('small', null, k.dmy(t.date) + (t.iban ? ' · ' + t.iban : '') + (t.source === 'vivid' ? ' · Vivid' : '') + (t.enriched ? ' + Auszug' : '')),
+				h('small', null, k.dmy(t.date) + (t.iban ? ' · ' + t.iban : '') + (t.source === 'vivid' ? ' · Vivid' : (t.source === 'fints' ? ' · FinTS' : '')) + (t.enriched ? ' + Auszug' : '')),
 				t.purpose ? h('small', null, t.purpose) : null,
 				t.pending ? h('div', { class: 'row-tags' }, k.tag('vorgemerkt – Betrag kann sich noch ändern', 'later')) : null);
 			var btns = h('div', { class: 'kt-btns' });
@@ -180,6 +180,110 @@
 			key.focus();
 		}
 
+		// FinTS: Zugang eintragen, Abruf starten, auf Freigabe in der App warten.
+		function fintsBox(d) {
+			var f = d.fints;
+			var box = h('div', { class: 'card kt-gap' });
+			if (f.configured) {
+				box.appendChild(h('div', { class: 'kt-bar' },
+					h('div', null, h('b', null, 'FinTS eingerichtet'), ' ', k.tag(f.user_hint, 'now'),
+						h('div', null, h('small', { class: 'muted' }, 'Letzter Abruf: ' + (f.last_sync ? ui.when(f.last_sync) : 'noch keiner') + ' · nur auf Knopfdruck, mit Freigabe in der App' + (f.has_pin ? ' · PIN verschlüsselt gespeichert' : ' · PIN bei jedem Abruf')))),
+					h('div', { class: 'kt-btns' },
+						h('button', { class: 'btn primary', type: 'button', onclick: function () { fintsRun(d); } }, 'Über FinTS abrufen'),
+						d.can_connect ? h('button', { class: 'btn', type: 'button', onclick: function () { fintsDialog(d); } }, 'Zugang ändern') : null,
+						d.can_connect ? h('button', { class: 'btn', type: 'button', onclick: function () {
+							k.confirmDo('FinTS-Zugang löschen', 'Kennung, PIN und Produkt-ID werden gelöscht. Abgerufene Umsätze bleiben. Lösche die PIN danach auch in der Vivid-App.', 'Löschen', function () {
+								return ui.api('bank/fints', { method: 'POST', body: { disconnect: 1 } });
+							}, load);
+						} }, 'Löschen') : null)));
+				if (f.last_error) { box.appendChild(h('div', { class: 'notice warn' }, 'Letzter Abruf fehlgeschlagen (' + ui.when(f.last_error_at) + '): ' + f.last_error)); }
+			} else {
+				box.appendChild(h('div', { class: 'kt-bar' },
+					h('div', null, h('b', null, 'Bankkonto per FinTS verbinden'), h('div', null, h('small', { class: 'muted' }, 'Holt Konten, Salden und Umsätze mit Name, IBAN und Verwendungszweck. Jeder Abruf wird in der Bank-App freigegeben. Nur lesend.'))),
+					d.can_connect ? h('button', { class: 'btn', type: 'button', onclick: function () { fintsDialog(d); } }, 'FinTS einrichten') : h('small', { class: 'muted' }, 'Einrichten darf, wer die Einstellungen ändern darf.')));
+			}
+			if (f.missing) { box.appendChild(h('div', { class: 'notice warn' }, f.missing)); }
+			return box;
+		}
+
+		function fintsDialog(d) {
+			var f = d.fints;
+			var url = k.input(f.url, { type: 'url', required: '' });
+			var blz = k.input(f.blz, { inputmode: 'numeric', maxlength: 8, required: '' });
+			var user = k.input('', { autocomplete: 'off', placeholder: f.has_user ? f.user_hint + ' (leer lassen = unverändert)' : '+49…' });
+			var product = k.input('', { autocomplete: 'off', placeholder: f.has_product ? 'eingetragen (leer lassen = unverändert)' : 'Registrierungsnummer der DK' });
+			var pin = k.input('', { type: 'password', autocomplete: 'new-password', placeholder: f.has_pin ? 'gespeichert (leer lassen = unverändert)' : 'FinTS-PIN aus der App' });
+			var save = h('input', { type: 'checkbox', checked: f.configured ? f.save_pin : true });
+			k.formDialog('FinTS einrichten', [
+				h('ol', { class: 'lg-content' },
+					h('li', null, 'In der Vivid-App: Transaktionen → Buchhaltung → Buchhaltungssoftware → „PIN erstellen“. Vivid zeigt die PIN nur einmal.'),
+					h('li', null, 'Server und Bankleitzahl sind für Vivid schon eingetragen. Andere Bank: Werte der Bank eintragen.'),
+					h('li', null, 'Benutzerkennung bei Vivid: deine Handynummer mit +49.'),
+					h('li', null, 'Produkt-ID: kommt von der Deutschen Kreditwirtschaft nach der Registrierung auf fints.org.')),
+				k.field('Server', url),
+				k.field('Bankleitzahl', blz),
+				k.field('Benutzerkennung', user),
+				k.field('Produkt-ID', product),
+				k.field('FinTS-PIN', pin, 'Wird verschlüsselt gespeichert und nie wieder angezeigt. Nach 5 falschen PINs sperrt Vivid den Zugang.'),
+				h('label', { class: 'lg-chk' }, save, ' PIN speichern (sonst bei jedem Abruf eingeben)')
+			], 'Speichern', function () {
+				return ui.api('bank/fints', { method: 'POST', body: { url: url.value, blz: blz.value, user: user.value, product_id: product.value, pin: pin.value, save_pin: save.checked ? 1 : 0 } });
+			}, load, true);
+		}
+
+		function fintsRun(d) {
+			var info = h('p', null, 'Verbindung wird aufgebaut …');
+			var hint = h('p', { class: 'muted' }, '');
+			var pinIn = k.input('', { type: 'password', autocomplete: 'off', placeholder: 'FinTS-PIN' });
+			var done = false;
+			var waitT = null;
+			var startBtn = h('button', { class: 'btn primary', type: 'button', onclick: function () { start(); } }, 'Abruf starten');
+			var checkBtn = h('button', { class: 'btn', type: 'button', hidden: true, onclick: function () { poll(); } }, 'Ich habe freigegeben');
+			var cancelBtn = h('button', { class: 'btn', type: 'button', onclick: function () { dialog.close(); } }, 'Abbrechen');
+			var body = h('div', { class: 'sheet-body' }, info, hint, d.fints.has_pin ? null : k.field('FinTS-PIN', pinIn, 'Nur für diesen Abruf, wird nicht gespeichert.'), h('div', { class: 'kt-btns' }, startBtn, checkBtn, cancelBtn));
+			var dialog = ui.dlg('Über FinTS abrufen', body);
+			dialog.addEventListener('close', function () {
+				clearTimeout(waitT);
+				if (!done) { ui.api('bank/fints/abbrechen', { method: 'POST', body: {} }).catch(function () {}); }
+				load();
+			});
+
+			function show(r) {
+				if (r.status === 'fertig') {
+					done = true;
+					ui.toast(r.message);
+					dialog.close();
+					return;
+				}
+				info.textContent = r.message;
+				hint.textContent = 'Öffne die Vivid-App und gib den Zugriff frei. ' + (r.manual ? 'Tippe danach auf „Ich habe freigegeben“.' : 'Das ERP fragt alle ' + r.poll_after + ' Sekunden nach.');
+				checkBtn.hidden = false;
+				startBtn.hidden = true;
+				if (!r.manual) { waitT = setTimeout(poll, (r.poll_after || 3) * 1000); }
+			}
+			function fail(e) {
+				done = true;
+				info.textContent = e.message;
+				hint.textContent = '';
+				checkBtn.hidden = true;
+				startBtn.hidden = true;
+			}
+			function start() {
+				startBtn.disabled = true;
+				info.textContent = 'Verbindung wird aufgebaut …';
+				ui.api('bank/fints/abrufen', { method: 'POST', body: { pin: pinIn.value } }).then(show).catch(fail);
+				pinIn.value = '';
+			}
+			function poll() {
+				clearTimeout(waitT);
+				checkBtn.disabled = true;
+				ui.api('bank/fints/status', { method: 'POST', body: {} }).then(show).catch(fail)
+					.then(function () { checkBtn.disabled = false; });
+			}
+
+			if (d.fints.has_pin) { start(); } else { info.textContent = 'Gib die FinTS-PIN ein und starte den Abruf.'; pinIn.focus(); }
+		}
+
 		function rulesDialog(d) {
 			var rows = h('div', { class: 'kt-lines' });
 			var list = (d.rules || []).slice();
@@ -218,14 +322,15 @@
 			head.textContent = '';
 			var bal = d.balance;
 			head.appendChild(h('div', { class: 'grid tiles' },
-				k.tile('Kontostand', bal ? k.eur(bal.amount) : '—', bal ? (bal.source === 'vivid' ? 'live von Vivid, ' + k.dmy(bal.date) : 'laut Auszug vom ' + k.dmy(bal.date)) : 'mit Vivid oder dem ersten CAMT-Auszug'),
+				k.tile('Kontostand', bal ? k.eur(bal.amount) : '—', bal ? (bal.source === 'vivid' ? 'live von Vivid, ' + k.dmy(bal.date) : (bal.source === 'fints' ? 'per FinTS, ' + k.dmy(bal.date) : 'laut Auszug vom ' + k.dmy(bal.date))) : 'mit Vivid oder dem ersten CAMT-Auszug'),
 				k.tile('Offen', d.counts.offen || 0),
 				k.tile('Zugeordnet', d.counts.zugeordnet || 0),
 				k.tile('Ohne Zuordnung', d.counts.ignoriert || 0)));
 			head.appendChild(vividBox(d));
+			head.appendChild(fintsBox(d));
 			if (d.accounts.length > 1 || (d.accounts.length && d.accounts[0].pending)) {
 				head.appendChild(h('div', { class: 'grid tiles kt-gap' }, d.accounts.map(function (a) {
-					return k.tile(a.name + (a.provider === 'vivid' ? ' (Vivid)' : ''), a.available !== null ? k.eur(a.available) : '—', (a.iban ? a.iban : '') + (a.pending ? ' · eingehend ' + k.eur(a.pending) : ''));
+					return k.tile(a.name + (a.provider === 'vivid' ? ' (Vivid)' : (a.provider === 'fints' ? ' (FinTS)' : '')), a.available !== null ? k.eur(a.available) : '—', (a.iban ? a.iban : '') + (a.pending ? ' · eingehend ' + k.eur(a.pending) : ''));
 				})));
 			}
 

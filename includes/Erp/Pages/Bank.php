@@ -566,6 +566,10 @@ class Bank {
 		register_rest_route( $ns, '/erp/bank/(?P<id>\d+)/loesen', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'release' ), 'permission_callback' => $needs ) );
 		register_rest_route( $ns, '/erp/bank/vivid', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'vivid_save' ), 'permission_callback' => $api->needs( array( 'finanzen.bank', 'verwaltung.einstellungen' ) ) ) );
 		register_rest_route( $ns, '/erp/bank/vivid/abrufen', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'vivid_now' ), 'permission_callback' => $needs ) );
+		register_rest_route( $ns, '/erp/bank/fints', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'fints_save' ), 'permission_callback' => $api->needs( array( 'finanzen.bank', 'verwaltung.einstellungen' ) ) ) );
+		register_rest_route( $ns, '/erp/bank/fints/abrufen', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'fints_start' ), 'permission_callback' => $needs ) );
+		register_rest_route( $ns, '/erp/bank/fints/status', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'fints_poll' ), 'permission_callback' => $needs ) );
+		register_rest_route( $ns, '/erp/bank/fints/abbrechen', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'fints_cancel' ), 'permission_callback' => $needs ) );
 		register_rest_route( $ns, '/erp/bank/regeln', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'save_rules' ), 'permission_callback' => $needs ) );
 	}
 
@@ -643,6 +647,7 @@ class Bank {
 				'balance'  => self::latest_balance(),
 				'accounts' => self::accounts_out(),
 				'vivid'    => self::vivid_out(),
+				'fints'    => self::fints_out(),
 				'rules'    => self::rules(),
 				'settings' => Kit::settings( 'bank' ),
 				'can_connect' => \Lindenweg16\Erp\Access::can( 'verwaltung.einstellungen' ),
@@ -669,10 +674,22 @@ class Bank {
 				$when = max( $when, (string) $l['balance_at'] );
 			}
 			// Dateikonten mit eigenem Stand dazu.
-			foreach ( (array) $wpdb->get_results( 'SELECT balance_available FROM ' . Kit::table( 'bank_accounts' ) . " WHERE provider = 'datei' AND balance_available IS NOT NULL", ARRAY_A ) as $f ) { // phpcs:ignore WordPress.DB.PreparedSQL
+			foreach ( (array) $wpdb->get_results( 'SELECT balance_available FROM ' . Kit::table( 'bank_accounts' ) . " WHERE provider IN ('datei', 'fints') AND balance_available IS NOT NULL", ARRAY_A ) as $f ) { // phpcs:ignore WordPress.DB.PreparedSQL
 				$sum += (float) $f['balance_available'];
 			}
 			return array( 'amount' => round( $sum, 2 ), 'date' => substr( $when, 0, 10 ), 'source' => 'vivid' );
+		}
+
+		// Salden per FinTS.
+		$fints = (array) $wpdb->get_results( 'SELECT balance_available, balance_at FROM ' . Kit::table( 'bank_accounts' ) . " WHERE provider = 'fints' AND balance_available IS NOT NULL", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL
+		if ( $fints ) {
+			$sum  = 0.0;
+			$when = '';
+			foreach ( $fints as $f ) {
+				$sum += (float) $f['balance_available'];
+				$when = max( $when, (string) $f['balance_at'] );
+			}
+			return array( 'amount' => round( $sum, 2 ), 'date' => substr( get_date_from_gmt( $when ), 0, 10 ), 'source' => 'fints' );
 		}
 
 		$row = $wpdb->get_row( 'SELECT closing_balance, closing_date FROM ' . Kit::table( 'bank_imports' ) . ' WHERE closing_balance IS NOT NULL ORDER BY closing_date DESC, id DESC LIMIT 1', ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL
@@ -883,8 +900,6 @@ class Bank {
 	 * @return WP_REST_Response
 	 */
 	public static function import( WP_REST_Request $request ) {
-		global $wpdb;
-
 		$in      = Kit::input( $request );
 		$name    = sanitize_file_name( isset( $in['name'] ) ? (string) $in['name'] : 'kontoauszug' );
 		$content = isset( $in['content'] ) ? (string) $in['content'] : '';
@@ -902,6 +917,28 @@ class Bank {
 		if ( '' !== $parsed['error'] ) {
 			return Kit::fail( $parsed['error'] );
 		}
+
+		$res = self::ingest( $parsed, $name, $format, 'datei' );
+		if ( ! $res['ok'] ) {
+			return Kit::fail( $res['message'], 500 );
+		}
+
+		return new WP_REST_Response( array( 'ok' => true, 'new' => $res['new'], 'merged' => $res['merged'], 'skipped' => $res['skipped'], 'message' => $res['message'] ), 201 );
+	}
+
+	/**
+	 * Gelesene Umsätze speichern: Import anlegen, Vivid-Umsätze ergänzen, neue
+	 * Umsätze anlegen (doppelte über den Fingerabdruck übersprungen), danach
+	 * Regeln und automatische Zuordnung. Für Datei-Upload und FinTS-Abruf.
+	 *
+	 * @param array  $parsed {iban, closing_balance, closing_date, rows[]}.
+	 * @param string $name   Dateiname oder Bezeichnung des Abrufs.
+	 * @param string $format camt, csv, mt940.
+	 * @param string $source datei oder fints.
+	 * @return array {ok, new, merged, skipped, message}
+	 */
+	public static function ingest( array $parsed, $name, $format, $source = 'datei' ) {
+		global $wpdb;
 
 		$account_id = self::account_for_iban( $parsed['iban'] );
 
@@ -922,13 +959,13 @@ class Bank {
 		$import_id = (int) $wpdb->insert_id;
 
 		if ( ! $import_id ) {
-			return Kit::fail( __( 'Der Import ließ sich nicht speichern. Ist das Plugin-Update vollständig gelaufen (Datenbank)?', 'lindenweg16' ), 500 );
+			return array( 'ok' => false, 'new' => 0, 'merged' => 0, 'skipped' => 0, 'message' => __( 'Der Import ließ sich nicht speichern. Ist das Plugin-Update vollständig gelaufen (Datenbank)?', 'lindenweg16' ) );
 		}
 
 		// Kontostand aus dem Auszug am Konto, wenn es kein Live-Konto ist.
 		if ( $account_id && null !== $parsed['closing_balance'] ) {
 			$acc = $wpdb->get_row( $wpdb->prepare( 'SELECT provider FROM ' . Kit::table( 'bank_accounts' ) . ' WHERE id = %d', $account_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL
-			if ( $acc && 'datei' === $acc['provider'] ) {
+			if ( $acc && in_array( $acc['provider'], array( 'datei', 'fints' ), true ) ) {
 				$wpdb->update( Kit::table( 'bank_accounts' ), array( 'balance_available' => $parsed['closing_balance'], 'balance_at' => $parsed['closing_date'] . ' 23:59:59' ), array( 'id' => $account_id ) );
 			}
 		}
@@ -967,9 +1004,10 @@ class Bank {
 
 			$ok = $wpdb->query(
 				$wpdb->prepare(
-					"INSERT IGNORE INTO {$t} (import_id, bank_account_id, source, fingerprint, account_iban, booking_date, value_date, amount, currency, counterparty, counterparty_iban, purpose, end_to_end, status, created_at) VALUES (%d, %d, 'datei', %s, %s, %s, %s, %f, %s, %s, %s, %s, %s, 'offen', %s)", // phpcs:ignore WordPress.DB.PreparedSQL
+					"INSERT IGNORE INTO {$t} (import_id, bank_account_id, source, fingerprint, account_iban, booking_date, value_date, amount, currency, counterparty, counterparty_iban, purpose, end_to_end, status, created_at) VALUES (%d, %d, %s, %s, %s, %s, %s, %f, %s, %s, %s, %s, %s, 'offen', %s)", // phpcs:ignore WordPress.DB.PreparedSQL
 					$import_id,
 					$account_id,
+					'fints' === $source ? 'fints' : 'datei',
 					$prints[ $i ],
 					$parsed['iban'],
 					$row['booking_date'],
@@ -990,7 +1028,7 @@ class Bank {
 		}
 
 		$wpdb->update( Kit::table( 'bank_imports' ), array( 'rows_new' => $new ), array( 'id' => $import_id ) );
-		AuditLog::record( 'erp_bank_import', 'bank_import', $import_id, array( 'datei' => $name, 'format' => $format, 'zeilen' => count( $parsed['rows'] ), 'neu' => $new, 'ergaenzt' => $merged ) );
+		AuditLog::record( 'fints' === $source ? 'erp_bank_fints' : 'erp_bank_import', 'bank_import', $import_id, array( 'datei' => $name, 'format' => $format, 'zeilen' => count( $parsed['rows'] ), 'neu' => $new, 'ergaenzt' => $merged ) );
 
 		$auto    = self::after_new_rows( $ids );
 		$skipped = count( $parsed['rows'] ) - $new - $merged;
@@ -1010,7 +1048,7 @@ class Bank {
 			$parts[] = sprintf( __( '%1$d automatisch zugeordnet, %2$d per Regel erledigt', 'lindenweg16' ), $auto['assigned'], $auto['ruled'] );
 		}
 
-		return new WP_REST_Response( array( 'ok' => true, 'new' => $new, 'merged' => $merged, 'skipped' => $skipped, 'message' => implode( ', ', $parts ) . '.' ), 201 );
+		return array( 'ok' => true, 'new' => $new, 'merged' => $merged, 'skipped' => $skipped, 'message' => implode( ', ', $parts ) . '.' );
 	}
 
 	/**
@@ -1129,6 +1167,143 @@ class Bank {
 			'last_error_at' => $s['last_error_at'] ? strtotime( $s['last_error_at'] . ' UTC' ) : 0,
 			'crypto'        => \Lindenweg16\Modules\Mailbox\MailCrypto::available(),
 		);
+	}
+
+	/**
+	 * FinTS-Zustand für die Oberfläche (ohne PIN).
+	 *
+	 * @return array
+	 */
+	protected static function fints_out() {
+		$f = \Lindenweg16\Erp\Fints::state();
+
+		return array(
+			'configured'    => \Lindenweg16\Erp\Fints::configured(),
+			'url'           => (string) $f['url'],
+			'blz'           => (string) $f['blz'],
+			'user_hint'     => \Lindenweg16\Erp\Fints::user_hint( $f['user'] ),
+			'has_user'      => '' !== $f['user'],
+			'has_pin'       => '' !== $f['pin'],
+			'save_pin'      => (bool) $f['save_pin'],
+			'has_product'   => '' !== $f['product_id'],
+			'last_sync'     => $f['last_sync'] ? strtotime( $f['last_sync'] . ' UTC' ) : 0,
+			'last_error'    => (string) $f['last_error'],
+			'last_error_at' => $f['last_error_at'] ? strtotime( $f['last_error_at'] . ' UTC' ) : 0,
+			'running'       => null !== \Lindenweg16\Erp\Fints::run(),
+			'missing'       => \Lindenweg16\Erp\Fints::missing_requirement(),
+		);
+	}
+
+	/**
+	 * FinTS-Zugang speichern oder löschen. Kein Probeabruf: jede Anmeldung braucht die Freigabe in der App.
+	 *
+	 * @param WP_REST_Request $request Anfrage {url, blz, user, pin, save_pin, product_id, disconnect}.
+	 * @return WP_REST_Response
+	 */
+	public static function fints_save( WP_REST_Request $request ) {
+		$in = Kit::input( $request );
+		$f  = '\Lindenweg16\Erp\Fints';
+
+		if ( ! empty( $in['disconnect'] ) ) {
+			delete_option( $f::OPTION );
+			$f::clear_run();
+			AuditLog::record( 'erp_fints_getrennt', 'settings', 0 );
+			return new WP_REST_Response( array( 'ok' => true, 'message' => __( 'FinTS-Zugang gelöscht. Lösche die PIN auch in der Vivid-App. Abgerufene Umsätze bleiben.', 'lindenweg16' ) ) );
+		}
+
+		$missing = $f::missing_requirement();
+		if ( '' !== $missing ) {
+			return Kit::fail( $missing, 500 );
+		}
+
+		$old     = $f::state();
+		$url     = trim( (string) ( isset( $in['url'] ) ? $in['url'] : $old['url'] ) );
+		$blz     = trim( (string) ( isset( $in['blz'] ) ? $in['blz'] : $old['blz'] ) );
+		$user    = $f::clean_user( isset( $in['user'] ) && '' !== trim( (string) $in['user'] ) ? $in['user'] : $old['user'] );
+		$product = trim( (string) ( isset( $in['product_id'] ) && '' !== trim( (string) $in['product_id'] ) ? $in['product_id'] : $old['product_id'] ) );
+		$pin     = isset( $in['pin'] ) ? (string) $in['pin'] : '';
+		$save    = ! empty( $in['save_pin'] ) ? 1 : 0;
+
+		if ( ! $f::valid_url( $url ) ) {
+			return Kit::fail( __( 'Die Server-Adresse muss mit https:// beginnen.', 'lindenweg16' ) );
+		}
+		if ( ! $f::valid_blz( $blz ) ) {
+			return Kit::fail( __( 'Die Bankleitzahl hat genau 8 Ziffern.', 'lindenweg16' ) );
+		}
+		if ( '' === $user ) {
+			return Kit::fail( __( 'Bitte die Benutzerkennung eintragen (bei Vivid die Handynummer mit +49).', 'lindenweg16' ) );
+		}
+		if ( ! $f::looks_like_product_id( $product ) ) {
+			return Kit::fail( __( 'Bitte die Produkt-ID aus der FinTS-Registrierung eintragen (10 bis 30 Buchstaben und Ziffern).', 'lindenweg16' ) );
+		}
+
+		$change = array(
+			'url'        => $url,
+			'blz'        => $blz,
+			'user'       => $user,
+			'product_id' => $product,
+			'save_pin'   => $save,
+			'last_error' => '',
+		);
+		// Anderer Zugang: zwischengespeicherten Stand und TAN-Verfahren vergessen.
+		if ( $user !== $old['user'] || $url !== $old['url'] || $blz !== $old['blz'] ) {
+			$change['cache']    = '';
+			$change['tan_mode'] = 0;
+		}
+		if ( ! $save ) {
+			$change['pin'] = '';
+		} elseif ( '' !== $pin ) {
+			$change['pin'] = \Lindenweg16\Modules\Mailbox\MailCrypto::encrypt( $pin );
+		}
+		$f::update_state( $change );
+		AuditLog::record( 'erp_fints_gespeichert', 'settings', 0, array( 'pin_gespeichert' => $save && ( '' !== $pin || '' !== $old['pin'] ) ? 1 : 0 ) );
+
+		return new WP_REST_Response( array( 'ok' => true, 'message' => __( 'Gespeichert. Starte jetzt den Abruf und gib ihn in der Vivid-App frei.', 'lindenweg16' ) ) );
+	}
+
+	/**
+	 * FinTS-Abruf starten.
+	 *
+	 * @param WP_REST_Request $request Anfrage {pin} (nur ohne gespeicherte PIN).
+	 * @return WP_REST_Response
+	 */
+	public static function fints_start( WP_REST_Request $request ) {
+		$in = Kit::input( $request );
+
+		return self::fints_reply( \Lindenweg16\Erp\Fints::start( isset( $in['pin'] ) ? (string) $in['pin'] : '' ) );
+	}
+
+	/**
+	 * Freigabe abfragen und weitermachen.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public static function fints_poll() {
+		return self::fints_reply( \Lindenweg16\Erp\Fints::poll() );
+	}
+
+	/**
+	 * Offenen Abruf verwerfen.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public static function fints_cancel() {
+		\Lindenweg16\Erp\Fints::clear_run();
+
+		return new WP_REST_Response( array( 'ok' => true, 'status' => 'fehler', 'message' => __( 'Abruf abgebrochen.', 'lindenweg16' ) ) );
+	}
+
+	/**
+	 * Antwort eines Abrufschritts (nie zwischenspeichern).
+	 *
+	 * @param array $r Ergebnis.
+	 * @return WP_REST_Response
+	 */
+	protected static function fints_reply( array $r ) {
+		$res = 'fehler' === $r['status'] ? Kit::fail( $r['message'], 502 ) : new WP_REST_Response( array_merge( array( 'ok' => true ), $r ) );
+		$res->header( 'Cache-Control', 'no-store' );
+
+		return $res;
 	}
 
 	/**
