@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.120.2">
+<meta name="anleitung-stand" content="0.121.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.120.2</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.121.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.120.2</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.121.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -325,6 +325,7 @@ svg.sv{display:block;width:100%;height:auto}
 		<li><a href="#vers-fehler"><span class="nr">B.21</span> Wenn etwas nicht geht</a></li>
 		<li><a href="#vers-spickzettel"><span class="nr">B.22</span> Spickzettel für den Packtisch</a></li>
 		<li><a href="#vers-preisliste"><span class="nr">B.23</span> Preisliste an Händler: drucken, speichern, per Mail senden</a></li>
+		<li><a href="#vers-verpackung"><span class="nr">B.24</span> Verpackungsetiketten A6 drucken</a></li>
 	</ol>
 	<p class="teilkopf"><a href="#teil-personal">Teil C – Personal</a> <span class="fuer">Für Personal &amp; Zeit</span></p>
 	<ol class="flach">
@@ -3260,6 +3261,55 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Als Kleinunternehmer steht auf der Liste: „Alle Preise sind Endpreise. Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“</p>
 
+<h2 id="vers-verpackung"><span class="nr">B.24</span> Verpackungsetiketten A6 drucken</h2>
+
+<p><span class="weg">Katalog → Produkte → Verpackungsetiketten</span></p>
+<!-- schaubild:vers-verpackung -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Verpackungsetiketten auf A4-Bogen drucken">
+<div class="sb-kopf">Schaubild · Verpackungsetiketten auf A4-Bogen drucken</div>
+<ol class="fluss c5">
+	<li class="du"><b>Stückzahl je Produkt</b><span>Katalog → Produkte → Verpackungsetiketten</span></li>
+	<li class="du"><b>Startfeld wählen</b><span>erstes freies Feld auf dem Bogen</span></li>
+	<li class="erp"><b>PDF mit 4 Etiketten je Bogen</b><span>Texte, EAN-Strichcode, Artikelnummer</span></li>
+	<li class="ext"><b>A4-Drucker</b><span>ohne Skalierung, nur Schwarz</span></li>
+	<li class="ok"><b>Etiketten auf den Kartons</b><span>Siegelstreifen über der Öffnung</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span> <span class="ok">Ergebnis</span></p>
+</figure>
+<!-- /schaubild:vers-verpackung -->
+
+<p>Jeder Modulkarton und jede Set-Box bekommt ein Etikett im Format A6 (105 × 148 mm). Vier Etiketten sitzen auf einem A4-Bogen, zum Beispiel Avery 3483. Das ERP druckt nur in Schwarz.</p>
+
+<p>Auf dem Etikett stehen Marke, Art, Name, ein Satz zum Produkt, Last und Inhalt. Bei Modulen steht zusätzlich „Passt an“. Unten links steht der EAN-Strichcode, rechts die Artikelnummer. Der Streifen unten mit dem Namen ist das Siegel über der Kartonöffnung.</p>
+
+<h3>Etiketten drucken</h3>
+<ol class="schritte">
+	<li>Trage bei jedem Produkt die Stückzahl ein.</li>
+	<li>Wenn der Bogen schon angebrochen ist, tippe im kleinen Bogen das erste freie Feld an.</li>
+	<li>Lege die Bögen so in den Drucker, dass Feld 1 oben links liegt.</li>
+	<li>Klicke auf <strong>Am ERP-Drucker drucken</strong> und wähle den A4-Drucker.</li>
+	<li>Wenn du eine Datei brauchst, klicke auf <strong>PDF speichern</strong>.</li>
+</ol>
+<p>Die Felder zählen so: 1 oben links, 2 oben rechts, 3 unten links, 4 unten rechts. Ein Auftrag hat höchstens 400 Etiketten.</p>
+
+<div class="kasten achtung">
+	<span class="titel">Ohne Skalierung drucken</span>
+	<p>Druckst du das PDF selbst aus, stelle im Druckdialog „Tatsächliche Größe“ oder 100 % ein. Sonst verrutschen die Etiketten auf dem Bogen. Der ERP-Drucker druckt immer ohne Skalierung.</p>
+</div>
+
+<h3>Texte und EAN ändern</h3>
+<ol class="schritte">
+	<li>Klicke beim Produkt auf <strong>Texte ändern</strong>.</li>
+	<li>Ändere Name, Art, Satz, Last, Inhalt oder EAN.</li>
+	<li>Klicke auf <strong>Speichern</strong>.</li>
+</ol>
+<p>Ohne Änderung gelten die Texte aus dem Etikettenentwurf. Ein geändertes Produkt trägt die Marke „geändert“. Mit <strong>Auf Vorgabe zurücksetzen</strong> gelten wieder die Texte aus dem Entwurf. Texte ändern braucht das Recht „Stammdaten ändern“.</p>
+
+<div class="kasten merke">
+	<span class="titel">EAN</span>
+	<p>Gib 13 Ziffern ein. Mit 12 Ziffern rechnet das ERP die Prüfziffer selbst aus. Eine falsche Prüfziffer lehnt das ERP ab. Ohne EAN bleibt die Stelle auf dem Etikett leer.</p>
+</div>
+
 </section>
 
 <section class="teil" id="teil-personal">
@@ -6119,7 +6169,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.120.2</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.121.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

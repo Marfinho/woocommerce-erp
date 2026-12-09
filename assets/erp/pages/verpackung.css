@@ -1,0 +1,6 @@
+/* ERP-Seite „Verpackungsetiketten“: Startfeld als kleiner A4-Bogen. */
+.vp-foot { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; }
+.vp-grid { display: grid; grid-template-columns: repeat(2, 44px); grid-template-rows: repeat(2, 62px); gap: 3px; margin: 8px 0; padding: 3px; border: 1px solid var(--line, #ccc); border-radius: 4px; width: max-content; }
+.vp-cell { border: 1px solid var(--line, #ccc); background: var(--bg, #fff); border-radius: 2px; font: inherit; cursor: pointer; }
+.vp-cell.on { outline: 2px solid var(--accent, #000); outline-offset: -2px; font-weight: 600; }
+.vp-cell.used { background: repeating-linear-gradient(45deg, transparent 0 4px, rgba(0, 0, 0, .08) 4px 8px); color: var(--muted, #888); }
