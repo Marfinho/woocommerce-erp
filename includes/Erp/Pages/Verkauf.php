@@ -1568,18 +1568,41 @@ class Verkauf {
 	/**
 	 * Drucker für A4-Blätter, voreingestellter zuerst.
 	 *
-	 * @return array Liste aus id, name, online.
+	 * @return array Liste aus id, name, online, default.
 	 */
 	protected static function a4_printers() {
 		$default = sanitize_key( (string) \Lindenweg16\Core\Settings::get( 'lieferschein_druck_drucker', 'a4' ) );
-		$out     = array();
+		$online  = array();
+		$rows    = (array) \Lindenweg16\Modules\Betrieb\PrintQueue\PrinterRepository::all();
 
-		foreach ( \Lindenweg16\Modules\Betrieb\PrintQueue\PrinterRepository::all() as $p ) {
+		foreach ( $rows as $p ) {
+			$online[ (string) $p->printer_id ] = \Lindenweg16\Modules\Betrieb\PrintQueue\PrinterRepository::is_online( $p );
+		}
+
+		return self::printer_choices( $rows, $default, $online );
+	}
+
+	/**
+	 * Druckerauswahl aus den Datensätzen – reine Regel.
+	 *
+	 * Die Drucker kommen als Objekte aus der Datenbank, nicht als Arrays.
+	 *
+	 * @param object[] $rows    Drucker (printer_id, name).
+	 * @param string   $default Voreingestellte Drucker-ID.
+	 * @param array    $online  Drucker-ID => online.
+	 * @return array Liste aus id, name, online, default; voreingestellter zuerst.
+	 */
+	public static function printer_choices( array $rows, $default, array $online = array() ) {
+		$out = array();
+
+		foreach ( $rows as $p ) {
+			$p     = (object) $p;
+			$id    = (string) $p->printer_id;
 			$out[] = array(
-				'id'      => (string) $p['printer_id'],
-				'name'    => (string) $p['name'],
-				'online'  => \Lindenweg16\Modules\Betrieb\PrintQueue\PrinterRepository::is_online( $p ),
-				'default' => (string) $p['printer_id'] === $default,
+				'id'      => $id,
+				'name'    => (string) $p->name,
+				'online'  => ! empty( $online[ $id ] ),
+				'default' => $id === (string) $default,
 			);
 		}
 

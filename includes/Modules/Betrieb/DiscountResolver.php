@@ -27,6 +27,12 @@ defined( 'ABSPATH' ) || exit;
 class DiscountResolver {
 
 	/**
+	 * Regelsatz der Umsatzsteuer (§ 12 Abs. 1 UStG), den ein Händler beim
+	 * Weiterverkauf abführt.
+	 */
+	const RESALE_VAT = 0.19;
+
+	/**
 	 * Rabatt aus Stufen und Bestellwert bestimmen – reine Logik.
 	 *
 	 * @param array $tiers      Stufen mit min_order_value und discount_pct.
@@ -191,14 +197,28 @@ class DiscountResolver {
 	}
 
 	/**
-	 * Steuersatz aus der Kalkulation.
+	 * Umsatzsteuersatz, den der Händler beim Weiterverkauf abführt.
+	 *
+	 * Bewusst nicht der Satz aus der Kalkulation: Als Kleinunternehmer steht
+	 * dort 0 %, der Händler zahlt aber den Regelsatz. Ohne
+	 * Kleinunternehmerregelung gilt der Satz der Kalkulation, sonst 19 %.
 	 *
 	 * @return float Anteil, z. B. 0,19.
 	 */
 	public static function vat_rate() {
 		$settings = CalculationContext::settings();
 
-		return isset( $settings['vat_rate'] ) ? (float) $settings['vat_rate'] : 0.19;
+		return self::resale_vat( isset( $settings['vat_rate'] ) ? $settings['vat_rate'] : 0.0 );
+	}
+
+	/**
+	 * Satz für den Weiterverkauf aus dem Satz der Kalkulation – reine Logik.
+	 *
+	 * @param float $calc_rate Satz der Kalkulation (0 bei Kleinunternehmern).
+	 * @return float
+	 */
+	public static function resale_vat( $calc_rate ) {
+		return (float) $calc_rate > 0 ? (float) $calc_rate : self::RESALE_VAT;
 	}
 
 	/**

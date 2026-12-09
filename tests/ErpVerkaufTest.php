@@ -399,4 +399,17 @@ class ErpVerkaufTest extends TestCase {
 		$this->assertStringContainsString( "'with_contact' => true", $src );
 		$this->assertStringContainsString( 'contact_id IS NOT NULL AND contact_id > 0', $ops );
 	}
+
+	public function test_preisliste_druckerauswahl_aus_objekten() {
+		$rows = array(
+			(object) array( 'printer_id' => 'eg_dhl', 'name' => 'EG' ),
+			(object) array( 'printer_id' => 'a4', 'name' => 'A4 Laserdrucker' ),
+		);
+		$out  = Verkauf::printer_choices( $rows, 'a4', array( 'a4' => true ) );
+
+		$this->assertSame( 'a4', $out[0]['id'] );
+		$this->assertTrue( $out[0]['default'] );
+		$this->assertTrue( $out[0]['online'] );
+		$this->assertFalse( $out[1]['online'] );
+	}
 }
