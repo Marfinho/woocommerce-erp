@@ -7,6 +7,13 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.120.1] – 2026-12-09
+
+### Behoben: Preisliste ließ sich nicht öffnen
+- Die Preisliste in der Kundenakte endete mit „Auf dem Server ist etwas schiefgegangen“. Die Druckerauswahl las die Drucker als Arrays, die Datenbank liefert aber Objekte (`PrinterRepository::all()`). Jetzt `Verkauf::printer_choices()`.
+- Der Grundpreis war gleich der UVP, weil die Kalkulation als Kleinunternehmer mit 0 % Umsatzsteuer rechnet. Für den Weiterverkauf des Händlers gilt jetzt der Regelsatz 19 % (`DiscountResolver::RESALE_VAT`, `resale_vat()`); ohne Kleinunternehmerregelung der Satz der Kalkulation. Betrifft Preisliste, Nachbestellseite, Kommission und Aufträge mit Kontakt.
+- Tests in `tests/ErpVerkaufTest.php` und `tests/BetriebDiscountTest.php`.
+
 ## [0.120.0] – 2026-12-09
 
 ### Neu: Überweisungen über FinTS (Vivid Business)

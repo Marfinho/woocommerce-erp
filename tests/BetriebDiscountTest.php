@@ -223,4 +223,13 @@ class BetriebDiscountTest extends TestCase {
 
 		unset( $GLOBALS['lw16_test_options']['lw16_settings'] );
 	}
+
+	/**
+	 * Kleinunternehmer haben 0 % in der Kalkulation, der Händler zahlt 19 %.
+	 */
+	public function test_weiterverkauf_mit_regelsatz() {
+		$this->assertSame( 0.19, DiscountResolver::resale_vat( 0.0 ) );
+		$this->assertSame( 0.07, DiscountResolver::resale_vat( 0.07 ) );
+		$this->assertSame( 18.4874, DiscountResolver::dealer_price( 22, DiscountResolver::resale_vat( 0 ), true ) );
+	}
 }
