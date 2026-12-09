@@ -201,7 +201,8 @@ class OrdersPage {
 			if ( ! $article ) {
 				continue;
 			}
-			$preis        = DiscountResolver::unit_price( $article['price_gross'] );
+			// Barverkauf ohne Kontakt zahlt die UVP, nur Händler den Grundpreis.
+			$preis        = $contact_id ? DiscountResolver::unit_price( $article['price_gross'] ) : (float) $article['price_gross'];
 			$brutto_uvp  += $preis * $qty;
 			$items[]      = array(
 				'article_id'       => (int) $article_id,

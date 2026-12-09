@@ -27,6 +27,12 @@ class ReorderPage {
 	const NONCE = 'lw16_nachbestellen';
 
 	/**
+	 * Shop-Kategorien (Slugs), aus denen Händler bestellen dürfen.
+	 * Kassenprodukte und alles andere gehören nicht ins Händlersortiment.
+	 */
+	const DEALER_CATEGORIES = array( 'module', 'sets', 'gutschein' );
+
+	/**
 	 * Hooks registrieren.
 	 */
 	public function register() {
@@ -127,7 +133,7 @@ class ReorderPage {
 
 			// Nur verkäufliche Artikel – ein Token darf keine internen
 			// Baugruppen bestellen.
-			if ( ! $article || ! $article['sellable'] ) {
+			if ( ! $article || ! $article['sellable'] || ! self::article_in_dealer_range( $article ) ) {
 				continue;
 			}
 
@@ -387,8 +393,10 @@ class ReorderPage {
 	 */
 	public static function catalog() {
 		$articles = array();
-		foreach ( ArticleRepository::selectable( true ) as $article ) {
-			$articles[ (int) $article['id'] ] = $article;
+		foreach ( ArticleRepository::selectable( true, true ) as $article ) {
+			if ( self::article_in_dealer_range( $article ) ) {
+				$articles[ (int) $article['id'] ] = $article;
+			}
 		}
 
 		// Ohne WooCommerce bleibt der Artikelstamm die einzige Quelle.
@@ -463,6 +471,78 @@ class ReorderPage {
 			'discountable' => (int) $article['discountable'],
 			'image'        => $product ? $product->get_image( 'thumbnail' ) : '',
 		);
+	}
+
+	/**
+	 * Gehört ein Produkt mit diesen Kategorien ins Händlersortiment? – reine Regel.
+	 *
+	 * @param string[] $slugs Kategorie-Slugs des Shop-Produkts.
+	 * @return bool
+	 */
+	public static function in_dealer_range( array $slugs ) {
+		return (bool) array_intersect( array_map( 'strval', $slugs ), self::DEALER_CATEGORIES );
+	}
+
+	/**
+	 * Shop-Produkte im Händlersortiment, mit zwei Abfragen für alle.
+	 *
+	 * Je Aufruf einmal gerechnet: Die Nachbestellseite steht ohne Login im
+	 * Netz und prüft jeden Artikel, das darf nicht je Artikel abfragen.
+	 *
+	 * @return array|null Produkt-ID => true; null, wenn es die Shop-Kategorien
+	 *                    nicht gibt (WooCommerce aus). Dann gilt der Artikelstamm.
+	 */
+	public static function dealer_product_ids() {
+		static $ids = false;
+
+		if ( false !== $ids ) {
+			return $ids;
+		}
+
+		if ( ! function_exists( 'taxonomy_exists' ) || ! taxonomy_exists( 'product_cat' ) ) {
+			$ids = null;
+			return $ids;
+		}
+
+		$terms = get_terms(
+			array(
+				'taxonomy'   => 'product_cat',
+				'slug'       => self::DEALER_CATEGORIES,
+				'fields'     => 'ids',
+				'hide_empty' => false,
+			)
+		);
+		$posts = is_array( $terms ) && $terms ? get_objects_in_term( $terms, 'product_cat' ) : array();
+		$ids   = is_array( $posts ) ? array_fill_keys( array_map( 'intval', $posts ), true ) : array();
+
+		return $ids;
+	}
+
+	/**
+	 * Gehört ein Betriebsartikel ins Händlersortiment?
+	 *
+	 * Nur Artikel mit Shop-Produkt in einer der Kategorien Module, Sets oder
+	 * Gutschein. Kassenprodukte fallen immer heraus. Ohne WooCommerce gilt
+	 * jeder andere verkäufliche Artikel.
+	 *
+	 * @param array      $article Betriebsartikel.
+	 * @param array|null $ids     Ergebnis von dealer_product_ids(); weglassen = selbst holen.
+	 * @return bool
+	 */
+	public static function article_in_dealer_range( array $article, $ids = false ) {
+		if ( ! empty( $article['pos_only'] ) ) {
+			return false;
+		}
+
+		if ( false === $ids ) {
+			$ids = self::dealer_product_ids();
+		}
+
+		if ( null === $ids ) {
+			return true;
+		}
+
+		return ! empty( $article['wc_product_id'] ) && isset( $ids[ (int) $article['wc_product_id'] ] );
 	}
 
 	/**

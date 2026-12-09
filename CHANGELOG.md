@@ -7,6 +7,16 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.118.1] – 2026-12-09
+
+### Behoben: Kassenprodukte auf der Nachbestellseite
+- Nachbestellseite und Preisliste zeigen nur noch Artikel, deren Shop-Produkt in der Kategorie Module, Sets oder Gutschein liegt (`ReorderPage::DEALER_CATEGORIES`, `article_in_dealer_range()`, Kategorien mit einer Abfrage für alle Artikel; ohne WooCommerce gilt weiter der Artikelstamm). Kassenprodukte (`pos_only`) fallen immer heraus. Eine Anfrage über den Link nimmt auch keine anderen Artikel an.
+
+### Behoben: Grundpreis an der falschen Stelle
+- Barverkauf ohne Kontakt (Aufträge im Backend) zahlt wieder die UVP; nur Aufträge mit Händler-Kontakt rechnen mit dem Grundpreis.
+- Ohne Kleinunternehmerregelung bleibt der Stückpreis brutto (`DiscountResolver::net_base()` gibt dann `false`). Sonst hätte die Umsatzsteuer-Auswertung (`Steuer::vat_with_manual()`) aus einem Nettowert noch einmal Steuer herausgerechnet. Die Preisliste schreibt in dem Fall „inklusive“ statt „zuzüglich“ Umsatzsteuer.
+- Gefunden in der Code-Prüfung von PR #225. Tests in `tests/ReorderColorTest.php` und `tests/BetriebDiscountTest.php`.
+
 ## [0.118.0] – 2026-12-09
 
 ### Neu: Preisliste drucken, als PDF speichern und per Mail senden
