@@ -1,0 +1,854 @@
+<?php
+/**
+ * Abruf von Konten, Salden und Umsätzen über FinTS 3.0 (PIN/TAN), nur lesend.
+ *
+ * Gedacht für Vivid Business („FinTS-Buchhaltungssoftware verbinden“):
+ * - Server https://api.prime.vivid.money/fints, BLZ 20220867.
+ * - Benutzerkennung = Handynummer mit +49, PIN = eigene FinTS-PIN aus der App.
+ * - Jede Anmeldung muss in der Vivid-App freigegeben werden (entkoppeltes
+ *   TAN-Verfahren). Darum gibt es keinen stündlichen Abruf, nur den Knopf.
+ * - Nach 5 falschen PINs sperrt Vivid den Zugang. Das ERP versucht eine
+ *   abgelehnte PIN nie ein zweites Mal und löscht sie sofort.
+ *
+ * Ablauf (über mehrere Aufrufe des Browsers, weil die Freigabe Zeit braucht):
+ * anmelden → Konten → je Konto Umsätze (CAMT, sonst MT940) → je Konto Saldo.
+ * Braucht ein Schritt die Freigabe, speichert das ERP den Zwischenstand
+ * verschlüsselt (höchstens 10 Minuten) und der Browser fragt alle paar
+ * Sekunden nach. Die PIN steht nie im Klartext in Datenbank oder Protokoll.
+ *
+ * Die Umsätze laufen durch dieselbe Strecke wie ein hochgeladener Auszug
+ * (Bank::ingest): Fingerabdruck gegen Doppelte, Ergänzen der Vivid-API-Umsätze
+ * um Name, IBAN und Verwendungszweck, Regeln, automatische Zuordnung.
+ *
+ * Bibliothek: nemiah/php-fints 4.2.0 (MIT), mitgeliefert unter lib/.
+ * Reine Regeln sind getestet (tests/ErpFintsTest.php).
+ *
+ * @package Lindenweg16
+ */
+
+namespace Lindenweg16\Erp;
+
+defined( 'ABSPATH' ) || exit;
+
+use Lindenweg16\Modules\Mailbox\MailCrypto;
+
+/**
+ * FinTS-Anbindung.
+ */
+class Fints {
+
+	/**
+	 * Option mit Zugangsdaten (PIN verschlüsselt) und Zustand.
+	 */
+	const OPTION = 'lw16_erp_fints';
+
+	/**
+	 * Option mit dem laufenden Abruf (verschlüsselt).
+	 */
+	const RUN_OPTION = 'lw16_erp_fints_lauf';
+
+	/**
+	 * So lange bleibt ein Abruf offen, der auf die Freigabe wartet (Sekunden).
+	 */
+	const RUN_TTL = 600;
+
+	/**
+	 * Vorgaben für Vivid Business.
+	 */
+	const VIVID_URL = 'https://api.prime.vivid.money/fints';
+	const VIVID_BLZ = '20220867';
+
+	/**
+	 * Höchstens so viele Tage zurück (ältere Umsätze verlangen bei vielen Banken eine weitere Freigabe).
+	 */
+	const MAX_DAYS = 90;
+
+	/**
+	 * Tage vor dem letzten Abruf, die erneut gelesen werden.
+	 */
+	const RELOAD_DAYS = 14;
+
+	/* ====================================================================
+	 * Reine Regeln
+	 * ================================================================== */
+
+	/**
+	 * Sieht der Text aus wie eine FinTS-Produkt-ID (Registrierungsnummer der DK)?
+	 *
+	 * @param string $id Produkt-ID.
+	 * @return bool
+	 */
+	public static function looks_like_product_id( $id ) {
+		return (bool) preg_match( '/^[A-Za-z0-9]{10,30}$/', trim( (string) $id ) );
+	}
+
+	/**
+	 * Server-Adresse prüfen: nur https.
+	 *
+	 * @param string $url Adresse.
+	 * @return bool
+	 */
+	public static function valid_url( $url ) {
+		$url = trim( (string) $url );
+
+		return 0 === stripos( $url, 'https://' ) && false !== filter_var( $url, FILTER_VALIDATE_URL );
+	}
+
+	/**
+	 * Bankleitzahl: genau 8 Ziffern.
+	 *
+	 * @param string $blz BLZ.
+	 * @return bool
+	 */
+	public static function valid_blz( $blz ) {
+		return (bool) preg_match( '/^\d{8}$/', trim( (string) $blz ) );
+	}
+
+	/**
+	 * Benutzerkennung säubern (Leerzeichen raus, „0049“ → „+49“).
+	 *
+	 * @param string $user Kennung.
+	 * @return string
+	 */
+	public static function clean_user( $user ) {
+		$user = preg_replace( '/\s+/', '', (string) $user );
+
+		return 0 === strpos( $user, '0049' ) ? '+49' . substr( $user, 4 ) : $user;
+	}
+
+	/**
+	 * Kennung gekürzt für die Anzeige: „+49…1234“.
+	 *
+	 * @param string $user Kennung.
+	 * @return string
+	 */
+	public static function user_hint( $user ) {
+		$user = (string) $user;
+
+		return strlen( $user ) > 6 ? substr( $user, 0, 3 ) . '…' . substr( $user, -4 ) : $user;
+	}
+
+	/**
+	 * Produktversion für FinTS (höchstens 5 Zeichen): „0.118.0“ → „0.118“.
+	 *
+	 * @param string $version Plugin-Version.
+	 * @return string
+	 */
+	public static function product_version( $version ) {
+		$parts = explode( '.', (string) $version );
+		$short = implode( '.', array_slice( $parts, 0, 2 ) );
+
+		return '' !== $short ? substr( $short, 0, 5 ) : '1.0';
+	}
+
+	/**
+	 * Zeitraum des Abrufs: ab dem letzten Abruf minus 14 Tage, höchstens 90 Tage zurück.
+	 *
+	 * @param string $last_sync Letzter Abruf 'Y-m-d H:i:s' oder leer.
+	 * @param string $today     Heute 'Y-m-d'.
+	 * @return array {from, to} als 'Y-m-d'.
+	 */
+	public static function date_range( $last_sync, $today ) {
+		$earliest = Kit::add_days( $today, -self::MAX_DAYS + 1 );
+		$from     = $earliest;
+
+		if ( '' !== (string) $last_sync ) {
+			$from = max( $earliest, Kit::add_days( substr( (string) $last_sync, 0, 10 ), -self::RELOAD_DAYS ) );
+		}
+
+		return array( 'from' => min( $from, $today ), 'to' => $today );
+	}
+
+	/**
+	 * TAN-Verfahren wählen: zuerst eines mit Freigabe in der App (entkoppelt).
+	 *
+	 * @param array $modes Liste {id, name, decoupled}.
+	 * @return int|null Kennung.
+	 */
+	public static function pick_tan_mode( array $modes ) {
+		foreach ( $modes as $m ) {
+			if ( ! empty( $m['decoupled'] ) ) {
+				return (int) $m['id'];
+			}
+		}
+
+		return $modes ? (int) $modes[0]['id'] : null;
+	}
+
+	/**
+	 * Umsatz aus MT940 (schon in Felder zerlegt) → Zeile wie aus Bank::parse_camt().
+	 *
+	 * @param array $t {booked, booking_date, value_date, amount, debit, name, iban, purpose, end_to_end}.
+	 * @return array|null Null bei vorgemerkten Umsätzen.
+	 */
+	public static function mt940_row( array $t ) {
+		if ( empty( $t['booked'] ) ) {
+			return null;
+		}
+
+		$book  = Kit::date( isset( $t['booking_date'] ) ? $t['booking_date'] : '' );
+		$value = Kit::date( isset( $t['value_date'] ) ? $t['value_date'] : '' );
+		$e2e   = trim( (string) ( isset( $t['end_to_end'] ) ? $t['end_to_end'] : '' ) );
+
+		return array(
+			'booking_date'      => '' !== $book ? $book : $value,
+			'value_date'        => $value,
+			'amount'            => round( ( ! empty( $t['debit'] ) ? -1 : 1 ) * abs( (float) $t['amount'] ), 2 ),
+			'currency'          => 'EUR',
+			'counterparty'      => trim( (string) ( isset( $t['name'] ) ? $t['name'] : '' ) ),
+			'counterparty_iban' => strtoupper( str_replace( ' ', '', (string) ( isset( $t['iban'] ) ? $t['iban'] : '' ) ) ),
+			'purpose'           => trim( preg_replace( '/\s+/', ' ', (string) ( isset( $t['purpose'] ) ? $t['purpose'] : '' ) ) ),
+			'end_to_end'        => 'NOTPROVIDED' === strtoupper( $e2e ) ? '' : $e2e,
+		);
+	}
+
+	/**
+	 * Verständlicher Text zu Rückmeldungen der Bank.
+	 *
+	 * @param array $codes Rückmeldungscodes (int).
+	 * @param array $texts Texte der Bank.
+	 * @return string
+	 */
+	public static function error_text( array $codes, array $texts ) {
+		$codes = array_map( 'intval', $codes );
+
+		// Codes laut FinTS-Spezifikation (wie Fhp\Segment\HIRMS\Rueckmeldungscode).
+		if ( array_intersect( $codes, array( 3931, 3938, 9930, 9931, 9933 ) ) ) {
+			return __( 'Der FinTS-Zugang ist gesperrt. Die PIN ist gelöscht. Lösche in der Vivid-App die PIN, erstelle eine neue und trage sie hier ein.', 'lindenweg16' );
+		}
+		if ( in_array( 9942, $codes, true ) ) {
+			return __( 'Vivid hat Kennung oder PIN abgelehnt. Die PIN ist gelöscht. Prüfe die Handynummer (+49…) und trage die PIN neu ein. Nach 5 Fehlversuchen sperrt Vivid den Zugang.', 'lindenweg16' );
+		}
+		if ( preg_grep( '/produkt|registr/i', $texts ) ) {
+			return __( 'Die Bank lehnt die Produkt-ID ab. Prüfe die Produkt-ID aus der Registrierung bei der Deutschen Kreditwirtschaft.', 'lindenweg16' );
+		}
+
+		$texts = array_values( array_filter( array_map( 'trim', array_map( 'strval', $texts ) ) ) );
+
+		/* translators: %s: Text der Bank. */
+		return $texts ? sprintf( __( 'Die Bank meldet: %s', 'lindenweg16' ), Kit::cut( implode( ' · ', $texts ), 300 ) ) : __( 'Die Bank hat den Abruf abgelehnt.', 'lindenweg16' );
+	}
+
+	/* ====================================================================
+	 * Zustand
+	 * ================================================================== */
+
+	/**
+	 * Zugangsdaten und Zustand.
+	 *
+	 * @return array
+	 */
+	public static function state() {
+		$s = get_option( self::OPTION, array() );
+		$s = is_array( $s ) ? $s : array();
+
+		return array_merge(
+			array(
+				'url'           => self::VIVID_URL,
+				'blz'           => self::VIVID_BLZ,
+				'user'          => '',
+				'pin'           => '',
+				'save_pin'      => 1,
+				'product_id'    => '',
+				'tan_mode'      => 0,
+				'cache'         => '',
+				'last_sync'     => '',
+				'last_error'    => '',
+				'last_error_at' => '',
+			),
+			$s
+		);
+	}
+
+	/**
+	 * Zustand ändern.
+	 *
+	 * @param array $change Änderungen.
+	 */
+	public static function update_state( array $change ) {
+		update_option( self::OPTION, array_merge( self::state(), $change ), false );
+	}
+
+	/**
+	 * Gespeicherte PIN (entschlüsselt) oder leer.
+	 *
+	 * @return string
+	 */
+	public static function stored_pin() {
+		$s = self::state();
+
+		if ( '' === $s['pin'] ) {
+			return '';
+		}
+		$plain = MailCrypto::decrypt( $s['pin'] );
+
+		return null === $plain ? '' : $plain;
+	}
+
+	/**
+	 * Sind Server, BLZ, Kennung und Produkt-ID eingetragen?
+	 *
+	 * @return bool
+	 */
+	public static function configured() {
+		$s = self::state();
+
+		return '' !== $s['user'] && '' !== $s['product_id'] && self::valid_url( $s['url'] ) && self::valid_blz( $s['blz'] );
+	}
+
+	/**
+	 * Fehlt etwas auf dem Server?
+	 *
+	 * @return string Leer, wenn alles da ist.
+	 */
+	public static function missing_requirement() {
+		if ( PHP_VERSION_ID < 80000 ) {
+			return __( 'FinTS braucht PHP 8.0 oder neuer.', 'lindenweg16' );
+		}
+		if ( ! function_exists( 'curl_init' ) || ! function_exists( 'mb_detect_encoding' ) ) {
+			return __( 'Auf dem Server fehlen die PHP-Erweiterungen curl oder mbstring.', 'lindenweg16' );
+		}
+		if ( ! MailCrypto::available() ) {
+			return __( 'Auf dem Server fehlt libsodium. Ohne Verschlüsselung speichert das ERP keine Bankdaten.', 'lindenweg16' );
+		}
+		if ( ! file_exists( LW16_PLUGIN_DIR . 'lib/php-fints/src/FinTs.php' ) ) {
+			return __( 'Die FinTS-Bibliothek fehlt im Plugin-Ordner (lib/php-fints).', 'lindenweg16' );
+		}
+
+		return '';
+	}
+
+	/**
+	 * Bibliothek laden (nur bei Bedarf).
+	 *
+	 * @return bool
+	 */
+	public static function load_library() {
+		static $done = false;
+
+		if ( $done ) {
+			return true;
+		}
+		if ( '' !== self::missing_requirement() ) {
+			return false;
+		}
+
+		spl_autoload_register(
+			function ( $class ) {
+				$map = array(
+					'Fhp\\'      => LW16_PLUGIN_DIR . 'lib/php-fints/src/',
+					'Psr\\Log\\' => LW16_PLUGIN_DIR . 'lib/psr-log/src/',
+				);
+				foreach ( $map as $prefix => $dir ) {
+					if ( 0 === strncmp( $prefix, $class, strlen( $prefix ) ) ) {
+						$file = $dir . str_replace( '\\', '/', substr( $class, strlen( $prefix ) ) ) . '.php';
+						if ( file_exists( $file ) ) {
+							require $file;
+						}
+						return;
+					}
+				}
+			}
+		);
+		$done = true;
+
+		return true;
+	}
+
+	/* ====================================================================
+	 * Laufender Abruf
+	 * ================================================================== */
+
+	/**
+	 * Laufender Abruf (entschlüsselt) oder null.
+	 *
+	 * @return array|null
+	 */
+	public static function run() {
+		$stored = (string) get_option( self::RUN_OPTION, '' );
+		if ( '' === $stored ) {
+			return null;
+		}
+
+		$plain = MailCrypto::decrypt( $stored );
+		$run   = null === $plain ? null : json_decode( $plain, true );
+
+		if ( ! is_array( $run ) || empty( $run['started'] ) || time() - (int) $run['started'] > self::RUN_TTL ) {
+			delete_option( self::RUN_OPTION );
+			return null;
+		}
+
+		return $run;
+	}
+
+	/**
+	 * Abruf speichern (verschlüsselt).
+	 *
+	 * @param array $run Abruf.
+	 */
+	protected static function save_run( array $run ) {
+		update_option( self::RUN_OPTION, MailCrypto::encrypt( wp_json_encode( $run ) ), false );
+	}
+
+	/**
+	 * Abruf beenden.
+	 */
+	public static function clear_run() {
+		delete_option( self::RUN_OPTION );
+	}
+
+	/**
+	 * Abruf starten.
+	 *
+	 * @param string $pin PIN für diesen Abruf (wenn keine gespeichert ist).
+	 * @return array {status: warten|fertig|fehler, message, poll_after, manual}
+	 */
+	public static function start( $pin = '' ) {
+		$missing = self::missing_requirement();
+		if ( '' !== $missing ) {
+			return self::failed( $missing, false );
+		}
+		if ( ! self::configured() ) {
+			return self::failed( __( 'Bitte zuerst Handynummer und Produkt-ID eintragen.', 'lindenweg16' ), false );
+		}
+
+		$pin = '' !== (string) $pin ? (string) $pin : self::stored_pin();
+		if ( '' === $pin ) {
+			return self::failed( __( 'Bitte die FinTS-PIN eingeben.', 'lindenweg16' ), false );
+		}
+
+		$s     = self::state();
+		$range = self::date_range( $s['last_sync'], current_time( 'Y-m-d' ) );
+		$run   = array(
+			'started'  => time(),
+			'user_id'  => get_current_user_id(),
+			'pin'      => MailCrypto::encrypt( $pin ),
+			'step'     => 'login',
+			'index'    => 0,
+			'fints'    => '',
+			'action'   => '',
+			'accounts' => array(),
+			'from'     => $range['from'],
+			'to'       => $range['to'],
+			'new'      => 0,
+			'merged'   => 0,
+			'skipped'  => 0,
+			'notes'    => array(),
+		);
+
+		return self::drive( $run, false );
+	}
+
+	/**
+	 * Nachfragen, ob die Freigabe da ist, und weitermachen.
+	 *
+	 * @return array Wie start().
+	 */
+	public static function poll() {
+		$run = self::run();
+		if ( ! $run ) {
+			return array( 'status' => 'fehler', 'message' => __( 'Kein Abruf offen. Die Freigabe ist nach 10 Minuten abgelaufen. Bitte neu starten.', 'lindenweg16' ), 'poll_after' => 0, 'manual' => false );
+		}
+
+		return self::drive( $run, true );
+	}
+
+	/**
+	 * Fehler festhalten und Abruf beenden.
+	 *
+	 * @param string $msg     Text.
+	 * @param bool   $persist Als letzten Fehler speichern.
+	 * @return array
+	 */
+	protected static function failed( $msg, $persist = true ) {
+		self::clear_run();
+		if ( $persist ) {
+			self::update_state( array( 'last_error' => $msg, 'last_error_at' => current_time( 'mysql', true ) ) );
+			\Lindenweg16\Core\Log::error( 'bank', 'FinTS: ' . $msg );
+		}
+
+		return array( 'status' => 'fehler', 'message' => $msg, 'poll_after' => 0, 'manual' => false );
+	}
+
+	/**
+	 * Ablauf vorantreiben, bis eine Freigabe nötig ist oder alles fertig ist.
+	 *
+	 * @param array $run    Abruf.
+	 * @param bool  $resume Wartet ein Schritt auf die Freigabe?
+	 * @return array
+	 */
+	protected static function drive( array $run, $resume ) {
+		if ( ! self::load_library() ) {
+			return self::failed( self::missing_requirement(), false );
+		}
+
+		$lock = 'lw16_erp_fints_busy';
+		if ( get_transient( $lock ) ) {
+			return array( 'status' => 'warten', 'message' => __( 'Der Abruf läuft gerade.', 'lindenweg16' ), 'poll_after' => 3, 'manual' => false );
+		}
+		set_transient( $lock, 1, 2 * MINUTE_IN_SECONDS );
+
+		$s   = self::state();
+		$pin = MailCrypto::decrypt( (string) $run['pin'] );
+
+		try {
+			$options                 = new \Fhp\Options\FinTsOptions();
+			$options->url            = $s['url'];
+			$options->bankCode       = $s['blz'];
+			$options->productName    = $s['product_id'];
+			$options->productVersion = self::product_version( defined( 'LW16_VERSION' ) ? LW16_VERSION : '1.0' );
+			$credentials             = \Fhp\Options\Credentials::create( $s['user'], (string) $pin );
+			$pin                     = null;
+
+			// Zwischenstand des laufenden Abrufs, sonst der Stand vom letzten Abruf (spart Rundreisen, Kundensystem-ID).
+			$persisted = '' !== $run['fints'] ? (string) base64_decode( $run['fints'] ) : ( '' !== $s['cache'] ? (string) base64_decode( (string) MailCrypto::decrypt( $s['cache'] ) ) : '' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
+			$fints     = \Fhp\FinTs::new( $options, $credentials, '' !== $persisted ? $persisted : null );
+			$fints->setTimeouts( 15, 45 );
+
+			if ( ! $resume ) {
+				self::choose_tan_mode( $fints );
+			}
+
+			if ( $resume && '' !== $run['action'] ) {
+				// Selbst verschlüsselt (libsodium, mit Prüfsumme): kann nicht von außen untergeschoben werden.
+				$action = unserialize( base64_decode( $run['action'] ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
+				if ( ! $action instanceof \Fhp\BaseAction ) {
+					throw new \RuntimeException( 'Zwischenstand unlesbar.' );
+				}
+				if ( ! $fints->checkDecoupledSubmission( $action ) ) {
+					return self::wait( $fints, $action, $run, $lock );
+				}
+				self::finish_step( $action, $run );
+			}
+
+			while ( 'fertig' !== $run['step'] ) {
+				$action = self::next_action( $fints, $run );
+				if ( null === $action ) {
+					continue; // Schritt übersprungen (z. B. Saldo nicht angeboten).
+				}
+				if ( $action->needsTan() ) {
+					return self::wait( $fints, $action, $run, $lock );
+				}
+				self::finish_step( $action, $run );
+			}
+
+			$fints->close();
+			self::update_state(
+				array(
+					'cache'      => MailCrypto::encrypt( base64_encode( $fints->persist() ) ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
+					'last_sync'  => current_time( 'mysql', true ),
+					'last_error' => '',
+				)
+			);
+			self::clear_run();
+			delete_transient( $lock );
+
+			/* translators: 1: Konten, 2: neu, 3: ergänzt, 4: schon da. */
+			$msg = sprintf( __( 'FinTS-Abruf fertig: %1$d Konto/Konten, %2$d neue Umsätze, %3$d Vivid-Umsätze ergänzt, %4$d waren schon da.', 'lindenweg16' ), count( $run['accounts'] ), $run['new'], $run['merged'], $run['skipped'] );
+			if ( $run['notes'] ) {
+				$msg .= ' ' . implode( ' ', array_unique( $run['notes'] ) );
+			}
+			\Lindenweg16\Core\AuditLog::record( 'erp_bank_fints_abruf', 'settings', 0, array( 'konten' => count( $run['accounts'] ), 'neu' => $run['new'], 'ergaenzt' => $run['merged'] ) );
+
+			return array( 'status' => 'fertig', 'message' => $msg, 'poll_after' => 0, 'manual' => false );
+		} catch ( \Fhp\Protocol\ServerException $e ) {
+			delete_transient( $lock );
+			$codes = array();
+			$texts = array();
+			foreach ( (array) $e->getErrors() as $r ) {
+				$codes[] = (int) $r->rueckmeldungscode;
+				$texts[] = (string) $r->rueckmeldungstext;
+			}
+			if ( $e->indicatesBadLoginData() || $e->indicatesLocked() ) {
+				// Nie mit derselben PIN erneut versuchen: Vivid sperrt nach 5 Fehlversuchen.
+				self::update_state( array( 'pin' => '', 'cache' => '' ) );
+				$codes[] = $e->indicatesLocked() ? 9933 : 9942;
+			}
+			return self::failed( self::error_text( $codes, $texts ) );
+		} catch ( \Fhp\CurlException $e ) {
+			delete_transient( $lock );
+			return self::failed( __( 'Der FinTS-Server der Bank ist nicht erreichbar. Bitte später erneut versuchen.', 'lindenweg16' ) );
+		} catch ( \Throwable $e ) {
+			delete_transient( $lock );
+			// Nur die Art des Fehlers, nie den Text (er kann Kontodaten enthalten).
+			/* translators: %s: Art des Fehlers. */
+			return self::failed( sprintf( __( 'Der FinTS-Abruf ist fehlgeschlagen (%s). Bitte erneut versuchen.', 'lindenweg16' ), get_class( $e ) ) );
+		}
+	}
+
+	/**
+	 * TAN-Verfahren einmal festlegen (zuerst Freigabe in der App).
+	 *
+	 * @param \Fhp\FinTs $fints Verbindung.
+	 */
+	protected static function choose_tan_mode( $fints ) {
+		$s     = self::state();
+		$modes = $fints->getTanModes();
+
+		if ( (int) $s['tan_mode'] && isset( $modes[ (int) $s['tan_mode'] ] ) ) {
+			$fints->selectTanMode( (int) $s['tan_mode'] );
+			return;
+		}
+
+		$list = array();
+		foreach ( $modes as $id => $m ) {
+			$list[] = array( 'id' => (int) $id, 'name' => $m->getName(), 'decoupled' => $m->isDecoupled() );
+		}
+		$pick = self::pick_tan_mode( $list );
+
+		if ( null === $pick ) {
+			$fints->selectTanMode( new \Fhp\Model\NoPsd2TanMode() );
+			return;
+		}
+
+		$medium = null;
+		if ( $modes[ $pick ]->needsTanMedium() ) {
+			$media  = $fints->getTanMedia( $pick );
+			$medium = $media ? $media[0]->getName() : null;
+		}
+		$fints->selectTanMode( $pick, $medium );
+		self::update_state( array( 'tan_mode' => $pick ) );
+	}
+
+	/**
+	 * Nächste Aktion ausführen.
+	 *
+	 * @param \Fhp\FinTs $fints Verbindung.
+	 * @param array      $run   Abruf (wird weitergeschaltet, wenn ein Schritt entfällt).
+	 * @return \Fhp\BaseAction|null
+	 */
+	protected static function next_action( $fints, array &$run ) {
+		switch ( $run['step'] ) {
+			case 'login':
+				return $fints->login();
+
+			case 'konten':
+				$a = \Fhp\Action\GetSEPAAccounts::create();
+				$fints->execute( $a );
+				return $a;
+
+			case 'umsatz':
+			case 'saldo':
+				if ( $run['index'] >= count( $run['accounts'] ) ) {
+					$run['step']  = 'umsatz' === $run['step'] ? 'saldo' : 'fertig';
+					$run['index'] = 0;
+					return null;
+				}
+				$acc = self::account_model( $run['accounts'][ $run['index'] ] );
+
+				if ( 'saldo' === $run['step'] ) {
+					try {
+						$a = \Fhp\Action\GetBalance::create( $acc );
+						$fints->execute( $a );
+						return $a;
+					} catch ( \Fhp\UnsupportedException | \Fhp\Protocol\UnexpectedResponseException $e ) {
+						++$run['index'];
+						return null;
+					}
+				}
+
+				$from = new \DateTime( $run['from'] );
+				$to   = new \DateTime( $run['to'] );
+				try {
+					$a = \Fhp\Action\GetStatementOfAccountXML::create( $acc, $from, $to );
+					$fints->execute( $a );
+				} catch ( \Fhp\UnsupportedException | \Fhp\Protocol\UnexpectedResponseException $e ) {
+					$a = \Fhp\Action\GetStatementOfAccount::create( $acc, $from, $to );
+					$fints->execute( $a );
+				}
+				return $a;
+		}
+
+		$run['step'] = 'fertig';
+		return null;
+	}
+
+	/**
+	 * Ergebnis einer fertigen Aktion verarbeiten und weiterschalten.
+	 *
+	 * @param \Fhp\BaseAction $action Aktion.
+	 * @param array           $run    Abruf.
+	 */
+	protected static function finish_step( $action, array &$run ) {
+		if ( $action instanceof \Fhp\Protocol\DialogInitialization ) {
+			$run['step'] = 'konten';
+			return;
+		}
+
+		if ( $action instanceof \Fhp\Action\GetSEPAAccounts ) {
+			foreach ( $action->getAccounts() as $a ) {
+				if ( '' === (string) $a->getIban() ) {
+					continue;
+				}
+				$run['accounts'][] = array(
+					'iban'    => (string) $a->getIban(),
+					'bic'     => (string) $a->getBic(),
+					'number'  => (string) $a->getAccountNumber(),
+					'sub'     => (string) $a->getSubAccount(),
+					'blz'     => (string) $a->getBlz(),
+					'name'    => (string) $a->getName(),
+					'product' => (string) $a->getProductName(),
+				);
+			}
+			foreach ( $run['accounts'] as $acc ) {
+				self::account_id( $acc );
+			}
+			$run['step']  = 'umsatz';
+			$run['index'] = 0;
+			return;
+		}
+
+		$acc = $run['accounts'][ $run['index'] ];
+
+		if ( $action instanceof \Fhp\Action\GetBalance ) {
+			foreach ( (array) $action->getBalances() as $hisal ) {
+				$sdo = $hisal->getGebuchterSaldo();
+				self::set_balance( $acc, $sdo->getAmount(), $sdo->getTimestamp()->format( 'Y-m-d H:i:s' ) );
+				break;
+			}
+			++$run['index'];
+			return;
+		}
+
+		$parsed = array(
+			'iban'            => strtoupper( $acc['iban'] ),
+			'closing_balance' => null,
+			'closing_date'    => '',
+			'rows'            => array(),
+		);
+		$format = 'camt';
+
+		if ( $action instanceof \Fhp\Action\GetStatementOfAccountXML ) {
+			foreach ( $action->getBookedXML() as $xml ) {
+				$p = \Lindenweg16\Erp\Pages\Bank::parse_camt( $xml );
+				$parsed['rows'] = array_merge( $parsed['rows'], $p['rows'] );
+				if ( null !== $p['closing_balance'] && $p['closing_date'] >= $parsed['closing_date'] ) {
+					$parsed['closing_balance'] = $p['closing_balance'];
+					$parsed['closing_date']    = $p['closing_date'];
+				}
+			}
+		} elseif ( $action instanceof \Fhp\Action\GetStatementOfAccount ) {
+			$format = 'mt940';
+			foreach ( $action->getStatement()->getStatements() as $st ) {
+				foreach ( $st->getTransactions() as $t ) {
+					$row = self::mt940_row(
+						array(
+							'booked'       => $t->getBooked(),
+							'booking_date' => $t->getBookingDate() ? $t->getBookingDate()->format( 'Y-m-d' ) : '',
+							'value_date'   => $t->getValutaDate() ? $t->getValutaDate()->format( 'Y-m-d' ) : '',
+							'amount'       => $t->getAmount(),
+							'debit'        => \Fhp\Model\StatementOfAccount\Transaction::CD_DEBIT === $t->getCreditDebit(),
+							'name'         => $t->getName(),
+							'iban'         => $t->getAccountNumber(),
+							'purpose'      => $t->getMainDescription(),
+							'end_to_end'   => $t->getEndToEndID(),
+						)
+					);
+					if ( $row ) {
+						$parsed['rows'][] = $row;
+					}
+				}
+			}
+		}
+
+		/* translators: 1: IBAN-Ende, 2: von, 3: bis. */
+		$name = sprintf( __( 'FinTS …%1$s %2$s bis %3$s', 'lindenweg16' ), substr( $acc['iban'], -4 ), $run['from'], $run['to'] );
+		$res  = \Lindenweg16\Erp\Pages\Bank::ingest( $parsed, $name, $format, 'fints' );
+		if ( $res['ok'] ) {
+			$run['new']     += (int) $res['new'];
+			$run['merged']  += (int) $res['merged'];
+			$run['skipped'] += (int) $res['skipped'];
+		} else {
+			$run['notes'][] = $res['message'];
+		}
+		++$run['index'];
+	}
+
+	/**
+	 * Auf Freigabe warten: Zwischenstand sichern.
+	 *
+	 * @param \Fhp\FinTs      $fints  Verbindung.
+	 * @param \Fhp\BaseAction $action Aktion.
+	 * @param array           $run    Abruf.
+	 * @param string          $lock   Sperre.
+	 * @return array
+	 */
+	protected static function wait( $fints, $action, array $run, $lock ) {
+		$mode = $fints->getSelectedTanMode();
+
+		if ( $mode && ! $mode->isDecoupled() ) {
+			delete_transient( $lock );
+			return self::failed( __( 'Die Bank verlangt eine TAN zum Eintippen. Das ERP kann nur Freigaben in der App.', 'lindenweg16' ) );
+		}
+
+		$run['action'] = base64_encode( serialize( $action ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
+		$run['fints']  = base64_encode( $fints->persist() ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions -- nicht immer UTF-8.
+		self::save_run( $run );
+		delete_transient( $lock );
+
+		$req       = $action->getTanRequest();
+		$challenge = $req && null !== $req->getChallenge() ? trim( wp_strip_all_tags( (string) $req->getChallenge() ) ) : '';
+		$delay     = $mode ? max( 2, min( 10, (int) $mode->getPeriodicDecoupledCheckDelaySeconds() ) ) : 3;
+
+		return array(
+			'status'     => 'warten',
+			'message'    => '' !== $challenge ? Kit::cut( $challenge, 300 ) : __( 'Bitte den Zugriff in der Vivid-App freigeben.', 'lindenweg16' ),
+			'poll_after' => $delay,
+			'manual'     => $mode ? ! $mode->allowsAutomatedPolling() : false,
+		);
+	}
+
+	/**
+	 * Kontomodell der Bibliothek aus gespeicherten Feldern.
+	 *
+	 * @param array $a Felder.
+	 * @return \Fhp\Model\SEPAAccount
+	 */
+	protected static function account_model( array $a ) {
+		$m = new \Fhp\Model\SEPAAccount();
+		$m->setIban( $a['iban'] );
+		$m->setBic( '' !== $a['bic'] ? $a['bic'] : null );
+		$m->setAccountNumber( '' !== $a['number'] ? $a['number'] : null );
+		$m->setSubAccount( '' !== $a['sub'] ? $a['sub'] : null );
+		$m->setBlz( '' !== $a['blz'] ? $a['blz'] : null );
+
+		return $m;
+	}
+
+	/**
+	 * Konto im ERP zur IBAN (legt ein FinTS-Konto an, wenn es keins gibt).
+	 *
+	 * @param array $a Felder.
+	 * @return int
+	 */
+	protected static function account_id( array $a ) {
+		global $wpdb;
+
+		$t    = Kit::table( 'bank_accounts' );
+		$iban = strtoupper( str_replace( ' ', '', $a['iban'] ) );
+		$id   = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$t} WHERE iban = %s ORDER BY provider = 'vivid' DESC, id ASC LIMIT 1", $iban ) ); // phpcs:ignore WordPress.DB.PreparedSQL
+
+		if ( ! $id ) {
+			$name = '' !== $a['name'] ? $a['name'] : ( '' !== $a['product'] ? $a['product'] : __( 'Konto', 'lindenweg16' ) . ' ' . substr( $iban, -4 ) );
+			$wpdb->insert( $t, array( 'provider' => 'fints', 'name' => Kit::cut( $name, 250 ), 'iban' => $iban, 'bic' => substr( $a['bic'], 0, 20 ), 'created_at' => current_time( 'mysql', true ) ) );
+			$id = (int) $wpdb->insert_id;
+		}
+
+		return $id;
+	}
+
+	/**
+	 * Saldo am Konto setzen (nicht bei Konten der Vivid-API, die haben den Live-Saldo).
+	 *
+	 * @param array  $a      Felder.
+	 * @param float  $amount Saldo.
+	 * @param string $at     Zeitpunkt (Ortszeit der Bank).
+	 */
+	protected static function set_balance( array $a, $amount, $at ) {
+		global $wpdb;
+
+		$t  = Kit::table( 'bank_accounts' );
+		$id = self::account_id( $a );
+		$wpdb->query( $wpdb->prepare( "UPDATE {$t} SET balance_available = %f, balance_at = %s, last_sync_at = %s WHERE id = %d AND provider <> 'vivid'", round( (float) $amount, 2 ), get_gmt_from_date( $at ), current_time( 'mysql', true ), $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL
+	}
+}

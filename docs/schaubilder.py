@@ -765,7 +765,7 @@ sb('adm-buchhaltung|Dauerbuchungen und „Auf Rechnung warten“', 'Eine Dauerbu
    warn('Kommt keine?', 'Termin mit Grund auf „Entfällt“ setzen – nichts wird gelöscht'))
 
 sb('adm-bank', 'Vom Konto zur Zuordnung',
-   ext('Bank', 'Kontoauszug (CAMT, CSV) oder Vivid, stündlich'),
+   ext('Bank', 'Kontoauszug (CAMT, CSV), Vivid stündlich oder FinTS mit Freigabe'),
    erp('Umsätze einlesen', 'Fingerabdruck verhindert Doppelte'),
    erp('Vorschläge', 'Betrag + Nummer im Zweck + Name'),
    du('Zuordnen', 'Auftrag · Shop-Bestellung · Beleg · ohne Zuordnung'),

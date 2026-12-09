@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.118.0">
+<meta name="anleitung-stand" content="0.119.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.118.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.119.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.118.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.119.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -359,7 +359,7 @@ svg.sv{display:block;width:100%;height:auto}
 		<li><a href="#adm-stammdaten"><span class="nr">D.8</span> Stammdaten anlegen</a></li>
 		<li><a href="#adm-preise"><span class="nr">D.9</span> Kalkulation und Preise</a></li>
 		<li><a href="#adm-buchhaltung"><span class="nr">D.10</span> Buchhaltung</a></li>
-		<li><a href="#adm-bank"><span class="nr">D.11</span> Bankabgleich: Kontoauszug und Vivid</a></li>
+		<li><a href="#adm-bank"><span class="nr">D.11</span> Bankabgleich: Kontoauszug, Vivid und FinTS</a></li>
 		<li><a href="#adm-mahnwesen"><span class="nr">D.12</span> Offene Posten und Mahnungen</a></li>
 		<li><a href="#adm-steuer"><span class="nr">D.13</span> Steuer und DATEV</a></li>
 		<li><a href="#adm-liquiditaet"><span class="nr">D.14</span> Liquidität, Was wäre wenn und der tägliche Überblick</a></li>
@@ -4786,13 +4786,13 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Das Plugin rechnet, was du ihm gibst. Ob eine Ausgabe abziehbar ist, ob die Kleinunternehmerregelung noch passt und was in die EÜR gehört, entscheidet nicht die Software.</p>
 </div>
 
-<h2 id="adm-bank"><span class="nr">D.11</span> Bankabgleich: Kontoauszug und Vivid</h2>
+<h2 id="adm-bank"><span class="nr">D.11</span> Bankabgleich: Kontoauszug, Vivid und FinTS</h2>
 <p><span class="weg">Zahlen → Bank &amp; Posten → Bankabgleich</span></p>
 <!-- schaubild:adm-bank -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Vom Konto zur Zuordnung">
 <div class="sb-kopf">Schaubild · Vom Konto zur Zuordnung</div>
 <ol class="fluss c3">
-	<li class="ext"><b>Bank</b><span>Kontoauszug (CAMT, CSV) oder Vivid, stündlich</span></li>
+	<li class="ext"><b>Bank</b><span>Kontoauszug (CAMT, CSV), Vivid stündlich oder FinTS mit Freigabe</span></li>
 	<li class="erp"><b>Umsätze einlesen</b><span>Fingerabdruck verhindert Doppelte</span></li>
 	<li class="erp"><b>Vorschläge</b><span>Betrag + Nummer im Zweck + Name</span></li>
 	<li class="du"><b>Zuordnen</b><span>Auftrag · Shop-Bestellung · Beleg · ohne Zuordnung</span></li>
@@ -4807,15 +4807,40 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Der Bankabgleich ordnet jeden Umsatz auf dem Konto dem zu, wofür er bezahlt wurde: einer Rechnung, einer Shop-Bestellung, einem Beleg. Daraus entsteht die Antwort auf „Wer hat schon gezahlt?“ ohne Kontoauszug zum Abhaken.</p>
 
 <h3>Umsätze hereinholen</h3>
-<p>Es gibt zwei Wege, die sich ergänzen:</p>
+<p>Es gibt drei Wege, die sich ergänzen:</p>
 <ul>
 <li><strong>Kontoauszug einlesen:</strong> <code>CAMT.053/052/054</code> (XML) oder die CSV-Datei der Bank (Sparkasse, Volksbank, DKB, ING und andere). Kopfzeile, Vorspann und Windows-Zeichensatz erkennt das ERP selbst. Derselbe Auszug zweimal schadet nicht: Jeder Umsatz hat einen Fingerabdruck. <em>Vorgemerkte</em> Umsätze zählen nicht mit.</li>
 <li><strong>Vivid Business verbinden</strong> (nur lesend): API-Schlüssel aus <em>Vivid Business → API</em> eintragen, mit den Rechten <code>accounts:read</code> und <code>transactions:read</code>. Das ERP prüft ihn und speichert ihn <strong>verschlüsselt</strong> (libsodium). Danach kommen Konten, Live-Kontostand und Umsätze <strong>stündlich von selbst</strong>; der Knopf <strong>Vivid abrufen</strong> holt sofort.</li>
+<li><strong>Über FinTS abrufen</strong> (nur lesend): holt Konten, Salden und Umsätze <em>mit</em> Name, IBAN und Verwendungszweck. Jeder Abruf muss in der Bank-App freigegeben werden. Darum läuft er nur auf Knopfdruck, nie stündlich.</li>
 </ul>
+
+<h3>FinTS einrichten</h3>
+<p>Für Vivid Business sind Server (<code>https://api.prime.vivid.money/fints</code>) und Bankleitzahl (<code>20220867</code>) schon eingetragen. Andere Banken funktionieren auch, wenn sie FinTS mit PIN/TAN und Freigabe in der App anbieten.</p>
+<ol>
+<li>Registriere das ERP einmal als FinTS-Produkt bei der Deutschen Kreditwirtschaft (fints.org, „Produktregistrierung“). Die Produkt-ID kommt per Mail. Ohne sie lehnt die Bank den Abruf ab.</li>
+<li>Erstelle in der Vivid-App eine FinTS-PIN: <em>Transaktionen → Buchhaltung → Buchhaltungssoftware → PIN erstellen</em>. Vivid zeigt sie nur einmal an.</li>
+<li>Tippe auf der Seite Bankabgleich auf <strong>FinTS einrichten</strong>.</li>
+<li>Trage die Handynummer mit +49 als Benutzerkennung ein, dazu Produkt-ID und PIN.</li>
+<li>Wähle, ob das ERP die PIN speichert. Ohne Haken fragt es sie bei jedem Abruf.</li>
+</ol>
+
+<div class="kasten achtung">
+	<span class="titel">PIN und Sperre</span>
+	<p>Das ERP speichert die PIN nur verschlüsselt (libsodium) und schreibt sie in kein Protokoll. Lehnt die Bank die PIN ab, löscht das ERP sie sofort und versucht es nie von selbst erneut. Vivid sperrt den Zugang nach 5 falschen PINs. Dann hilft nur: PIN in der App löschen, neue erstellen, hier neu eintragen.</p>
+</div>
+
+<h3>FinTS-Abruf</h3>
+<ol>
+<li>Tippe auf <strong>Über FinTS abrufen</strong>. Ohne gespeicherte PIN gibst du sie jetzt ein.</li>
+<li>Gib den Zugriff in der Vivid-App frei. Das ERP fragt alle paar Sekunden nach, ob die Freigabe da ist.</li>
+<li>Wenn die Bank noch eine Freigabe verlangt, zum Beispiel für die Umsätze, gib auch diese frei.</li>
+<li>Lies das Ergebnis: neue Umsätze, ergänzte Vivid-Umsätze und Umsätze, die schon da waren.</li>
+</ol>
+<p>Der erste Abruf holt 90 Tage. Jeder weitere holt ab 14 Tage vor dem letzten Abruf. Gleiche Umsätze legt das ERP nicht doppelt an. Umsätze aus der Vivid-API ergänzt es um Name, IBAN und Verwendungszweck. Damit entfällt der Upload des Umsatz-Exports. Eine Freigabe wartet höchstens 10 Minuten.</p>
 
 <div class="kasten achtung">
 	<span class="titel">Was Vivid nicht herausgibt</span>
-	<p>Vivid liefert bei Überweisungen weder Namen noch Verwendungszweck und gibt nur 90 Tage rückwirkend her. Deshalb lässt sich zusätzlich der <strong>Umsatz-Export</strong> von Vivid einlesen: Gleiche Umsätze (Betrag, ±3 Tage) werden <em>zusammengeführt</em> und um Name, IBAN und Verwendungszweck ergänzt – nicht doppelt angelegt.</p>
+	<p>Vivid liefert über die API bei Überweisungen weder Namen noch Verwendungszweck und gibt nur 90 Tage rückwirkend her. Deshalb lässt sich zusätzlich der FinTS-Abruf nutzen oder der <strong>Umsatz-Export</strong> von Vivid einlesen: Gleiche Umsätze (Betrag, ±3 Tage) werden <em>zusammengeführt</em> und um Name, IBAN und Verwendungszweck ergänzt – nicht doppelt angelegt.</p>
 </div>
 
 <h3>Zuordnen</h3>
@@ -6074,7 +6099,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.118.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.119.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·
