@@ -427,7 +427,8 @@ class Fints {
 			return self::failed( __( 'Bitte zuerst Handynummer und Produkt-ID eintragen.', 'lindenweg16' ), false );
 		}
 		if ( self::run() ) {
-			return self::failed( __( 'Ein anderer FinTS-Vorgang wartet noch auf die Freigabe. Bitte erst beenden oder abbrechen.', 'lindenweg16' ), false );
+			// Den offenen Vorgang nicht anfassen: er kann eine Überweisung bei der Bank sein.
+			return array( 'status' => 'fehler', 'message' => __( 'Ein anderer FinTS-Vorgang wartet noch auf die Freigabe. Bitte erst beenden oder abbrechen.', 'lindenweg16' ), 'poll_after' => 0, 'manual' => false );
 		}
 
 		$pin = '' !== (string) $pin ? (string) $pin : self::stored_pin();
@@ -990,6 +991,16 @@ class Fints {
 		if ( ! $t || ! in_array( $t['status'], array( 'entwurf', 'fehler' ), true ) ) {
 			$run['transfer_id'] = 0; // Zustand der Überweisung nicht anfassen.
 			throw new \DomainException( __( 'Diese Überweisung kann nicht (noch einmal) gesendet werden.', 'lindenweg16' ) );
+		}
+
+		if ( 'affiliate' === $t['source'] ) {
+			// Guthaben erneut prüfen: ein anderer Entwurf kann es inzwischen verbraucht haben.
+			$guthaben = Transfers::affiliate_balance( (int) $t['source_id'] );
+			$rule     = null === $guthaben ? array( 'errors' => array( __( 'Diesen Affiliate gibt es nicht (mehr).', 'lindenweg16' ) ) ) : \Lindenweg16\Modules\Affiliate\Rules::check_payout( (float) $t['amount'], $guthaben );
+			if ( $rule['errors'] ) {
+				$run['step'] = 'konten';
+				throw new \DomainException( implode( ' ', $rule['errors'] ) );
+			}
 		}
 
 		$acc = null;

@@ -67,6 +67,13 @@ class Transfers {
 	public static function recent( $limit = 30 ) {
 		global $wpdb;
 
+		// Ohne offenen Vorgang (abgelaufen nach 10 Minuten) bleibt nichts „bei der Bank“ hängen.
+		if ( ! Fints::run() ) {
+			$t = self::table();
+			$wpdb->query( "UPDATE {$t} SET status = 'entwurf', note = '' WHERE status = 'pruefung'" ); // phpcs:ignore WordPress.DB.PreparedSQL
+			$wpdb->query( $wpdb->prepare( "UPDATE {$t} SET status = 'unklar', note = %s WHERE status = 'wird_gesendet'", __( 'Freigabe nicht zu Ende verfolgt. Prüfe in der App, ob die Überweisung ausgeführt wurde.', 'lindenweg16' ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL
+		}
+
 		return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . self::table() . " WHERE status <> 'geloescht' ORDER BY id DESC LIMIT %d", (int) $limit ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL
 	}
 
@@ -312,10 +319,17 @@ class Transfers {
 			if ( ! function_exists( 'wc_get_order' ) ) {
 				return $err( __( 'WooCommerce ist nicht aktiv.', 'lindenweg16' ) );
 			}
-			$order = wc_get_order( (int) $ref );
-			if ( ! $order && function_exists( 'wc_get_orders' ) ) {
+			// Zuerst die Bestellnummer (eigene Nummernkreise), dann die Kennung – und nur, wenn die Nummer passt.
+			$order = null;
+			if ( function_exists( 'wc_get_orders' ) ) {
 				$found = wc_get_orders( array( 'limit' => 1, 'return' => 'objects', 'meta_key' => '_order_number', 'meta_value' => (string) $ref ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
 				$order = $found ? $found[0] : null;
+			}
+			if ( ! $order ) {
+				$order = wc_get_order( (int) $ref );
+			}
+			if ( $order && (string) $order->get_order_number() !== trim( (string) $ref ) ) {
+				$order = null;
 			}
 			if ( ! $order ) {
 				return $err( __( 'Diese Bestellung gibt es nicht.', 'lindenweg16' ) );
