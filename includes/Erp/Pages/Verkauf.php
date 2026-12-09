@@ -1532,7 +1532,12 @@ class Verkauf {
 			'days'     => (int) $resolved['payment_terms_days'],
 			'source'   => (string) $resolved['source'],
 			'rows'     => self::price_list_rows(
-				array_filter( ArticleRepository::all(), array( ReorderPage::class, 'article_in_dealer_range' ) ),
+				array_filter(
+					ArticleRepository::all(),
+					static function ( $article ) {
+						return ReorderPage::article_in_dealer_range( $article );
+					}
+				),
 				array(
 					'vat'      => $vat,
 					'net_base' => $net_base,

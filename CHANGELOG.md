@@ -10,7 +10,7 @@ und im Abschnitt „Umsetzungsstand“ der README.
 ## [0.118.1] – 2026-12-09
 
 ### Behoben: Kassenprodukte auf der Nachbestellseite
-- Nachbestellseite und Preisliste zeigen nur noch Artikel, deren Shop-Produkt in der Kategorie Module, Sets oder Gutschein liegt (`ReorderPage::DEALER_CATEGORIES`, `article_in_dealer_range()`). Kassenprodukte (`pos_only`) fallen immer heraus. Eine Anfrage über den Link nimmt auch keine anderen Artikel an.
+- Nachbestellseite und Preisliste zeigen nur noch Artikel, deren Shop-Produkt in der Kategorie Module, Sets oder Gutschein liegt (`ReorderPage::DEALER_CATEGORIES`, `article_in_dealer_range()`, Kategorien mit einer Abfrage für alle Artikel; ohne WooCommerce gilt weiter der Artikelstamm). Kassenprodukte (`pos_only`) fallen immer heraus. Eine Anfrage über den Link nimmt auch keine anderen Artikel an.
 
 ### Behoben: Grundpreis an der falschen Stelle
 - Barverkauf ohne Kontakt (Aufträge im Backend) zahlt wieder die UVP; nur Aufträge mit Händler-Kontakt rechnen mit dem Grundpreis.

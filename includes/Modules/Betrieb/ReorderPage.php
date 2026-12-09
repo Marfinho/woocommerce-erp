@@ -484,27 +484,65 @@ class ReorderPage {
 	}
 
 	/**
+	 * Shop-Produkte im Händlersortiment, mit zwei Abfragen für alle.
+	 *
+	 * Je Aufruf einmal gerechnet: Die Nachbestellseite steht ohne Login im
+	 * Netz und prüft jeden Artikel, das darf nicht je Artikel abfragen.
+	 *
+	 * @return array|null Produkt-ID => true; null, wenn es die Shop-Kategorien
+	 *                    nicht gibt (WooCommerce aus). Dann gilt der Artikelstamm.
+	 */
+	public static function dealer_product_ids() {
+		static $ids = false;
+
+		if ( false !== $ids ) {
+			return $ids;
+		}
+
+		if ( ! function_exists( 'taxonomy_exists' ) || ! taxonomy_exists( 'product_cat' ) ) {
+			$ids = null;
+			return $ids;
+		}
+
+		$terms = get_terms(
+			array(
+				'taxonomy'   => 'product_cat',
+				'slug'       => self::DEALER_CATEGORIES,
+				'fields'     => 'ids',
+				'hide_empty' => false,
+			)
+		);
+		$posts = is_array( $terms ) && $terms ? get_objects_in_term( $terms, 'product_cat' ) : array();
+		$ids   = is_array( $posts ) ? array_fill_keys( array_map( 'intval', $posts ), true ) : array();
+
+		return $ids;
+	}
+
+	/**
 	 * Gehört ein Betriebsartikel ins Händlersortiment?
 	 *
 	 * Nur Artikel mit Shop-Produkt in einer der Kategorien Module, Sets oder
-	 * Gutschein. Kassenprodukte haben kein Shop-Produkt und fallen damit
-	 * immer heraus.
+	 * Gutschein. Kassenprodukte fallen immer heraus. Ohne WooCommerce gilt
+	 * jeder andere verkäufliche Artikel.
 	 *
-	 * @param array $article Betriebsartikel.
+	 * @param array      $article Betriebsartikel.
+	 * @param array|null $ids     Ergebnis von dealer_product_ids(); weglassen = selbst holen.
 	 * @return bool
 	 */
-	public static function article_in_dealer_range( array $article ) {
-		if ( ! empty( $article['pos_only'] ) || empty( $article['wc_product_id'] ) ) {
+	public static function article_in_dealer_range( array $article, $ids = false ) {
+		if ( ! empty( $article['pos_only'] ) ) {
 			return false;
 		}
 
-		if ( ! function_exists( 'wp_get_post_terms' ) ) {
+		if ( false === $ids ) {
+			$ids = self::dealer_product_ids();
+		}
+
+		if ( null === $ids ) {
 			return true;
 		}
 
-		$slugs = wp_get_post_terms( (int) $article['wc_product_id'], 'product_cat', array( 'fields' => 'slugs' ) );
-
-		return is_array( $slugs ) && self::in_dealer_range( $slugs );
+		return ! empty( $article['wc_product_id'] ) && isset( $ids[ (int) $article['wc_product_id'] ] );
 	}
 
 	/**

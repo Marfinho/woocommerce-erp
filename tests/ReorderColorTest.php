@@ -71,7 +71,16 @@ class ReorderColorTest extends TestCase {
 	}
 
 	public function test_kassenprodukt_nie_im_haendlersortiment() {
-		$this->assertFalse( ReorderPage::article_in_dealer_range( array( 'pos_only' => 1, 'wc_product_id' => 97 ) ) );
-		$this->assertFalse( ReorderPage::article_in_dealer_range( array( 'pos_only' => 0, 'wc_product_id' => null ) ) );
+		$ids = array( 97 => true );
+
+		$this->assertTrue( ReorderPage::article_in_dealer_range( array( 'pos_only' => 0, 'wc_product_id' => 97 ), $ids ) );
+		$this->assertFalse( ReorderPage::article_in_dealer_range( array( 'pos_only' => 1, 'wc_product_id' => 97 ), $ids ) );
+		$this->assertFalse( ReorderPage::article_in_dealer_range( array( 'pos_only' => 0, 'wc_product_id' => 12 ), $ids ) );
+		$this->assertFalse( ReorderPage::article_in_dealer_range( array( 'pos_only' => 0, 'wc_product_id' => null ), $ids ) );
+	}
+
+	public function test_ohne_shop_kategorien_gilt_der_artikelstamm() {
+		$this->assertTrue( ReorderPage::article_in_dealer_range( array( 'pos_only' => 0, 'wc_product_id' => null ), null ) );
+		$this->assertFalse( ReorderPage::article_in_dealer_range( array( 'pos_only' => 1, 'wc_product_id' => null ), null ) );
 	}
 }
