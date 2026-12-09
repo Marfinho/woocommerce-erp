@@ -94,6 +94,13 @@ class ErpFintsTest extends TestCase {
 		$this->assertSame( 'Die Bank hat den Abruf abgelehnt.', Fints::error_text( array(), array() ) );
 	}
 
+	public function test_camt_ohne_buchungen_ist_kein_fehler() {
+		$leer = '<?xml version="1.0"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.052.001.08"><BkToCstmrAcctRpt><Rpt><Id>1</Id></Rpt></BkToCstmrAcctRpt></Document>';
+		$this->assertTrue( Fints::camt_is_empty( $leer ) );
+		$this->assertFalse( Fints::camt_is_empty( str_replace( '<Id>1</Id>', '<Ntry><Amt Ccy="EUR">1</Amt></Ntry>', $leer ) ) );
+		$this->assertFalse( Fints::camt_is_empty( 'kaputt' ) );
+	}
+
 	public function test_bibliothek_laedt() {
 		if ( ! function_exists( 'curl_init' ) || ! function_exists( 'sodium_crypto_secretbox' ) ) {
 			$this->markTestSkipped( 'curl oder sodium fehlt.' );

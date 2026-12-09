@@ -203,6 +203,18 @@ class Fints {
 	}
 
 	/**
+	 * Ist ein CAMT-Dokument lesbar, aber ohne Buchungen? (Dann ist „keine Umsätze“ kein Fehler.)
+	 *
+	 * @param string $xml CAMT.
+	 * @return bool
+	 */
+	public static function camt_is_empty( $xml ) {
+		$xml = (string) $xml;
+
+		return class_exists( 'DOMDocument' ) && false === stripos( $xml, '<Ntry' ) && (bool) preg_match( '/<(\w+:)?(BkToCstmrStmt|BkToCstmrAcctRpt|BkToCstmrDbtCdtNtfctn)\b/', $xml );
+	}
+
+	/**
 	 * Verständlicher Text zu Rückmeldungen der Bank.
 	 *
 	 * @param array $codes Rückmeldungscodes (int).
@@ -253,6 +265,7 @@ class Fints {
 				'tan_mode'      => 0,
 				'cache'         => '',
 				'last_sync'     => '',
+				'synced'        => array(),
 				'last_error'    => '',
 				'last_error_at' => '',
 			),
@@ -305,8 +318,8 @@ class Fints {
 		if ( PHP_VERSION_ID < 80000 ) {
 			return __( 'FinTS braucht PHP 8.0 oder neuer.', 'lindenweg16' );
 		}
-		if ( ! function_exists( 'curl_init' ) || ! function_exists( 'mb_detect_encoding' ) ) {
-			return __( 'Auf dem Server fehlen die PHP-Erweiterungen curl oder mbstring.', 'lindenweg16' );
+		if ( ! function_exists( 'curl_init' ) || ! function_exists( 'mb_detect_encoding' ) || ! class_exists( 'DOMDocument' ) ) {
+			return __( 'Auf dem Server fehlen PHP-Erweiterungen (curl, mbstring oder dom).', 'lindenweg16' );
 		}
 		if ( ! MailCrypto::available() ) {
 			return __( 'Auf dem Server fehlt libsodium. Ohne Verschlüsselung speichert das ERP keine Bankdaten.', 'lindenweg16' );
@@ -417,9 +430,7 @@ class Fints {
 			return self::failed( __( 'Bitte die FinTS-PIN eingeben.', 'lindenweg16' ), false );
 		}
 
-		$s     = self::state();
-		$range = self::date_range( $s['last_sync'], current_time( 'Y-m-d' ) );
-		$run   = array(
+		$run = array(
 			'started'  => time(),
 			'user_id'  => get_current_user_id(),
 			'pin'      => MailCrypto::encrypt( $pin ),
@@ -428,8 +439,8 @@ class Fints {
 			'fints'    => '',
 			'action'   => '',
 			'accounts' => array(),
-			'from'     => $range['from'],
-			'to'       => $range['to'],
+			'range'    => array(),
+			'synced'   => array(),
 			'new'      => 0,
 			'merged'   => 0,
 			'skipped'  => 0,
@@ -537,6 +548,7 @@ class Fints {
 				array(
 					'cache'      => MailCrypto::encrypt( base64_encode( $fints->persist() ) ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
 					'last_sync'  => current_time( 'mysql', true ),
+					'synced'     => array_merge( (array) $s['synced'], $run['synced'] ),
 					'last_error' => '',
 				)
 			);
@@ -647,8 +659,12 @@ class Fints {
 					}
 				}
 
-				$from = new \DateTime( $run['from'] );
-				$to   = new \DateTime( $run['to'] );
+				// Zeitraum je Konto: ein neues Konto bekommt die ersten 90 Tage.
+				$synced       = (array) self::state()['synced'];
+				$iban         = strtoupper( $run['accounts'][ $run['index'] ]['iban'] );
+				$run['range'] = self::date_range( isset( $synced[ $iban ] ) ? (string) $synced[ $iban ] : '', current_time( 'Y-m-d' ) );
+				$from         = new \DateTime( $run['range']['from'] );
+				$to           = new \DateTime( $run['range']['to'] );
 				try {
 					$a = \Fhp\Action\GetStatementOfAccountXML::create( $acc, $from, $to );
 					$fints->execute( $a );
@@ -721,6 +737,10 @@ class Fints {
 		if ( $action instanceof \Fhp\Action\GetStatementOfAccountXML ) {
 			foreach ( $action->getBookedXML() as $xml ) {
 				$p = \Lindenweg16\Erp\Pages\Bank::parse_camt( $xml );
+				if ( '' !== $p['error'] && ! $p['rows'] && ! self::camt_is_empty( $xml ) ) {
+					// Nicht lesbar: Abruf abbrechen, damit der Zeitraum beim nächsten Mal wieder gelesen wird.
+					throw new \RuntimeException( 'CAMT unlesbar' );
+				}
 				$parsed['rows'] = array_merge( $parsed['rows'], $p['rows'] );
 				if ( null !== $p['closing_balance'] && $p['closing_date'] >= $parsed['closing_date'] ) {
 					$parsed['closing_balance'] = $p['closing_balance'];
@@ -752,9 +772,10 @@ class Fints {
 		}
 
 		/* translators: 1: IBAN-Ende, 2: von, 3: bis. */
-		$name = sprintf( __( 'FinTS …%1$s %2$s bis %3$s', 'lindenweg16' ), substr( $acc['iban'], -4 ), $run['from'], $run['to'] );
+		$name = sprintf( __( 'FinTS …%1$s %2$s bis %3$s', 'lindenweg16' ), substr( $acc['iban'], -4 ), $run['range']['from'], $run['range']['to'] );
 		$res  = \Lindenweg16\Erp\Pages\Bank::ingest( $parsed, $name, $format, 'fints' );
 		if ( $res['ok'] ) {
+			$run['synced'][ strtoupper( $acc['iban'] ) ] = current_time( 'mysql', true );
 			$run['new']     += (int) $res['new'];
 			$run['merged']  += (int) $res['merged'];
 			$run['skipped'] += (int) $res['skipped'];
