@@ -122,7 +122,7 @@ class VerfahrensDokuBetrieb {
 			'contact_activities' => __( 'Aktivitäten je Kontakt mit Wiedervorlage', 'lindenweg16' ),
 			'contact_terms'     => __( 'Sonderkonditionen je Kontakt, historisiert über valid_from', 'lindenweg16' ),
 			'contact_profiles'  => __( 'Bevorzugte Artikel und Vorbelegungen je Kontakt', 'lindenweg16' ),
-			'reorder_tokens'    => __( 'Nachbestell-Links; gespeichert wird nur der Hash, nie der Link', 'lindenweg16' ),
+			'reorder_tokens'    => __( 'Nachbestell-Links; gesucht wird über den Hash, der Link liegt verschlüsselt daneben', 'lindenweg16' ),
 
 			// Auswertung.
 			'time_entries'      => __( 'Zeiterfassung je Woche und Tätigkeit, bei Auftragszeiten mit dem zugehörigen Fertigungsauftrag', 'lindenweg16' ),

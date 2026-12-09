@@ -153,7 +153,119 @@ class DiscountResolver {
 	}
 
 	/**
-	 * Gültige Stufen: Sonderkonditionen des Kontakts, sonst Standardstaffel.
+	 * Grundpreis eines Händlers aus der UVP – reine Logik.
+	 *
+	 * Der Händler führt beim Weiterverkauf die Umsatzsteuer ab. Kauft er bei
+	 * einem Kleinunternehmer, bekommt er keine Vorsteuer zurück. Deshalb ist
+	 * sein Grundpreis die UVP ohne Umsatzsteuer; Händlerrabatt und Staffel
+	 * rechnen darauf.
+	 *
+	 * @param float $uvp      UVP inkl. Umsatzsteuer.
+	 * @param float $vat      Steuersatz als Anteil (0,19).
+	 * @param bool  $net_base Grundpreis ohne Umsatzsteuer.
+	 * @return float
+	 */
+	public static function dealer_price( $uvp, $vat, $net_base ) {
+		$uvp = (float) $uvp;
+
+		return $net_base ? round( $uvp / ( 1 + max( 0.0, (float) $vat ) ), 4 ) : $uvp;
+	}
+
+	/**
+	 * Rechnet der Grundpreis der Händler ohne Umsatzsteuer?
+	 *
+	 * Vorgabe: ja (Einstellung „haendler_grundpreis_netto“). Ohne
+	 * Kleinunternehmerregelung immer ja.
+	 *
+	 * @return bool
+	 */
+	public static function net_base() {
+		if ( 1 !== (int) \Lindenweg16\Core\Settings::get( 'kleinunternehmer', 1 ) ) {
+			return true;
+		}
+
+		return 1 === (int) \Lindenweg16\Core\Settings::get( 'haendler_grundpreis_netto', 1 );
+	}
+
+	/**
+	 * Steuersatz aus der Kalkulation.
+	 *
+	 * @return float Anteil, z. B. 0,19.
+	 */
+	public static function vat_rate() {
+		$settings = CalculationContext::settings();
+
+		return isset( $settings['vat_rate'] ) ? (float) $settings['vat_rate'] : 0.19;
+	}
+
+	/**
+	 * Stückpreis eines Artikels für Händler, wie ihn Aufträge speichern.
+	 *
+	 * @param float $uvp UVP inkl. Umsatzsteuer.
+	 * @return float
+	 */
+	public static function unit_price( $uvp ) {
+		return self::dealer_price( $uvp, self::vat_rate(), self::net_base() );
+	}
+
+	/**
+	 * Händlerrabatt als unterste Stufe einsetzen – reine Logik.
+	 *
+	 * Der Händlerrabatt gilt ab dem ersten Euro. Eine Staffel gilt erst, wenn
+	 * sie mehr bringt; Stufen mit gleich viel oder weniger Rabatt fallen weg.
+	 * Es zählt also der höhere Satz, die beiden werden nie addiert.
+	 *
+	 * @param array $tiers Stufen mit min_order_value und discount_pct.
+	 * @param float $pct   Händlerrabatt in Prozent (0 = keiner).
+	 * @return array Stufen, aufsteigend nach Schwelle.
+	 */
+	public static function with_base_discount( array $tiers, $pct ) {
+		$pct = (float) $pct;
+
+		if ( $pct <= 0 ) {
+			return $tiers;
+		}
+
+		$out = array(
+			array(
+				'tier_name'       => __( 'Ihr Händlerrabatt', 'lindenweg16' ),
+				'min_order_value' => 0.0,
+				'discount_pct'    => min( 100.0, $pct ),
+				'base'            => true,
+			),
+		);
+
+		foreach ( $tiers as $tier ) {
+			if ( (float) $tier['discount_pct'] > $pct ) {
+				$out[] = $tier;
+			}
+		}
+
+		usort(
+			$out,
+			static function ( $a, $b ) {
+				return (float) $a['min_order_value'] <=> (float) $b['min_order_value'];
+			}
+		);
+
+		return $out;
+	}
+
+	/**
+	 * Händlerrabatt eines Kontakts aus dem Händlerprofil.
+	 *
+	 * @param int $contact_id Kontakt.
+	 * @return float Prozent, 0 = keiner.
+	 */
+	public static function base_discount( $contact_id ) {
+		$profile = $contact_id ? ContactRepository::profile( (int) $contact_id ) : null;
+
+		return $profile && isset( $profile['base_discount_pct'] ) ? max( 0.0, (float) $profile['base_discount_pct'] ) : 0.0;
+	}
+
+	/**
+	 * Gültige Stufen: Sonderkonditionen des Kontakts, sonst Standardstaffel;
+	 * davor der Händlerrabatt aus dem Händlerprofil.
 	 *
 	 * @param int    $contact_id Kontakt.
 	 * @param string $date       Stichtag.
@@ -180,10 +292,13 @@ class DiscountResolver {
 			);
 
 			if ( $rows ) {
+				$base = self::base_discount( $contact_id );
+
 				return array(
-					'tiers'              => $rows,
+					'tiers'              => self::with_base_discount( $rows, $base ),
 					'source'             => 'kontakt',
 					'payment_terms_days' => (int) $rows[0]['payment_terms_days'],
+					'base_pct'           => $base,
 				);
 			}
 		}
@@ -200,10 +315,13 @@ class DiscountResolver {
 			ARRAY_A
 		);
 
+		$base = self::base_discount( $contact_id );
+
 		return array(
-			'tiers'              => $rows ? $rows : array(),
+			'tiers'              => self::with_base_discount( $rows ? $rows : array(), $base ),
 			'source'             => 'standard',
 			'payment_terms_days' => 0,
+			'base_pct'           => $base,
 		);
 	}
 }

@@ -299,9 +299,10 @@
 
 	UI.commissionDialog = function (id, type, title, done) { commissionDialog(UI, id, type, title, done); };
 
-	// Preisliste für einen Händler: druckbar, als PDF speicherbar (Druckdialog des Browsers).
+	// Preisliste für einen Händler: am ERP-Drucker drucken, als PDF speichern, per Mail mit Nachbestell-Link schicken.
 	function priceList(ui, id) {
 		var h = ui.h;
+		var k = UI.kit(ui);
 		ui.section('kontakte');
 		ui.setHead('Preisliste', 'Verkauf');
 		var box = h('div');
@@ -309,30 +310,66 @@
 		ui.view().appendChild(box);
 		box.appendChild(loading(ui));
 
+		function printDialog(d) {
+			if (!d.printers.length) { ui.toast('Es ist kein ERP-Drucker angelegt. Lege ihn im Profilmenü unter Etikettendrucker an.', true); return; }
+			var sel = h('select', { name: 'printer' }, d.printers.map(function (p) {
+				return h('option', { value: p.id }, p.name + ' (' + p.id + ')' + (p.online ? '' : ' – offline'));
+			}));
+			k.formDialog('Preisliste drucken', [k.field('Drucker', sel, 'Die Preisliste geht als A4-Blatt in die Druckwarteschlange.')], 'Drucken', function () {
+				return ui.api('kontakte/' + id + '/preisliste/drucken', { method: 'POST', body: { printer: sel.value } });
+			}, function () { ui.toast('Preisliste ist in der Druckwarteschlange.'); });
+		}
+
+		function mailDialog() {
+			ui.api('kontakte/' + id + '/preisliste/mail').then(function (m) {
+				var to = k.input(m.to, { type: 'email', required: '' });
+				var subject = k.input(m.subject, { required: '' });
+				var text = k.area(m.body, { rows: 14 });
+				var hint = m.link === 'aktiv'
+					? 'Die Preisliste hängt als PDF an. Der Text enthält den gültigen Nachbestell-Link.'
+					: 'Die Preisliste hängt als PDF an. Statt „[Nachbestell-Link]“ setzt das ERP beim Senden einen neuen Link ein.';
+				k.formDialog('Preisliste per Mail senden', [k.field('An', to), k.field('Betreff', subject), k.field('Text', text, hint)], 'Senden', function () {
+					return ui.api('kontakte/' + id + '/preisliste/mail', { method: 'POST', body: { to: to.value, subject: subject.value, body: text.value } });
+				}, function () { ui.toast('Preisliste verschickt.'); }, true);
+			}).catch(function (e) { ui.toast(e.message, true); });
+		}
+
 		ui.api('kontakte/' + id + '/preisliste').then(function (d) {
 			var c = d.contact;
 			box.textContent = '';
-			box.appendChild(h('div', { class: 'no-print vk-actions', style: 'margin-bottom:12px' },
-				h('button', { class: 'btn primary', type: 'button', onclick: function () { window.print(); } }, 'Drucken oder als PDF speichern')));
+			box.appendChild(h('div', { class: 'no-print vk-actions', style: 'margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap' },
+				h('button', { class: 'btn primary', type: 'button', onclick: function () { printDialog(d); } }, 'Am ERP-Drucker drucken'),
+				k.fileBtn('PDF speichern', 'kontakte/' + id + '/preisliste/pdf'),
+				h('button', { class: 'btn', type: 'button', onclick: mailDialog }, 'Per Mail senden')));
+
+			var cols = [['uvp', 'UVP inkl. USt']];
+			if (d.net_base) { cols.push(['list', 'Grundpreis']); }
+			if (d.base_pct > 0 || !d.net_base) { cols.push(['price', 'Ihr Preis']); }
 
 			var sheet = h('article', { class: 'card vk-sheet' },
 				h('header', { class: 'vk-sheet-head' },
-					h('div', null, h('h2', null, 'Preisliste'), h('p', { class: 'muted', style: 'margin:2px 0 0' }, d.shop + ' · Stand ' + ymd(d.date))),
+					h('div', null, h('h2', null, 'Preisliste'), h('p', { class: 'muted', style: 'margin:2px 0 0' }, d.shop + ' · Stand ' + ymd(d.date) + (d.base_pct > 0 ? ' · Händlerrabatt ' + pct(d.base_pct) : ''))),
 					h('div', { class: 'vk-sheet-to' }, h('b', null, c.company), c.person ? h('div', null, c.person) : null, c.address ? h('div', null, c.address) : null, c.vat_id ? h('div', null, 'USt-IdNr. ' + c.vat_id) : null)),
 				h('table', { class: 'list' },
-					h('thead', null, h('tr', null, h('th', null, 'Nr.'), h('th', null, 'Artikel'), h('th', { class: 'num' }, 'Empf. VK brutto'), h('th', { class: 'num' }, 'Ihr Preis netto'))),
+					h('thead', null, h('tr', null, [h('th', null, 'Nr.'), h('th', null, 'Artikel')].concat(cols.map(function (col) { return h('th', { class: 'num' }, col[1]); })))),
 					h('tbody', null, d.rows.map(function (r) {
-						return h('tr', null, h('td', null, r.sku), h('td', null, r.name), h('td', { class: 'num' }, r.uvp === null ? '–' : ui.money(r.uvp, 'EUR')), h('td', { class: 'num' }, h('b', null, ui.money(r.dealer_net, 'EUR'))));
+						return h('tr', null, [h('td', null, r.sku), h('td', null, r.name + (r.discountable ? '' : ' *'))].concat(cols.map(function (col, i) {
+							var v = ui.money(r[col[0]], 'EUR');
+							return h('td', { class: 'num' }, i === cols.length - 1 ? h('b', null, v) : v);
+						})));
 					}))));
 
-			if (!d.rows.length) { sheet.appendChild(h('p', { class: 'muted' }, 'Es gibt noch keine Artikel mit Händlerpreis. Trage ihn in der Produktakte unter Stammdaten ein.')); }
+			if (!d.rows.length) { sheet.appendChild(h('p', { class: 'muted' }, 'Es gibt keine verkäuflichen Artikel mit Preis.')); }
 
 			var terms = h('div', { class: 'vk-sheet-terms' });
+			if (d.rows.some(function (r) { return !r.discountable; })) { terms.appendChild(h('p', { class: 'muted' }, '* ohne Rabatt')); }
+			if (d.base_pct > 0) { terms.appendChild(h('p', null, '„Ihr Preis“ enthält Ihren Händlerrabatt von ' + pct(d.base_pct) + '.')); }
+			if (d.net_base) { terms.appendChild(h('p', null, 'Grundpreis = UVP ohne die Umsatzsteuer, die Sie beim Weiterverkauf abführen.')); }
 			if (d.tiers.length) {
-				terms.appendChild(h('b', null, 'Mengenrabatt auf den Bestellwert'));
-				terms.appendChild(h('ul', { class: 'bullets' }, d.tiers.map(function (t) { return h('li', null, 'ab ' + ui.money(t.min, 'EUR') + ' netto: ' + pct(t.pct) + ' Rabatt'); })));
+				terms.appendChild(h('b', null, d.base_pct > 0 ? 'Mengenrabatt statt Händlerrabatt, sobald er mehr bringt' : 'Mengenrabatt auf den Bestellwert'));
+				terms.appendChild(h('ul', { class: 'bullets' }, d.tiers.map(function (t) { return h('li', null, 'ab ' + ui.money(t.min, 'EUR') + ' Bestellwert: ' + pct(t.pct) + ' Rabatt'); })));
 			}
-			terms.appendChild(h('p', null, 'Zahlungsziel: ' + (d.days ? d.days + ' Tage netto' : 'nach Vereinbarung') + '. Alle Preise netto zuzüglich ' + pct(d.vat * 100) + ' Umsatzsteuer.'));
+			terms.appendChild(h('p', null, 'Zahlungsziel: ' + (d.days ? d.days + ' Tage' : 'nach Vereinbarung') + '. ' + d.tax_note));
 			sheet.appendChild(terms);
 			box.appendChild(sheet);
 		}).catch(function (e) { errBox(ui, box, e); });
@@ -350,7 +387,7 @@
 		ui.view().appendChild(box);
 		box.appendChild(loading(ui));
 
-		var fresh = null; // frisch erzeugter Nachbestell-Link: nur in dieser Ansicht, nie gespeichert
+		var fresh = null; // angezeigter Nachbestell-Link: nur in dieser Ansicht, nie im Browser gespeichert
 
 		function load() {
 			return ui.api('kontakte/' + id).then(function (d) { paint(d); }).catch(function (e) { errBox(ui, box, e); });
@@ -441,7 +478,9 @@
 				h('div', { class: 'vk-two' },
 					labelled(ui, 'Verpackung', selectIn(ui, 'packaging_preference', o.packaging_preference, p.packaging_preference, '–')),
 					labelled(ui, 'Bevorzugte Farben', textIn(ui, 'preferred_colors', p.preferred_colors))),
-				labelled(ui, 'Kreditlimit in €', textIn(ui, 'credit_limit', p.credit_limit, { inputmode: 'decimal' })),
+				h('div', { class: 'vk-two' },
+					labelled(ui, 'Kreditlimit in €', textIn(ui, 'credit_limit', p.credit_limit, { inputmode: 'decimal' })),
+					labelled(ui, 'Händlerrabatt in % (gilt, bis eine Staffel mehr bringt)', textIn(ui, 'base_discount_pct', p.base_discount_pct ? String(parseFloat(p.base_discount_pct)).replace('.', ',') : '', { inputmode: 'decimal', placeholder: 'z. B. 15' }))),
 				check('commission_allowed', 'Kommission vereinbart'),
 				check('display_provided', 'Display beim Händler gestellt'),
 				area('shelf_situation', 'Regalsituation'),
@@ -470,6 +509,7 @@
 			card.appendChild(kv(ui, 'Nächste Bestellung', p.next_expected_order ? ymd(p.next_expected_order) : ''));
 			card.appendChild(kv(ui, 'Verpackung', label('packaging_preference', p.packaging_preference)));
 			card.appendChild(kv(ui, 'Farben', p.preferred_colors));
+			card.appendChild(kv(ui, 'Händlerrabatt', p.base_discount_pct ? pct(parseFloat(p.base_discount_pct)) + ' (bis eine Staffel mehr bringt)' : ''));
 			card.appendChild(kv(ui, 'Kommission', yes(p.commission_allowed)));
 			card.appendChild(kv(ui, 'Display', yes(p.display_provided)));
 			if (p.credit_limit !== '') {
@@ -577,7 +617,7 @@
 				} catch (e) { /* ohne QR-Code, die Adresse steht daneben */ }
 
 				card.appendChild(h('div', { class: 'notice vk-fresh' },
-					h('b', null, 'Neuer Link – jetzt weitergeben:'),
+					h('b', null, fresh.shown ? 'Nachbestell-Link:' : 'Neuer Link – jetzt weitergeben:'),
 					h('div', { class: 'vk-card' }, qr, h('div', null,
 						h('div', null, h('b', null, fresh.name)), h('small', { class: 'muted' }, 'Scannen und nachbestellen'),
 						h('code', { class: 'vk-url' }, fresh.readable))),
@@ -586,17 +626,23 @@
 							if (navigator.clipboard) { navigator.clipboard.writeText(fresh.url).then(function () { ui.toast('Link kopiert'); }, function () { ui.toast('Kopieren hat nicht geklappt – bitte den Link von Hand markieren.', true); }); }
 						} }, 'Link kopieren'),
 						h('button', { class: 'btn', type: 'button', onclick: function () { window.print(); } }, 'Karte drucken')),
-					h('small', { class: 'muted' }, 'Er wird nicht erneut angezeigt. Gespeichert ist nur sein Hash.')));
+					h('small', { class: 'muted' }, 'Gültig bis ' + ymd(fresh.expires) + '. Bitte nur an diesen Händler weitergeben.')));
 			}
 
 			if (d.link.state === 'active') {
 				card.appendChild(h('p', null, 'Aktiver Link vorhanden, gültig bis ' + ymd(d.link.expires) + ' · ' + d.link.uses + ' Aufrufe'));
-				card.appendChild(h('p', { class: 'muted' }, 'Die Adresse wird aus Sicherheitsgründen nur bei der Erzeugung angezeigt. Für einen neuen Link den alten ersetzen.'));
+				if (!d.link.readable) { card.appendChild(h('p', { class: 'muted' }, 'Dieser Link ist älter und nur als Hash gespeichert. Ersetze ihn einmal, dann lässt er sich jederzeit wieder anzeigen.')); }
 			} else {
 				card.appendChild(h('p', { class: 'muted' }, 'Kein aktiver Link.'));
 			}
 
 			var actions = h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' });
+			if (d.link.state === 'active' && d.link.readable && !fresh) {
+				actions.appendChild(h('button', { class: 'btn', type: 'button', onclick: function (e) {
+					e.target.disabled = true;
+					ui.api('kontakte/' + id + '/link').then(function (res) { res.shown = true; fresh = res; paint(d); }).catch(function (er) { e.target.disabled = false; ui.toast(er.message, true); });
+				} }, 'Link anzeigen'));
+			}
 			actions.appendChild(h('button', { class: 'btn primary', type: 'button', onclick: function (e) {
 				if (d.link.state === 'active' && !window.confirm('Der bisherige Link wird dadurch ungültig. Neuen Link erzeugen?')) { return; }
 				e.target.disabled = true;

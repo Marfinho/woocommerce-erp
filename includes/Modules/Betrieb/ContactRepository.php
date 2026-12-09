@@ -372,6 +372,12 @@ class ContactRepository {
 		$data['display_provided']    = self::flag( $input, 'display_provided' );
 		$data['commission_allowed']  = self::flag( $input, 'commission_allowed' );
 		$data['credit_limit']        = self::decimal( $input, 'credit_limit' );
+		$data['base_discount_pct']   = self::decimal( $input, 'base_discount_pct' );
+
+		// Händlerrabatt: 0 heißt „keiner“, über 100 % gibt es nicht.
+		if ( null !== $data['base_discount_pct'] ) {
+			$data['base_discount_pct'] = $data['base_discount_pct'] > 0 ? min( 100.0, $data['base_discount_pct'] ) : null;
+		}
 
 		if ( $before ) {
 			$data['updated_at'] = current_time( 'mysql', true );

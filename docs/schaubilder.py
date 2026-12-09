@@ -426,6 +426,13 @@ sb('vers-kunden', 'Die Kundenakte',
    erp('Überfälliges', 'Zahlungserinnerung mit Mailtext zum Anpassen'),
    ok('Fällige Wiedervorlagen', 'oben in der Liste und auf „Heute“'))
 
+sb('vers-preisliste', 'Eine Preisliste an den Händler geben',
+   du('Akte öffnen, „Preisliste“', 'Verkauf → Kunden → Kontakte / B2B'),
+   erp('Preise für diesen Händler', 'Grundpreis, Händlerrabatt, Staffel, Zahlungsziel'),
+   du('Ausgabe wählen', '', ['Am ERP-Drucker drucken', 'PDF speichern', 'Per Mail senden']),
+   erp('Mail mit PDF und Link', 'gültiger Nachbestell-Link, sonst ein neuer'),
+   ok('Händler hat Preise und Link', 'Aktivität in der Akte'))
+
 sb('vers-angebote', 'Vom Angebot zum Auftrag',
    du('Kontakt wählen', 'Adresse + Rabatt aus der Kondition'),
    du('Positionen', 'Artikel, Farbe, Menge, Preis, Rabatt'),

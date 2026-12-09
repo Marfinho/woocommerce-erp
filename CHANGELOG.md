@@ -7,6 +7,21 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.118.0] – 2026-12-09
+
+### Neu: Preisliste drucken, als PDF speichern und per Mail senden
+- **Preisliste je Händler** (Akte → Preisliste) mit drei Knöpfen: **Am ERP-Drucker drucken** (A4-Job `preisliste` in der Druckwarteschlange, Drucker wählbar, Vorgabe `lieferschein_druck_drucker`), **PDF speichern** und **Per Mail senden**. Das PDF baut `Erp\PriceListPdf` mit Briefkopf und Fußzeile aus `Kit`.
+- **Mail mit Nachbestell-Link:** Entwurf mit Adresse (Rechnungs-Mail, sonst Kontakt-Mail), Betreff und Text zum Ändern; die Preisliste hängt als PDF an. Hat der Händler einen gültigen Link, steht er im Text. Sonst ersetzt das ERP den Platzhalter `[Nachbestell-Link]` beim Senden durch einen neuen Link. Aktivität in der Akte, Eintrag im Audit-Log, Sperre gegen Doppelversand (60 s).
+- **Nachbestell-Link wieder anzeigen (DB_VERSION 68):** `reorder_tokens.token_enc` speichert den Link verschlüsselt (libsodium, Schlüssel aus `LW16_MAIL_KEY` bzw. den WordPress-Salts, wie `MailCrypto`). Gesucht wird weiter über den Hash. **Link anzeigen** in der Akte (`GET /erp/kontakte/{id}/link`, `no-store`, Audit-Log). Beim Widerruf wird der verschlüsselte Link gelöscht. Links aus der Zeit davor lassen sich erst nach einmal **Link ersetzen** anzeigen.
+- **Händlerrabatt je Händler (DB_VERSION 68):** neues Feld im Händlerprofil `contact_profiles.base_discount_pct`. Er gilt ab dem ersten Euro; Staffelstufen gelten erst, wenn sie mehr bringen (`DiscountResolver::with_base_discount()`), nie addiert. Wirkt auf Preisliste, Nachbestellseite, Kommission und Aufträge.
+
+### Geändert: Händler rechnen mit dem Grundpreis ohne Umsatzsteuer
+- Grundpreis = UVP / (1 + USt-Satz) (`DiscountResolver::dealer_price()`, Einstellung `haendler_grundpreis_netto`, Vorgabe an; ohne Kleinunternehmerregelung immer an). Nachbestellseite, Kommissionsabrechnung und Aufträge im Backend setzen ihn als Stückpreis ein; Händlerrabatt und Staffel rechnen darauf, auch der Bestellwert für die Schwellen. Angebote bleiben bei der eingegebenen Zahl.
+
+### Behoben: Preisliste rechnete mit Umsatzsteuer
+- Die Preisliste teilte den Händlerpreis durch 1,19 und schrieb „zuzüglich 19 % Umsatzsteuer“, obwohl als Kleinunternehmer (§ 19 UStG) keine Umsatzsteuer berechnet wird, und passte nicht zu den Aufträgen. Sie zeigt jetzt UVP, Grundpreis und „Ihr Preis“ genau wie ein Auftrag und den Hinweis nach § 19 UStG.
+- Betriebsanleitung: neues Kapitel B.23, B.12 und B.13 angepasst. Tests in `tests/ErpVerkaufTest.php` und `tests/BetriebDiscountTest.php`.
+
 ## [0.117.1] – 2026-12-08
 
 ### Behoben: „EÜR als PDF“ meldete „Der Link ist abgelaufen“

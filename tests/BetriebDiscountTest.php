@@ -168,4 +168,43 @@ class BetriebDiscountTest extends TestCase {
 		$this->assertEqualsWithDelta( 0.0, DiscountResolver::base_value( array() )['total'], 0.00001 );
 		$this->assertEqualsWithDelta( 0.0, DiscountResolver::net_value( array(), 40.0 ), 0.00001 );
 	}
+
+	/**
+	 * Händlerrabatt gilt ab dem ersten Euro, bis eine Staffel mehr bringt.
+	 */
+	public function test_haendlerrabatt_bis_die_staffel_mehr_bringt() {
+		$tiers = DiscountResolver::with_base_discount( $this->tiers(), 15 );
+
+		$this->assertSame( 15.0, DiscountResolver::resolve( $tiers, 10.0 )['discount_pct'] );
+		$this->assertSame( 15.0, DiscountResolver::resolve( $tiers, 149.99 )['discount_pct'] );
+		$this->assertSame( 40.0, DiscountResolver::resolve( $tiers, 150.0 )['discount_pct'] );
+		$this->assertSame( 50.0, DiscountResolver::resolve( $tiers, 900.0 )['discount_pct'] );
+		$this->assertNull( DiscountResolver::resolve( $tiers, 10.0 )['tier_id'] );
+	}
+
+	/**
+	 * Höherer Satz gewinnt: Stufen, die weniger bringen, fallen weg.
+	 */
+	public function test_haendlerrabatt_hoeher_als_erste_stufen() {
+		$tiers = DiscountResolver::with_base_discount( $this->tiers(), 45 );
+
+		$this->assertSame( array( 0.0, 800.0 ), array_map( 'floatval', array_column( $tiers, 'min_order_value' ) ) );
+		$this->assertSame( 45.0, DiscountResolver::resolve( $tiers, 500.0 )['discount_pct'] );
+		$this->assertSame( 50.0, DiscountResolver::resolve( $tiers, 800.0 )['discount_pct'] );
+	}
+
+	/**
+	 * Ohne Händlerrabatt bleibt die Staffel, wie sie ist.
+	 */
+	public function test_ohne_haendlerrabatt_unveraendert() {
+		$this->assertSame( $this->tiers(), DiscountResolver::with_base_discount( $this->tiers(), 0 ) );
+	}
+
+	/**
+	 * Grundpreis der Händler: UVP ohne Umsatzsteuer.
+	 */
+	public function test_grundpreis_ohne_ust() {
+		$this->assertSame( 18.4874, DiscountResolver::dealer_price( 22, 0.19, true ) );
+		$this->assertSame( 22.0, DiscountResolver::dealer_price( 22, 0.19, false ) );
+	}
 }

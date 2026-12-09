@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.117.0">
+<meta name="anleitung-stand" content="0.118.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.117.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.118.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.117.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.118.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -324,6 +324,7 @@ svg.sv{display:block;width:100%;height:auto}
 		<li><a href="#vers-lagerhub"><span class="nr">B.20</span> Picken mit dem Lager-Hub (LED-Regal)</a></li>
 		<li><a href="#vers-fehler"><span class="nr">B.21</span> Wenn etwas nicht geht</a></li>
 		<li><a href="#vers-spickzettel"><span class="nr">B.22</span> Spickzettel für den Packtisch</a></li>
+		<li><a href="#vers-preisliste"><span class="nr">B.23</span> Preisliste an Händler: drucken, speichern, per Mail senden</a></li>
 	</ol>
 	<p class="teilkopf"><a href="#teil-personal">Teil C – Personal</a> <span class="fuer">Für Personal &amp; Zeit</span></p>
 	<ol class="flach">
@@ -2684,8 +2685,8 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Erzeugt wird die Karte in der Kundenakte (Kapitel B.13), Abschnitt <strong>Nachbestell-Link</strong>.</p>
 
 <div class="kasten achtung">
-	<span class="titel">Der Link wird genau einmal angezeigt</span>
-	<p>Gespeichert wird nur seine Prüfsumme, nicht der Link selbst. Druck die Karte also sofort aus oder gib die Adresse gleich weiter. Ist sie weg, erzeugst du einen neuen Link – der alte wird damit ungültig. Der Link ist für den Händler persönlich: ohne Anmeldung, nicht indexierbar, gedrosselt, und er zeigt weder Bestände noch Umsätze noch fremde Konditionen.</p>
+	<span class="titel">Der Link gehört nur diesem Händler</span>
+	<p>Ein Händler hat genau einen gültigen Link. Mit <strong>Link anzeigen</strong> in der Akte siehst du ihn jederzeit wieder; das ERP speichert ihn verschlüsselt. <strong>Link ersetzen</strong> macht den alten ungültig. Links, die vor Version 0.118.0 entstanden sind, kennt das ERP nur als Prüfsumme: Ersetze sie einmal, dann lassen sie sich wieder anzeigen. Der Link funktioniert ohne Anmeldung, ist nicht indexierbar, gedrosselt und zeigt weder Bestände noch Umsätze noch fremde Konditionen.</p>
 </div>
 
 <h2 id="vers-kunden"><span class="nr">B.13</span> Kunden und Händler: die Kundenakte</h2>
@@ -2723,10 +2724,10 @@ svg.sv{display:block;width:100%;height:auto}
 <thead><tr><th>Abschnitt</th><th>Was du damit machst</th></tr></thead>
 <tbody>
 <tr><td><strong>Stammdaten ändern</strong></td><td>Anschrift, Ansprechpartner, Kontaktdaten, Typ und Status (identifiziert → angesprochen → Muster abgegeben → Interesse → Kunde), Wiedervorlage.</td></tr>
-<tr><td><strong>Preisliste</strong></td><td>Öffnet die Händlerpreisliste: Händlerpreise netto, Mengenrabatt-Staffel und Zahlungsziel des Kunden – druckbar und als PDF speicherbar.</td></tr>
+<tr><td><strong>Preisliste</strong></td><td>Öffnet die Preisliste des Händlers: drucken am ERP-Drucker, als PDF speichern oder per Mail mit Nachbestell-Link senden (Kapitel B.23).</td></tr>
 <tr><td><strong>Preisstufe und Rabatt</strong></td><td>Zeigt die Standardstaffel. <strong>Kondition festschreiben</strong> legt eine eigene Vereinbarung an. Sie gilt ab einem Datum; ältere Bestellungen bleiben unverändert.</td></tr>
-<tr><td><strong>Händlerprofil</strong></td><td>USt-IdNr., Rechnungs- und Lieferadresse, Lieferhinweise, Entscheider, Wareneingang, Bestellrhythmus, nächste erwartete Bestellung, Verpackung, Farben, Kommission vereinbart, Display, Kreditlimit. Über <strong>Profil bearbeiten</strong>. Überschreiten offene Posten das Kreditlimit, erscheint eine Warnung.</td></tr>
-<tr><td><strong>Nachbestell-Link</strong></td><td>Erzeugt den persönlichen Link und die Karte mit QR-Code (Kapitel B.11).</td></tr>
+<tr><td><strong>Händlerprofil</strong></td><td>USt-IdNr., Rechnungs- und Lieferadresse, Lieferhinweise, Entscheider, Wareneingang, Bestellrhythmus, nächste erwartete Bestellung, Verpackung, Farben, Kommission vereinbart, Display, Kreditlimit, Händlerrabatt. Über <strong>Profil bearbeiten</strong>. Überschreiten offene Posten das Kreditlimit, erscheint eine Warnung.</td></tr>
+<tr><td><strong>Nachbestell-Link</strong></td><td>Erzeugt den persönlichen Link und die Karte mit QR-Code (Kapitel B.12). <strong>Link anzeigen</strong> zeigt einen gültigen Link erneut.</td></tr>
 <tr><td><strong>Bestellungen</strong></td><td>Alle zugeordneten Bestellungen. Auf der Bestellseite schlägt das ERP einen Kontakt mit gleicher E-Mail oder Firma vor – ein Klick ordnet zu, <strong>Zuordnung lösen</strong> hebt es auf.</td></tr>
 <tr><td><strong>Kommissionsbestand</strong></td><td>Ware, die beim Händler liegt. <strong>Ausliefern</strong> und <strong>Zurücknehmen</strong> verschieben nur zwischen Lager und Händler; <strong>Abrechnen</strong> verkauft, und zwar als <em>ein</em> offener Posten über die ganze Lieferung, damit die Rabattstaffel auf den Gesamtwert greift.</td></tr>
 <tr><td><strong>Aktivitäten</strong></td><td>Besuche, Anrufe, Mails, Muster. <strong>Aktivität erfassen</strong> verlangt ein Datum zum Nachfassen – eine Aktivität ohne Wiedervorlage versandet.</td></tr>
@@ -3198,6 +3199,65 @@ svg.sv{display:block;width:100%;height:auto}
 	Nichts abhaken, was nicht wirklich im Karton liegt.<br>
 	Vor <strong>Label erzeugen</strong> das Gewicht anschauen – ab da ist das Paket frankiert.</p>
 </div>
+<h2 id="vers-preisliste"><span class="nr">B.23</span> Preisliste an Händler: drucken, speichern, per Mail senden</h2>
+
+<p><span class="weg">Verkauf → Kunden → Kontakte / B2B → Kontakt → Preisliste</span></p>
+<!-- schaubild:vers-preisliste -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Eine Preisliste an den Händler geben">
+<div class="sb-kopf">Schaubild · Eine Preisliste an den Händler geben</div>
+<ol class="fluss c5">
+	<li class="du"><b>Akte öffnen, „Preisliste“</b><span>Verkauf → Kunden → Kontakte / B2B</span></li>
+	<li class="erp"><b>Preise für diesen Händler</b><span>Grundpreis, Händlerrabatt, Staffel, Zahlungsziel</span></li>
+	<li class="du"><b>Ausgabe wählen</b><ul class="alt"><li>Am ERP-Drucker drucken</li><li>PDF speichern</li><li>Per Mail senden</li></ul></li>
+	<li class="erp"><b>Mail mit PDF und Link</b><span>gültiger Nachbestell-Link, sonst ein neuer</span></li>
+	<li class="ok"><b>Händler hat Preise und Link</b><span>Aktivität in der Akte</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ok">Ergebnis</span></p>
+</figure>
+<!-- /schaubild:vers-preisliste -->
+
+<p>Die Preisliste zeigt jedem Händler seine Preise. Sie rechnet genauso wie eine echte Bestellung: Was auf der Liste steht, steht später auch auf dem Auftrag.</p>
+
+<div class="tabelle">
+<table>
+<thead><tr><th>Spalte</th><th>Bedeutung</th></tr></thead>
+<tbody>
+<tr><td><strong>UVP inkl. USt</strong></td><td>Der Preis im Shop, zu dem der Händler verkaufen soll.</td></tr>
+<tr><td><strong>Grundpreis</strong></td><td>UVP ohne die 19 % Umsatzsteuer, die der Händler beim Verkauf abführt. Fehlt die Spalte, ist der Grundpreis die UVP.</td></tr>
+<tr><td><strong>Ihr Preis</strong></td><td>Grundpreis minus Händlerrabatt. Artikel mit * bekommen keinen Rabatt.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Händlerrabatt festlegen</h3>
+<ol class="schritte">
+	<li>Öffne die Akte des Händlers.</li>
+	<li>Klicke im Händlerprofil auf <strong>Profil bearbeiten</strong>.</li>
+	<li>Trage unter <strong>Händlerrabatt in %</strong> den Satz ein, zum Beispiel 15.</li>
+	<li>Klicke auf <strong>Speichern</strong>.</li>
+</ol>
+<p>Der Händlerrabatt gilt ab dem ersten Euro. Erreicht eine Bestellung eine Stufe der Staffel mit mehr Rabatt, gilt die Staffel. Die beiden Rabatte werden nie addiert. Er gilt auch auf der Nachbestellseite und bei Kommission.</p>
+
+<div class="kasten achtung">
+	<span class="titel">Alle Händleraufträge rechnen mit dem Grundpreis</span>
+	<p>Nachbestellseite, Kommission und Aufträge im Backend setzen seit Version 0.118.0 den Grundpreis ein, nicht mehr die UVP. Auch der Bestellwert für die Staffel zählt zum Grundpreis. Die Stufe „ab 1.000 €“ erreicht ein Händler also erst bei 1.190 € zur UVP. Angebote rechnen weiter mit dem Preis, den du eingibst.</p>
+</div>
+
+<h3>Drucken, speichern, senden</h3>
+<ol class="schritte">
+	<li>Klicke in der Akte auf <strong>Preisliste</strong>.</li>
+	<li>Wenn du Papier brauchst, klicke auf <strong>Am ERP-Drucker drucken</strong> und wähle den Drucker. Die Liste geht als A4-Blatt in die Druckwarteschlange.</li>
+	<li>Wenn du eine Datei brauchst, klicke auf <strong>PDF speichern</strong>.</li>
+	<li>Wenn der Händler sie per Mail bekommen soll, klicke auf <strong>Per Mail senden</strong>. Prüfe Adresse und Text, dann klicke auf <strong>Senden</strong>.</li>
+</ol>
+
+<div class="kasten achtung">
+	<span class="titel">Der Nachbestell-Link in der Mail</span>
+	<p>Hat der Händler einen gültigen Link, steht er schon im Text. Sonst steht dort „[Nachbestell-Link]“. Das ERP setzt beim Senden einen neuen Link ein. Löschst du die Zeile, geht die Mail ohne Link raus. Die Preisliste hängt als PDF an. Danach steht eine Aktivität in der Akte.</p>
+</div>
+
+<p>Als Kleinunternehmer steht auf der Liste: „Alle Preise sind Endpreise. Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“</p>
+
 </section>
 
 <section class="teil" id="teil-personal">
@@ -6014,7 +6074,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.117.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.118.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

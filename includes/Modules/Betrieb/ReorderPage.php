@@ -143,7 +143,7 @@ class ReorderPage {
 				'article_id'       => (int) $article_id,
 				'qty'              => $qty,
 				'color'            => $farbe,
-				'unit_price_gross' => (float) $article['price_gross'],
+				'unit_price_gross' => DiscountResolver::unit_price( $article['price_gross'] ),
 				'discountable'     => (int) $article['discountable'],
 			);
 		}
@@ -459,7 +459,7 @@ class ReorderPage {
 			'id'           => (int) $article['id'],
 			'sku'          => (string) $article['sku'],
 			'name'         => $product ? $product->get_name() : (string) $article['name'],
-			'price_gross'  => (float) $article['price_gross'],
+			'price_gross'  => DiscountResolver::unit_price( $article['price_gross'] ),
 			'discountable' => (int) $article['discountable'],
 			'image'        => $product ? $product->get_image( 'thumbnail' ) : '',
 		);

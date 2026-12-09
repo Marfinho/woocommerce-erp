@@ -6,8 +6,11 @@
  * ersetzt kein Gespräch, er senkt nur die Hürde für die Routinebestellung.
  *
  * Sicherheitsgrundsätze:
- * - Das Token ist kryptografisch zufällig (32 Byte) und wird **nur als Hash**
- *   gespeichert. Ein Datenbankleck gibt damit keinen gültigen Link her.
+ * - Das Token ist kryptografisch zufällig (32 Byte). Gesucht wird über seinen
+ *   Hash. Daneben liegt es verschlüsselt (libsodium, Schlüssel aus der
+ *   wp-config.php, siehe MailCrypto), damit das ERP den Link erneut anzeigen
+ *   und per Mail schicken kann. Ein Datenbankleck allein gibt damit keinen
+ *   gültigen Link her.
  * - Ein gültiges Token erzeugt ausschließlich Bestellentwürfe für **seinen**
  *   Kontakt. Keine Kunden- oder Umsatzdaten, keine Konditionen anderer
  *   Händler, keine Bestandszahlen.
@@ -18,6 +21,8 @@
  */
 
 namespace Lindenweg16\Modules\Betrieb;
+
+use Lindenweg16\Modules\Mailbox\MailCrypto;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -97,6 +102,7 @@ class ReorderToken {
 		$data = array(
 			'contact_id' => $contact_id,
 			'token_hash' => self::hash( $token ),
+			'token_enc'  => MailCrypto::encrypt( $token ),
 			'created_at' => current_time( 'mysql', true ),
 			'expires_at' => gmdate( 'Y-m-d H:i:s', time() + (int) $lifetime_days * DAY_IN_SECONDS ),
 			'use_count'  => 0,
@@ -107,12 +113,71 @@ class ReorderToken {
 		$id = (int) $wpdb->insert_id;
 
 		// Im Protokoll steht der Hash, nie das Token.
-		BetriebAudit::record( 'create', 'reorder_tokens', $id, null, $data );
+		$logged = $data;
+		unset( $logged['token_enc'] );
+		BetriebAudit::record( 'create', 'reorder_tokens', $id, null, $logged );
 
 		return array(
 			'token' => $token,
 			'url'   => self::url( $token ),
 			'id'    => $id,
+		);
+	}
+
+	/**
+	 * Gültigen Link eines Kontakts wieder lesbar machen.
+	 *
+	 * Geht nur bei Links, die verschlüsselt gespeichert sind (ab Version
+	 * 0.118.0). Ältere Links kennt das ERP nur als Hash: Dann ist das
+	 * Ergebnis leer und es braucht einen neuen Link.
+	 *
+	 * @param int $contact_id Kontakt.
+	 * @return array {token, url, expires} – leer, wenn es keinen lesbaren gültigen Link gibt.
+	 */
+	public static function active( $contact_id ) {
+		foreach ( self::for_contact( $contact_id ) as $row ) {
+			$check = self::check( $row );
+
+			if ( ! $check['valid'] ) {
+				continue;
+			}
+
+			$token = empty( $row['token_enc'] ) ? null : MailCrypto::decrypt( (string) $row['token_enc'] );
+
+			// Nur ein Token, das wirklich zu diesem Datensatz gehört.
+			if ( null === $token || ! hash_equals( (string) $row['token_hash'], self::hash( $token ) ) ) {
+				return array();
+			}
+
+			return array(
+				'token'   => $token,
+				'url'     => self::url( $token ),
+				'expires' => substr( (string) $row['expires_at'], 0, 10 ),
+			);
+		}
+
+		return array();
+	}
+
+	/**
+	 * Gültigen Link holen, sonst einen neuen erzeugen.
+	 *
+	 * @param int $contact_id Kontakt.
+	 * @return array {url, expires, new} – url leer bei Fehler.
+	 */
+	public static function active_or_issue( $contact_id ) {
+		$active = self::active( $contact_id );
+
+		if ( $active ) {
+			return array( 'url' => $active['url'], 'expires' => $active['expires'], 'new' => false );
+		}
+
+		$token = self::issue( $contact_id );
+
+		return array(
+			'url'     => (string) $token['url'],
+			'expires' => gmdate( 'Y-m-d', time() + self::DEFAULT_LIFETIME_DAYS * DAY_IN_SECONDS ),
+			'new'     => true,
 		);
 	}
 
@@ -293,9 +358,14 @@ class ReorderToken {
 			return false;
 		}
 
-		$data = array( 'revoked_at' => current_time( 'mysql', true ) );
+		// Ein widerrufener Link muss nie wieder lesbar sein.
+		$data = array(
+			'revoked_at' => current_time( 'mysql', true ),
+			'token_enc'  => null,
+		);
 
 		$wpdb->update( $table, $data, array( 'id' => (int) $id ) );
+		unset( $before['token_enc'], $data['token_enc'] );
 		BetriebAudit::record( 'update', 'reorder_tokens', (int) $id, $before, $data, $reason );
 
 		return true;
