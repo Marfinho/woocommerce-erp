@@ -902,6 +902,8 @@ class ReorderPage {
 <html <?php language_attributes(); ?>>
 <head>
 	<meta charset="<?php bloginfo( 'charset' ); ?>" />
+	<?php // Sonst setzt WordPress den Viewport nur beim Auflösen einer Block-Vorlage; ohne ihn skaliert das Handy die Seite klein. ?>
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<meta name="robots" content="noindex, nofollow, noarchive" />
 	<?php wp_head(); ?>
 </head>
