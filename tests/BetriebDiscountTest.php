@@ -207,4 +207,20 @@ class BetriebDiscountTest extends TestCase {
 		$this->assertSame( 18.4874, DiscountResolver::dealer_price( 22, 0.19, true ) );
 		$this->assertSame( 22.0, DiscountResolver::dealer_price( 22, 0.19, false ) );
 	}
+
+	/**
+	 * Wer Umsatzsteuer ausweist, rechnet Händleraufträge weiter brutto.
+	 */
+	public function test_grundpreis_nur_fuer_kleinunternehmer() {
+		$GLOBALS['lw16_test_options']['lw16_settings'] = array( 'kleinunternehmer' => 0 );
+		$this->assertFalse( DiscountResolver::net_base() );
+
+		$GLOBALS['lw16_test_options']['lw16_settings'] = array( 'kleinunternehmer' => 1 );
+		$this->assertTrue( DiscountResolver::net_base() );
+
+		$GLOBALS['lw16_test_options']['lw16_settings'] = array( 'kleinunternehmer' => 1, 'haendler_grundpreis_netto' => 0 );
+		$this->assertFalse( DiscountResolver::net_base() );
+
+		unset( $GLOBALS['lw16_test_options']['lw16_settings'] );
+	}
 }
