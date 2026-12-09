@@ -128,13 +128,83 @@
 	}
 
 	/**
+	 * Rabatt, der ohne Mengen gilt: die Stufe ab 0 € (Händlerrabatt).
+	 *
+	 * @return {number} Prozent.
+	 */
+	function collectPct() {
+		var tier = resolveTier( 0 );
+		return tier.current ? tier.current.pct : 0;
+	}
+
+	/**
+	 * Nachbestellseite: „Ihr Preis“ je Artikel zum erreichten Rabatt und
+	 * gewählte Artikel hervorheben.
+	 *
+	 * @param {number} pct Rabatt in Prozent.
+	 */
+	function updateRows( pct ) {
+		if ( 'public' !== config.mode ) {
+			return;
+		}
+
+		Object.keys( config.articles ).forEach( function ( id ) {
+			var row = document.querySelector( '.lw16-ro-item[data-id="' + id + '"]' );
+			var article = config.articles[ id ];
+
+			if ( ! row ) {
+				return;
+			}
+
+			var input = row.querySelector( 'input[type="number"]' );
+			var qty = input ? parseFloat( String( input.value ).replace( ',', '.' ) ) || 0 : 0;
+			var own = row.querySelector( '[data-own]' );
+			var badge = row.querySelector( '[data-pct]' );
+			var rowPct = article.discountable ? pct : 0;
+
+			row.classList.toggle( 'is-active', qty > 0 );
+
+			if ( own ) {
+				own.textContent = euro( article.price * ( 1 - rowPct / 100 ) );
+			}
+
+			if ( badge ) {
+				badge.hidden = rowPct <= 0;
+				badge.textContent = '−' + rowPct.toString().replace( '.', ',' ) + ' %';
+			}
+		} );
+	}
+
+	/**
+	 * Plus- und Minus-Knöpfe neben der Menge.
+	 */
+	function bindSteppers() {
+		document.querySelectorAll( '.lw16-ro-qty__btn' ).forEach( function ( btn ) {
+			btn.addEventListener( 'click', function () {
+				var input = btn.parentNode.querySelector( 'input[type="number"]' );
+
+				if ( ! input ) {
+					return;
+				}
+
+				var value = ( parseInt( input.value, 10 ) || 0 ) + parseInt( btn.getAttribute( 'data-step' ), 10 );
+				input.value = String( Math.max( 0, value ) );
+				input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+			} );
+		} );
+	}
+
+	/**
 	 * Anzeige neu aufbauen.
 	 */
 	function render() {
 		var items = collect();
 
 		if ( ! items.length ) {
-			target.innerHTML = '';
+			updateRows( collectPct() );
+			target.innerHTML = 'public' === config.mode && config.i18n.empty
+				? '<p class="lw16-staffel__empty">' + escapeHtml( config.i18n.empty ) + '</p>'
+				: '';
 			return;
 		}
 
@@ -154,6 +224,8 @@
 		var tier = resolveTier( discountable );
 		var pct = tier.current ? tier.current.pct : 0;
 		var netValue = discountable * ( 1 - pct / 100 ) + fixed;
+
+		updateRows( pct );
 
 		var html = '<div class="lw16-staffel__row"><span>' + config.i18n.orderValue + '</span><strong>' +
 			euro( discountable + fixed ) + '</strong></div>';
@@ -225,6 +297,8 @@
 	}
 
 	document.addEventListener( 'DOMContentLoaded', function () {
+		bindSteppers();
+
 		Object.keys( config.articles ).forEach( function ( id ) {
 			var input = document.querySelector( '[name="menge[' + id + ']"]' );
 

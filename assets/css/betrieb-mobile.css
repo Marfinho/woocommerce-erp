@@ -239,54 +239,153 @@ body.lw16-mobile {
 .lw16-pickrow__do:disabled { background: #b8bdb9; }
 
 /* --- Nachbestellseite -------------------------------------------------- */
+/* CI Lindenweg16: Schwarz #151515, Rot #EC1443. Eine Spalte, Karten je
+   Artikel, große Ziele für den Daumen, Summe und Absenden unten fest. */
+.lw16-reorder, .lw16-reorder-page {
+	--ro-ink: #151515;
+	--ro-red: #EC1443;
+	--ro-mut: #6b6b6b;
+	--ro-line: #e6e6e6;
+	--ro-card: #fff;
+	--ro-soft: #f6f6f6;
+}
+
 .lw16-reorder__head {
 	display: flex; flex-direction: column; align-items: center; gap: 10px;
-	padding: 22px 16px 16px; background: #fff; border-bottom: 1px solid #e2e4df;
+	padding: 22px 16px 16px; background: var(--ro-ink); color: #fff;
+	border-bottom: 5px solid var(--ro-red);
 }
-.lw16-reorder__head h1 { margin: 0; font-size: 20px; font-weight: 600; }
-.lw16-reorder__logo { max-height: 64px; width: auto; display: block; }
-.lw16-reorder__wordmark { font-size: 20px; font-weight: 700; letter-spacing: .02em; }
+.lw16-reorder__head h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: .01em; }
+.lw16-reorder__logo { max-height: 56px; width: auto; display: block; }
+.lw16-reorder__wordmark { font-size: 20px; font-weight: 800; letter-spacing: .02em; }
 
 /* Eingebettet ins Theme: eigene Breite, aber die Schrift des Themes. */
-.lw16-reorder-page { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
-.lw16-reorder-page .lw16-reorder__title { margin: 0 0 18px; }
+.lw16-reorder-page { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; color: var(--ro-ink); }
+.lw16-reorder-page .lw16-reorder__title { margin: 0 0 6px; }
+body.lw16-reorder main { max-width: 760px; margin: 0 auto; padding: 16px; }
 
-.lw16-reorder__table { width: 100%; border-collapse: collapse; }
-.lw16-reorder__row { border-bottom: 1px solid #e2e4df; }
-.lw16-reorder__row.is-preset { background: #f4f8f6; }
-.lw16-reorder__thumb { width: 68px; padding: 8px 8px 8px 0; }
-.lw16-reorder__thumb img { width: 60px; height: 60px; object-fit: cover; border-radius: 6px; display: block; }
-.lw16-reorder__name { padding: 8px 8px 8px 0; line-height: 1.35; }
-.lw16-reorder__qty { width: 92px; padding: 8px 0; text-align: right; }
-.lw16-reorder__qty input {
-	width: 84px; padding: 12px 10px; font-size: 17px; text-align: right;
-	border: 1px solid #c9cec7; border-radius: 8px;
+.lw16-reorder__greeting { margin: 0 0 16px; font-size: 18px; font-weight: 600; color: var(--ro-mut); }
+.lw16-reorder__hint { font-size: 13px; color: var(--ro-mut); }
+.lw16-reorder__error { padding: 12px 14px; border-radius: 10px; background: #fde7ec; color: #8a0f2a; font-weight: 600; }
+
+/* Spaltenköpfe der Preise, nur breit sichtbar. */
+.lw16-ro-legend { display: none; }
+
+.lw16-ro-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+
+.lw16-ro-item {
+	display: grid;
+	grid-template-columns: 56px minmax(0, 1fr) auto;
+	grid-template-areas: "img name name" "img prices prices" "farbe farbe qty";
+	align-items: center;
+	gap: 8px 12px;
+	padding: 12px;
+	background: var(--ro-card);
+	border: 1px solid var(--ro-line);
+	border-radius: 12px;
+	transition: border-color .15s, box-shadow .15s;
 }
-.lw16-reorder__qty input[data-preset] { border-color: #1f5f52; }
+.lw16-ro-item.is-active { border-color: var(--ro-ink); box-shadow: inset 4px 0 0 var(--ro-red); }
 
-/* Farbspalte erscheint nur, wenn mehr als eine Farbe gepflegt ist. Sie steht
-   zwischen Name und Menge und darf der Menge keinen Platz wegnehmen. */
-.lw16-reorder__farbe { width: 116px; padding: 8px 8px 8px 0; }
-.lw16-reorder__farbe select {
-	width: 100%; max-width: 116px; padding: 11px 8px; font-size: 15px;
-	border: 1px solid #c9cec7; border-radius: 8px; background: #fff;
+.lw16-ro-item__img { grid-area: img; align-self: start; }
+.lw16-ro-item__img img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; display: block; background: var(--ro-soft); }
+/* Name, Preise und Farbe liegen direkt im Raster der Karte. */
+.lw16-ro-item__main { display: contents; }
+.lw16-ro-item__name { grid-area: name; min-width: 0; margin: 0; font-weight: 700; line-height: 1.3; }
+.lw16-ro-item__sku { display: block; font-size: 12px; font-weight: 400; color: var(--ro-mut); letter-spacing: .02em; }
+
+.lw16-ro-prices { grid-area: prices; display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0; font-size: 13px; }
+.lw16-ro-prices div { display: flex; gap: 4px; align-items: baseline; }
+.lw16-ro-prices dt { color: var(--ro-mut); }
+.lw16-ro-prices dd { margin: 0; font-variant-numeric: tabular-nums; }
+.lw16-ro-prices__uvp dd { color: var(--ro-mut); }
+.lw16-ro-prices__own { flex-basis: 100%; }
+.lw16-ro-prices__own strong { font-size: 17px; color: var(--ro-ink); }
+
+.lw16-ro-badge {
+	display: inline-block; padding: 1px 7px; border-radius: 999px;
+	background: var(--ro-red); color: #fff; font-size: 12px; font-weight: 700;
+}
+
+.lw16-ro-item__farbe { grid-area: farbe; display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ro-mut); }
+.lw16-ro-item__farbe select {
+	min-height: 40px; padding: 6px 10px; font-size: 15px;
+	border: 1px solid var(--ro-line); border-radius: 8px; background: #fff; color: var(--ro-ink);
+}
+
+.lw16-ro-qty { grid-area: qty; justify-self: end; display: flex; align-items: center; border: 1px solid var(--ro-line); border-radius: 10px; overflow: hidden; }
+.lw16-ro-qty__btn {
+	width: 44px; height: 48px; border: 0; background: var(--ro-soft); color: var(--ro-ink);
+	font-size: 22px; line-height: 1; cursor: pointer;
+}
+.lw16-ro-qty__btn:active { background: var(--ro-line); }
+.lw16-ro-qty input {
+	width: 52px; height: 48px; border: 0; padding: 0; text-align: center;
+	font-size: 18px; font-weight: 700; background: #fff; color: var(--ro-ink);
+	-moz-appearance: textfield; appearance: textfield;
+}
+.lw16-ro-qty input::-webkit-outer-spin-button,
+.lw16-ro-qty input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.lw16-ro-qty input:focus-visible, .lw16-ro-qty__btn:focus-visible { outline: 3px solid var(--ro-red); outline-offset: -3px; }
+
+.lw16-ro-note-field { margin: 18px 0 0; }
+.lw16-ro-note-field label { display: block; margin-bottom: 6px; font-weight: 600; }
+.lw16-ro-note-field textarea {
+	width: 100%; padding: 12px; font: inherit; font-size: 16px;
+	border: 1px solid var(--ro-line); border-radius: 10px; background: #fff; color: var(--ro-ink);
+}
+
+/* Summe und Absenden: unten fest, damit Preis und Knopf immer zu sehen sind. */
+.lw16-ro-sum {
+	position: sticky; bottom: 0; z-index: 5;
+	margin: 18px -16px 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+	background: var(--ro-ink); color: #fff;
+	border-top: 4px solid var(--ro-red);
+}
+.lw16-ro-sum .lw16-staffel { margin: 0 0 10px; }
+.lw16-ro-sum .lw16-staffel__row {
+	display: flex; justify-content: space-between; gap: 12px;
+	padding: 3px 0; background: none; border: 0; color: #fff; font-size: 14px;
+}
+.lw16-ro-sum .lw16-staffel__row:last-of-type { border: 0; font-size: 17px; }
+.lw16-ro-sum .lw16-staffel__row span { color: #cfcfcf; }
+.lw16-ro-sum .lw16-staffel__note, .lw16-ro-sum .lw16-staffel__empty { margin: 4px 0 0; font-size: 13px; color: #cfcfcf; }
+.lw16-ro-sum .lw16-staffel__next {
+	margin: 8px 0 0; padding: 8px 10px; border-radius: 8px;
+	background: #2a2a2a; color: #fff; font-size: 13px; font-weight: 600;
+	border-left: 3px solid var(--ro-red);
 }
 
 .lw16-reorder__submit {
-	width: 100%; padding: 16px; margin-top: 14px; font-size: 17px; font-weight: 600;
-	border: 0; border-radius: 10px; background: #1f5f52; color: #fff;
+	width: 100%; min-height: 52px; padding: 14px; margin: 0; font-size: 17px; font-weight: 700;
+	border: 0; border-radius: 10px; background: var(--ro-red); color: #fff; cursor: pointer;
 }
-.lw16-reorder__greeting { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
-.lw16-reorder__hint { font-size: 13px; color: #5a676d; }
-.lw16-reorder__error { padding: 12px 14px; border-radius: 8px; background: #f7e7e4; color: #8c3327; }
+.lw16-reorder__submit:hover { filter: brightness(1.05); }
 
-@media (max-width: 480px) {
-	.lw16-reorder__thumb { width: 52px; }
-	.lw16-reorder__thumb img { width: 46px; height: 46px; }
-	.lw16-reorder__qty { width: 76px; }
-	.lw16-reorder__qty input { width: 70px; }
-	.lw16-reorder__farbe { width: 92px; }
-	.lw16-reorder__farbe select { max-width: 92px; padding: 10px 6px; font-size: 14px; }
+@media (min-width: 640px) {
+	.lw16-ro-legend {
+		display: grid; grid-template-columns: repeat(3, 96px); justify-content: end;
+		gap: 0; margin: 0 172px 6px 0; font-size: 12px; color: var(--ro-mut); text-align: right;
+	}
+	.lw16-ro-item { grid-template-columns: 64px minmax(0, 1fr) auto auto; grid-template-areas: "img name prices qty" "img farbe prices qty"; gap: 6px 12px; }
+	.lw16-ro-item__img img { width: 64px; height: 64px; }
+	.lw16-ro-item__img { align-self: center; }
+	.lw16-ro-item__name { align-self: end; }
+	.lw16-ro-item__farbe { align-self: start; }
+	.lw16-ro-prices { align-self: center; display: grid; grid-template-columns: repeat(3, 96px); gap: 0; text-align: right; font-size: 15px; }
+	.lw16-ro-prices div { display: block; }
+	.lw16-ro-prices dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+	.lw16-ro-prices__own { flex-basis: auto; }
+	.lw16-ro-badge { display: block; width: max-content; margin: 2px 0 0 auto; }
+	.lw16-ro-sum { margin: 18px 0 0; border-radius: 12px; }
+}
+
+@media (max-width: 360px) {
+	.lw16-ro-item { grid-template-columns: 44px minmax(0, 1fr) auto; }
+	.lw16-ro-item__img img { width: 44px; height: 44px; }
+	.lw16-ro-qty__btn { width: 40px; }
+	.lw16-ro-qty input { width: 44px; }
+	.lw16-ro-item__farbe select { max-width: 120px; }
 }
 
 /* Versionszeile: klein, aber auffindbar – sie beantwortet die Frage,

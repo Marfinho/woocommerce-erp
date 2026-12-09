@@ -207,9 +207,6 @@
 .lw16-doku p { margin: 4px 0; font-size: 13px; line-height: 1.6; }
 
 /* Nachbestell-Seite. */
-.lw16-reorder__table { width: 100%; border-collapse: collapse; }
-.lw16-reorder__table td { padding: 10px 6px; border-bottom: 1px solid var(--lw16-line); vertical-align: middle; }
-.lw16-reorder__thumb img { width: 48px; height: auto; display: block; }
 .lw16-reorder__qty input { width: 84px; text-align: center; font-size: 20px; }
 .lw16-reorder__submit {
 	width: 100%;

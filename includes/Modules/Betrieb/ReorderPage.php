@@ -294,31 +294,53 @@ class ReorderPage {
 		wp_nonce_field( self::NONCE );
 		echo '<input type="hidden" name="lw16_reorder_submit" value="1" />';
 
-		echo '<table class="lw16-reorder__table"><tbody>';
+		$base_pct = DiscountResolver::base_discount( (int) $contact['id'] );
+
+		printf(
+			'<div class="lw16-ro-legend" aria-hidden="true"><span>%s</span><span>%s</span><span>%s</span></div>',
+			esc_html__( 'UVP', 'lindenweg16' ),
+			esc_html__( 'Händlerpreis', 'lindenweg16' ),
+			esc_html__( 'Ihr Preis', 'lindenweg16' )
+		);
+
+		echo '<ul class="lw16-ro-list">';
 
 		foreach ( $articles as $article ) {
-			$id  = (int) $article['id'];
-			$qty = isset( $preset[ $id ] ) ? (int) $preset[ $id ] : 0;
+			$id    = (int) $article['id'];
+			$qty   = isset( $preset[ $id ] ) ? (int) $preset[ $id ] : 0;
+			$price = self::row_prices( $article, $base_pct );
 
-			printf( '<tr class="lw16-reorder__row%s">', $qty > 0 ? ' is-preset' : '' );
+			printf( '<li class="lw16-ro-item%s" data-id="%d">', $qty > 0 ? ' is-active' : '', $id );
 
-			echo '<td class="lw16-reorder__thumb">';
-			echo wp_kses_post( $article['image'] );
-			echo '</td>';
+			printf( '<div class="lw16-ro-item__img">%s</div>', wp_kses_post( $article['image'] ) );
+
+			echo '<div class="lw16-ro-item__main">';
+			printf(
+				'<p class="lw16-ro-item__name">%s <span class="lw16-ro-item__sku">%s</span></p>',
+				esc_html( $article['name'] ),
+				esc_html( $article['sku'] )
+			);
 
 			printf(
-				'<td class="lw16-reorder__name"><strong>%s</strong><br /><small>%s%s</small></td>',
-				esc_html( $article['name'] ),
-				esc_html( $article['sku'] ),
-				$article['price_gross'] > 0
-					? ' · ' . esc_html( number_format_i18n( (float) $article['price_gross'], 2 ) ) . ' €'
-					: ''
+				'<dl class="lw16-ro-prices">'
+				. '<div class="lw16-ro-prices__uvp"><dt>%1$s</dt><dd>%2$s</dd></div>'
+				. '<div class="lw16-ro-prices__list"><dt>%3$s</dt><dd>%4$s</dd></div>'
+				. '<div class="lw16-ro-prices__own"><dt>%5$s</dt><dd><strong data-own>%6$s</strong> <span class="lw16-ro-badge" data-pct%7$s>%8$s</span></dd></div>'
+				. '</dl>',
+				esc_html__( 'UVP', 'lindenweg16' ),
+				esc_html( self::euro( $price['uvp'] ) ),
+				esc_html__( 'Händlerpreis', 'lindenweg16' ),
+				esc_html( self::euro( $price['list'] ) ),
+				esc_html__( 'Ihr Preis', 'lindenweg16' ),
+				esc_html( self::euro( $price['own'] ) ),
+				$price['pct'] > 0 ? '' : ' hidden',
+				esc_html( '−' . self::pct( $price['pct'] ) )
 			);
 
 			if ( $mehrfarbig ) {
 				$gewaehlt = isset( $preset_farben[ $id ] ) ? $preset_farben[ $id ] : ColorRegistry::default_color();
 
-				printf( '<td class="lw16-reorder__farbe"><label class="screen-reader-text" for="lw16-farbe-%1$d">%2$s</label><select id="lw16-farbe-%1$d" name="farbe[%1$d]">', $id, esc_html__( 'Farbe', 'lindenweg16' ) );
+				printf( '<label class="lw16-ro-item__farbe"><span>%2$s</span><select id="lw16-farbe-%1$d" name="farbe[%1$d]">', $id, esc_html__( 'Farbe', 'lindenweg16' ) );
 
 				foreach ( $farben as $slug => $label ) {
 					printf(
@@ -329,21 +351,30 @@ class ReorderPage {
 					);
 				}
 
-				echo '</select></td>';
+				echo '</select></label>';
 			}
 
+			echo '</div>';
+
 			printf(
-				'<td class="lw16-reorder__qty"><label class="screen-reader-text" for="lw16-menge-%1$d">%4$s</label>'
-				. '<input type="number" inputmode="numeric" min="0" step="1" id="lw16-menge-%1$d" name="menge[%1$d]" value="%2$s"%3$s /></td>',
+				'<div class="lw16-ro-qty">'
+				. '<button type="button" class="lw16-ro-qty__btn" data-step="-1" aria-label="%5$s">−</button>'
+				. '<label class="screen-reader-text" for="lw16-menge-%1$d">%4$s</label>'
+				. '<input type="number" inputmode="numeric" min="0" step="1" id="lw16-menge-%1$d" name="menge[%1$d]" value="%2$s"%3$s />'
+				. '<button type="button" class="lw16-ro-qty__btn" data-step="1" aria-label="%6$s">+</button>'
+				. '</div>',
 				$id,
 				esc_attr( (string) $qty ),
 				$qty > 0 ? ' data-preset="1"' : '',
-				esc_attr( $article['name'] )
+				esc_attr( sprintf( /* translators: %s: Artikel. */ __( 'Menge %s', 'lindenweg16' ), $article['name'] ) ),
+				esc_attr__( 'Eins weniger', 'lindenweg16' ),
+				esc_attr__( 'Eins mehr', 'lindenweg16' )
 			);
-			echo '</tr>';
+
+			echo '</li>';
 		}
 
-		echo '</tbody></table>';
+		echo '</ul>';
 
 		if ( $preset ) {
 			printf(
@@ -352,16 +383,17 @@ class ReorderPage {
 			);
 		}
 
-		// Live-Anzeige der eigenen Konditionen: Bestellwert, erreichte Stufe
-		// und was bis zur nächsten fehlt.
-		echo '<div id="lw16-staffel" class="lw16-staffel"></div>';
-
 		printf(
-			'<p><label>%s<br /><textarea name="note" rows="3"></textarea></label></p>',
+			'<p class="lw16-ro-note-field"><label for="lw16-ro-note">%s</label><textarea id="lw16-ro-note" name="note" rows="3"></textarea></p>',
 			esc_html__( 'Anmerkung', 'lindenweg16' )
 		);
 
+		// Live-Anzeige der eigenen Konditionen und Absenden: unten fest
+		// sichtbar, auch auf dem Handy ohne Scrollen bis ans Ende.
+		echo '<div class="lw16-ro-sum">';
+		echo '<div id="lw16-staffel" class="lw16-staffel"></div>';
 		printf( '<button type="submit" class="lw16-reorder__submit">%s</button>', esc_html__( 'Bestellung anfragen', 'lindenweg16' ) );
+		echo '</div>';
 		echo '</form>';
 
 		printf(
@@ -374,6 +406,46 @@ class ReorderPage {
 			ob_get_clean(),
 			$this->staffel_config( $contact, $articles )
 		);
+	}
+
+	/**
+	 * Preise einer Zeile – reine Regel.
+	 *
+	 * @param array $article  Katalogzeile mit uvp, price_gross (Händlerpreis), discountable.
+	 * @param float $base_pct Händlerrabatt in Prozent.
+	 * @return array {uvp, list, own, pct}
+	 */
+	public static function row_prices( array $article, $base_pct ) {
+		$list = (float) $article['price_gross'];
+		$uvp  = isset( $article['uvp'] ) ? (float) $article['uvp'] : $list;
+		$pct  = ! empty( $article['discountable'] ) ? max( 0.0, min( 100.0, (float) $base_pct ) ) : 0.0;
+
+		return array(
+			'uvp'  => round( $uvp, 2 ),
+			'list' => round( $list, 2 ),
+			'own'  => round( $list * ( 1 - $pct / 100 ), 2 ),
+			'pct'  => $pct,
+		);
+	}
+
+	/**
+	 * Betrag deutsch.
+	 *
+	 * @param float $n Betrag.
+	 * @return string
+	 */
+	protected static function euro( $n ) {
+		return number_format( (float) $n, 2, ',', '.' ) . ' €';
+	}
+
+	/**
+	 * Prozent deutsch.
+	 *
+	 * @param float $n Prozent.
+	 * @return string
+	 */
+	protected static function pct( $n ) {
+		return str_replace( '.', ',', (string) round( (float) $n, 1 ) ) . ' %';
 	}
 
 	/**
@@ -468,6 +540,7 @@ class ReorderPage {
 			'sku'          => (string) $article['sku'],
 			'name'         => $product ? $product->get_name() : (string) $article['name'],
 			'price_gross'  => DiscountResolver::unit_price( $article['price_gross'] ),
+			'uvp'          => (float) $article['price_gross'],
 			'discountable' => (int) $article['discountable'],
 			'image'        => $product ? $product->get_image( 'thumbnail' ) : '',
 		);
@@ -622,13 +695,16 @@ class ReorderPage {
 
 		return array(
 			'mode'     => 'public',
+			'currency' => 'EUR',
 			'articles' => $list,
 			'tiers'    => $tiers,
 			'i18n'     => array(
-				'orderValue'      => __( 'Bestellwert', 'lindenweg16' ),
-				'tier'            => __( 'Ihre Rabattstufe', 'lindenweg16' ),
-				'noTier'          => __( 'noch keine erreicht', 'lindenweg16' ),
-				'afterDiscount'   => __( 'Nach Abzug', 'lindenweg16' ),
+				'orderValue'      => __( 'Bestellwert zum Händlerpreis', 'lindenweg16' ),
+				'tier'            => __( 'Ihr Rabatt', 'lindenweg16' ),
+				'noTier'          => __( 'noch keiner', 'lindenweg16' ),
+				'afterDiscount'   => __( 'Ihr Preis gesamt', 'lindenweg16' ),
+				'empty'           => __( 'Tragen Sie Mengen ein, dann sehen Sie hier Ihren Preis.', 'lindenweg16' ),
+				'pieces'          => __( '%s Stück', 'lindenweg16' ),
 				'notDiscountable' => __( 'Davon %s nicht rabattfähig.', 'lindenweg16' ),
 				'nextTier'        => __( 'Noch %1$s bis %2$s mit %3$s – Sie sparen dann %4$s.', 'lindenweg16' ),
 			),
