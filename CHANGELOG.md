@@ -7,6 +7,15 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.121.0] – 2026-12-09
+
+### Neu: Verpackungsetiketten A6
+- Neue Seite **Katalog → Produkte → Verpackungsetiketten**: A6-Etiketten (105 × 148 mm) für Modulkartons und Set-Boxen, vier je A4-Bogen (Avery 3483), nur Schwarz. Stückzahl je Produkt, Startfeld 1–4 für angebrochene Bögen, nur Produkte der Shop-Kategorien Module und Sets (keine Gutscheine, keine Kassenprodukte), dann **Am ERP-Drucker drucken** (A4, unskaliert über den Pi-Client) oder **PDF speichern**.
+- Texte je Artikel (Name, Art, Satz, Last, Inhalt) und **EAN** sind änderbar; ohne Änderung gelten die Texte aus dem Entwurf vom 07.12.2026. Gespeichert in der Option `lw16_package_labels`.
+- EAN-13 als echter Strichcode (0,33 mm Modul); 12 Ziffern bekommen die Prüfziffer, falsche Prüfziffern lehnt das ERP ab.
+- Neues Recht `fertigung.verpackung` (Profile Fertigung und Betriebsleitung); Texte ändern braucht zusätzlich `fertigung.stammdaten.edit`.
+- `PackageLabel` (Regeln und PDF), `Pages\Verpackung` (REST), `assets/erp/pages/verpackung.js`. Tests in `tests/ErpVerpackungTest.php`. Betriebsanleitung B.24.
+
 ## [0.120.3] – 2026-12-09
 
 ### Behoben: Nachbestellseite ohne Kopf und Fuß der Website

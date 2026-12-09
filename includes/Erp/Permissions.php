@@ -129,6 +129,7 @@ class Permissions {
 			'fertigung.workflow'      => self::def( 'fertigung', __( 'Workflow: Platten abarbeiten', 'lindenweg16' ), __( 'Den Auftragsablauf sehen, Platten rüsten, drucken, per QR-Code am Handy bearbeiten und die Ist-Menge melden.', 'lindenweg16' ), array( $capture ), $page ),
 			'fertigung.workflow.plan' => self::def( 'fertigung', __( 'Workflow: Plan freigeben', 'lindenweg16' ), __( 'Aus dem Bedarf Platten und Dateien erzeugen, Etiketten drucken, Platten abbrechen, Etikett und Hochrechnung einstellen.', 'lindenweg16' ), array( $production ), $cap, array( 'fertigung.workflow' ) ),
 			'fertigung.artikel'       => self::def( 'fertigung', __( 'Artikel & Revisionen', 'lindenweg16' ), __( 'Artikel, Revisionen und Stücklisten.', 'lindenweg16' ), array( $production ), $page ),
+			'fertigung.verpackung'    => self::def( 'fertigung', __( 'Verpackungsetiketten', 'lindenweg16' ), __( 'A6-Etiketten für Modulkartons und Set-Boxen drucken. Texte und EAN ändern braucht zusätzlich „Stammdaten ändern“.', 'lindenweg16' ), array( $production ), $page ),
 			'fertigung.konfigurator'  => self::def( 'fertigung', __( 'Konfigurator', 'lindenweg16' ), __( 'Produktkonfigurator pflegen.', 'lindenweg16' ), array( $production ), $page ),
 			'fertigung.sollist'       => self::def( 'fertigung', __( 'Soll gegen Ist', 'lindenweg16' ), __( 'Gestempelte Druck- und Rüstzeiten gegen die Planzeiten. Planzeit übernehmen braucht zusätzlich „Stammdaten ändern“, die Marge „Preise, Kosten und Löhne sehen“.', 'lindenweg16' ), array( $production ), $page ),
 			'fertigung.tagesplan'     => self::def( 'fertigung', __( 'Tagesplan', 'lindenweg16' ), __( 'Was heute auf welchem Drucker läuft, welche Platten in die Nacht gehören und was am Tag zu bestücken ist.', 'lindenweg16' ), array( $production ), $page ),
@@ -355,7 +356,7 @@ class Permissions {
 			'fertigung'   => array(
 				'label' => __( 'Fertigung', 'lindenweg16' ),
 				'hint'  => __( 'Wie Werkstatt, dazu Stammdaten, Material, Bedarf und Berichte – aber kein Geld.', 'lindenweg16' ),
-				'keys'  => array( 'fertigung.workflow', 'fertigung.workflow.plan', 'fertigung.sollist', 'fertigung.tagesplan', 'fertigung.artikel', 'fertigung.konfigurator', 'fertigung.kapazitaet', 'fertigung.qualitaet', 'fertigung.druckjournal', 'fertigung.drucker', 'fertigung.bambu', 'fertigung.druckfarm', 'fertigung.auftraege.start', 'fertigung.stammdaten.edit', 'lager.bestand', 'lager.scannen', 'lager.lagerplaetze', 'lager.material', 'lager.bedarf', 'lager.einkauf', 'lager.buchen', 'finanzen.berichte', 'verwaltung.zeit' ),
+				'keys'  => array( 'fertigung.workflow', 'fertigung.workflow.plan', 'fertigung.sollist', 'fertigung.tagesplan', 'fertigung.artikel', 'fertigung.verpackung', 'fertigung.konfigurator', 'fertigung.kapazitaet', 'fertigung.qualitaet', 'fertigung.druckjournal', 'fertigung.drucker', 'fertigung.bambu', 'fertigung.druckfarm', 'fertigung.auftraege.start', 'fertigung.stammdaten.edit', 'lager.bestand', 'lager.scannen', 'lager.lagerplaetze', 'lager.material', 'lager.bedarf', 'lager.einkauf', 'lager.buchen', 'finanzen.berichte', 'verwaltung.zeit' ),
 			),
 			'leitung'     => array(
 				'label' => __( 'Betriebsleitung', 'lindenweg16' ),
@@ -363,7 +364,7 @@ class Permissions {
 				'keys'  => array_merge(
 					$shop,
 					array( 'verkauf.orders', 'verkauf.orders.status', 'verkauf.versand', 'verkauf.versand.etikett', 'verkauf.versandmonitor', 'verkauf.picken', 'verkauf.kontakte' ),
-					array( 'fertigung.workflow', 'fertigung.workflow.plan', 'fertigung.sollist', 'fertigung.tagesplan', 'fertigung.artikel', 'fertigung.konfigurator', 'fertigung.kapazitaet', 'fertigung.qualitaet', 'fertigung.druckjournal', 'fertigung.drucker', 'fertigung.bambu', 'fertigung.druckfarm', 'fertigung.auftraege.start', 'fertigung.stammdaten.edit' ),
+					array( 'fertigung.workflow', 'fertigung.workflow.plan', 'fertigung.sollist', 'fertigung.tagesplan', 'fertigung.artikel', 'fertigung.verpackung', 'fertigung.konfigurator', 'fertigung.kapazitaet', 'fertigung.qualitaet', 'fertigung.druckjournal', 'fertigung.drucker', 'fertigung.bambu', 'fertigung.druckfarm', 'fertigung.auftraege.start', 'fertigung.stammdaten.edit' ),
 					array( 'lager.bestand', 'lager.scannen', 'lager.lagerplaetze', 'lager.hub', 'lager.material', 'lager.bedarf', 'lager.einkauf', 'lager.buchen' ),
 					array( 'finanzen.berichte', 'finanzen.prognose', 'finanzen.kosten', 'finanzen.export' ),
 					array( 'verwaltung.zeit', 'verwaltung.etiketten' )

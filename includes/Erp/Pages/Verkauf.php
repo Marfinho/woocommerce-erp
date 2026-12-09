@@ -1570,7 +1570,7 @@ class Verkauf {
 	 *
 	 * @return array Liste aus id, name, online, default.
 	 */
-	protected static function a4_printers() {
+	public static function a4_printers() {
 		$default = sanitize_key( (string) \Lindenweg16\Core\Settings::get( 'lieferschein_druck_drucker', 'a4' ) );
 		$online  = array();
 		$rows    = (array) \Lindenweg16\Modules\Betrieb\PrintQueue\PrinterRepository::all();

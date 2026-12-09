@@ -433,6 +433,13 @@ sb('vers-preisliste', 'Eine Preisliste an den Händler geben',
    erp('Mail mit PDF und Link', 'gültiger Nachbestell-Link, sonst ein neuer'),
    ok('Händler hat Preise und Link', 'Aktivität in der Akte'))
 
+sb('vers-verpackung', 'Verpackungsetiketten auf A4-Bogen drucken',
+   du('Stückzahl je Produkt', 'Katalog → Produkte → Verpackungsetiketten'),
+   du('Startfeld wählen', 'erstes freies Feld auf dem Bogen'),
+   erp('PDF mit 4 Etiketten je Bogen', 'Texte, EAN-Strichcode, Artikelnummer'),
+   ext('A4-Drucker', 'ohne Skalierung, nur Schwarz'),
+   ok('Etiketten auf den Kartons', 'Siegelstreifen über der Öffnung'))
+
 sb('vers-angebote', 'Vom Angebot zum Auftrag',
    du('Kontakt wählen', 'Adresse + Rabatt aus der Kondition'),
    du('Positionen', 'Artikel, Farbe, Menge, Preis, Rabatt'),
