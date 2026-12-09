@@ -871,14 +871,67 @@ class ReorderPage {
 
 		$this->enqueue_assets( $staffel );
 
+		$content = '<div class="lw16-reorder-page"><div class="lw16-reorder">'
+			. sprintf( '<h1 class="lw16-reorder__title">%s</h1>', esc_html( $title ) )
+			. $body
+			. '</div></div>';
+
+		// Block-Themes haben kein header.php. get_header() lädt dort nur den
+		// Ersatzkopf von WordPress ohne Logo und Navigation. Deshalb Kopf
+		// und Fuß als Vorlagenteile rendern, wie WordPress es selbst tut.
+		if ( function_exists( 'wp_is_block_theme' ) && wp_is_block_theme() ) {
+			$this->render_block_theme( $content );
+			return;
+		}
+
 		get_header();
-
-		echo '<div class="lw16-reorder-page"><div class="lw16-reorder">';
-		printf( '<h1 class="lw16-reorder__title">%s</h1>', esc_html( $title ) );
-		echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- vom Aufrufer escapt.
-		echo '</div></div>';
-
+		echo $content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- vom Aufrufer escapt.
 		get_footer();
+	}
+
+	/**
+	 * Seite im Block-Theme: Kopf und Fuß des Themes um das Formular.
+	 *
+	 * @param string $content Escapter Inhalt.
+	 */
+	protected function render_block_theme( $content ) {
+		// Die Blöcke vor wp_head() rendern: Erst dabei melden sie ihre
+		// Stile und Skripte an (wie template-canvas.php im Kern).
+		$html = self::block_theme_html( $content );
+		?><!doctype html>
+<html <?php language_attributes(); ?>>
+<head>
+	<meta charset="<?php bloginfo( 'charset' ); ?>" />
+	<meta name="robots" content="noindex, nofollow, noarchive" />
+	<?php wp_head(); ?>
+</head>
+<body <?php body_class(); ?>>
+<?php wp_body_open(); ?>
+<?php echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Blöcke des Themes, Inhalt vom Aufrufer escapt. ?>
+<?php wp_footer(); ?>
+</body>
+</html>
+		<?php
+	}
+
+	/**
+	 * Markup der Seite im Block-Theme.
+	 *
+	 * Der Inhalt geht nicht durch do_blocks(): Er ist fertiges HTML und
+	 * darf keine Blockkommentare auswerten.
+	 *
+	 * @param string $content Escapter Inhalt.
+	 * @return string
+	 */
+	public static function block_theme_html( $content ) {
+		$header = do_blocks( '<!-- wp:template-part {"slug":"header","tagName":"header","className":"lw16-site-header"} /-->' );
+		$footer = do_blocks( '<!-- wp:template-part {"slug":"footer","tagName":"footer"} /-->' );
+
+		return '<div class="wp-site-blocks">'
+			. $header
+			. '<main class="wp-block-group lw16-main">' . $content . '</main>'
+			. $footer
+			. '</div>';
 	}
 
 	/**

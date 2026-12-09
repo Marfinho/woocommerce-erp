@@ -7,6 +7,13 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.120.3] – 2026-12-09
+
+### Behoben: Nachbestellseite ohne Kopf und Fuß der Website
+- Mit der Einstellung „In das Website-Design einbetten“ fehlten Logo, Navigation und Fußzeile. Das Block-Theme lindenweg16 hat kein `header.php`, `get_header()` lud deshalb nur den leeren Ersatzkopf von WordPress.
+- Im Block-Theme rendert die Seite jetzt die Vorlagenteile `header` und `footer` des Themes um das Formular (`ReorderPage::block_theme_html()`), wie die normalen Shop-Seiten. Klassische Themes nutzen weiter `get_header()`.
+- Test in `tests/ReorderThemeTest.php`.
+
 ## [0.120.2] – 2026-12-09
 
 ### Behoben: Händlerrabatt fehlte auf der Nachbestellseite
