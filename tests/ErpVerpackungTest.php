@@ -26,6 +26,27 @@ class ErpVerpackungTest extends TestCase {
 		$this->assertStringContainsString( "ui.api('verpackungsetiketten", $js );
 	}
 
+	public function test_jede_route_zeigt_auf_eine_vorhandene_methode() {
+		$src = (string) file_get_contents( dirname( __DIR__ ) . '/includes/Erp/Pages/Verpackung.php' );
+		preg_match_all( "/'(?:GET|POST)', '([a-z_]+)'/", $src, $m );
+
+		$this->assertCount( 5, $m[1] );
+		foreach ( $m[1] as $method ) {
+			$this->assertTrue( method_exists( \Lindenweg16\Erp\Pages\Verpackung::class, $method ), "Route ruft fehlende Methode $method" );
+		}
+	}
+
+	public function test_nur_module_und_sets_bekommen_ein_etikett() {
+		$ids = array( 97 => true, 482 => true );
+
+		$this->assertTrue( PackageLabel::in_range( array( 'wc_product_id' => 97 ), $ids ) );
+		$this->assertFalse( PackageLabel::in_range( array( 'wc_product_id' => 500 ), $ids ), 'Gutschein oder andere Kategorie' );
+		$this->assertFalse( PackageLabel::in_range( array( 'wc_product_id' => 97, 'pos_only' => 1 ), $ids ) );
+		$this->assertFalse( PackageLabel::in_range( array( 'wc_product_id' => 0 ), null ) );
+		$this->assertTrue( PackageLabel::in_range( array( 'wc_product_id' => 5 ), null ) );
+		$this->assertNotContains( 'gutschein', PackageLabel::CATEGORIES );
+	}
+
 	public function test_vorgaben_decken_alle_elf_artikel() {
 		$presets = PackageLabel::presets();
 

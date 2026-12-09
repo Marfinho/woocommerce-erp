@@ -61,6 +61,29 @@ class PackageLabel {
 	const PAD_MM = 7.0;
 
 	/**
+	 * Shop-Kategorien, deren Produkte einen Karton mit Etikett bekommen.
+	 */
+	const CATEGORIES = array( 'module', 'sets' );
+
+	/**
+	 * Bekommt ein Artikel ein Verpackungsetikett? – reine Regel.
+	 *
+	 * Nur Artikel mit Shop-Produkt in den Kategorien Module oder Sets.
+	 * Gutscheine und Kassenprodukte fallen heraus.
+	 *
+	 * @param array      $article Betriebsartikel.
+	 * @param array|null $ids     Produkt-ID => true; null = ohne WooCommerce, dann zählt nur das Shop-Produkt.
+	 * @return bool
+	 */
+	public static function in_range( array $article, $ids ) {
+		if ( ! empty( $article['pos_only'] ) || empty( $article['wc_product_id'] ) ) {
+			return false;
+		}
+
+		return null === $ids || isset( $ids[ (int) $article['wc_product_id'] ] );
+	}
+
+	/**
 	 * Arten von Etiketten.
 	 *
 	 * @return array Kennung => Bezeichnung.

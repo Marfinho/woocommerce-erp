@@ -24,7 +24,6 @@ use Lindenweg16\Erp\RestApi;
 use Lindenweg16\Modules\Betrieb\ArticleRepository;
 use Lindenweg16\Modules\Betrieb\PrintQueue\PrinterRepository;
 use Lindenweg16\Modules\Betrieb\PrintQueue\PrintQueueService;
-use Lindenweg16\Modules\Betrieb\ReorderPage;
 use WP_REST_Request;
 use WP_REST_Response;
 
@@ -46,7 +45,7 @@ class Verpackung {
 		$routes = array(
 			array( $base, 'GET', 'get', $view ),
 			array( $base . '/pdf', 'POST', 'pdf', $view ),
-			array( $base . '/drucken', 'POST', 'print', $view ),
+			array( $base . '/drucken', 'POST', 'print_sheets', $view ),
 			array( $base . '/texte', 'POST', 'save', $edit ),
 			array( $base . '/texte/zuruecksetzen', 'POST', 'reset', $edit ),
 		);
@@ -65,15 +64,16 @@ class Verpackung {
 	}
 
 	/**
-	 * Artikel, die ein Verpackungsetikett bekommen: Shop-Kategorien Module und Sets.
+	 * Artikel, die ein Verpackungsetikett bekommen.
 	 *
 	 * @return array Artikelnummer => Artikel.
 	 */
 	protected static function articles() {
 		$out = array();
+		$ids = self::product_ids();
 
 		foreach ( (array) ArticleRepository::all() as $article ) {
-			if ( empty( $article['wc_product_id'] ) || ! ReorderPage::article_in_dealer_range( $article ) ) {
+			if ( ! PackageLabel::in_range( $article, $ids ) ) {
 				continue;
 			}
 
@@ -81,6 +81,31 @@ class Verpackung {
 		}
 
 		return $out;
+	}
+
+	/**
+	 * Shop-Produkte in den Kategorien Module und Sets.
+	 *
+	 * Gutscheine und Kassenprodukte bekommen keinen Karton.
+	 *
+	 * @return array|null Produkt-ID => true; null ohne WooCommerce.
+	 */
+	protected static function product_ids() {
+		if ( ! function_exists( 'taxonomy_exists' ) || ! taxonomy_exists( 'product_cat' ) ) {
+			return null;
+		}
+
+		$terms = get_terms(
+			array(
+				'taxonomy'   => 'product_cat',
+				'slug'       => PackageLabel::CATEGORIES,
+				'fields'     => 'ids',
+				'hide_empty' => false,
+			)
+		);
+		$posts = is_array( $terms ) && $terms ? get_objects_in_term( $terms, 'product_cat' ) : array();
+
+		return is_array( $posts ) ? array_fill_keys( array_map( 'intval', $posts ), true ) : array();
 	}
 
 	/**
