@@ -168,8 +168,10 @@ class Installer {
 	 *
 	 * DB_VERSION 68: contact_profiles um base_discount_pct (Händlerrabatt, gilt bis eine Staffel mehr
 	 * bringt); reorder_tokens um token_enc (Nachbestell-Link verschlüsselt, damit er wieder anzeigbar ist).
+	 *
+	 * DB_VERSION 69: bank_transfers (Überweisungen aus dem ERP über FinTS, siehe Erp\Transfers).
 	 */
-	const DB_VERSION = '68';
+	const DB_VERSION = '69';
 
 	/**
 	 * Aktivierungsroutine.

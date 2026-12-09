@@ -190,6 +190,7 @@
 						h('div', null, h('small', { class: 'muted' }, 'Letzter Abruf: ' + (f.last_sync ? ui.when(f.last_sync) : 'noch keiner') + ' · nur auf Knopfdruck, mit Freigabe in der App' + (f.has_pin ? ' · PIN verschlüsselt gespeichert' : ' · PIN bei jedem Abruf')))),
 					h('div', { class: 'kt-btns' },
 						h('button', { class: 'btn primary', type: 'button', onclick: function () { fintsRun(d); } }, 'Über FinTS abrufen'),
+						f.can_transfer ? h('button', { class: 'btn', type: 'button', onclick: function () { transfersDialog(d); } }, 'Überweisungen') : null,
 						d.can_connect ? h('button', { class: 'btn', type: 'button', onclick: function () { fintsDialog(d); } }, 'Zugang ändern') : null,
 						d.can_connect ? h('button', { class: 'btn', type: 'button', onclick: function () {
 							k.confirmDo('FinTS-Zugang löschen', 'Kennung, PIN und Produkt-ID werden gelöscht. Abgerufene Umsätze bleiben. Lösche die PIN danach auch in der Vivid-App.', 'Löschen', function () {
@@ -214,6 +215,7 @@
 			var product = k.input('', { autocomplete: 'off', placeholder: f.has_product ? 'eingetragen (leer lassen = unverändert)' : 'Registrierungsnummer der DK' });
 			var pin = k.input('', { type: 'password', autocomplete: 'new-password', placeholder: f.has_pin ? 'gespeichert (leer lassen = unverändert)' : 'FinTS-PIN aus der App' });
 			var save = h('input', { type: 'checkbox', checked: f.configured ? f.save_pin : true });
+			var holder = k.input(f.holder || '', { maxlength: 70, placeholder: 'Name des Kontoinhabers' });
 			k.formDialog('FinTS einrichten', [
 				h('ol', { class: 'lg-content' },
 					h('li', null, 'In der Vivid-App: Transaktionen → Buchhaltung → Buchhaltungssoftware → „PIN erstellen“. Vivid zeigt die PIN nur einmal.'),
@@ -225,27 +227,33 @@
 				k.field('Benutzerkennung', user),
 				k.field('Produkt-ID', product),
 				k.field('FinTS-PIN', pin, 'Wird verschlüsselt gespeichert und nie wieder angezeigt. Nach 5 falschen PINs sperrt Vivid den Zugang.'),
-				h('label', { class: 'lg-chk' }, save, ' PIN speichern (sonst bei jedem Abruf eingeben)')
+				h('label', { class: 'lg-chk' }, save, ' PIN speichern (sonst bei jedem Abruf eingeben)'),
+				k.field('Kontoinhaber', holder, 'Steht bei Überweisungen als Absender.')
 			], 'Speichern', function () {
-				return ui.api('bank/fints', { method: 'POST', body: { url: url.value, blz: blz.value, user: user.value, product_id: product.value, pin: pin.value, save_pin: save.checked ? 1 : 0 } });
+				return ui.api('bank/fints', { method: 'POST', body: { url: url.value, blz: blz.value, user: user.value, product_id: product.value, pin: pin.value, save_pin: save.checked ? 1 : 0, holder: holder.value } });
 			}, load, true);
 		}
 
-		function fintsRun(d) {
+		// Ein FinTS-Vorgang (Abruf oder Überweisung): starten, auf Freigabe warten, Empfängerprüfung bestätigen.
+		function fintsRun(d, opts) {
+			opts = opts || { url: 'bank/fints/abrufen', title: 'Über FinTS abrufen', label: 'Abruf starten' };
 			var info = h('p', null, 'Verbindung wird aufgebaut …');
 			var hint = h('p', { class: 'muted' }, '');
 			var pinIn = k.input('', { type: 'password', autocomplete: 'off', placeholder: 'FinTS-PIN' });
 			var done = false;
 			var waitT = null;
-			var startBtn = h('button', { class: 'btn primary', type: 'button', onclick: function () { start(); } }, 'Abruf starten');
+			var startBtn = h('button', { class: 'btn primary', type: 'button', onclick: function () { start(); } }, opts.label);
 			var checkBtn = h('button', { class: 'btn', type: 'button', hidden: true, onclick: function () { poll(); } }, 'Ich habe freigegeben');
+			var vopBtn = h('button', { class: 'btn primary', type: 'button', hidden: true, onclick: function () { confirmPayee(); } }, 'Trotzdem senden');
 			var cancelBtn = h('button', { class: 'btn', type: 'button', onclick: function () { dialog.close(); } }, 'Abbrechen');
-			var body = h('div', { class: 'sheet-body' }, info, hint, d.fints.has_pin ? null : k.field('FinTS-PIN', pinIn, 'Nur für diesen Abruf, wird nicht gespeichert.'), h('div', { class: 'kt-btns' }, startBtn, checkBtn, cancelBtn));
-			var dialog = ui.dlg('Über FinTS abrufen', body);
+			var body = h('div', { class: 'sheet-body' }, opts.intro || null, info, hint, d.fints.has_pin ? null : k.field('FinTS-PIN', pinIn, 'Nur für diesen Vorgang, wird nicht gespeichert.'), h('div', { class: 'kt-btns' }, startBtn, vopBtn, checkBtn, cancelBtn));
+			var dialog = ui.dlg(opts.title, body);
 			dialog.addEventListener('close', function () {
 				clearTimeout(waitT);
-				if (!done) { ui.api('bank/fints/abbrechen', { method: 'POST', body: {} }).catch(function () {}); }
-				load();
+				if (!done) {
+					ui.api('bank/fints/abbrechen', { method: 'POST', body: {} }).then(function (r) { if (r && r.message && r.message !== 'Abgebrochen.') { ui.toast(r.message, true); } }).catch(function () {});
+				}
+				if (opts.after) { opts.after(); } else { load(); }
 			});
 
 			function show(r) {
@@ -255,23 +263,37 @@
 					dialog.close();
 					return;
 				}
-				info.textContent = r.message;
-				hint.textContent = 'Öffne die Vivid-App und gib den Zugriff frei. ' + (r.manual ? 'Tippe danach auf „Ich habe freigegeben“.' : 'Das ERP fragt alle ' + r.poll_after + ' Sekunden nach.');
-				checkBtn.hidden = false;
 				startBtn.hidden = true;
+				if (r.status === 'bestaetigen') {
+					info.textContent = '';
+					info.appendChild(h('div', { class: 'notice' + (r.level === 'ok' ? '' : ' warn') }, r.message));
+					hint.textContent = (r.info ? r.info + ' ' : '') + (r.level === 'ok' ? 'Tippe auf „Senden“, danach gibst du die Überweisung in der App frei.' : 'Prüfe Name und IBAN. Sendest du trotzdem, trägst du das Risiko.');
+					vopBtn.textContent = r.level === 'ok' ? 'Senden' : 'Trotzdem senden';
+					vopBtn.hidden = false;
+					vopBtn.disabled = false;
+					checkBtn.hidden = true;
+					return;
+				}
+				vopBtn.hidden = true;
+				info.textContent = r.message;
+				hint.textContent = 'Öffne die Vivid-App und gib frei. ' + (r.manual ? 'Tippe danach auf „Ich habe freigegeben“.' : 'Das ERP fragt alle ' + r.poll_after + ' Sekunden nach.');
+				checkBtn.hidden = false;
 				if (!r.manual) { waitT = setTimeout(poll, (r.poll_after || 3) * 1000); }
 			}
 			function fail(e) {
 				done = true;
-				info.textContent = e.message;
+				info.textContent = '';
+				info.appendChild(h('div', { class: 'notice warn' }, e.message));
 				hint.textContent = '';
 				checkBtn.hidden = true;
 				startBtn.hidden = true;
+				vopBtn.hidden = true;
+				cancelBtn.textContent = 'Schließen';
 			}
 			function start() {
 				startBtn.disabled = true;
 				info.textContent = 'Verbindung wird aufgebaut …';
-				ui.api('bank/fints/abrufen', { method: 'POST', body: { pin: pinIn.value } }).then(show).catch(fail);
+				ui.api(opts.url, { method: 'POST', body: { pin: pinIn.value } }).then(show).catch(fail);
 				pinIn.value = '';
 			}
 			function poll() {
@@ -280,8 +302,115 @@
 				ui.api('bank/fints/status', { method: 'POST', body: {} }).then(show).catch(fail)
 					.then(function () { checkBtn.disabled = false; });
 			}
+			function confirmPayee() {
+				vopBtn.disabled = true;
+				info.textContent = 'Wird an die Bank gegeben …';
+				ui.api('bank/fints/bestaetigen', { method: 'POST', body: {} }).then(show).catch(fail);
+			}
 
-			if (d.fints.has_pin) { start(); } else { info.textContent = 'Gib die FinTS-PIN ein und starte den Abruf.'; pinIn.focus(); }
+			if (d.fints.has_pin) { start(); } else { info.textContent = 'Gib die FinTS-PIN ein und starte.'; pinIn.focus(); }
+		}
+
+		var TSTATUS = {
+			entwurf: ['Entwurf', ''], pruefung: ['Empfängerprüfung offen', 'later'], wird_gesendet: ['bei der Bank, Freigabe offen', 'later'],
+			gesendet: ['gesendet', 'now'], fehler: ['abgelehnt, nicht gesendet', ''], unklar: ['unklar – in der App prüfen', 'later']
+		};
+		var TSOURCE = { frei: 'frei', beleg: 'Beleg', erstattung: 'Erstattung', affiliate: 'Affiliate' };
+
+		// Überweisungen: Liste, neue anlegen, senden.
+		function transfersDialog(d) {
+			var box = h('div', { class: 'sheet-body' }, h('p', { class: 'muted' }, 'Wird geladen …'));
+			var dlg = ui.dlg('Überweisungen', box, true);
+			function reload() {
+				ui.api('bank/ueberweisungen').then(function (r) { paintT(r); }).catch(function (e) { k.fail(box, e); });
+			}
+			function send(t) {
+				dlg.close();
+				fintsRun(d, {
+					url: 'bank/ueberweisungen/' + t.id + '/senden', title: 'Überweisung senden', label: 'An die Bank geben',
+					intro: h('p', null, h('b', null, k.eur(t.amount)), ' an ', h('b', null, t.payee_name), h('br'), t.payee_iban, h('br'), t.purpose),
+					after: function () { load(); transfersDialog(d); }
+				});
+			}
+			function paintT(r) {
+				box.textContent = '';
+				box.appendChild(h('div', { class: 'notice' }, 'Jede Überweisung gibst du zusätzlich in der Vivid-App frei. Vorher prüft die Bank, ob Name und IBAN zusammenpassen.'));
+				box.appendChild(h('div', { class: 'kt-btns' }, h('button', { class: 'btn primary', type: 'button', onclick: function () { newForm(r); } }, '+ Neue Überweisung')));
+				var list = h('div', { class: 'rows' });
+				if (!r.transfers.length) { list.appendChild(h('div', { class: 'card muted' }, 'Noch keine Überweisung.')); }
+				r.transfers.forEach(function (t) {
+					var st = TSTATUS[t.status] || [t.status, ''];
+					var btns = h('div', { class: 'kt-btns' });
+					if (t.status === 'entwurf' || t.status === 'fehler') {
+						btns.appendChild(h('button', { class: 'btn primary', type: 'button', onclick: function () { send(t); } }, t.status === 'fehler' ? 'Erneut senden' : 'Senden'));
+						btns.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () {
+							ui.api('bank/ueberweisungen/' + t.id + '/verwerfen', { method: 'POST', body: {} }).then(function (x) { ui.toast(x.message); reload(); }).catch(function (e) { ui.toast(e.message, true); });
+						} }, 'Verwerfen'));
+					}
+					if (t.status === 'unklar') {
+						[[1, 'In der App ausgeführt'], [0, 'Nicht ausgeführt']].forEach(function (o) {
+							btns.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () {
+								ui.api('bank/ueberweisungen/' + t.id + '/klaeren', { method: 'POST', body: { sent: o[0] } }).then(function (x) { ui.toast(x.message); reload(); }).catch(function (e) { ui.toast(e.message, true); });
+							} }, o[1]));
+						});
+					}
+					list.appendChild(h('article', { class: 'row-card kt-row' },
+						h('div', { class: 'row-main' }, h('b', null, t.payee_name), h('small', null, t.payee_iban + ' · ' + t.purpose),
+							h('div', { class: 'row-tags' }, k.tag(st[0], st[1]), ' ', k.tag(TSOURCE[t.source] || t.source, ''), t.note ? h('small', { class: 'muted' }, ' ' + t.note) : null),
+							h('small', { class: 'muted' }, (t.sent_at ? 'gesendet ' + ui.when(t.sent_at) : 'angelegt ' + ui.when(t.created_at)) + ' · Referenz ' + t.reference)),
+						h('div', { class: 'kt-num' }, money(-t.amount)), btns));
+				});
+				box.appendChild(list);
+			}
+			function newForm(r) {
+				var src = k.select([['frei', 'Frei'], ['beleg', 'Aus Beleg'], ['erstattung', 'Erstattung an Kunden'], ['affiliate', 'Auszahlung an Affiliate']], 'frei');
+				var beleg = k.select([['', '– Beleg wählen –']].concat(r.belege.map(function (b) { return [b.id, b.label + ' · ' + k.eur(b.amount)]; })), '');
+				var order = k.input('', { placeholder: 'Bestellnummer', inputmode: 'numeric' });
+				var orderBtn = h('button', { class: 'btn', type: 'button', onclick: function () { fill('erstattung', order.value); } }, 'Laden');
+				var aff = k.select([['', '– Affiliate wählen –']].concat(r.affiliates.map(function (a) { return [a.id, a.label + ' · auszahlbar ' + k.eur(a.amount) + (a.requested ? ' · angefordert' : '')]; })), '');
+				var name = k.input('', { required: '', maxlength: 70 });
+				var iban = k.input('', { required: '', autocomplete: 'off', placeholder: 'DE…' });
+				var bic = k.input('', { autocomplete: 'off', placeholder: 'leer lassen geht' });
+				var amount = k.input('', { required: '', inputmode: 'decimal', placeholder: '0,00' });
+				var purpose = k.input('', { required: '', maxlength: 140 });
+				var sourceId = 0;
+				var pickB = k.field('Beleg', beleg), pickO = k.field('Bestellung', h('div', { class: 'kt-btns' }, order, orderBtn)), pickA = k.field('Affiliate', aff);
+				function vis() {
+					pickB.hidden = src.value !== 'beleg'; pickO.hidden = src.value !== 'erstattung'; pickA.hidden = src.value !== 'affiliate';
+					if (src.value === 'frei') { sourceId = 0; }
+				}
+				function fill(q, ref) {
+					if (!ref) { return; }
+					ui.api('bank/ueberweisungen/vorlage?' + k.qs({ quelle: q, ref: ref })).then(function (x) {
+						var t = x.template;
+						sourceId = t.source_id;
+						name.value = t.payee_name; iban.value = t.payee_iban; bic.value = t.payee_bic || '';
+						amount.value = String(t.amount).replace('.', ','); purpose.value = t.purpose;
+						if (!t.payee_iban) { iban.focus(); }
+					}).catch(function (e) { ui.toast(e.message, true); });
+				}
+				src.addEventListener('change', vis);
+				beleg.addEventListener('change', function () { fill('beleg', beleg.value); });
+				aff.addEventListener('change', function () { fill('affiliate', aff.value); });
+				vis();
+				k.formDialog('Neue Überweisung', [
+					k.field('Wozu?', src), pickB, pickO, pickA,
+					k.field('Empfänger', name, 'Genau wie auf dem Konto des Empfängers. Die Bank prüft den Namen gegen die IBAN.'),
+					k.field('IBAN', iban), k.field('BIC', bic),
+					k.field('Betrag (€)', amount),
+					k.field('Verwendungszweck', purpose, 'Zum Beispiel die Rechnungsnummer des Lieferanten.'),
+					h('p', { class: 'muted' }, 'Angelegt wird ein Entwurf. Gesendet wird erst, wenn du auf „Senden“ tippst und in der App freigibst.')
+				], 'Anlegen', function () {
+					return ui.api('bank/ueberweisungen', { method: 'POST', body: { source: src.value, source_id: sourceId, payee_name: name.value, payee_iban: iban.value, payee_bic: bic.value, amount: amount.value, purpose: purpose.value } });
+				}, function (x) {
+					ui.api('bank/ueberweisungen').then(function (rr) {
+						paintT(rr);
+						var t = rr.transfers.filter(function (y) { return y.id === x.id; })[0];
+						if (t) { send(t); }
+					});
+				}, true);
+			}
+			reload();
 		}
 
 		function rulesDialog(d) {

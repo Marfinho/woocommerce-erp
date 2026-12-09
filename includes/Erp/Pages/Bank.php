@@ -570,6 +570,14 @@ class Bank {
 		register_rest_route( $ns, '/erp/bank/fints/abrufen', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'fints_start' ), 'permission_callback' => $needs ) );
 		register_rest_route( $ns, '/erp/bank/fints/status', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'fints_poll' ), 'permission_callback' => $needs ) );
 		register_rest_route( $ns, '/erp/bank/fints/abbrechen', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'fints_cancel' ), 'permission_callback' => $needs ) );
+		$pay = $api->needs( array( 'finanzen.bank', 'finanzen.ueberweisen' ) );
+		register_rest_route( $ns, '/erp/bank/fints/bestaetigen', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'fints_confirm' ), 'permission_callback' => $pay ) );
+		register_rest_route( $ns, '/erp/bank/ueberweisungen', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'transfers' ), 'permission_callback' => $pay ) );
+		register_rest_route( $ns, '/erp/bank/ueberweisungen', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'transfer_create' ), 'permission_callback' => $pay ) );
+		register_rest_route( $ns, '/erp/bank/ueberweisungen/vorlage', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'transfer_template' ), 'permission_callback' => $pay ) );
+		register_rest_route( $ns, '/erp/bank/ueberweisungen/(?P<id>\d+)/senden', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'transfer_send' ), 'permission_callback' => $pay ) );
+		register_rest_route( $ns, '/erp/bank/ueberweisungen/(?P<id>\d+)/verwerfen', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'transfer_discard' ), 'permission_callback' => $pay ) );
+		register_rest_route( $ns, '/erp/bank/ueberweisungen/(?P<id>\d+)/klaeren', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'transfer_resolve' ), 'permission_callback' => $pay ) );
 		register_rest_route( $ns, '/erp/bank/regeln', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'save_rules' ), 'permission_callback' => $needs ) );
 	}
 
@@ -1191,6 +1199,8 @@ class Bank {
 			'last_error_at' => $f['last_error_at'] ? strtotime( $f['last_error_at'] . ' UTC' ) : 0,
 			'running'       => null !== \Lindenweg16\Erp\Fints::run(),
 			'missing'       => \Lindenweg16\Erp\Fints::missing_requirement(),
+			'holder'        => (string) $f['holder'],
+			'can_transfer'  => \Lindenweg16\Erp\Access::can( 'finanzen.ueberweisen' ),
 		);
 	}
 
@@ -1238,6 +1248,7 @@ class Bank {
 		}
 
 		$change = array(
+			'holder'     => \Lindenweg16\Erp\SepaTransfer::sepa_text( isset( $in['holder'] ) ? $in['holder'] : $old['holder'], 70 ),
 			'url'        => $url,
 			'blz'        => $blz,
 			'user'       => $user,
@@ -1288,9 +1299,118 @@ class Bank {
 	 * @return WP_REST_Response
 	 */
 	public static function fints_cancel() {
-		\Lindenweg16\Erp\Fints::clear_run();
+		return new WP_REST_Response( array( 'ok' => true, 'status' => 'fehler', 'message' => \Lindenweg16\Erp\Fints::cancel() ) );
+	}
 
-		return new WP_REST_Response( array( 'ok' => true, 'status' => 'fehler', 'message' => __( 'Abruf abgebrochen.', 'lindenweg16' ) ) );
+	/**
+	 * Überweisung trotz Empfängerprüfung senden.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public static function fints_confirm() {
+		return self::fints_reply( \Lindenweg16\Erp\Fints::confirm_payee() );
+	}
+
+	/**
+	 * Überweisungen, Belege und Affiliates zur Auswahl.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public static function transfers() {
+		$belege = array();
+		foreach ( self::candidates() as $c ) {
+			if ( 'beleg' === $c['type'] ) {
+				$belege[] = array( 'id' => (int) $c['id'], 'label' => $c['label'], 'amount' => abs( (float) $c['amount'] ), 'date' => $c['date'] );
+			}
+		}
+
+		$affiliates = array();
+		if ( class_exists( '\Lindenweg16\Modules\Affiliate\Partners' ) ) {
+			$all = \Lindenweg16\Modules\Affiliate\Partners::all();
+			if ( $all ) {
+				foreach ( Affiliates::figures( $all, 0 ) as $id => $fig ) {
+					$req = \Lindenweg16\Modules\Affiliate\Partners::open_request( (int) $id );
+					if ( (float) $fig['guthaben'] >= 0.01 || $req ) {
+						$affiliates[] = array( 'id' => (int) $id, 'label' => $all[ $id ]['name'] . ' (' . $all[ $id ]['code'] . ')', 'amount' => round( (float) $fig['guthaben'], 2 ), 'requested' => (bool) $req );
+					}
+				}
+			}
+		}
+
+		$res = new WP_REST_Response(
+			array(
+				'transfers'  => array_map( array( '\Lindenweg16\Erp\Transfers', 'out' ), \Lindenweg16\Erp\Transfers::recent( 30 ) ),
+				'belege'     => array_slice( $belege, 0, 150 ),
+				'affiliates' => $affiliates,
+				'fints'      => self::fints_out(),
+			)
+		);
+		$res->header( 'Cache-Control', 'no-store' );
+
+		return $res;
+	}
+
+	/**
+	 * Vorlage aus einer Quelle.
+	 *
+	 * @param WP_REST_Request $request Anfrage (quelle, ref).
+	 * @return WP_REST_Response
+	 */
+	public static function transfer_template( WP_REST_Request $request ) {
+		$r = \Lindenweg16\Erp\Transfers::template( sanitize_key( (string) $request->get_param( 'quelle' ) ), sanitize_text_field( (string) $request->get_param( 'ref' ) ) );
+
+		return $r['ok'] ? new WP_REST_Response( array( 'ok' => true, 'template' => $r['data'] ) ) : Kit::fail( $r['error'], 404 );
+	}
+
+	/**
+	 * Entwurf anlegen.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response
+	 */
+	public static function transfer_create( WP_REST_Request $request ) {
+		$r = \Lindenweg16\Erp\Transfers::create( Kit::input( $request ) );
+
+		return $r['ok'] ? new WP_REST_Response( array( 'ok' => true, 'id' => $r['id'], 'message' => __( 'Überweisung angelegt.', 'lindenweg16' ) ), 201 ) : Kit::fail( $r['error'] );
+	}
+
+	/**
+	 * Entwurf senden (Freigabe in der App folgt).
+	 *
+	 * @param WP_REST_Request $request Anfrage {pin}.
+	 * @return WP_REST_Response
+	 */
+	public static function transfer_send( WP_REST_Request $request ) {
+		$in = Kit::input( $request );
+
+		return self::fints_reply( \Lindenweg16\Erp\Fints::start( isset( $in['pin'] ) ? (string) $in['pin'] : '', (int) $request['id'] ) );
+	}
+
+	/**
+	 * Entwurf verwerfen.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response
+	 */
+	public static function transfer_discard( WP_REST_Request $request ) {
+		return \Lindenweg16\Erp\Transfers::discard( (int) $request['id'] )
+			? new WP_REST_Response( array( 'ok' => true, 'message' => __( 'Verworfen.', 'lindenweg16' ) ) )
+			: Kit::fail( __( 'Nur Entwürfe und abgelehnte Überweisungen lassen sich verwerfen.', 'lindenweg16' ), 409 );
+	}
+
+	/**
+	 * Unklare Überweisung klären (nach Blick in die App).
+	 *
+	 * @param WP_REST_Request $request Anfrage {sent}.
+	 * @return WP_REST_Response
+	 */
+	public static function transfer_resolve( WP_REST_Request $request ) {
+		$in   = Kit::input( $request );
+		$sent = ! empty( $in['sent'] );
+
+		return \Lindenweg16\Erp\Transfers::resolve( (int) $request['id'], $sent )
+			? new WP_REST_Response( array( 'ok' => true, 'message' => $sent ? __( 'Als gesendet festgehalten.', 'lindenweg16' ) : __( 'Als nicht gesendet festgehalten. Du kannst sie erneut senden.', 'lindenweg16' ) ) )
+			: Kit::fail( __( 'Diese Überweisung ist nicht unklar.', 'lindenweg16' ), 409 );
 	}
 
 	/**
