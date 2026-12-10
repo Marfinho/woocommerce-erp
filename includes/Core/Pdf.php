@@ -45,6 +45,13 @@ class Pdf {
 	protected $img_counter = 0;
 	protected $ci_enabled = false;
 
+	/**
+	 * Eingebettete TrueType-Schriften: Schlüssel => PdfFont.
+	 *
+	 * @var PdfFont[]
+	 */
+	protected $fonts = array();
+
 	protected $fill_r = 0.0;
 	protected $fill_g = 0.0;
 	protected $fill_b = 0.0;
@@ -147,10 +154,14 @@ class Pdf {
 		}
 	}
 
+	protected function latin( $text ) {
+		return function_exists( 'mb_convert_encoding' )
+			? mb_convert_encoding( (string) $text, 'Windows-1252', 'UTF-8' )
+			: utf8_decode( (string) $text );
+	}
+
 	protected function enc( $text ) {
-		$latin = function_exists( 'mb_convert_encoding' )
-			? mb_convert_encoding( $text, 'Windows-1252', 'UTF-8' )
-			: utf8_decode( $text );
+		$latin = $this->latin( $text );
 		return str_replace( array( '\\', '(', ')' ), array( '\\\\', '\\(', '\\)' ), $latin );
 	}
 
@@ -174,6 +185,59 @@ class Pdf {
 			hexdec( substr( $hex, 2, 2 ) ) / 255,
 			hexdec( substr( $hex, 4, 2 ) ) / 255,
 		);
+	}
+
+	/**
+	 * TrueType-Schrift einbetten.
+	 *
+	 * Danach nimmt text_xy() und text_width() statt true/false für fett
+	 * auch den Schlüssel dieser Schrift. Fehlt die Datei, bleibt es bei
+	 * Helvetica.
+	 *
+	 * @param string $key  Schlüssel, z. B. 'marke'.
+	 * @param string $path Pfad zur TTF-Datei.
+	 * @param string $name Name im PDF.
+	 * @return bool Eingebettet?
+	 */
+	public function add_font( $key, $path, $name ) {
+		$font = PdfFont::load( $path, $name );
+
+		if ( null === $font ) {
+			return false;
+		}
+
+		$this->fonts[ (string) $key ] = $font;
+
+		return true;
+	}
+
+	/**
+	 * Ist diese Schrift eingebettet?
+	 *
+	 * @param string $key Schlüssel.
+	 * @return bool
+	 */
+	public function has_font( $key ) {
+		return is_string( $key ) && isset( $this->fonts[ $key ] );
+	}
+
+	/**
+	 * Name der Schrift in den Ressourcen.
+	 *
+	 * @param bool|string $font true/false = Helvetica fett/normal, sonst Schlüssel aus add_font().
+	 * @return string
+	 */
+	protected function font_ref( $font ) {
+		if ( $this->has_font( $font ) ) {
+			return '/T' . ( array_search( $font, array_keys( $this->fonts ), true ) + 1 );
+		}
+
+		// Schrift fehlt: fette Schlüssel (marke, …-bold) als Helvetica fett.
+		if ( is_string( $font ) ) {
+			return preg_match( '/marke|bold/', $font ) ? '/F2' : '/F1';
+		}
+
+		return $font ? '/F2' : '/F1';
 	}
 
 	/**
@@ -237,8 +301,12 @@ class Pdf {
 	/**
 	 * Geschätzte Textbreite in pt.
 	 */
-	public function text_width( $text, $size, $bold = false ) {
-		$factor = $bold ? 0.54 : 0.52;
+	public function text_width( $text, $size, $bold = false, $tracking = 0.0 ) {
+		if ( $this->has_font( $bold ) ) {
+			return $this->fonts[ $bold ]->width( $this->latin( $text ), $size, $tracking );
+		}
+
+		$factor = ( is_string( $bold ) ? preg_match( '/marke|bold/', $bold ) : $bold ) ? 0.54 : 0.52;
 		return strlen( $this->enc( $text ) ) * $size * $factor;
 	}
 
@@ -248,7 +316,7 @@ class Pdf {
 	 * $tracking ist der zusätzliche Abstand je Zeichen in pt (Sperrung).
 	 */
 	public function text_xy( $text, $x, $y_top, $size, $bold = false, $tracking = 0.0 ) {
-		$font = $bold ? '/F2' : '/F1';
+		$font = $this->font_ref( $bold );
 		$ty   = $this->page_h - $y_top - $size;
 		$this->buffer .= sprintf(
 			"BT %s %s %.2F Tf %.2F Tc %.2F %.2F Td (%s) Tj ET\n",
@@ -265,9 +333,9 @@ class Pdf {
 	/**
 	 * Textzeile rechts ausgerichtet an x-Position (Y von oben, kein Y-Vorschub).
 	 */
-	public function text_xy_right( $text, $x_right, $y_top, $size, $bold = false ) {
-		$w = $this->text_width( $text, $size, $bold );
-		$this->text_xy( $text, $x_right - $w, $y_top, $size, $bold );
+	public function text_xy_right( $text, $x_right, $y_top, $size, $bold = false, $tracking = 0.0 ) {
+		$w = $this->text_width( $text, $size, $bold, $tracking );
+		$this->text_xy( $text, $x_right - $w, $y_top, $size, $bold, $tracking );
 	}
 
 	/**
@@ -375,10 +443,12 @@ class Pdf {
 	 * @param float $x2        Ende x.
 	 * @param float $y2_top    Ende y von oben.
 	 * @param float $thickness Strichstärke.
+	 * @param array $dash      Optional Strich und Lücke in pt, z. B. array( 1, 1 ).
 	 */
-	public function line( $x1, $y1_top, $x2, $y2_top, $thickness = 0.4 ) {
+	public function line( $x1, $y1_top, $x2, $y2_top, $thickness = 0.4, $dash = null ) {
 		$this->buffer .= sprintf(
-			"%s %.3F %.3F m %.3F %.3F l %.2F w S\n",
+			"q %s%s %.3F %.3F m %.3F %.3F l %.2F w S Q\n",
+			is_array( $dash ) ? sprintf( '[%.2F %.2F] 0 d ', $dash[0], $dash[1] ) : '',
 			$this->stroke_cmd(),
 			(float) $x1,
 			$this->page_h - (float) $y1_top,
@@ -565,7 +635,46 @@ class Pdf {
 		foreach ( $image_obj_map as $name => $obj ) {
 			$xobjects .= '/' . $name . ' ' . $obj . ' 0 R ';
 		}
-		$resources = '<< /Font << /F1 ' . $font1 . ' 0 R /F2 ' . $font2 . ' 0 R >>';
+		// Eingebettete Schriften nach den Bildern: je Schrift Datei, Beschreibung, Schrift.
+		$font_obj   = $image_obj_start + count( $image_names );
+		$font_refs  = '';
+		$font_index = 0;
+
+		foreach ( $this->fonts as $font ) {
+			$font_index++;
+			$file_obj = $font_obj;
+			$desc_obj = $font_obj + 1;
+			$main_obj = $font_obj + 2;
+			$font_obj += 3;
+			$m        = $font->metrics;
+			$flags    = 32 | ( 0 !== $m['italic'] ? 64 : 0 );
+
+			$objects[ $file_obj ] = '<< /Length ' . strlen( $font->data ) . ' /Length1 ' . strlen( $font->data ) . " >>\nstream\n" . $font->data . "\nendstream";
+			$objects[ $desc_obj ] = sprintf(
+				'<< /Type /FontDescriptor /FontName /%s /Flags %d /FontBBox [%d %d %d %d] /ItalicAngle %d /Ascent %d /Descent %d /CapHeight %d /StemV %d /FontFile2 %d 0 R >>',
+				$font->name,
+				$flags,
+				$m['bbox'][0],
+				$m['bbox'][1],
+				$m['bbox'][2],
+				$m['bbox'][3],
+				$m['italic'],
+				$m['ascent'],
+				$m['descent'],
+				$m['cap'],
+				$m['weight'] >= 600 ? 140 : 80,
+				$file_obj
+			);
+			$objects[ $main_obj ] = sprintf(
+				'<< /Type /Font /Subtype /TrueType /BaseFont /%s /FirstChar 32 /LastChar 255 /Widths [%s] /Encoding /WinAnsiEncoding /FontDescriptor %d 0 R >>',
+				$font->name,
+				implode( ' ', $font->widths ),
+				$desc_obj
+			);
+			$font_refs .= ' /T' . $font_index . ' ' . $main_obj . ' 0 R';
+		}
+
+		$resources = '<< /Font << /F1 ' . $font1 . ' 0 R /F2 ' . $font2 . ' 0 R' . $font_refs . ' >>';
 		if ( $xobjects ) {
 			$resources .= ' /XObject << ' . trim( $xobjects ) . ' >>';
 		}
