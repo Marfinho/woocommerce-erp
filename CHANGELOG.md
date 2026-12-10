@@ -7,6 +7,14 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.122.0] – 2026-12-10
+
+### Geändert: Verpackungsetiketten im neuen Design
+- Neues Layout „Artikelnummer“ (Svens Wahl vom 10.12.2026): schwarzer Kopf mit „Haster Haken“, Art und großer Artikelnummer; darunter Name, Satz und nummerierte Angaben mit gestrichelten Linien; EAN links, Website rechts; Siegelstreifen ab 110 mm. Kein Bildzeichen mehr im Kopf.
+- Kopf und Siegelstreifen sitzen 5 mm vom Etikettrand eingerückt, weil der Laser die äußeren 4–5 mm des Blatts nicht druckt.
+- Schriften der Marke im PDF: Bricolage Grotesque ExtraBold, Inter, DM Mono, eingebettet aus `assets/fonts/pdf/` (SIL OFL). Fehlt eine Datei, druckt das PDF diese Stelle in Helvetica.
+- `Core\PdfFont` (TrueType einbetten, WinAnsi), `Pdf::add_font()`, `Pdf::text_xy()`/`text_width()` nehmen den Schriftschlüssel, `Pdf::line()` kann gestrichelt.
+
 ## [0.121.0] – 2026-12-09
 
 ### Neu: Verpackungsetiketten A6

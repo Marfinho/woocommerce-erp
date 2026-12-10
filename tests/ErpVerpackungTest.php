@@ -156,4 +156,35 @@ class ErpVerpackungTest extends TestCase {
 		$this->assertStringStartsWith( '%PDF', $pdf );
 		$this->assertSame( 2, preg_match_all( '#/Type\s*/Page\b#', $pdf ) );
 	}
+
+	public function test_schriften_der_marke_sind_eingebettet() {
+		$label = PackageLabel::resolve( 'M-BHR', 'Brillenhalter', array() );
+		$pdf   = PackageLabel::build( array( $label ), 1 );
+
+		foreach ( array( 'BricolageGrotesque-ExtraBold', 'Inter-Regular', 'DMMono-Regular', 'DMMono-Medium' ) as $name ) {
+			$this->assertStringContainsString( '/BaseFont /' . $name, $pdf );
+		}
+		$this->assertStringContainsString( '/FontFile2', $pdf );
+	}
+
+	public function test_truetype_breiten_aus_der_datei() {
+		$font = \Lindenweg16\Core\PdfFont::load( dirname( __DIR__ ) . '/assets/fonts/pdf/dm-mono-400.ttf', 'DMMono-Regular' );
+
+		$this->assertNotNull( $font );
+		$this->assertCount( 224, $font->widths );
+		// DM Mono: alle Zeichen gleich breit.
+		$this->assertSame( $font->widths[ ord( 'M' ) - 32 ], $font->widths[ ord( 'i' ) - 32 ] );
+		// Zehn Zeichen in 10 pt: zehnmal die Breite je 1000 Einheiten.
+		$this->assertEqualsWithDelta( $font->widths[ ord( 'M' ) - 32 ] / 10, $font->width( 'MMMMMMMMMM', 10 ), 0.001 );
+		$this->assertNull( \Lindenweg16\Core\PdfFont::parse( 'kein ttf', 'X' ) );
+	}
+
+	public function test_ohne_schriftdatei_bleibt_helvetica() {
+		$pdf = new \Lindenweg16\Core\Pdf( 300, 300, 0 );
+
+		$this->assertFalse( $pdf->add_font( 'marke', '/gibt/es/nicht.ttf', 'X' ) );
+		$this->assertFalse( $pdf->has_font( 'marke' ) );
+		$pdf->text_xy( 'Haster Haken', 10, 10, 10, 'marke' );
+		$this->assertStringContainsString( '/F2 10.00 Tf', $pdf->output() );
+	}
 }

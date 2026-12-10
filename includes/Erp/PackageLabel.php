@@ -6,14 +6,17 @@
  * (Avery 3483 und baugleiche). Gedruckt wird nur in Schwarz, weil im
  * Betrieb ein Schwarz-Weiß-Laser steht.
  *
- * Aufbau eines Etiketts, von oben:
+ * Aufbau eines Etiketts, von oben (Entwurf „Artikelnummer“, 10.12.2026):
  *
- * - Kopf: Marke, darunter eine dicke Linie.
- * - Art (Modul, Basismodul, Set), Name, ein Satz zum Produkt.
- * - Tabelle mit Last, Inhalt und – bei Modulen – „Passt an“.
- * - Unten links der EAN-13-Strichcode, rechts die Artikelnummer.
+ * - Schwarzer Kopf mit „Haster Haken“, Art und groß der Artikelnummer.
+ * - Name, ein Satz zum Produkt.
+ * - Nummerierte Angaben: Last, Inhalt und – bei Modulen – „Passt an“.
+ * - Unten links der EAN-13-Strichcode, rechts die Website.
  * - Ab 110 mm ein Siegelstreifen mit dem Namen. Er wird über die
  *   Öffnung des Kartons geklebt.
+ *
+ * Schriften: Bricolage Grotesque, Inter und DM Mono, eingebettet aus
+ * assets/fonts/pdf/.
  *
  * Die Texte je Artikel sind im ERP änderbar und liegen in einer Option.
  * Was dort fehlt, kommt aus den Vorgaben unten (Stand Entwurf 07.12.2026).
@@ -555,6 +558,7 @@ class PackageLabel {
 
 		$pdf->set_color( '#000000' );
 		$pdf->set_draw_color( '#000000' );
+		self::add_fonts( $pdf );
 
 		foreach ( $sheets as $i => $sheet ) {
 			if ( $i > 0 ) {
@@ -572,7 +576,91 @@ class PackageLabel {
 	}
 
 	/**
+	 * Schriften der Marke einbetten.
+	 *
+	 * Bricolage Grotesque ExtraBold für Namen und Marke, Inter für Text,
+	 * DM Mono für Kennzeichen und Artikelnummer. Die Dateien liegen in
+	 * assets/fonts/pdf/ (SIL Open Font License). Fehlt eine Datei,
+	 * zeichnet das PDF diese Stelle in Helvetica.
+	 *
+	 * @param Pdf $pdf Dokument.
+	 */
+	public static function add_fonts( Pdf $pdf ) {
+		$dir = ( defined( 'LW16_PLUGIN_DIR' ) ? LW16_PLUGIN_DIR : dirname( __DIR__, 2 ) . '/' ) . 'assets/fonts/pdf/';
+
+		$pdf->add_font( 'marke', $dir . 'bricolage-grotesque-800.ttf', 'BricolageGrotesque-ExtraBold' );
+		$pdf->add_font( 'text', $dir . 'inter-400.ttf', 'Inter-Regular' );
+		$pdf->add_font( 'mono', $dir . 'dm-mono-400.ttf', 'DMMono-Regular' );
+		$pdf->add_font( 'mono-bold', $dir . 'dm-mono-500.ttf', 'DMMono-Medium' );
+	}
+
+	/**
+	 * Text in Zeilen umbrechen, gemessen in der Schrift des Dokuments.
+	 *
+	 * @param Pdf         $pdf   Dokument.
+	 * @param string      $text  Text.
+	 * @param float       $width Breite in pt.
+	 * @param float       $size  Schriftgröße.
+	 * @param string|bool $font  Schlüssel aus add_fonts().
+	 * @return string[]
+	 */
+	public static function wrap_in( Pdf $pdf, $text, $width, $size, $font ) {
+		$words = preg_split( '/\s+/u', trim( (string) $text ), -1, PREG_SPLIT_NO_EMPTY );
+		$lines = array();
+		$line  = '';
+
+		foreach ( $words as $word ) {
+			$try = '' === $line ? $word : $line . ' ' . $word;
+
+			if ( '' !== $line && $pdf->text_width( $try, $size, $font ) > $width ) {
+				$lines[] = $line;
+				$line    = $word;
+			} else {
+				$line = $try;
+			}
+		}
+
+		if ( '' !== $line ) {
+			$lines[] = $line;
+		}
+
+		return $lines;
+	}
+
+	/**
+	 * Größte Schrift bis $max, bei der ein Text in eine Zeile passt.
+	 *
+	 * @param Pdf         $pdf      Dokument.
+	 * @param string      $text     Text.
+	 * @param float       $width    Breite in pt.
+	 * @param float       $max      Größte Schrift.
+	 * @param float       $min      Kleinste Schrift.
+	 * @param string|bool $font     Schlüssel aus add_fonts().
+	 * @param float       $tracking Sperrung je Zeichen in pt.
+	 * @return float
+	 */
+	public static function fit_in( Pdf $pdf, $text, $width, $max, $min, $font, $tracking = 0.0 ) {
+		$size = (float) $max;
+
+		while ( $size > $min && $pdf->text_width( $text, $size, $font, $tracking ) > $width ) {
+			$size -= 0.5;
+		}
+
+		return $size;
+	}
+
+	/**
 	 * Ein Etikett zeichnen.
+	 *
+	 * Aufbau (Entwurf „Artikelnummer“ vom 10.12.2026), Maße ab Etikettrand:
+	 *
+	 * - Schwarzer Kopf 5 bis 40 mm, 5 mm vom Rand eingerückt: Der Laser
+	 *   druckt die äußeren 4 bis 5 mm des Blatts nicht, so bleibt der
+	 *   Kopf auf allen vier Etiketten gleich. Darin Marke, Art und groß
+	 *   die Artikelnummer.
+	 * - Name, ein Satz, nummerierte Angaben (Last, Inhalt, Passt an).
+	 * - EAN-13 links, Website rechts, Unterkante 106 mm.
+	 * - Ab 110 mm der Siegelstreifen mit dem Namen.
 	 *
 	 * @param Pdf   $pdf   Dokument.
 	 * @param array $cell  Feld mit x, y, w, h in pt (y von oben).
@@ -580,45 +668,43 @@ class PackageLabel {
 	 */
 	protected static function render( Pdf $pdf, array $cell, array $label ) {
 		$mm    = LabelSheet::MM;
-		$pad   = self::PAD_MM * $mm;
+		$inset = 5 * $mm;
+		$pad   = 10 * $mm;
 		$x     = $cell['x'] + $pad;
 		$y     = $cell['y'];
 		$w     = $cell['w'] - 2 * $pad;
+		$right = $x + $w;
 		$kinds = self::kinds();
 		$kind  = isset( $kinds[ $label['kind'] ] ) ? $kinds[ $label['kind'] ] : $kinds['modul'];
 		$name  = (string) $label['name'];
+		$sku   = (string) $label['sku'];
 
-		// Kopf: Haken-Zeichen, Marke, Unterzeile, Linie bei 21 mm.
-		$ix = $x;
-		$iy = $y + 6.5 * $mm;
-		$pdf->line( $ix + 2 * $mm, $iy, $ix + 2 * $mm, $iy + 5.5 * $mm, 1.9 );
-		$pdf->line( $ix + 2 * $mm, $iy + 5.5 * $mm, $ix + 6.8 * $mm, $iy + 5.5 * $mm, 1.9 );
-		$pdf->line( $ix + 5.2 * $mm, $iy + 3.9 * $mm, $ix + 7 * $mm, $iy + 5.5 * $mm, 1.9 );
-		$pdf->line( $ix + 7 * $mm, $iy + 5.5 * $mm, $ix + 5.2 * $mm, $iy + 7.1 * $mm, 1.9 );
+		// Kopf.
+		$pdf->set_color( '#000000' );
+		$pdf->rect( $cell['x'] + $inset, $y + $inset, $cell['w'] - 2 * $inset, 35 * $mm );
+		$pdf->set_color( '#FFFFFF' );
+		$pdf->text_xy( 'Haster Haken', $x, $y + 10 * $mm, 10.5, 'marke' );
+		$pdf->text_xy( 'LINDENWEG 16 · HASTE', $x, $y + 15.2 * $mm, 6.5, 'mono', 0.5 );
+		$pdf->text_xy_right( strtoupper( $kind ), $right, $y + 10.6 * $mm, 6.5, 'mono', 0.5 );
+		$pdf->text_xy_right( 'ART.-NR.', $right, $y + 13.6 * $mm, 6.5, 'mono', 0.5 );
+		$sku_size = self::fit_in( $pdf, $sku, $w, 24, 12, 'mono-bold', 0.4 );
+		$pdf->text_xy( $sku, $x, $y + 23 * $mm + ( 24 - $sku_size ) * 0.35, $sku_size, 'mono-bold', 0.4 );
+		$pdf->set_color( '#000000' );
 
-		$tx = $x + 11 * $mm;
-		$pdf->text_xy( 'HASTER HAKEN', $tx, $y + 7.6 * $mm, 15, true, 0.9 );
-		$pdf->text_xy( 'LINDENWEG 16 · HANDGEMACHT IN HASTE', $tx, $y + 14.2 * $mm, 5.6, false, 0.9 );
-		$pdf->rect( $cell['x'] + $pad, $y + 21 * $mm, $w, 0.6 * $mm );
-
-		// Art, Name, Satz.
-		$cy = $y + 26 * $mm;
-		$pdf->text_xy( strtoupper( $kind ), $x, $cy, 6.5, false, 1.3 );
-		$cy += 4 * $mm;
-
-		$size = self::fit_size( $name, $w, 21, 12 );
-		$pdf->text_xy( $name, $x, $cy, $size, true );
-		$cy += $size * 1.1;
+		// Name und Satz.
+		$cy   = $y + 46 * $mm;
+		$size = self::fit_in( $pdf, $name, $w, 22, 12, 'marke' );
+		$pdf->text_xy( $name, $x, $cy, $size, 'marke', -0.2 );
+		$cy += $size * 1.1 + 1.6 * $mm;
 
 		if ( '' !== trim( (string) $label['line'] ) ) {
-			$cy += 2 * $mm;
-			foreach ( self::wrap( $label['line'], $w, 8.2 ) as $text ) {
-				$pdf->text_xy( $text, $x, $cy, 8.2 );
+			foreach ( self::wrap_in( $pdf, $label['line'], $w, 8.2, 'text' ) as $text ) {
+				$pdf->text_xy( $text, $x, $cy, 8.2, 'text' );
 				$cy += 8.2 * 1.35;
 			}
 		}
 
-		// Tabelle.
+		// Nummerierte Angaben mit gestrichelter Linie.
 		$rows = array();
 		if ( 'set' === $label['kind'] ) {
 			$rows[] = array( __( 'Inhalt', 'lindenweg16' ), $label['content'] );
@@ -631,48 +717,51 @@ class PackageLabel {
 			$rows[] = array( __( 'Passt an', 'lindenweg16' ), __( 'Haster-Haken-Leiste, Rundstab Ø 20 mm', 'lindenweg16' ) );
 		}
 
-		$cy   += 3.5 * $mm;
-		$key_w = 17 * $mm;
+		$cy   += 2.2 * $mm;
+		$num_w = 7 * $mm;
+		$key_w = 24 * $mm;
+		$n     = 0;
 
 		foreach ( $rows as $row ) {
 			if ( '' === trim( (string) $row[1] ) ) {
 				continue;
 			}
 
-			$pdf->rect( $x, $cy, $w, 0.2 * $mm );
-			$cy += 1.4 * $mm;
-			$pdf->text_xy( strtoupper( $row[0] ), $x, $cy + 0.4, 6, false, 0.7 );
+			$n++;
+			$pdf->line( $x, $cy, $right, $cy, 0.5, array( 1.2, 1.2 ) );
+			$cy += 1.5 * $mm;
+			$pdf->text_xy( sprintf( '%02d', $n ), $x, $cy + 0.6, 6, 'mono-bold' );
+			$pdf->text_xy( strtoupper( $row[0] ), $x + $num_w, $cy + 0.6, 6, 'mono-bold', 0.7 );
 
-			foreach ( self::wrap( $row[1], $w - $key_w, 7.4 ) as $text ) {
-				$pdf->text_xy( $text, $x + $key_w, $cy, 7.4 );
-				$cy += 7.4 * 1.3;
+			foreach ( self::wrap_in( $pdf, $row[1], $w - $key_w, 7.6, 'text' ) as $text ) {
+				$pdf->text_xy( $text, $x + $key_w, $cy, 7.6, 'text' );
+				$cy += 7.6 * 1.3;
 			}
 
-			$cy += 1.2 * $mm;
+			$cy += 1.0 * $mm;
 		}
 
-		// Fuß: EAN links, Artikelnummer rechts. Unterkante bei 106 mm.
+		// Fuß: EAN links, Website rechts. Unterkante bei 106 mm.
 		$foot = $y + 106 * $mm;
 		$ean  = (string) $label['ean'];
 
 		if ( '' !== $ean && '' !== self::ean_modules( $ean ) ) {
-			self::render_ean( $pdf, $x, $foot, $ean );
+			self::render_ean( $pdf, $x - 2 * $mm, $foot, $ean );
 		}
 
-		$right = $x + $w;
-		$pdf->text_xy_right( 'lindenweg16.de', $right, $foot - 6.5, 6 );
-		self::text_right_exact( $pdf, 'Art.-Nr. ' . $label['sku'], $right, $foot - 15, 6 );
+		$pdf->text_xy_right( 'lindenweg16.de', $right, $foot - 16, 6.5, 'mono' );
+		$pdf->text_xy_right( 'Handgemacht in Haste', $right, $foot - 7, 6.5, 'mono' );
 
 		// Siegelstreifen ab 110 mm.
 		$sy = $y + 110 * $mm;
-		$pdf->rect( $cell['x'] + $pad, $sy, $w, 1.6 * $mm );
-		$sy += 4.6 * $mm;
-		$pdf->text_xy( strtoupper( 'Haster Haken · ' . $kind ), $x, $sy, 6, false, 1.2 );
-		$sy += 3.4 * $mm;
-		$strip = self::fit_size( $name, $w, 17, 10 );
-		$pdf->text_xy( $name, $x, $sy, $strip, true );
+		$pdf->rect( $cell['x'] + $inset, $sy, $cell['w'] - 2 * $inset, 2.4 * $mm );
+		$sy += 6 * $mm;
+		$pdf->text_xy( strtoupper( __( 'Siegel', 'lindenweg16' ) . ' · ' . $kind ), $x, $sy, 6, 'mono-bold', 1.0 );
+		$sy += 3.6 * $mm;
+		$strip = self::fit_in( $pdf, $name, $w, 18, 10, 'marke' );
+		$pdf->text_xy( $name, $x, $sy, $strip, 'marke', -0.2 );
 		$sy += $strip * 1.05 + 1.8 * $mm;
-		$pdf->text_xy( __( 'Siegel: Hier öffnen. Montageanleitung liegt bei.', 'lindenweg16' ), $x, $sy, 6.8 );
+		$pdf->text_xy( __( 'Hier öffnen. Montageanleitung liegt bei.', 'lindenweg16' ), $x, $sy, 7, 'text' );
 	}
 
 	/**
@@ -715,12 +804,12 @@ class PackageLabel {
 		}
 
 		$ty = $bottom - $digit;
-		$pdf->text_xy( $ean[0], $x + 2 * $module, $ty, $digit );
+		$pdf->text_xy( $ean[0], $x + 2 * $module, $ty, $digit, 'mono' );
 
 		foreach ( array( array( 1, 3 ), array( 7, 50 ) ) as $part ) {
 			$chunk = substr( $ean, $part[0], 6 );
 			$span  = 42 * $module;
-			$pdf->text_xy( $chunk, $left + $part[1] * $module + ( $span - self::text_width( $chunk, $digit ) ) / 2, $ty, $digit );
+			$pdf->text_xy( $chunk, $left + $part[1] * $module + ( $span - $pdf->text_width( $chunk, $digit, 'mono' ) ) / 2, $ty, $digit, 'mono' );
 		}
 	}
 }

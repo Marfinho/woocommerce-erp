@@ -429,6 +429,7 @@ require $lw16_root . '/includes/Erp/Procurement.php';
 require $lw16_root . '/includes/Erp/Variance.php';
 require $lw16_root . '/includes/Erp/Tasks.php';
 require $lw16_root . '/includes/Erp/Assembly.php';
+require $lw16_root . '/includes/Core/PdfFont.php';
 require $lw16_root . '/includes/Core/Pdf.php';
 require $lw16_root . '/includes/Erp/Payroll.php';
 require $lw16_root . '/includes/Erp/Payslips.php';
