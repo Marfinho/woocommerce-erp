@@ -477,6 +477,7 @@ require $lw16_root . '/includes/Erp/Pages/Liquiditaet.php';
 require $lw16_root . '/includes/Erp/Pages/Lieferantenbestellungen.php';
 require $lw16_root . '/includes/Erp/Pages/Abwesenheit.php';
 require $lw16_root . '/includes/Erp/Pages/Reklamationen.php';
+require $lw16_root . '/includes/Erp/Pages/MedienImport.php';
 require $lw16_root . '/includes/Erp/Digest.php';
 require $lw16_root . '/includes/Erp/NightShift.php';
 require $lw16_root . '/includes/Erp/HourlyRate.php';
