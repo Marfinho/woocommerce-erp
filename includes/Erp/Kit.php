@@ -445,7 +445,13 @@ class Kit {
 		}
 
 		$from = (string) \Lindenweg16\Core\Settings::get( 'firma_email', get_bloginfo( 'admin_email' ) );
-		$ok   = wp_mail( $to, $subject, $body, is_email( $from ) ? array( 'Reply-To: ' . $from ) : array(), $files );
+		$ok   = self::mail_via_mailbox( $from, $to, $subject, $body, $files, $filename );
+
+		// Kein passendes Postfach oder dessen Server lehnt ab: wie bisher über
+		// WordPress senden, dann nur ohne Kopie im Gesendet-Ordner.
+		if ( null === $ok ) {
+			$ok = wp_mail( $to, $subject, $body, is_email( $from ) ? array( 'Reply-To: ' . $from ) : array(), $files );
+		}
 
 		foreach ( $files as $path ) {
 			wp_delete_file( $path );
@@ -455,6 +461,89 @@ class Kit {
 		}
 
 		return (bool) $ok;
+	}
+
+	/**
+	 * Über das ERP-Postfach der Firmenadresse senden.
+	 *
+	 * IONOS legt per SMTP gesendete Mails nicht in „Gesendet“ ab. Das
+	 * Postfach schreibt die Kopie selbst per IMAP dorthin.
+	 *
+	 * @param string $from     Firmenadresse.
+	 * @param string $to       Empfänger.
+	 * @param string $subject  Betreff.
+	 * @param string $body     Text, schon mit Grußformel.
+	 * @param array  $files    Pfade der Anhänge.
+	 * @param string $filename Name des Anhangs.
+	 * @return bool|null true = gesendet, null = Postfach nicht nutzbar.
+	 */
+	protected static function mail_via_mailbox( $from, $to, $subject, $body, array $files, $filename ) {
+		if ( ! class_exists( '\Lindenweg16\Modules\Mailbox\ComposeService' ) ) {
+			return null;
+		}
+
+		$account = self::mailbox_for( \Lindenweg16\Modules\Mailbox\MailRepository::all_accounts(), $from );
+
+		if ( ! $account ) {
+			return null;
+		}
+
+		// Der Text endet schon mit einer Grußformel: keine zweite Signatur.
+		$account['signature'] = '';
+
+		$attachments = array();
+		foreach ( $files as $path ) {
+			$attachments[] = array(
+				'path' => $path,
+				'name' => '' !== $filename ? $filename : basename( $path ),
+				'type' => 'application/pdf',
+			);
+		}
+
+		try {
+			$sent = \Lindenweg16\Modules\Mailbox\ComposeService::send(
+				$account,
+				get_current_user_id(),
+				array(
+					'to'          => $to,
+					'subject'     => $subject,
+					'body'        => $body,
+					'attachments' => $attachments,
+				)
+			);
+		} catch ( \RuntimeException $e ) {
+			\Lindenweg16\Core\AuditLog::record( 'erp_mail_postfach_fehler', 'mail_account', (int) $account['id'], array( 'fehler' => $e->getMessage() ) );
+			return null;
+		}
+
+		if ( ! empty( $sent['warnings'] ) ) {
+			\Lindenweg16\Core\AuditLog::record( 'erp_mail_gesendet_kopie_fehlt', 'mail_account', (int) $account['id'], array( 'hinweis' => implode( ' ', $sent['warnings'] ) ) );
+		}
+
+		return true;
+	}
+
+	/**
+	 * Postfach zur Firmenadresse.
+	 *
+	 * @param array  $accounts Postfächer.
+	 * @param string $from     Firmenadresse.
+	 * @return array|null
+	 */
+	public static function mailbox_for( array $accounts, $from ) {
+		$from = strtolower( trim( (string) $from ) );
+
+		if ( '' === $from ) {
+			return null;
+		}
+
+		foreach ( $accounts as $account ) {
+			if ( isset( $account['email'] ) && strtolower( trim( (string) $account['email'] ) ) === $from ) {
+				return $account;
+			}
+		}
+
+		return null;
 	}
 
 	/**
