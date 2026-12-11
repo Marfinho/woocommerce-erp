@@ -7,6 +7,13 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.123.1] – 2026-12-11
+
+### Behoben: ERP-Mails fehlten im Gesendet-Ordner
+- Preisliste, Angebot, Mahnung und Lieferantenbestellung gingen über `wp_mail()` (WP Mail SMTP, smtp.ionos.de) raus. IONOS legt per SMTP gesendete Mails nicht in „Gesendet“ ab.
+- `Kit::mail()` sendet jetzt über das ERP-Postfach der Firmenadresse (`firma_email`, z. B. sven@) und legt die Kopie per IMAP in „Gesendet“ ab, wie Mails aus dem Postfach selbst. Die Mail bekommt keine zweite Signatur, der Text endet schon mit der Grußformel.
+- Gibt es kein aktives Postfach zur Firmenadresse oder lehnt dessen Server ab, geht die Mail wie bisher über WordPress raus (Eintrag im Prüfprotokoll).
+- Test in `tests/ErpKitMailboxTest.php`.
 ## [0.123.0] – 2026-12-11
 
 ### Neu: Bilder per JSON in die Mediathek (für den Claude-Zugang)
