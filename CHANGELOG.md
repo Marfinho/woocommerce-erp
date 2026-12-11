@@ -7,13 +7,22 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
-## [0.122.1] – 2026-12-11
+## [0.123.1] – 2026-12-11
 
 ### Behoben: ERP-Mails fehlten im Gesendet-Ordner
 - Preisliste, Angebot, Mahnung und Lieferantenbestellung gingen über `wp_mail()` (WP Mail SMTP, smtp.ionos.de) raus. IONOS legt per SMTP gesendete Mails nicht in „Gesendet“ ab.
 - `Kit::mail()` sendet jetzt über das ERP-Postfach der Firmenadresse (`firma_email`, z. B. sven@) und legt die Kopie per IMAP in „Gesendet“ ab, wie Mails aus dem Postfach selbst. Die Mail bekommt keine zweite Signatur, der Text endet schon mit der Grußformel.
 - Gibt es kein aktives Postfach zur Firmenadresse oder lehnt dessen Server ab, geht die Mail wie bisher über WordPress raus (Eintrag im Prüfprotokoll).
 - Test in `tests/ErpKitMailboxTest.php`.
+## [0.123.0] – 2026-12-11
+
+### Neu: Bilder per JSON in die Mediathek (für den Claude-Zugang)
+- Neue Route `POST /lw16/v1/erp/medien/import`. Der Claude-Zugang schickt mit `rest_schreiben` nur JSON; jetzt kann er damit Bilder in die Mediathek legen und danach Produkten zuordnen.
+- Zwei Wege: `quelle_url` (der Server lädt das Bild selbst, nur von `https://raw.githubusercontent.com/Marfinho/woocommerce-erp/…`, erweiterbar über den Filter `lw16_medien_import_quellen`) oder `inhalt_base64` mit `dateiname` (bis 5 MB).
+- Weitere Felder: `alt_text`, `titel`, `produkt_id` (nur Zuordnung in der Mediathek, ändert die Produktbilder nicht). Antwort: `attachment_id`, `url`, `bereits_vorhanden`.
+- Nur JPG, PNG und WebP bis 15 MB; Endung und Inhalt müssen zusammenpassen. Dasselbe Bild zweimal ergibt keinen Doppelgänger (SHA-1-Prüfsumme). Jeder Import steht im Protokoll.
+- Rechte wie beim Foto-Upload in der Produktakte (`fertigung.artikel`, `fertigung.stammdaten.edit`) und zusätzlich WordPress `upload_files`.
+- `Pages\MedienImport`, Tests in `tests/ErpMedienImportTest.php`. Betriebsanleitung D.26.
 
 ## [0.122.0] – 2026-12-10
 

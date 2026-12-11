@@ -28,6 +28,24 @@ Dazu die Vorlage (Prompt) **`tagesbericht`** mit dem fertigen Auftrag für den M
 Weil `rest_lesen` jede Route erreicht, kommt Claude an alles, was das ERP über seine Schnittstelle
 anbietet. Neue ERP-Seiten und -Routen sind ohne Änderung am MCP-Server sofort mit dabei.
 
+### Bilder in die Mediathek
+
+`rest_schreiben` schickt nur JSON. Für Bilder gibt es deshalb `POST /lw16/v1/erp/medien/import`:
+
+```json
+{ "quelle_url": "https://raw.githubusercontent.com/Marfinho/woocommerce-erp/medien/fotos/bild.jpg",
+  "alt_text": "Haster Haken Schuhhalter", "titel": "Schuhhalter schräg bestückt" }
+```
+
+- `quelle_url`: Der Server lädt das Bild selbst. Nur Adressen unter
+  `https://raw.githubusercontent.com/Marfinho/woocommerce-erp/` (Filter `lw16_medien_import_quellen`).
+  Ablauf: Bilder in einen eigenen Branch des Repositorys legen (z. B. `medien`), dann je Bild die Route aufrufen.
+  So muss das Bild nicht durch das Gespräch – Base64 eines 400-KB-Fotos wären Hunderttausende Token.
+- Alternativ `inhalt_base64` + `dateiname` (bis 5 MB, auch `data:image/jpeg;base64,…`).
+- Optional `produkt_id` (setzt nur die Zuordnung in der Mediathek).
+- Antwort: `attachment_id`, `url`, `bereits_vorhanden` (gleiche SHA-1 → kein Doppelgänger).
+- Produkten zuordnen: `PUT /wc/v3/products/<id>` mit `{"images":[{"id":<attachment_id>}, …]}` – das erste Bild ist das Hauptbild.
+
 ## Sicherheit
 
 - Ein Schlüssel arbeitet mit den **Rechten des Kontos, das ihn angelegt hat** (Administrator). Gespeichert

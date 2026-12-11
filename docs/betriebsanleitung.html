@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.122.0">
+<meta name="anleitung-stand" content="0.123.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.122.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.123.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.122.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.123.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -6110,6 +6110,15 @@ svg.sv{display:block;width:100%;height:auto}
 </table>
 </div>
 
+<h3>Bilder hochladen lassen</h3>
+<p>Mit einem Schlüssel „darf ändern“ kann Claude Bilder in die Mediathek legen, zum Beispiel neue Produktfotos. Claude ruft dafür mit <code>rest_schreiben</code> die Route <code>/lw16/v1/erp/medien/import</code> auf.</p>
+<ul>
+<li><strong>Über eine Adresse:</strong> Claude legt die Fotos im Plugin-Repository auf GitHub ab. Der Server lädt sie von dort selbst. Andere Adressen lehnt das ERP ab.</li>
+<li><strong>Direkt im Auftrag:</strong> Kleine Bilder bis 5 MB kann Claude Base64-kodiert mitschicken.</li>
+<li>Erlaubt sind JPG, PNG und WebP bis 15 MB. Ein Bild, das schon in der Mediathek liegt, wird nicht doppelt angelegt.</li>
+<li>Das Bild landet nur in der Mediathek. Den Produkten ordnet Claude es in einem zweiten Schritt zu. Jeder Import steht im Protokoll.</li>
+</ul>
+
 <h3>Sicherheit</h3>
 <ul>
 <li>Gespeichert wird nur die <strong>SHA-256-Prüfsumme</strong> des Schlüssels. Er arbeitet mit den Rechten des Kontos, das ihn angelegt hat.</li>
@@ -6169,7 +6178,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.122.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.123.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

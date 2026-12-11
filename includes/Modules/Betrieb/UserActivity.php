@@ -48,6 +48,7 @@ class UserActivity {
 	public static function object_labels() {
 		return array(
 			'articles'           => __( 'Artikel', 'lindenweg16' ),
+			'medien'             => __( 'Bild (Mediathek)', 'lindenweg16' ),
 			'article_revisions'  => __( 'Revision', 'lindenweg16' ),
 			'article_sourcing'   => __( 'Beschaffungsdaten', 'lindenweg16' ),
 			'bom'                => __( 'Stückliste', 'lindenweg16' ),
