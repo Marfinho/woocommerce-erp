@@ -538,6 +538,11 @@ class Kit {
 		}
 
 		foreach ( $accounts as $account ) {
+			// Ein abgeschaltetes Postfach wird nicht genutzt.
+			if ( isset( $account['active'] ) && ! (int) $account['active'] ) {
+				continue;
+			}
+
 			if ( isset( $account['email'] ) && strtolower( trim( (string) $account['email'] ) ) === $from ) {
 				return $account;
 			}

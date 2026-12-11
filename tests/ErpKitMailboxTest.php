@@ -34,6 +34,14 @@ class ErpKitMailboxTest extends TestCase {
 	}
 
 	/**
+	 * Ein abgeschaltetes Postfach wird übergangen.
+	 */
+	public function test_inaktives_postfach_wird_uebergangen() {
+		$accounts = array( array( 'id' => 1, 'email' => 'sven@lindenweg16.de', 'active' => '0' ) );
+		$this->assertNull( Kit::mailbox_for( $accounts, 'sven@lindenweg16.de' ) );
+	}
+
+	/**
 	 * Ohne passendes Postfach bleibt es beim Versand über WordPress.
 	 */
 	public function test_ohne_passendes_postfach_null() {
