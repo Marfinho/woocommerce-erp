@@ -7,6 +7,18 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.124.0] – 2026-12-12
+
+### Neu: Slicer-Einstellungen im ERP
+- Am Slicing-Profil gibt es den Knopf **Slicer-Einstellungen** (Bambu-Druck → Slicing-Profile).
+- Einstellbar sind Brim, Brim-Breite, Infill-Dichte, Infill-Muster, Wände, Deck- und Bodenschichten, Schichthöhe, Stützen und Art der Stützen.
+- Ein leeres Feld übernimmt den Wert aus der hochgeladenen Profildatei. Die Datei bleibt unverändert.
+- Das ERP setzt die Werte beim Ausliefern des Prozessprofils an den Slicing-Worker ein (`ProcessSettings`, `ProcessOverrides`). Der Worker auf dem Pi braucht kein Update.
+- Ein im ERP eingestellter Brim gewinnt gegen die Vorgabe „kein Brim“ aus 0.123.6.
+- Gilt für Platten, die nach dem Speichern geslict werden. Jede Änderung steht im Protokoll (`slicing_einstellungen_geaendert`).
+- Neue Routen: `GET` und `POST bambu/slicing/profil/{id}/einstellungen`. Ändern braucht dasselbe Recht wie Profile hochladen.
+- Tests in `tests/ProcessSettingsTest.php`.
+
 ## [0.123.6] – 2026-12-12
 
 ### Geändert: Automatisch geslicte Platten drucken ohne Brim

@@ -387,6 +387,7 @@
 		host.appendChild(root);
 		var data = null;
 		var form = null;
+		var settings = null; // Antwort von …/einstellungen, solange die Maske offen ist
 
 		function alive() { return root.isConnected; }
 
@@ -398,6 +399,7 @@
 			root.textContent = '';
 			root.appendChild(h('p', { class: 'muted' }, 'Je Material und Druckermodell braucht das automatische Slicen drei Profildateien aus OrcaSlicer oder Bambu Studio (Rechtsklick auf das Profil → Exportieren). Ein Profil mit gleichem Material, gleicher Farbe und gleichem Modell wird beim Hochladen ersetzt.'));
 			root.appendChild(listBlock());
+			if (settings) { root.appendChild(settingsCard()); }
 			if (data.manage) { root.appendChild(formCard()); }
 			else { root.appendChild(h('div', { class: 'notice' }, 'Profile hochladen oder löschen darf nur, wer Stammdaten ändern darf.')); }
 			if (ctx && ctx.classic) {
@@ -413,11 +415,22 @@
 				var color = p.color ? (p.color_label ? p.color_label + ' (' + p.color + ')' : p.color) : 'farblos';
 				var main = h('div', { class: 'row-main' },
 					h('b', null, p.material + ' · ' + p.model),
-					h('small', { class: 'muted' }, 'Farbe: ' + color + (p.updated ? ' · Stand ' + UI.when(p.updated) : '')));
+					h('small', { class: 'muted' }, 'Farbe: ' + color + (p.updated ? ' · Stand ' + UI.when(p.updated) : '') + (p.settings ? ' · ' + p.settings + ' Slicer-Einstellung' + (p.settings === 1 ? '' : 'en') + ' im ERP' : '')));
 				if (!p.files_ok) { main.appendChild(h('div', { class: 'notice warn' }, 'Mindestens eine Profildatei fehlt auf dem Server. Bitte das Profil neu hochladen.')); }
 				var row = h('div', { class: 'row-card' }, main);
+				var actions = h('div', { class: 'label-area' });
+				var setBtn = h('button', { class: 'btn', type: 'button', onclick: function () {
+					setBtn.disabled = true;
+					UI.api('bambu/slicing/profil/' + p.id + '/einstellungen').then(function (d) {
+						settings = d;
+						paint();
+						var el = root.querySelector('.bd-settings-form');
+						if (el && el.scrollIntoView) { el.scrollIntoView({ block: 'start' }); }
+					}).catch(function (e) { setBtn.disabled = false; UI.toast(e.message, true); });
+				} }, 'Slicer-Einstellungen');
+				actions.appendChild(setBtn);
+				row.appendChild(actions);
 				if (data.manage) {
-					var actions = h('div', { class: 'label-area' });
 					actions.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () {
 						form = { material: p.material, model: p.model };
 						paint();
@@ -429,12 +442,54 @@
 						post(del, 'bambu/slicing/profil/' + p.id + '/loeschen', {}, function (r) { UI.toast(r.message); }).then(function () { load(); });
 					} }, 'Löschen');
 					actions.appendChild(del);
-					row.appendChild(actions);
 				}
 				rows.appendChild(row);
 			});
 			wrap.appendChild(rows);
 			return wrap;
+		}
+
+		// Maske für Brim, Infill, Wände, Schichten und Stützen. Leeres Feld =
+		// Wert aus der Profildatei; das ERP setzt die Werte beim Ausliefern
+		// des Prozessprofils an den Slicing-Worker ein (ProcessSettings).
+		function settingsCard() {
+			var controls = {};
+			var grid = h('div', { class: 'form-grid' });
+			settings.fields.forEach(function (f) {
+				var base = f.base === '' ? 'aus dem Systemprofil' : baseText(f);
+				var ctl;
+				if (f.type === 'enum') {
+					ctl = select([['', 'Wie im Profil (' + base + ')']].concat(f.options), f.value, { disabled: !data.manage });
+				} else {
+					ctl = input('text', f.value, { inputmode: 'decimal', placeholder: 'Wie im Profil', disabled: !data.manage });
+				}
+				controls[f.key] = ctl;
+				var hint = f.type === 'enum' ? null : 'Profil: ' + base + (f.min !== null ? ' · erlaubt ' + f.min + ' bis ' + f.max + (f.unit ? ' ' + f.unit : '') : '');
+				grid.appendChild(field(f.label + (f.unit ? ' (' + f.unit + ')' : ''), ctl, hint));
+			});
+
+			function baseText(f) {
+				var hit = f.options.filter(function (o) { return o[0] === f.base; })[0];
+				return hit ? hit[1] : f.base + (f.unit ? ' ' + f.unit : '');
+			}
+
+			var status = h('small', { class: 'muted', role: 'status' });
+			var save = h('button', { class: 'btn primary', type: 'button', onclick: function () {
+				var values = {};
+				Object.keys(controls).forEach(function (k) { values[k] = controls[k].value; });
+				post(save, 'bambu/slicing/profil/' + settings.id + '/einstellungen', { values: values }, function (r) {
+					UI.toast(r.message);
+					settings = null;
+					load();
+				});
+			} }, 'Einstellungen speichern');
+			var close = h('button', { class: 'btn', type: 'button', onclick: function () { settings = null; paint(); } }, data.manage ? 'Abbrechen' : 'Schließen');
+
+			return h('div', { class: 'card bd-settings-form', style: 'margin-top:14px' },
+				h('h3', { style: 'margin-top:0' }, 'Slicer-Einstellungen · ' + settings.title),
+				h('p', { class: 'muted' }, 'Gilt für alle Platten mit diesem Profil, die ab jetzt geslict werden. Schon geslicte Platten bleiben, wie sie sind. Leeres Feld = Wert aus der hochgeladenen Profildatei. Ohne Eintrag beim Brim schaltet das ERP den Brim ab.'),
+				grid,
+				h('div', { style: 'margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap' }, data.manage ? save : null, close, status));
 		}
 
 		function formCard() {

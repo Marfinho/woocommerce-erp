@@ -311,10 +311,10 @@ class SlicingRestApi {
 			return $this->serve_printer_profile( $path, $job );
 		}
 
-		// Prozessprofil: Brim aus (siehe ProcessOverrides). Die ERP-Anordnung
-		// lässt 5 mm zwischen den Teilen, ein 5-mm-Brim füllt diesen Spalt.
+		// Prozessprofil: Brim aus und die im ERP gepflegten Einstellungen
+		// dieses Profils (siehe ProcessOverrides und ProcessSettings).
 		if ( 'process' === $kind ) {
-			return $this->serve_process_profile( $path );
+			return $this->serve_process_profile( $path, (int) $job->profile_id );
 		}
 
 		return $this->serve_file( $path, basename( $path ), 'application/json' );
@@ -354,19 +354,20 @@ class SlicingRestApi {
 	}
 
 	/**
-	 * Prozessprofil mit den festen Vorgaben ausliefern (Brim aus).
+	 * Prozessprofil mit den Vorgaben ausliefern (Brim aus, ERP-Einstellungen).
 	 *
-	 * @param string $path Pfad der hochgeladenen Profildatei.
+	 * @param string $path       Pfad der hochgeladenen Profildatei.
+	 * @param int    $profile_id Slicing-Profil.
 	 * @return WP_Error|void
 	 */
-	protected function serve_process_profile( $path ) {
+	protected function serve_process_profile( $path, $profile_id = 0 ) {
 		$groesse = filesize( $path );
 
 		if ( false === $groesse || $groesse > self::MAX_FILE_BYTES ) {
 			return new WP_Error( 'lw16_slicing_file_too_large', __( 'Datei ist unerwartet gross.', 'lindenweg16' ), array( 'status' => 500 ) );
 		}
 
-		$body = ProcessOverrides::apply_to_profile( (string) file_get_contents( $path ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$body = ProcessOverrides::apply_to_profile( (string) file_get_contents( $path ), $profile_id ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 
 		nocache_headers();
 		header( 'Content-Type: application/json' );

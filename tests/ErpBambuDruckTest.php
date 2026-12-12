@@ -217,6 +217,7 @@ class ErpBambuDruckTest extends TestCase {
 		$this->assertStringContainsString( "gate( array( 'fertigung.bambu', 'fertigung.stammdaten.edit' ), 'lw16_manage_production' )", $php, 'Profile ändern: wie ActionMap' );
 		$this->assertStringContainsString( "'bambu/slicing/profil', 'POST', 'profile_save', \$edit", $php );
 		$this->assertStringContainsString( "'bambu/slicing/profil/(?P<id>\\d+)/loeschen', 'POST', 'profile_delete', \$edit", $php );
+		$this->assertStringContainsString( "'bambu/slicing/profil/(?P<id>\\d+)/einstellungen', 'POST', 'profile_settings_save', \$edit", $php, 'Slicer-Einstellungen ändern: wie Profile ändern' );
 		// Platten werden nur noch im Workflow angeordnet und geslict – nur dort
 		// entsteht eine Werkstatt-Platte, deren Ist-Meldung bucht.
 		$this->assertStringNotContainsString( "'bambu/platten'", $php );

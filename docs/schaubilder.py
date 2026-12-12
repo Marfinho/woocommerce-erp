@@ -933,6 +933,12 @@ sb('adm-pi|Slicing-Worker für die Plattenanordnung', 'Automatisch slicen einric
    du('Testplatte slicen', 'Druckvorschau in Bambu Studio ansehen'),
    warn('Fehlgeschlagen?', 'Grund steht unter dem Status → beheben → „Erneut slicen“'))
 
+sb('adm-pi|Slicer-Einstellungen im ERP', 'Brim, Infill und Stützen im ERP einstellen',
+   du('Profil wählen', '„Slicer-Einstellungen“ am Slicing-Profil'),
+   du('Werte eintragen', 'leeres Feld = Wert aus der Profildatei'),
+   erp('Setzt die Werte ein', 'beim Ausliefern des Prozessprofils an den Worker'),
+   ok('Neue Platten slicen mit den Werten', 'schon geslicte bleiben unverändert'))
+
 sb('adm-automatisch', 'Was ohne Zutun läuft',
    erp('Action Scheduler', 'gehört zu WooCommerce'),
    erp('Bei Ereignissen', 'Lagerabgang, Storno, „wieder verfügbar“'),

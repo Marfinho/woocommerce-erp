@@ -21,28 +21,34 @@ defined( 'ABSPATH' ) || exit;
  *
  * Der Wert steht im obersten Profil. Der Slicing-Worker löst „inherits“
  * auf und lässt dabei die Werte des obersten Profils gewinnen.
+ *
+ * Dazu kommen die Einstellungen, die im ERP je Slicing-Profil gepflegt
+ * werden (ProcessSettings). Sie gewinnen gegen die feste Vorgabe: Wer im
+ * ERP einen Brim einstellt, bekommt ihn.
  */
 class ProcessOverrides {
 
 	/**
-	 * Vorgaben, die jedes Prozessprofil bekommt.
+	 * Vorgaben für das Prozessprofil eines Slicing-Profils.
 	 *
+	 * @param int $profile_id Slicing-Profil (0 = nur feste Vorgaben).
 	 * @return array<string,string>
 	 */
-	public static function values() {
-		$values = array( 'brim_type' => 'no_brim' );
+	public static function values( $profile_id = 0 ) {
+		$values = array_merge( array( 'brim_type' => 'no_brim' ), ProcessSettings::for_profile( $profile_id ) );
 
-		return function_exists( 'apply_filters' ) ? (array) apply_filters( 'lw16_slicing_process_overrides', $values ) : $values;
+		return function_exists( 'apply_filters' ) ? (array) apply_filters( 'lw16_slicing_process_overrides', $values, (int) $profile_id ) : $values;
 	}
 
 	/**
 	 * Prozessprofil (JSON-Text) mit den Vorgaben versehen.
 	 *
-	 * @param string $json Profilinhalt.
+	 * @param string $json       Profilinhalt.
+	 * @param int    $profile_id Slicing-Profil (0 = nur feste Vorgaben).
 	 * @return string Unveränderter Text, wenn das Profil kein JSON-Objekt ist
 	 *                oder schon alle Vorgaben trägt.
 	 */
-	public static function apply_to_profile( $json ) {
+	public static function apply_to_profile( $json, $profile_id = 0 ) {
 		// Als Objekt dekodieren: Ein leeres Objekt {} bliebe sonst nicht erhalten.
 		$data = json_decode( (string) $json );
 
@@ -51,7 +57,7 @@ class ProcessOverrides {
 		}
 
 		$changed = false;
-		foreach ( self::values() as $key => $value ) {
+		foreach ( self::values( $profile_id ) as $key => $value ) {
 			if ( ! isset( $data->$key ) || $data->$key !== $value ) {
 				$data->$key = $value;
 				$changed    = true;
