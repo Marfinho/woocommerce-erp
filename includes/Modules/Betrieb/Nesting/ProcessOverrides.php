@@ -1,0 +1,67 @@
+<?php
+/**
+ * Feste Vorgaben für das Prozessprofil beim automatischen Slicen.
+ *
+ * @package Lindenweg16
+ */
+
+namespace Lindenweg16\Modules\Betrieb\Nesting;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Reine Logik, ohne Datenbank.
+ *
+ * Das ERP ordnet die Teile einer Platte selbst an, mit 5 mm Abstand. Ein
+ * Brim (Standard in OrcaSlicer und Bambu Studio: „auto_brim“, 5 mm breit)
+ * füllt diesen Abstand. Die Brims benachbarter Teile wachsen dann
+ * zusammen, und die Teile kleben aneinander (live so gesehen am
+ * 12.12.2026 bei zwei MFA auf einer Platte). Deshalb schaltet das ERP
+ * den Brim im ausgelieferten Prozessprofil ab.
+ *
+ * Der Wert steht im obersten Profil. Der Slicing-Worker löst „inherits“
+ * auf und lässt dabei die Werte des obersten Profils gewinnen.
+ */
+class ProcessOverrides {
+
+	/**
+	 * Vorgaben, die jedes Prozessprofil bekommt.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function values() {
+		$values = array( 'brim_type' => 'no_brim' );
+
+		return function_exists( 'apply_filters' ) ? (array) apply_filters( 'lw16_slicing_process_overrides', $values ) : $values;
+	}
+
+	/**
+	 * Prozessprofil (JSON-Text) mit den Vorgaben versehen.
+	 *
+	 * @param string $json Profilinhalt.
+	 * @return string Unveränderter Text, wenn das Profil kein JSON-Objekt ist
+	 *                oder schon alle Vorgaben trägt.
+	 */
+	public static function apply_to_profile( $json ) {
+		// Als Objekt dekodieren: Ein leeres Objekt {} bliebe sonst nicht erhalten.
+		$data = json_decode( (string) $json );
+
+		if ( ! is_object( $data ) ) {
+			return (string) $json;
+		}
+
+		$changed = false;
+		foreach ( self::values() as $key => $value ) {
+			if ( ! isset( $data->$key ) || $data->$key !== $value ) {
+				$data->$key = $value;
+				$changed    = true;
+			}
+		}
+
+		if ( ! $changed ) {
+			return (string) $json;
+		}
+
+		return (string) wp_json_encode( $data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+	}
+}

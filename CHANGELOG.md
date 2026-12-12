@@ -7,6 +7,15 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.123.6] – 2026-12-12
+
+### Geändert: Automatisch geslicte Platten drucken ohne Brim
+- Das ERP ordnet die Teile mit 5 mm Abstand an. Der Brim aus dem Prozessprofil war 5 mm breit („auto_brim“). Die Brims benachbarter Teile wuchsen zusammen, z. B. bei zwei MFA auf einer Platte.
+- Das ERP liefert das Prozessprofil an den Slicing-Worker jetzt mit `brim_type: no_brim` aus (`ProcessOverrides`). Die hochgeladene Profildatei bleibt unverändert.
+- Der Filter `lw16_slicing_process_overrides` ändert die Vorgaben.
+- Gilt für alle Platten, die nach dem Update geslict werden. Schon geslicte Platten behalten ihren Brim.
+- Test in `tests/ProcessOverridesTest.php`.
+
 ## [0.123.5] – 2026-12-12
 
 ### Geändert: Bei mehreren passenden AMS-Fächern gilt das erste
