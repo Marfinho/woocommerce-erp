@@ -29,6 +29,11 @@ class PlateService {
 	const DEFAULT_MARGIN_MM = 5.0;
 
 	/**
+	 * Rechenzeit (s) für die Gegenprobe mit der konvexen Hülle (BinPacker).
+	 */
+	const CONVEX_BUDGET_S = 4.0;
+
+	/**
 	 * Eine oder mehrere Platten aus einer Artikel-/Mengen-Liste anlegen.
 	 *
 	 * @param string $bambu_printer_id Stabiler Schlüssel des Bambu-Druckers
@@ -319,7 +324,8 @@ class PlateService {
 			$height_mm,
 			$margin_mm,
 			$rotations,
-			$exclusion_zones
+			$exclusion_zones,
+			self::CONVEX_BUDGET_S
 		);
 
 		if ( count( $convex['errors'] ) < count( $raster['errors'] ) || ( count( $convex['errors'] ) === count( $raster['errors'] ) && count( $convex['bins'] ) < count( $raster['bins'] ) ) ) {

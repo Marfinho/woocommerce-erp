@@ -7,6 +7,14 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.123.3] – 2026-12-12
+
+### Behoben: „Platten berechnen“ endete mit „kritischer Fehler“
+- Bei vielen Teilen (z. B. 35 Teile aus 7 Artikeln) lief die Vorschau im Dialog „Plan freigeben“ über die PHP-Laufzeit von 120 s. WordPress zeigte dann „Auf dieser Website ist ein kritischer Fehler aufgetreten“.
+- Ursache: Die Gegenprobe mit der konvexen Hülle (`BinPacker`) rechnete immer alle 4 Reihenfolgen, ohne Zeitgrenze. Lokal dauerte das allein 30 s bis 50 s.
+- `BinPacker::arrange()` hat jetzt ein Zeitbudget (`$budget_s`). Der erste Lauf wird immer fertig gerechnet, weitere Läufe nur innerhalb des Budgets. `PlateService` gibt 4 s vor (`CONVEX_BUDGET_S`).
+- Lokal mit den echten 3MF-Dateien: 55 s vorher, 15 s nachher, gleich viele Platten (7).
+
 ## [0.123.2] – 2026-12-12
 
 ### Behoben: Inventur zeigte „Gezählt 0“ trotz gezählter Zeilen
