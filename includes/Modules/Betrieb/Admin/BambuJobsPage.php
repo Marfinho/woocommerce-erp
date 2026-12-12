@@ -24,6 +24,7 @@ class BambuJobsPage {
 	 */
 	public static function status_labels() {
 		return array(
+			'wartet_fach' => __( 'Wartet auf AMS-Fach', 'lindenweg16' ),
 			'queued'    => __( 'Wartend', 'lindenweg16' ),
 			'claimed'   => __( 'Geclaimt', 'lindenweg16' ),
 			'uploading' => __( 'Wird übertragen', 'lindenweg16' ),
