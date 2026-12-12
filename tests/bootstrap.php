@@ -330,7 +330,7 @@ foreach ( array( 'PrintJobRepository', 'PrinterRepository', 'TestLabelPdf' ) as 
 if ( ! defined( 'MB_IN_BYTES' ) ) {
 	define( 'MB_IN_BYTES', 1048576 );
 }
-foreach ( array( 'BambuJobRepository', 'BambuPrinterRepository', 'BambuService', 'BedSizeLookup' ) as $lw16_class ) {
+foreach ( array( 'AmsTrayMatcher', 'BambuJobRepository', 'BambuPrinterRepository', 'BambuService', 'BedSizeLookup' ) as $lw16_class ) {
 	require $lw16_root . '/includes/Modules/Betrieb/Bambu/' . $lw16_class . '.php';
 }
 

@@ -36,7 +36,7 @@ class BambuJobRepository {
 	 * erneut drucken wäre gefährlich: die Teile liegen womöglich schon fertig
 	 * auf der Platte.
 	 */
-	const STATUSES = array( 'queued', 'claimed', 'uploading', 'printing', 'unklar', 'completed', 'failed', 'cancelled' );
+	const STATUSES = array( 'wartet_fach', 'queued', 'claimed', 'uploading', 'printing', 'unklar', 'completed', 'failed', 'cancelled' );
 
 	/**
 	 * Status, in denen ein Job seinen Drucker belegt.
@@ -265,13 +265,19 @@ class BambuJobRepository {
 	/**
 	 * Job anlegen (status = queued).
 	 *
+	 * Mit status = wartet_fach bleibt der Job liegen, bis jemand ein
+	 * AMS-Fach wählt (assign_tray()). Die Bridge holt nur „queued“ ab.
+	 *
 	 * @param array $data {printer_id, druckauftrag_id, work_order_id,
 	 *                      article_revision_id, parts_planned, plate_job_id,
-	 *                      ams_tray_id, file_path, file_name}
+	 *                      ams_tray_id, file_path, file_name, status,
+	 *                      error_message}
 	 * @return int Neue ID.
 	 */
 	public static function create( array $data ) {
 		global $wpdb;
+
+		$status = isset( $data['status'] ) && 'wartet_fach' === $data['status'] ? 'wartet_fach' : 'queued';
 
 		$wpdb->insert(
 			self::table(),
@@ -292,17 +298,56 @@ class BambuJobRepository {
 					: null,
 				'file_path'           => (string) $data['file_path'],
 				'file_name'           => (string) $data['file_name'],
-				'status'              => 'queued',
+				'status'              => $status,
 				'attempts'            => 0,
 				'created_at'          => current_time( 'mysql', true ),
+				'error_message'       => isset( $data['error_message'] ) && '' !== (string) $data['error_message'] ? (string) $data['error_message'] : null,
 			),
-			array( '%s', '%d', '%d', '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%d', '%s' )
+			array( '%s', '%d', '%d', '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%d', '%s', '%s' )
 		);
 
 		// Die Bridge klingeln: Sie holt den Auftrag sofort statt beim nächsten Nachfragen.
-		\Lindenweg16\Modules\Betrieb\Doorbell::ring( 'bambu', (string) $data['printer_id'] );
+		if ( 'queued' === $status ) {
+			\Lindenweg16\Modules\Betrieb\Doorbell::ring( 'bambu', (string) $data['printer_id'] );
+		}
 
 		return (int) $wpdb->insert_id;
+	}
+
+	/**
+	 * AMS-Fach für einen wartenden Job setzen und ihn für die Bridge
+	 * freigeben (wartet_fach → queued). Bei „queued“ wird nur das Fach
+	 * getauscht, solange die Bridge den Job noch nicht übernommen hat.
+	 *
+	 * @param int $id      Job.
+	 * @param int $tray_id Globales AMS-Fach (Einheit * 4 + Fach).
+	 * @return bool
+	 */
+	public static function assign_tray( $id, $tray_id ) {
+		global $wpdb;
+
+		$job = self::find( $id );
+
+		if ( ! $job ) {
+			return false;
+		}
+
+		$updated = $wpdb->query(
+			$wpdb->prepare(
+				'UPDATE ' . self::table() . " SET ams_tray_id = %d, status = 'queued', error_message = NULL, updated_at = %s WHERE id = %d AND status IN ('wartet_fach','queued')", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				max( 0, min( 255, (int) $tray_id ) ),
+				current_time( 'mysql', true ),
+				(int) $id
+			)
+		);
+
+		if ( (int) $updated < 1 ) {
+			return false;
+		}
+
+		\Lindenweg16\Modules\Betrieb\Doorbell::ring( 'bambu', (string) $job->printer_id );
+
+		return true;
 	}
 
 	/**

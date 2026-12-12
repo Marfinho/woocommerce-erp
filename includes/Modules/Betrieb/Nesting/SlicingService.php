@@ -13,7 +13,9 @@ defined( 'ABSPATH' ) || exit;
 use Lindenweg16\Core\AuditLog;
 use Lindenweg16\Core\Installer;
 use Lindenweg16\Core\Settings;
+use Lindenweg16\Modules\Betrieb\Bambu\AmsTrayMatcher;
 use Lindenweg16\Modules\Betrieb\Bambu\BambuJobRepository;
+use Lindenweg16\Modules\Betrieb\Bambu\BambuPrinterRepository;
 use Lindenweg16\Modules\Betrieb\Bambu\BambuService;
 use Lindenweg16\Modules\Betrieb\RevisionRepository;
 
@@ -193,21 +195,51 @@ class SlicingService {
 			return;
 		}
 
+		// Ohne AMS-Fach startet die Bridge den Druck mit dem gerade
+		// geladenen Filament – live so mit falscher Farbe passiert. Passt
+		// kein Fach eindeutig zur Revision, bleibt der Auftrag liegen, bis
+		// jemand das Fach wählt.
+		$tray = self::tray_for_plate( $plate );
+
 		$job_id = BambuJobRepository::create(
 			array(
-				'printer_id'   => $plate->printer_id,
-				'plate_job_id' => $plate_job_id,
-				'file_path'    => $file_path,
-				'file_name'    => $file_name,
+				'printer_id'    => $plate->printer_id,
+				'plate_job_id'  => $plate_job_id,
+				'file_path'     => $file_path,
+				'file_name'     => $file_name,
+				'ams_tray_id'   => $tray['tray'],
+				'status'        => null === $tray['tray'] ? 'wartet_fach' : 'queued',
+				'error_message' => $tray['reason'],
 			)
 		);
 
 		if ( $job_id ) {
 			PlateJobRepository::set_status( $plate_job_id, 'geslict', array( 'bambu_job_id' => $job_id ) );
-			AuditLog::record( 'bambu_platte_geslict', 'bambu_plate_job', $plate_job_id, array( 'bambu_job_id' => $job_id ) );
+			AuditLog::record( 'bambu_platte_geslict', 'bambu_plate_job', $plate_job_id, array( 'bambu_job_id' => $job_id, 'ams_fach' => $tray['tray'], 'hinweis' => $tray['reason'] ) );
 		} else {
 			PlateJobRepository::set_status( $plate_job_id, 'fehlgeschlagen' );
 		}
+	}
+
+	/**
+	 * AMS-Fach für eine Platte: Material und Farbe des ersten Artikels
+	 * (wie bei der Profilwahl in enqueue_plate()) gegen die vom Drucker
+	 * gemeldeten Fächer.
+	 *
+	 * @param object $plate Platte.
+	 * @return array {tray: int|null, reason: string}
+	 */
+	protected static function tray_for_plate( $plate ) {
+		$placements = json_decode( (string) $plate->placements, true );
+		$article_id = is_array( $placements ) && ! empty( $placements['items'][0]['article_id'] ) ? (int) $placements['items'][0]['article_id'] : 0;
+		$revision   = $article_id ? RevisionRepository::active_for_article( $article_id ) : null;
+		$printer    = BambuPrinterRepository::find_by_printer_id( (string) $plate->printer_id );
+
+		if ( ! $revision || ! $printer ) {
+			return array( 'tray' => null, 'reason' => __( 'Material oder Drucker der Platte unbekannt, deshalb lässt sich kein AMS-Fach wählen.', 'lindenweg16' ) );
+		}
+
+		return AmsTrayMatcher::pick( (string) $revision['material'], (string) $revision['color'], BambuPrinterRepository::ams_units( $printer ) );
 	}
 
 	/**

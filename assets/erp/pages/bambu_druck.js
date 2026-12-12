@@ -293,6 +293,21 @@
 				} }, 'Erneut einreihen');
 				row.appendChild(again);
 			}
+			if (j.can_tray) {
+				var pr = (data.printers || []).filter(function (p) { return p.printer_id === j.printer_id; })[0];
+				var trays = pr && pr.trays ? pr.trays : [];
+				if (j.status === 'wartet_fach') {
+					main.appendChild(h('div', { class: 'notice warn' }, (j.error ? j.error + ' ' : '') + 'Der Auftrag startet erst, wenn du ein AMS-Fach wählst.'));
+				}
+				if (trays.length) {
+					var traySel = select(trayOptions(pr).filter(function (o) { return o[0] !== ''; }), j.tray !== null ? String(j.tray) : '');
+					traySel.setAttribute('aria-label', 'AMS-Fach für Auftrag #' + j.id);
+					var trayBtn = h('button', { class: 'btn' + (j.status === 'wartet_fach' ? ' primary' : ''), type: 'button', onclick: function () {
+						post(trayBtn, 'bambu/auftraege/' + j.id + '/fach', { ams_tray_id: traySel.value }, function (r) { UI.toast(r.message); }).then(function () { load(true); });
+					} }, j.status === 'wartet_fach' ? 'Fach wählen und freigeben' : 'Fach ändern');
+					row.appendChild(h('div', { class: 'label-area' }, traySel, trayBtn));
+				}
+			}
 			if (j.can_cancel) {
 				var cancel = h('button', { class: 'btn', type: 'button', onclick: function () {
 					if (!window.confirm('Diesen wartenden Auftrag abbrechen? Die hochgeladene Datei wird gelöscht.')) { return; }

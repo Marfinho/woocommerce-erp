@@ -7,6 +7,15 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.123.4] – 2026-12-12
+
+### Behoben: Automatisch geslicte Platten druckten mit falscher Farbe
+- Geslicte Platten kamen ohne AMS-Fach in die Warteschlange. Die Bridge startete den Druck dann ohne AMS, mit dem gerade geladenen Filament.
+- Das ERP wählt jetzt das AMS-Fach, dessen Material und gemeldete Farbe zur Revision des ersten Artikels passen (`AmsTrayMatcher`). Grundlage ist die Farbe des Fachs, nicht die Filament-ID: Weiß, Beige und Lila tragen alle GFA01.
+- Passt kein Fach eindeutig (keine Farbe in der Revision, Farbe nicht im AMS, zwei ähnliche Rollen), bleibt der Auftrag im Status „Wartet auf AMS-Fach“. Die Bridge holt ihn nicht ab.
+- Auf der Seite Bambu-Lab-Drucker → Aufträge wählst du dann das Fach und gibst den Auftrag frei (`POST bambu/auftraege/{id}/fach`). Bei wartenden Aufträgen lässt sich das Fach dort auch ändern.
+- Test in `tests/AmsTrayMatcherTest.php`.
+
 ## [0.123.3] – 2026-12-12
 
 ### Behoben: „Platten berechnen“ endete mit „kritischer Fehler“

@@ -63,6 +63,7 @@ class BambuDruck {
 	 * Zustandsgruppen der Druckaufträge für die Oberfläche.
 	 */
 	const GROUPS = array(
+		'wartet_fach' => 'wartend',
 		'queued'    => 'wartend',
 		'claimed'   => 'laeuft',
 		'uploading' => 'laeuft',
@@ -98,6 +99,7 @@ class BambuDruck {
 		self::route( 'bambu/auftraege/(?P<id>\d+)/abbrechen', 'POST', 'job_cancel', $jobs );
 		self::route( 'bambu/auftraege/(?P<id>\d+)/klaeren', 'POST', 'job_resolve', $jobs );
 		self::route( 'bambu/auftraege/(?P<id>\d+)/erneut', 'POST', 'job_requeue', $jobs );
+		self::route( 'bambu/auftraege/(?P<id>\d+)/fach', 'POST', 'job_tray', $jobs );
 
 		self::route( 'bambu/slicing', 'GET', 'profiles', $profile );
 		self::route( 'bambu/slicing/profil', 'POST', 'profile_save', $edit );
@@ -209,6 +211,7 @@ class BambuDruck {
 	 */
 	public static function job_status_text( $status ) {
 		$labels = array(
+			'wartet_fach' => __( 'Wartet auf AMS-Fach', 'lindenweg16' ),
 			'queued'    => __( 'Wartet auf den Drucker', 'lindenweg16' ),
 			'claimed'   => __( 'Von der Bridge übernommen', 'lindenweg16' ),
 			'uploading' => __( 'Wird zum Drucker übertragen', 'lindenweg16' ),
@@ -231,7 +234,18 @@ class BambuDruck {
 	 * @return bool
 	 */
 	public static function can_cancel( $status ) {
-		return 'queued' === (string) $status;
+		return in_array( (string) $status, array( 'queued', 'wartet_fach' ), true );
+	}
+
+	/**
+	 * Darf das AMS-Fach noch gewählt oder getauscht werden? Solange die
+	 * Bridge den Auftrag nicht übernommen hat.
+	 *
+	 * @param string $status Status.
+	 * @return bool
+	 */
+	public static function can_assign_tray( $status ) {
+		return in_array( (string) $status, array( 'queued', 'wartet_fach' ), true );
 	}
 
 	/**
@@ -672,6 +686,8 @@ class BambuDruck {
 				'actual_min' => null !== $job->actual_print_minutes ? (float) $job->actual_print_minutes : null,
 				'error'      => (string) $job->error_message,
 				'can_cancel' => self::can_cancel( $job->status ),
+				'can_tray'   => self::can_assign_tray( $job->status ),
+				'tray'       => null !== $job->ams_tray_id ? (int) $job->ams_tray_id : null,
 				'can_resolve' => self::can_resolve( $job->status ),
 				'can_requeue' => BambuJobRepository::can_requeue( $job->status ) && is_file( (string) $job->file_path ),
 			);
@@ -785,7 +801,7 @@ class BambuDruck {
 
 		$updated = $wpdb->query(
 			$wpdb->prepare(
-				'UPDATE ' . BambuJobRepository::table() . " SET status = 'cancelled', updated_at = %s, locked_at = NULL WHERE id = %d AND status = 'queued'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				'UPDATE ' . BambuJobRepository::table() . " SET status = 'cancelled', updated_at = %s, locked_at = NULL WHERE id = %d AND status IN ('queued','wartet_fach')", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				current_time( 'mysql', true ),
 				$id
 			)
@@ -846,6 +862,35 @@ class BambuDruck {
 				? __( 'Als fertig gebucht.', 'lindenweg16' )
 				: __( 'Als fehlgeschlagen markiert.', 'lindenweg16' )
 		);
+	}
+
+	/**
+	 * AMS-Fach für einen wartenden Auftrag wählen und ihn freigeben.
+	 *
+	 * @param WP_REST_Request $request Anfrage (ams_tray_id).
+	 * @return WP_REST_Response
+	 */
+	public static function job_tray( WP_REST_Request $request ) {
+		$id   = (int) $request['id'];
+		$body = self::body( $request );
+		$tray = self::clean_tray( isset( $body['ams_tray_id'] ) ? $body['ams_tray_id'] : null );
+		$job  = BambuJobRepository::find( $id );
+
+		if ( ! $job ) {
+			return self::fail( __( 'Diesen Druckauftrag gibt es nicht (mehr). Bitte die Liste neu laden.', 'lindenweg16' ), 404 );
+		}
+
+		if ( null === $tray ) {
+			return self::fail( __( 'Bitte ein AMS-Fach wählen.', 'lindenweg16' ) );
+		}
+
+		if ( ! self::can_assign_tray( $job->status ) || ! BambuJobRepository::assign_tray( $id, $tray ) ) {
+			return self::fail( __( 'Dieser Auftrag wurde schon vom Drucker übernommen. Das Fach lässt sich nicht mehr ändern.', 'lindenweg16' ), 409 );
+		}
+
+		AuditLog::record( 'bambu_druckjob_fach_gewaehlt', 'bambu_job', $id, array( 'ams_fach' => $tray ) );
+
+		return self::done( __( 'Fach gesetzt. Der Auftrag startet, sobald der Drucker frei und die Platte als frei bestätigt ist.', 'lindenweg16' ) );
 	}
 
 	/**
