@@ -93,11 +93,33 @@
 			body.appendChild(h('div', { class: 'kt-bar' },
 				h('button', { class: 'btn', type: 'button', onclick: list }, '← Alle Inventuren'),
 				h('b', null, d.code + ' · ' + d.title)));
-			body.appendChild(h('div', { class: 'grid tiles' },
-				k.tile('Gezählt', s.counted + ' von ' + s.lines),
-				k.tile('Mit Differenz', s.with_diff),
-				k.tile('Differenz Stück', q3(s.diff_qty)),
-				s.diff_value !== null ? k.tile('Differenz Wert', k.eur(s.diff_value), 'Soll ' + k.eur(s.expected_value)) : null));
+			var tilesBox = h('div', { class: 'grid tiles' });
+			body.appendChild(tilesBox);
+			paintTiles();
+
+			// Kacheln aus den Zeilen neu rechnen (wie Inventur::summary()), damit sie nach jedem Zählen stimmen.
+			function paintTiles() {
+				var withValue = d.summary.diff_value !== null;
+				s = { lines: d.lines.length, counted: 0, open: 0, with_diff: 0, diff_qty: 0, diff_value: 0, expected_value: 0 };
+				d.lines.forEach(function (l) {
+					var unit = l.unit_value === null ? 0 : l.unit_value;
+					s.expected_value += l.expected * unit;
+					if (l.counted === null) { s.open++; return; }
+					s.counted++;
+					var diff = l.counted - l.expected;
+					if (Math.abs(diff) >= 0.0005) { s.with_diff++; s.diff_qty += diff; s.diff_value += diff * unit; }
+				});
+				s.diff_qty = Math.round(s.diff_qty * 1000) / 1000;
+				s.diff_value = withValue ? Math.round(s.diff_value * 100) / 100 : null;
+				s.expected_value = withValue ? Math.round(s.expected_value * 100) / 100 : null;
+				tilesBox.textContent = '';
+				[
+					k.tile('Gezählt', s.counted + ' von ' + s.lines),
+					k.tile('Mit Differenz', s.with_diff),
+					k.tile('Differenz Stück', q3(s.diff_qty)),
+					s.diff_value !== null ? k.tile('Differenz Wert', k.eur(s.diff_value), 'Soll ' + k.eur(s.expected_value)) : null
+				].forEach(function (t) { if (t) { tilesBox.appendChild(t); } });
+			}
 
 			var search = k.input(state.q, { type: 'search', placeholder: 'SKU, Name, Barcode oder Platz …', 'aria-label': 'Suchen' });
 			var visible = [];
@@ -119,9 +141,13 @@
 				acts.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () { addDialog(d); } }, '+ Artikel nachtragen'));
 				if (d.can_close) {
 					acts.appendChild(h('button', { class: 'btn primary', type: 'button', onclick: function () {
-						k.confirmDo('Inventur abschließen', s.with_diff + ' Zeilen mit Differenz werden als Korrektur gebucht. ' + s.open + ' nicht gezählte Zeilen bleiben unverändert. Danach lässt sich nichts mehr zählen.', 'Abschließen und buchen', function () {
-							return ui.api('inventur/' + d.id + '/abschliessen', { method: 'POST', body: {} });
-						}, function () { detail(d.id); });
+						// Vor dem Abschluss den Stand vom Server holen: dort wird gebucht, und ein anderes Gerät zählt vielleicht mit.
+						ui.api('inventur/' + d.id).then(function (fresh) {
+							var f = fresh.summary;
+							k.confirmDo('Inventur abschließen', f.with_diff + ' Zeilen mit Differenz werden als Korrektur gebucht. ' + f.open + ' nicht gezählte Zeilen bleiben unverändert. Danach lässt sich nichts mehr zählen.', 'Abschließen und buchen', function () {
+								return ui.api('inventur/' + d.id + '/abschliessen', { method: 'POST', body: {} });
+							}, function () { detail(d.id); });
+						}).catch(function (e) { ui.toast(e.message, true); });
 					} }, 'Abschließen'));
 				}
 			}
@@ -139,6 +165,7 @@
 					l.counted = value === '' ? null : parseFloat(String(value).replace(',', '.'));
 					input.value = value === '' ? '' : q3(l.counted);
 					mark();
+					paintTiles();
 				}).catch(function (e) { ui.toast(e.message, true); });
 			}
 

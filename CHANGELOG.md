@@ -7,6 +7,13 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.123.2] – 2026-12-12
+
+### Behoben: Inventur zeigte „Gezählt 0“ trotz gezählter Zeilen
+- Die Kacheln „Gezählt“, „Mit Differenz“ und „Differenz Stück/Wert“ blieben auf dem Stand vom Öffnen der Inventur. Gezählte Mengen waren gespeichert, nur die Anzeige war alt.
+- Die Kacheln rechnen sich jetzt nach jeder Zählung neu.
+- Der Dialog „Inventur abschließen“ holt vor dem Anzeigen den aktuellen Stand vom Server. Er nennt damit die richtige Zahl der Zeilen mit Differenz und der nicht gezählten Zeilen.
+
 ## [0.123.1] – 2026-12-11
 
 ### Behoben: ERP-Mails fehlten im Gesendet-Ordner
