@@ -34,6 +34,7 @@ use Lindenweg16\Modules\Betrieb\Nesting\MeshOutline;
 use Lindenweg16\Modules\Betrieb\Nesting\PlateJobRepository;
 use Lindenweg16\Modules\Betrieb\Nesting\PlateService;
 use Lindenweg16\Modules\Betrieb\Nesting\Polygon;
+use Lindenweg16\Modules\Betrieb\Nesting\ProcessSettings;
 use Lindenweg16\Modules\Betrieb\Nesting\Silhouette;
 use Lindenweg16\Modules\Betrieb\Nesting\SlicingProfileRepository;
 use Lindenweg16\Modules\Betrieb\ModelFile;
@@ -104,6 +105,8 @@ class BambuDruck {
 		self::route( 'bambu/slicing', 'GET', 'profiles', $profile );
 		self::route( 'bambu/slicing/profil', 'POST', 'profile_save', $edit );
 		self::route( 'bambu/slicing/profil/(?P<id>\d+)/loeschen', 'POST', 'profile_delete', $edit );
+		self::route( 'bambu/slicing/profil/(?P<id>\d+)/einstellungen', 'GET', 'profile_settings', $profile );
+		self::route( 'bambu/slicing/profil/(?P<id>\d+)/einstellungen', 'POST', 'profile_settings_save', $edit );
 	}
 
 	/**
@@ -1024,6 +1027,7 @@ class BambuDruck {
 				'color_label' => $filament ? (string) $filament->label : '',
 				'model'       => $profile->printer_model,
 				'files_ok'    => $complete,
+				'settings'    => count( ProcessSettings::for_profile( (int) $profile->id ) ),
 				'updated'     => self::ts( $profile->updated_at ? $profile->updated_at : $profile->created_at ),
 			);
 		}
@@ -1165,8 +1169,104 @@ class BambuDruck {
 			return self::fail( __( 'Das Profil konnte nicht gelöscht werden.', 'lindenweg16' ), 500 );
 		}
 
+		ProcessSettings::forget( $id );
+
 		AuditLog::record( 'slicing_profil_geloescht', 'slicing_profile', $id, array( 'material' => $profile->material, 'modell' => $profile->printer_model, 'farbe' => $profile->color ) );
 
 		return self::done( __( 'Profil gelöscht.', 'lindenweg16' ) );
+	}
+	/**
+	 * Slicer-Einstellungen eines Profils: Felder, gespeicherte Werte und
+	 * die Werte aus der hochgeladenen Prozessdatei.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response
+	 */
+	public static function profile_settings( WP_REST_Request $request ) {
+		$id      = (int) $request['id'];
+		$profile = SlicingProfileRepository::find( $id );
+
+		if ( ! $profile ) {
+			return self::fail( __( 'Dieses Profil gibt es nicht (mehr). Bitte die Seite neu laden.', 'lindenweg16' ), 404 );
+		}
+
+		$path = SlicingProfileRepository::safe_path( $profile->process_profile_path );
+		$file = '' !== $path ? ProcessSettings::file_values( (string) file_get_contents( $path ) ) : array(); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+
+		return new WP_REST_Response( self::settings_payload( $profile, $file, ProcessSettings::for_profile( $id ) ) );
+	}
+
+	/**
+	 * Antwort für die Einstellungsmaske (reine Logik, getestet).
+	 *
+	 * @param object $profile Profilzeile.
+	 * @param array  $file    Werte aus der Prozessdatei.
+	 * @param array  $saved   Im ERP gespeicherte Werte.
+	 * @return array
+	 */
+	public static function settings_payload( $profile, array $file, array $saved ) {
+		$fields = array();
+
+		foreach ( ProcessSettings::fields() as $key => $def ) {
+			$options = array();
+			foreach ( isset( $def['options'] ) ? $def['options'] : array() as $value => $label ) {
+				$options[] = array( (string) $value, $label );
+			}
+
+			// Ohne ERP-Wert schaltet das ERP den Brim trotzdem ab (ProcessOverrides).
+			$base = isset( $file[ $key ] ) ? $file[ $key ] : '';
+			if ( 'brim_type' === $key ) {
+				$base = 'no_brim';
+			}
+
+			$fields[] = array(
+				'key'     => $key,
+				'label'   => $def['label'],
+				'type'    => $def['type'],
+				'unit'    => isset( $def['unit'] ) ? $def['unit'] : '',
+				'min'     => isset( $def['min'] ) ? $def['min'] : null,
+				'max'     => isset( $def['max'] ) ? $def['max'] : null,
+				'options' => $options,
+				'value'   => isset( $saved[ $key ] ) ? rtrim( $saved[ $key ], '%' ) : '',
+				'base'    => rtrim( $base, '%' ),
+			);
+		}
+
+		return array(
+			'id'     => (int) $profile->id,
+			'title'  => $profile->material . ' · ' . $profile->printer_model,
+			'fields' => $fields,
+		);
+	}
+
+	/**
+	 * Slicer-Einstellungen eines Profils speichern. Leere Felder nehmen
+	 * wieder den Wert aus der Profildatei.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response
+	 */
+	public static function profile_settings_save( WP_REST_Request $request ) {
+		$id      = (int) $request['id'];
+		$profile = SlicingProfileRepository::find( $id );
+
+		if ( ! $profile ) {
+			return self::fail( __( 'Dieses Profil gibt es nicht (mehr). Bitte die Seite neu laden.', 'lindenweg16' ), 404 );
+		}
+
+		$body   = self::body( $request );
+		$input  = isset( $body['values'] ) && is_array( $body['values'] ) ? $body['values'] : array();
+		$result = ProcessSettings::clean( $input );
+
+		if ( ! empty( $result['errors'] ) ) {
+			return self::fail( implode( ' ', $result['errors'] ) );
+		}
+
+		$before = ProcessSettings::for_profile( $id );
+		ProcessSettings::save( $id, $result['values'] );
+
+		AuditLog::record( 'slicing_einstellungen_geaendert', 'slicing_profile', $id, array( 'vorher' => $before, 'nachher' => $result['values'] ) );
+
+		return self::done( __( 'Slicer-Einstellungen gespeichert. Sie gelten für Platten, die ab jetzt geslict werden.', 'lindenweg16' ), array( 'values' => $result['values'] ) );
 	}
 }

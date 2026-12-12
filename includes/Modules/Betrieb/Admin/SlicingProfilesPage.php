@@ -150,7 +150,9 @@ class SlicingProfilesPage {
 		check_admin_referer( self::NONCE );
 
 		$id = isset( $_POST['profile_id'] ) ? (int) $_POST['profile_id'] : 0;
-		SlicingProfileRepository::delete( $id );
+		if ( SlicingProfileRepository::delete( $id ) ) {
+			\Lindenweg16\Modules\Betrieb\Nesting\ProcessSettings::forget( $id );
+		}
 
 		$this->redirect( __( 'Profil gelöscht.', 'lindenweg16' ) );
 	}
