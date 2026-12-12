@@ -60,10 +60,17 @@ class AmsTrayMatcherTest extends TestCase {
 		$this->assertNull( AmsTrayMatcher::pick( 'PLA', 'schwarz', $this->ams() )['tray'] );
 	}
 
-	public function test_zwei_weisse_rollen_nicht_eindeutig() {
+	public function test_zwei_weisse_rollen_erstes_fach() {
+		// Stand 12.12.2026: Weiß in Fach 3 und 4 – das erste gilt, der Drucker wechselt selbst.
 		$ams = $this->ams();
-		$ams[0]['trays'][0]['color'] = 'FAFAFAFF';
-		$this->assertNull( AmsTrayMatcher::pick( 'PLA', 'weiß', $ams )['tray'] );
+		$ams[0]['trays'][2]['color'] = 'FFFFFFFF';
+		$this->assertSame( 2, AmsTrayMatcher::pick( 'PLA', 'weiß', $ams )['tray'] );
+	}
+
+	public function test_naeheres_aber_spaeteres_fach_verliert() {
+		$ams = $this->ams();
+		$ams[0]['trays'][0]['color'] = 'F0F0F0FF';
+		$this->assertSame( 0, AmsTrayMatcher::pick( 'PLA', 'weiß', $ams )['tray'] );
 	}
 
 	public function test_leere_rolle_zaehlt_nicht() {
