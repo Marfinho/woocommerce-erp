@@ -18,8 +18,10 @@ defined( 'ABSPATH' ) || exit;
  * dafür nicht: Sie steht für eine Filamentsorte, nicht für eine Farbe –
  * Weiß, Beige und Lila tragen dieselbe ID.
  *
- * Passt kein Fach eindeutig, gibt es kein Fach. Der Aufrufer startet den
- * Druck dann nicht, statt mit falscher Farbe zu drucken.
+ * Passen mehrere Fächer, gilt das erste (kleinste Fachnummer). Der Drucker
+ * wechselt bei leerer Rolle selbst zur nächsten gleichen Rolle. Passt kein
+ * Fach, gibt es kein Fach. Der Aufrufer startet den Druck dann nicht,
+ * statt mit falscher Farbe zu drucken.
  */
 class AmsTrayMatcher {
 
@@ -27,12 +29,6 @@ class AmsTrayMatcher {
 	 * Größter Farbabstand (RGB, euklidisch), der noch als „passt“ gilt.
 	 */
 	const MAX_DISTANCE = 90.0;
-
-	/**
-	 * So viel weiter weg muss das zweitbeste Fach liegen, damit die Wahl
-	 * eindeutig ist.
-	 */
-	const MIN_GAP = 40.0;
 
 	/**
 	 * Farbnamen, wie sie in Revisionen und Slicing-Profilen stehen.
@@ -126,26 +122,27 @@ class AmsTrayMatcher {
 			}
 		}
 
+		// Nur Fächer in passender Farbe, davon das erste.
+		$scored = array_values(
+			array_filter(
+				$scored,
+				static function ( $row ) {
+					return $row['distance'] <= self::MAX_DISTANCE;
+				}
+			)
+		);
 		usort(
 			$scored,
 			static function ( $a, $b ) {
-				return $a['distance'] <=> $b['distance'];
+				return $a['tray'] <=> $b['tray'];
 			}
 		);
 
-		if ( ! $scored || $scored[0]['distance'] > self::MAX_DISTANCE ) {
+		if ( ! $scored ) {
 			return array(
 				'tray'   => null,
 				/* translators: 1: Material, 2: Farbe. */
 				'reason' => sprintf( __( 'Im AMS liegt kein %1$s in der Farbe „%2$s“.', 'lindenweg16' ), $material, (string) $color ),
-			);
-		}
-
-		if ( isset( $scored[1] ) && $scored[1]['distance'] - $scored[0]['distance'] < self::MIN_GAP ) {
-			return array(
-				'tray'   => null,
-				/* translators: 1: Material, 2: Farbe. */
-				'reason' => sprintf( __( 'Im AMS passen mehrere Fächer zu %1$s „%2$s“. Bitte das Fach selbst wählen.', 'lindenweg16' ), $material, (string) $color ),
 			);
 		}
 

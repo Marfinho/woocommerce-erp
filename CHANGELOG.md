@@ -7,6 +7,13 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.123.5] – 2026-12-12
+
+### Geändert: Bei mehreren passenden AMS-Fächern gilt das erste
+- Liegen mehrere Rollen in der passenden Farbe im AMS, wählt das ERP das Fach mit der kleinsten Nummer. Bisher hielt der Auftrag an („Wartet auf AMS-Fach“).
+- Der Drucker wechselt bei leerer Rolle selbst zur nächsten gleichen Rolle.
+- Passt kein Fach, hält der Auftrag weiter an.
+
 ## [0.123.4] – 2026-12-12
 
 ### Behoben: Automatisch geslicte Platten druckten mit falscher Farbe
