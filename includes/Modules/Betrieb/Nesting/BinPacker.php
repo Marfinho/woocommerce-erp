@@ -72,9 +72,15 @@ class BinPacker {
 	 *                                Polygonen [[[x,y], ...], ...], gilt
 	 *                                für jede Platte gleich (drucker-,
 	 *                                nicht plattenspezifisch).
+	 * @param float|null $budget_s Rechenzeit für weitere Reihenfolgen. Der
+	 *                              erste Lauf wird immer fertig gerechnet;
+	 *                              danach startet kein neuer Lauf mehr,
+	 *                              wenn das Budget verbraucht ist. null =
+	 *                              alle Reihenfolgen.
 	 * @return array {bins: [{placements: [{key,x,y,rotation_deg}]}, ...], errors: [{key,message}]}
 	 */
-	public static function arrange( array $parts, $bed_width_mm, $bed_height_mm, $margin_mm = 5.0, array $rotations = self::DEFAULT_ROTATIONS, array $exclusion_zones = array() ) {
+	public static function arrange( array $parts, $bed_width_mm, $bed_height_mm, $margin_mm = 5.0, array $rotations = self::DEFAULT_ROTATIONS, array $exclusion_zones = array(), $budget_s = null ) {
+		$started       = microtime( true );
 		$bed_width_mm  = (float) $bed_width_mm;
 		$bed_height_mm = (float) $bed_height_mm;
 		$margin_mm     = max( 0.0, (float) $margin_mm );
@@ -143,6 +149,13 @@ class BinPacker {
 		$best = null;
 
 		foreach ( $orders as $order ) {
+			// Viele Teile mit fein aufgelöster Hülle brauchen je Lauf viele
+			// Sekunden. Ohne Grenze lief die Vorschau mit 35 Teilen über die
+			// PHP-Laufzeit und endete im „kritischen Fehler“.
+			if ( null !== $best && null !== $budget_s && microtime( true ) - $started > (float) $budget_s ) {
+				break;
+			}
+
 			$sorted = $normalized;
 			usort( $sorted, $order );
 
