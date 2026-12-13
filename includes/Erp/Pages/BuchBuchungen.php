@@ -798,7 +798,7 @@ class BuchBuchungen {
 		return array(
 			'id'          => (int) $r->id,
 			'nummer'      => (string) $r->rechnungsnummer,
-			'bestellung'  => (string) $r->order_id,
+			'bestellung'  => InvoiceGenerator::reference_label( $r ),
 			'betrag'      => (float) $r->betrag,
 			'erstellt'    => (string) $r->erstellt_am,
 			'storniert'   => 1 === (int) $r->storniert,
@@ -825,7 +825,13 @@ class BuchBuchungen {
 		$status  = '';
 		$gebucht = array();
 
-		if ( function_exists( 'wc_get_order' ) ) {
+		if ( ! empty( $r->order_op_id ) ) {
+			$op = \Lindenweg16\Modules\Betrieb\OrderOpsRepository::find( (int) $r->order_op_id );
+			if ( $op ) {
+				$kunde  = AuftragRechnung::customer( $op )['name'];
+				$status = \Lindenweg16\Erp\Pages\Verkauf::invoice_label( (string) $op['invoice_status'] );
+			}
+		} elseif ( function_exists( 'wc_get_order' ) ) {
 			$order = wc_get_order( (int) $r->order_id );
 			if ( $order ) {
 				$kunde  = trim( (string) $order->get_formatted_billing_full_name() );

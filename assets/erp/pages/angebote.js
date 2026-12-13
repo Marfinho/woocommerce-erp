@@ -17,7 +17,7 @@
 		var timer = null;
 
 		var newBtn = h('button', { class: 'btn primary', type: 'button', onclick: function () { edit(null); } }, 'Neues Angebot');
-		ui.pageHead('Angebote', 'Angebote schreiben, als PDF verschicken und angenommene direkt zum Auftrag machen.', newBtn);
+		ui.pageHead('Angebote', 'Angebote schreiben, als PDF verschicken und angenommene direkt zum Auftrag machen. Verkauf vor Ort: Angebot ohne Kontakt, dann „Verkaufen + Rechnung“.', newBtn);
 		ui.view().appendChild(body);
 
 		function num(n) { return String(Math.round((Number(n) || 0) * 1000) / 1000).replace('.', ','); }
@@ -196,6 +196,9 @@
 					actions.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () { save().then(function (nq) { mailDialog(nq, o); }).catch(function () {}); } }, 'Per Mail senden'));
 					if (ui.can('verkauf.orders')) {
 						actions.appendChild(h('button', { class: 'btn primary', type: 'button', onclick: function () {
+							save().then(function (nq) { UI.rechnung(ui).sellDialog(nq, function () { open(nq.id); }); }).catch(function () {});
+						} }, 'Verkaufen + Rechnung'));
+						actions.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () {
 							save().then(function (nq) {
 								k.confirmDo('In Auftrag umwandeln', 'Es entsteht ein bestätigter Auftrag für ' + nq.recipient + ' über ' + k.eur(nq.total) + '. Die Artikel werden aus dem Lager ausgebucht.', 'Auftrag anlegen', function () {
 									return ui.api('angebote/' + nq.id + '/auftrag', { method: 'POST', body: {} });
@@ -217,7 +220,19 @@
 				actions.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () {
 					ui.api('angebote/' + q.id + '/kopie', { method: 'POST', body: {} }).then(function (r) { ui.toast('Kopie angelegt: ' + r.quote.number); paintEditor(r.quote, o); }).catch(function (e) { ui.toast(e.message, true); });
 				} }, 'Kopie'));
-				if (q.order_op_id) { body.appendChild(h('div', { class: 'notice kt-gap' }, 'Daraus wurde Auftrag A-' + q.order_op_id + ' (Verkauf → Aufträge).')); }
+				if (q.order_op_id) {
+					body.appendChild(h('div', { class: 'notice kt-gap' }, 'Daraus wurde Auftrag A-' + q.order_op_id + ' (Verkauf → Aufträge).'));
+					if (ui.can('verkauf.orders')) {
+						ui.api('auftraege?status=bestaetigt').then(function (d) {
+							var o2 = (d.orders || []).filter(function (x) { return x.id === q.order_op_id; })[0];
+							if (!o2) { return; }
+							var r = UI.rechnung(ui);
+							body.appendChild(h('div', { class: 'kt-gap' }, o2.invoice_number
+								? h('div', null, h('p', null, 'Rechnung ' + o2.invoice_number), r.buttons(q.order_op_id))
+								: h('button', { class: 'btn primary', type: 'button', onclick: function () { r.invoiceDialog(q.order_op_id, 'Auftrag A-' + q.order_op_id, function () { open(q.id); }); } }, 'Rechnung schreiben')));
+						}).catch(function () {});
+					}
+				}
 			}
 		}
 

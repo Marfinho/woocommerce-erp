@@ -887,7 +887,7 @@ class AccountingModule {
 			$url = wp_nonce_url( admin_url( 'admin-post.php?action=lw16_rechnung&id=' . $r->id ), 'lw16_rechnung_' . $r->id );
 			echo '<a href="' . esc_url( $url ) . '" target="_blank">' . esc_html( $r->rechnungsnummer ) . '</a>';
 			echo '</td>';
-			echo '<td>#' . esc_html( $r->order_id ) . '</td>';
+			echo '<td>' . esc_html( InvoiceGenerator::reference_label( $r ) ) . '</td>';
 			echo '<td>' . esc_html( self::euro( $r->betrag ) ) . '</td>';
 			echo '<td>' . esc_html( $r->erstellt_am ) . '</td>';
 			if ( $is_storniert ) {

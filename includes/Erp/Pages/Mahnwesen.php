@@ -423,16 +423,43 @@ class Mahnwesen {
 	 */
 	protected static function from_order( array $o ) {
 		$contact = $o['contact_id'] ? ContactRepository::find( (int) $o['contact_id'] ) : null;
+		$direct  = ! $contact && ! (int) $o['wc_order_id'] ? AuftragRechnung::customer( $o ) : null;
 
+		if ( $direct && $direct['lines'] ) {
+			return array_merge(
+				self::from_order_base( $o ),
+				array(
+					'company' => $direct['name'],
+					'person'  => '',
+					'email'   => $direct['email'],
+					'address' => $direct['lines'],
+				)
+			);
+		}
+
+		return array_merge(
+			self::from_order_base( $o ),
+			array(
+				'company' => $contact ? (string) $contact['company'] : __( 'ohne Kontakt', 'lindenweg16' ),
+				'person'  => $contact ? (string) $contact['contact_person'] : '',
+				'email'   => self::email_of( $contact ),
+				'address' => $contact ? array( (string) $contact['company'], (string) $contact['contact_person'], (string) $contact['street'], trim( $contact['zip'] . ' ' . $contact['city'] ) ) : array(),
+			)
+		);
+	}
+
+	/**
+	 * Felder eines Auftrags als Posten, die nicht vom Kunden abhängen.
+	 *
+	 * @param array $o Auftrag.
+	 * @return array
+	 */
+	protected static function from_order_base( array $o ) {
 		return array(
 			'kind'         => 'auftrag',
 			'id'           => (int) $o['id'],
 			'number'       => (int) $o['wc_order_id'] ? '#' . (int) $o['wc_order_id'] : 'A-' . (int) $o['id'],
 			'contact_id'   => (int) $o['contact_id'],
-			'company'      => $contact ? (string) $contact['company'] : __( 'ohne Kontakt', 'lindenweg16' ),
-			'person'       => $contact ? (string) $contact['contact_person'] : '',
-			'email'        => self::email_of( $contact ),
-			'address'      => $contact ? array( (string) $contact['company'], (string) $contact['contact_person'], (string) $contact['street'], trim( $contact['zip'] . ' ' . $contact['city'] ) ) : array(),
 			'business'     => 'B2C' !== (string) $o['customer_type'],
 			'value'        => round( OrderOpsRepository::order_value( $o ), 2 ),
 			'order_date'   => substr( (string) OrderOpsRepository::order_date( $o ), 0, 10 ),

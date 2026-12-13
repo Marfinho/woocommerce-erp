@@ -157,9 +157,9 @@ class ExportGenerator {
 		), ARRAY_A );
 
 		return self::build_csv(
-			array( 'ID', 'Bestellung_ID', 'Rechnungsnummer', 'Jahr', 'Laufnummer', 'Betrag', 'Storniert', 'Storno_von_ID', 'Storno_Grund', 'Hash', 'Erstellt_am' ),
+			array( 'ID', 'Bestellung_ID', 'Auftrag_ID', 'Rechnungsnummer', 'Jahr', 'Laufnummer', 'Betrag', 'Storniert', 'Storno_von_ID', 'Storno_Grund', 'Hash', 'Erstellt_am' ),
 			$rows,
-			array( 'id', 'order_id', 'rechnungsnummer', 'jahr', 'laufnummer', 'betrag', 'storniert', 'storno_von_id', 'storno_grund', 'hash', 'erstellt_am' )
+			array( 'id', 'order_id', 'order_op_id', 'rechnungsnummer', 'jahr', 'laufnummer', 'betrag', 'storniert', 'storno_von_id', 'storno_grund', 'hash', 'erstellt_am' )
 		);
 	}
 
