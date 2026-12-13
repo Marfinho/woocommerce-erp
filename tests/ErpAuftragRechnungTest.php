@@ -63,6 +63,24 @@ class ErpAuftragRechnungTest extends TestCase {
 		$this->assertCount( 1, $genau );
 	}
 
+	public function test_staffelrabatt_des_haendlerauftrags_steht_auf_der_rechnung() {
+		$items = array(
+			array( 'article_id' => 5, 'color' => '', 'qty' => 10, 'unit_price_gross' => 18.49, 'discountable' => 1 ),
+			array( 'article_id' => 6, 'color' => '', 'qty' => 1, 'unit_price_gross' => 5, 'discountable' => 0 ),
+		);
+		// 10 × 18,49 mit 15 % = 157,17; dazu 5 € ohne Rabatt.
+		$pos = AuftragRechnung::positions_from_items( $items, array( 5 => 'Brillenhalter', 6 => 'Versandkarton' ), 162.17, 15 );
+		$this->assertCount( 2, $pos );
+		$this->assertSame( 15.0, $pos[0]['discount_pct'] );
+		$this->assertSame( 0.0, $pos[1]['discount_pct'] );
+		$this->assertSame( 162.17, Angebote::totals( $pos, 0, 0, true )['total'] );
+
+		// Rundungsdifferenz nach unten wird als Ausgleich ausgewiesen, nie überberechnet.
+		$pos = AuftragRechnung::positions_from_items( $items, array(), 162.0, 15 );
+		$this->assertSame( 'Ausgleich laut Auftrag', $pos[2]['title'] );
+		$this->assertSame( 162.0, Angebote::totals( $pos, 0, 0, true )['total'] );
+	}
+
 	public function test_anschrift_ohne_doppelten_namen_und_leerzeilen() {
 		$this->assertSame(
 			array( 'Max Muster', 'Lindenweg 1', '12345 Ort' ),

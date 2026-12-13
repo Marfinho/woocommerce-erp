@@ -135,16 +135,19 @@ class AuftragRechnung {
 	/**
 	 * Positionen eines Auftrags ohne Angebot (Händlerauftrag von Hand).
 	 *
-	 * Die Einzelpreise der Auftragspositionen enthalten den Rabatt schon. Was
-	 * der Auftragswert darüber hinaus enthält (freie Positionen, Versand),
-	 * steht als eigene Zeile, damit die Rechnung den Auftragswert trifft.
+	 * Der festgeschriebene Rabatt des Auftrags (Staffel oder Händlerrabatt)
+	 * gilt für Positionen mit `discountable`; Aufträge aus einem Angebot
+	 * haben den Rabatt schon im Einzelpreis (`discountable` = 0). Weicht der
+	 * Auftragswert davon ab (freie Positionen, Rundung), steht der Rest als
+	 * eigene Zeile, damit die Rechnung den Auftragswert trifft.
 	 *
-	 * @param array $items Auftragspositionen {article_id, color, qty, unit_price_gross}.
-	 * @param array $names Artikel-ID => Bezeichnung.
-	 * @param float $value Auftragswert.
+	 * @param array $items    Auftragspositionen {article_id, color, qty, unit_price_gross, discountable}.
+	 * @param array $names    Artikel-ID => Bezeichnung.
+	 * @param float $value    Auftragswert.
+	 * @param float $discount Festgeschriebener Rabatt in Prozent.
 	 * @return array Positionen wie am Angebot.
 	 */
-	public static function positions_from_items( array $items, array $names, $value ) {
+	public static function positions_from_items( array $items, array $names, $value, $discount = 0.0 ) {
 		$out = array();
 		$sum = 0.0;
 
@@ -154,21 +157,22 @@ class AuftragRechnung {
 			$color = isset( $item['color'] ) ? trim( (string) $item['color'] ) : '';
 			$qty   = (float) $item['qty'];
 			$price = (float) $item['unit_price_gross'];
+			$pct   = ! isset( $item['discountable'] ) || (int) $item['discountable'] ? max( 0, min( 100, (float) $discount ) ) : 0.0;
 
 			$out[] = array(
 				'title'            => '' !== $color ? $title . ' (' . $color . ')' : $title,
 				'description'      => '',
 				'qty'              => $qty,
 				'unit_price_gross' => $price,
-				'discount_pct'     => 0,
+				'discount_pct'     => $pct,
 			);
-			$sum += round( $qty * $price, 2 );
+			$sum += round( $qty * $price * ( 1 - $pct / 100 ), 2 );
 		}
 
 		$rest = round( (float) $value - $sum, 2 );
-		if ( $rest > 0.004 ) {
+		if ( abs( $rest ) > 0.004 ) {
 			$out[] = array(
-				'title'            => __( 'Weitere Positionen laut Auftrag', 'lindenweg16' ),
+				'title'            => $rest > 0 ? __( 'Weitere Positionen laut Auftrag', 'lindenweg16' ) : __( 'Ausgleich laut Auftrag', 'lindenweg16' ),
 				'description'      => '',
 				'qty'              => 1,
 				'unit_price_gross' => $rest,
@@ -413,7 +417,7 @@ class AuftragRechnung {
 					$a = \Lindenweg16\Modules\Betrieb\ArticleRepository::find( (int) $item['article_id'] );
 					$names[ (int) $item['article_id'] ] = $a ? (string) $a['name'] : '';
 				}
-				$positions = self::positions_from_items( OrderOpsRepository::items( (int) $order['id'] ), $names, OrderOpsRepository::order_value( $order ) );
+				$positions = self::positions_from_items( OrderOpsRepository::items( (int) $order['id'] ), $names, OrderOpsRepository::order_value( $order ), (float) $order['applied_discount_pct'] );
 				$discount  = 0.0;
 				$shipping  = 0.0;
 			}
