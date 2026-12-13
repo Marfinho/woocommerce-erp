@@ -460,6 +460,24 @@
 		function mqSync() { iconBtn.style.display = mq.matches ? 'none' : 'inline-grid'; }
 		mqSync();
 		if (mq.addEventListener) { mq.addEventListener('change', mqSync); }
+
+		// Bildschirmtastatur: Solange ein Eingabefeld den Fokus hat und der sichtbare
+		// Bereich deutlich kleiner ist, die Leiste unten ausblenden (Klasse kb-open).
+		function editable(t) {
+			if (!t || !t.tagName) { return false; }
+			if (t.isContentEditable) { return true; }
+			if (t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') { return true; }
+			return t.tagName === 'INPUT' && !/^(button|submit|reset|checkbox|radio|range|color|file|image|hidden)$/i.test(t.type || '');
+		}
+		function kbSync() {
+			var vv = window.visualViewport;
+			var small = vv ? (window.innerHeight - vv.height * (vv.scale || 1)) > 120 : true;
+			var open = !mq.matches && editable(document.activeElement) && small;
+			el.app.classList.toggle('kb-open', open);
+		}
+		document.addEventListener('focusin', function () { setTimeout(kbSync, 300); });
+		document.addEventListener('focusout', function () { setTimeout(kbSync, 50); });
+		if (window.visualViewport) { window.visualViewport.addEventListener('resize', kbSync); }
 	}
 
 	function profileItems() {
