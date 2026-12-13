@@ -7,11 +7,21 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
-## [0.124.1] – 2026-12-13
+## [0.124.2] – 2026-12-13
 
 ### Behoben: Leiste unten am Handy rutscht in die Bildschirmmitte
-- Zu breiter Inhalt verbreitert die Seite nicht mehr seitlich (`.main` mit `overflow-x: clip`). Vorher zoomte das Handy heraus oder ließ seitlich schieben. Die Leiste unten stand dann nicht mehr am unteren Rand.
+- Zu breiter Inhalt verbreitert die Seite nicht mehr seitlich (`.main` mit `overflow-x: clip`, nur in Browsern, die `clip` kennen). Vorher zoomte das Handy heraus oder ließ seitlich schieben. Die Leiste unten stand dann nicht mehr am unteren Rand.
 - Solange die Bildschirmtastatur offen ist, blendet das ERP die Leiste unten aus (Klasse `kb-open`). iOS und Android schoben die Leiste sonst über die Tastatur in die Mitte.
+
+## [0.124.1] – 2026-12-13
+
+### Behoben: Gemischte Platten druckten nur das erste Bauteil
+- Auf Platte 29 (2 MFA, 1 BSM, 3 Wandanker) druckte der X1C nur die 2 MFA. BSM und Wandanker fehlten in der geslicten Datei.
+- Ursache: `PlateComposer` übernahm `Metadata/model_settings.config` unverändert aus der ersten Quelldatei. Die Datei nannte nur das erste Bauteil. OrcaSlicer slict aus einer Bambu-Projektdatei nur Objekte, die dort stehen.
+- `PlateComposer::model_settings()` schreibt die Datei jetzt neu: jedes Bauteil als Objekt, jede Kopie auf Platte 1. Plattenwerte der Quelldatei bleiben erhalten.
+- Lokal mit OrcaSlicer 2.4.2 geprüft: Platte 29 vorher 2 Objekte im G-Code, nachher alle 6.
+- Betrifft nur Platten, die nach dem Update berechnet werden. Schon berechnete Platten mit mehreren Artikeln neu planen.
+- Test in `tests/PlateComposerModelSettingsTest.php`.
 
 ## [0.124.0] – 2026-12-12
 
