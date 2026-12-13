@@ -262,6 +262,18 @@ class InvoiceGenerator {
 		$pdf->text( __( 'Vielen Dank für Deinen Einkauf bei Lindenweg16!', 'lindenweg16' ), 10 );
 		$pdf->set_color( Pdf::COLOR_TINTE );
 
+		// Bankverbindung als eigener Block unten.
+		$bank = \Lindenweg16\Erp\Kit::bank_lines( \Lindenweg16\Erp\Kit::company() );
+		if ( $bank ) {
+			$pdf->space( 18 );
+			$pdf->set_color( '#6E7882' );
+			$pdf->text( __( 'Bankverbindung', 'lindenweg16' ), 9, true );
+			foreach ( $bank as $line ) {
+				$pdf->text( $line, 9 );
+			}
+			$pdf->set_color( Pdf::COLOR_TINTE );
+		}
+
 		return $pdf;
 	}
 

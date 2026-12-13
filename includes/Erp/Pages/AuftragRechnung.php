@@ -327,12 +327,21 @@ class AuftragRechnung {
 			array(
 				'ok'          => true,
 				/* translators: 1: Rechnungsnummer, 2: Betrag. */
-				'message'     => sprintf( __( 'Verkauft. Rechnung %1$s über %2$s ist angelegt, die Ware ist ausgebucht.', 'lindenweg16' ), $result['number'], Kit::eur( $result['total'] ) ),
+				'message'     => sprintf( __( 'Verkauft. Rechnung %1$s über %2$s ist angelegt, die Ware ist ausgebucht.', 'lindenweg16' ), $result['number'], Kit::eur( $result['total'] ) ) . self::bank_hint(),
 				'order_op_id' => (int) $converted['order_op_id'],
 				'invoice'     => $result,
 			),
 			201
 		);
+	}
+
+	/**
+	 * Hinweis, wenn die Rechnung ohne Bankverbindung entstand.
+	 *
+	 * @return string
+	 */
+	protected static function bank_hint() {
+		return Kit::bank_lines( Kit::company() ) ? '' : ' ' . __( 'Achtung: In den Firmendaten fehlt die IBAN, die Rechnung zeigt keine Bankverbindung. Trage sie unter Profilmenü → Einstellungen → Plugin → Firmendaten ein.', 'lindenweg16' );
 	}
 
 	/**
@@ -348,7 +357,7 @@ class AuftragRechnung {
 			return Kit::fail( $result['message'], $result['status'] );
 		}
 
-		$result['message'] = sprintf( /* translators: %s: Nummer. */ __( 'Rechnung %s angelegt.', 'lindenweg16' ), $result['number'] );
+		$result['message'] = sprintf( /* translators: %s: Nummer. */ __( 'Rechnung %s angelegt.', 'lindenweg16' ), $result['number'] ) . self::bank_hint();
 
 		return new WP_REST_Response( $result, 201 );
 	}
@@ -564,7 +573,7 @@ class AuftragRechnung {
 			$pdf->text( $line, 10 );
 		}
 
-		Kit::letter_foot( $pdf );
+		Kit::letter_foot( $pdf, true );
 
 		return $pdf->output();
 	}

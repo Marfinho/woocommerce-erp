@@ -7,6 +7,13 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.125.1] – 2026-12-13
+
+### Geändert: Bankverbindung unten auf der Rechnung
+- Rechnungen zu ERP-Aufträgen und Shop-Rechnungen zeigen unten einen Block **Bankverbindung**: Kontoinhaber, Bank, IBAN, BIC (`Kit::bank_lines()`).
+- Neues Feld **Bank (Name)** in den Firmendaten (`firma_bank`).
+- Fehlt die IBAN, meldet das ERP das beim Anlegen der Rechnung.
+
 ## [0.125.0] – 2026-12-13
 
 ### Neu: Verkauf vor Ort mit Rechnung

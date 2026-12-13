@@ -32,6 +32,7 @@ class Settings {
 			'firma_telefon'             => '',
 			'firma_iban'                => '',
 			'firma_bic'                 => '',
+			'firma_bank'                => '',
 			// Buchhaltung.
 			'kleinunternehmer'          => 1,
 			'steuersatz_ruecklage'      => 25,
