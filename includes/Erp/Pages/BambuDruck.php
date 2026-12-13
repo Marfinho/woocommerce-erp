@@ -659,6 +659,57 @@ class BambuDruck {
 	}
 
 	/**
+	 * Bauteile einer Platte als kurzer Text, z. B. „2× HZ-MFA, 1× HZ-BSM“.
+	 *
+	 * @param array $items Positionen des Runs (qty, sku, article_id).
+	 * @return string
+	 */
+	public static function parts_text( array $items ) {
+		$parts = array();
+		foreach ( $items as $item ) {
+			$qty     = isset( $item['qty'] ) ? (int) $item['qty'] : 0;
+			$sku     = isset( $item['sku'] ) ? (string) $item['sku'] : '';
+			$parts[] = $qty . '× ' . ( '' !== $sku ? $sku : '#' . ( isset( $item['article_id'] ) ? (int) $item['article_id'] : 0 ) );
+		}
+
+		return implode( ', ', $parts );
+	}
+
+	/**
+	 * Werkstatt-Platte je Druckauftrag: Die Plattennummer im Workflow
+	 * („Platte 27“) ist die ID des Runs. Der Weg führt über die
+	 * Plattendatei (bambu_plate_jobs.bambu_job_id → runs.plate_job_id).
+	 *
+	 * @param array $job_ids Auftrags-IDs.
+	 * @return array Auftrags-ID => {id, parts}; parts z. B. „2× HZ-MFA, 1× HZ-BSM“.
+	 */
+	protected static function runs_for_jobs( array $job_ids ) {
+		global $wpdb;
+
+		$job_ids = array_values( array_filter( array_map( 'intval', $job_ids ) ) );
+		if ( ! $job_ids ) {
+			return array();
+		}
+
+		$in   = implode( ',', $job_ids );
+		$rows = $wpdb->get_results(
+			'SELECT p.bambu_job_id AS job_id, MAX(r.id) AS run_id FROM ' . PlateJobRepository::table() . ' p JOIN ' . \Lindenweg16\Erp\RunRepository::table() . " r ON r.plate_job_id = p.id WHERE p.bambu_job_id IN ($in) GROUP BY p.bambu_job_id", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- nur Ganzzahlen.
+			ARRAY_A
+		);
+
+		$out = array();
+		foreach ( (array) $rows as $row ) {
+			$run                         = \Lindenweg16\Erp\RunRepository::find( (int) $row['run_id'] );
+			$out[ (int) $row['job_id'] ] = array(
+				'id'    => (int) $row['run_id'],
+				'parts' => $run ? self::parts_text( (array) $run['items'] ) : '',
+			);
+		}
+
+		return $out;
+	}
+
+	/**
 	 * Aufträge aller Drucker (die letzten 200), Dateien zum Einreihen und
 	 * Upload-Grenze.
 	 *
@@ -671,9 +722,15 @@ class BambuDruck {
 			$names[ $printer['printer_id'] ] = $printer['name'];
 		}
 
+		$jobs = BambuJobRepository::list_for_admin( '', 200 );
+		$runs = self::runs_for_jobs( wp_list_pluck( $jobs, 'id' ) );
+
 		$rows = array();
-		foreach ( BambuJobRepository::list_for_admin( '', 200 ) as $job ) {
+		foreach ( $jobs as $job ) {
+			$run    = isset( $runs[ (int) $job->id ] ) ? $runs[ (int) $job->id ] : null;
 			$rows[] = array(
+				'run'        => $run ? (int) $run['id'] : 0,
+				'parts'      => $run ? $run['parts'] : '',
 				'id'         => (int) $job->id,
 				'printer_id' => $job->printer_id,
 				'printer'    => isset( $names[ $job->printer_id ] ) ? $names[ $job->printer_id ] : $job->printer_id,

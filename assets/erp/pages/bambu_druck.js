@@ -259,8 +259,12 @@
 			if (j.completed) { meta.push('fertig ' + UI.when(j.completed)); }
 			if (j.actual_min !== null) { meta.push('Ist-Druckzeit ' + UI.minTxt(Math.round(j.actual_min))); }
 
+			// Plattennummer wie im Workflow; die Datei nur klein darunter.
+			var title = j.run ? h('a', { href: '#/platte/' + j.run }, h('b', null, 'Platte ' + j.run)) : h('b', null, j.file);
+			if (j.run) { meta.unshift(j.file); }
 			var main = h('div', { class: 'row-main' },
-				h('b', null, j.file),
+				title,
+				j.parts ? h('div', null, j.parts) : null,
 				h('div', { class: 'row-tags' }, h('span', { class: 'tag ' + (j.status === 'unklar' ? 'later' : (GROUP_TAG[j.group] || '')) }, j.text)),
 				h('small', { class: 'muted' }, meta.join(' · ')));
 
