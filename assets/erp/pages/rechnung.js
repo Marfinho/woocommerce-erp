@@ -44,10 +44,24 @@
 			}).catch(function (e) { ui.toast(e.message, true); });
 		}
 
+		// Rechnung am ERP-Drucker (A4) drucken.
+		function printDialog(orderId) {
+			ui.api('auftraege/drucker').then(function (d) {
+				if (!d.printers.length) { ui.toast('Es ist kein ERP-Drucker angelegt. Lege ihn im Profilmenü unter Etikettendrucker an.', true); return; }
+				var sel = h('select', { class: 'field', name: 'printer' }, d.printers.map(function (p) {
+					return h('option', { value: p.id }, p.name + (p.online ? '' : ' (offline)'));
+				}));
+				k.formDialog('Rechnung drucken', [k.field('Drucker', sel, 'Die Rechnung geht als A4-Blatt in die Druckwarteschlange.')], 'Drucken', function () {
+					return ui.api('auftraege/' + orderId + '/rechnung/drucken', { method: 'POST', body: { printer: sel.value } });
+				});
+			}).catch(function (e) { ui.toast(e.message, true); });
+		}
+
 		// Knöpfe zu einer vorhandenen Rechnung.
 		function buttons(orderId) {
 			return h('div', { class: 'kt-actions' },
-				k.fileBtn('Rechnung PDF', 'auftraege/' + orderId + '/rechnung/pdf', true),
+				h('button', { class: 'btn primary', type: 'button', onclick: function () { printDialog(orderId); } }, 'Drucken'),
+				k.fileBtn('Rechnung PDF', 'auftraege/' + orderId + '/rechnung/pdf'),
 				h('button', { class: 'btn', type: 'button', onclick: function () { mailDialog(orderId); } }, 'Per Mail senden'));
 		}
 
@@ -79,6 +93,6 @@
 			});
 		}
 
-		return { sellDialog: sellDialog, invoiceDialog: invoiceDialog, buttons: buttons, mailDialog: mailDialog };
+		return { sellDialog: sellDialog, invoiceDialog: invoiceDialog, buttons: buttons, mailDialog: mailDialog, printDialog: printDialog };
 	};
 })();

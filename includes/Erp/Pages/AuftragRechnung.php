@@ -240,6 +240,8 @@ class AuftragRechnung {
 		register_rest_route( $ns, '/erp/auftraege/(?P<id>\d+)/rechnung', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'create' ), 'permission_callback' => $orders ) );
 		register_rest_route( $ns, '/erp/auftraege/(?P<id>\d+)/rechnung/pdf', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'pdf' ), 'permission_callback' => $orders ) );
 		register_rest_route( $ns, '/erp/auftraege/(?P<id>\d+)/rechnung/mail', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'mail_draft' ), 'permission_callback' => $orders ) );
+		register_rest_route( $ns, '/erp/auftraege/drucker', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'printers' ), 'permission_callback' => $orders ) );
+		register_rest_route( $ns, '/erp/auftraege/(?P<id>\d+)/rechnung/drucken', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'print_invoice' ), 'permission_callback' => $orders ) );
 		register_rest_route( $ns, '/erp/auftraege/(?P<id>\d+)/rechnung/senden', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'send' ), 'permission_callback' => $orders ) );
 	}
 
@@ -601,6 +603,49 @@ class AuftragRechnung {
 		}
 
 		return Kit::file_response( 'Rechnung-' . $r->rechnungsnummer . '.pdf', 'application/pdf', $content );
+	}
+
+	/**
+	 * ERP-Drucker für A4 (voreingestellter zuerst).
+	 *
+	 * @return WP_REST_Response
+	 */
+	public static function printers() {
+		return new WP_REST_Response( array( 'printers' => Verkauf::a4_printers() ) );
+	}
+
+	/**
+	 * Rechnungs-PDF an einen ERP-Drucker schicken (A4, Druckwarteschlange).
+	 *
+	 * @param WP_REST_Request $request Anfrage {printer}.
+	 * @return WP_REST_Response
+	 */
+	public static function print_invoice( WP_REST_Request $request ) {
+		$r       = InvoiceGenerator::get_by_order_op( (int) $request['id'] );
+		$content = $r ? self::stored_pdf( $r ) : null;
+		$in      = Kit::input( $request );
+
+		if ( null === $content ) {
+			return Kit::fail( __( 'Zu diesem Auftrag gibt es keine Rechnung.', 'lindenweg16' ), 404 );
+		}
+
+		$printer = isset( $in['printer'] ) ? sanitize_key( (string) $in['printer'] ) : '';
+		if ( '' === $printer ) {
+			$printer = sanitize_key( (string) \Lindenweg16\Core\Settings::get( 'lieferschein_druck_drucker', 'a4' ) );
+		}
+		if ( ! \Lindenweg16\Modules\Betrieb\PrintQueue\PrinterRepository::find_by_printer_id( $printer ) ) {
+			return Kit::fail( __( 'Diesen Drucker gibt es nicht. Bitte wähle einen aus der Liste.', 'lindenweg16' ) );
+		}
+
+		$job = \Lindenweg16\Modules\Betrieb\PrintQueue\PrintQueueService::enqueue_pdf_labels( $printer, $content, 'rechnung', 210, 297, 'A4' );
+
+		if ( ! $job ) {
+			return Kit::fail( __( 'Der Druckauftrag ließ sich nicht anlegen. Bitte noch einmal versuchen.', 'lindenweg16' ), 500 );
+		}
+
+		AuditLog::record( 'rechnung_gedruckt', 'rechnung', (int) $r->id, array( 'drucker' => $printer, 'job' => $job ) );
+
+		return new WP_REST_Response( array( 'ok' => true, 'job' => $job, 'message' => __( 'Rechnung ist in der Druckwarteschlange.', 'lindenweg16' ) ), 201 );
 	}
 
 	/**

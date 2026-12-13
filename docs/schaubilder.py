@@ -455,7 +455,7 @@ sb('vers-direktverkauf', 'Verkauf vor Ort mit Rechnung',
    du('Verkaufen + Rechnung', 'Zahlungsart und Rechnungsdatum wählen'),
    erp('Auftrag', 'Endkunde, Lagerabgang, kein Benutzerkonto'),
    erp('Rechnung', 'Nummer aus dem Shop-Nummernkreis, PDF, Journal'),
-   ok('PDF oder Mail', 'bar und PayPal bezahlt, Überweisung im Mahnwesen'))
+   ok('Drucken, PDF oder Mail', 'bar und PayPal bezahlt, Überweisung im Mahnwesen'))
 
 sb('vers-reklamation', 'Eine Reklamation durchlaufen',
    du('Fall anlegen', 'Bestellung oder frei, mit Grund'),

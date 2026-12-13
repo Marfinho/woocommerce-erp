@@ -15,7 +15,7 @@ und im Abschnitt „Umsetzungsstand“ der README.
 - Zahlungsart bar, PayPal oder Überweisung. Bar und PayPal gelten mit dem Rechnungsdatum als bezahlt. Überweisung bekommt ein Zahlungsziel (Vorgabe 14 Tage) und steht im Mahnwesen.
 - Die Rechnung läuft im selben Nummernkreis wie die Shop-Rechnungen (Tabelle `lw16_rechnungen`, Hash-Kette, Storno). Sie zeigt Rabatt je Zeile und auf alles, Lieferdatum und den Hinweis nach § 19 UStG. Das PDF liegt nach dem Anlegen unverändert im Dokumentenordner.
 - Die Einnahme wird mit der Rechnung ins Journal gebucht, wie bei Shop-Rechnungen.
-- Aufträge von Hand ohne Rechnung zeigen in der Auftragsliste **Rechnung schreiben**, mit Rechnung **Rechnung PDF** und **Per Mail senden** (`/erp/auftraege/{id}/rechnung`, `/pdf`, `/mail`, `/senden`). Das gilt auch für Händleraufträge.
+- Aufträge von Hand ohne Rechnung zeigen in der Auftragsliste **Rechnung schreiben**, mit Rechnung **Drucken**, **Rechnung PDF** und **Per Mail senden** (`/erp/auftraege/{id}/rechnung`, `/drucken`, `/pdf`, `/mail`, `/senden`). **Drucken** schickt das gespeicherte PDF als A4-Blatt an einen ERP-Drucker (Druckwarteschlange, voreingestellt „a4“). Das gilt auch für Händleraufträge.
 - Wird eine solche Rechnung storniert, gilt der Auftrag wieder als nicht berechnet. Danach lässt sich eine neue Rechnung schreiben.
 - Rechnungslisten und CSV-Export zeigen den Bezug `A-` plus Auftragsnummer. Das Mahnwesen zeigt den Namen vom Angebot.
 - Datenbank 70: `rechnungen.order_op_id`, `rechnungen.order_id` darf leer sein, `order_ops.payment_method`.
