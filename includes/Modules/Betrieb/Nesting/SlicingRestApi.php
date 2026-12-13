@@ -449,7 +449,23 @@ class SlicingRestApi {
 		$files = $request->get_file_params();
 
 		if ( empty( $files['datei']['tmp_name'] ) || UPLOAD_ERR_OK !== $files['datei']['error'] ) {
-			return new WP_Error( 'lw16_slicing_missing_upload', __( 'Keine Datei hochgeladen.', 'lindenweg16' ), array( 'status' => 400 ) );
+			// Zu große Ergebnisse verwirft PHP still (post_max_size,
+			// upload_max_filesize). Der Worker meldet dann nur einen
+			// allgemeinen Fehler – darum Größe und Grenzen protokollieren.
+			$details = self::upload_diagnostics( $files );
+			\Lindenweg16\Core\AuditLog::record( 'slicing_ergebnis_upload_abgelehnt', 'slicing_job', $id, $details );
+
+			return new WP_Error(
+				'lw16_slicing_missing_upload',
+				sprintf(
+					/* translators: 1: Größe der Anfrage, 2: post_max_size, 3: upload_max_filesize */
+					__( 'Keine Datei hochgeladen (Anfrage %1$s Byte, post_max_size %2$s, upload_max_filesize %3$s).', 'lindenweg16' ),
+					$details['content_length'],
+					$details['post_max_size'],
+					$details['upload_max_filesize']
+				),
+				array( 'status' => 400 )
+			);
 		}
 
 		$result = SlicingService::handle_result_upload( $id, $files['datei']['tmp_name'], $files['datei']['name'] );
@@ -459,6 +475,23 @@ class SlicingRestApi {
 		}
 
 		return new WP_REST_Response( array( 'ok' => true ), 200 );
+	}
+
+	/**
+	 * Größe der Anfrage und PHP-Upload-Grenzen für die Fehlersuche.
+	 *
+	 * @param array $files Ergebnis von get_file_params().
+	 * @return array
+	 */
+	public static function upload_diagnostics( $files ) {
+		$length = isset( $_SERVER['CONTENT_LENGTH'] ) ? (int) $_SERVER['CONTENT_LENGTH'] : 0; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+
+		return array(
+			'content_length'      => $length,
+			'upload_error'        => isset( $files['datei']['error'] ) ? (int) $files['datei']['error'] : null,
+			'post_max_size'       => (string) ini_get( 'post_max_size' ),
+			'upload_max_filesize' => (string) ini_get( 'upload_max_filesize' ),
+		);
 	}
 
 	/**

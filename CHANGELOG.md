@@ -7,6 +7,17 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.124.3] – 2026-12-13
+
+### Geändert: Aufträge zeigen die Plattennummer
+- In „Bambu-Druck → Aufträge“ steht jetzt „Platte 27“ statt des 3MF-Namens als Titel. Ein Klick öffnet die Platte.
+- Darunter stehen die Bauteile der Platte, z. B. „2× HZ-MFA“. Der Dateiname steht klein in der Zeile darunter.
+- Aufträge ohne Werkstatt-Platte zeigen weiter den Dateinamen.
+
+### Geändert: Abgelehnter Slicing-Upload wird protokolliert
+- Verwirft PHP das Slicing-Ergebnis (zu groß für `post_max_size` oder `upload_max_filesize`), schreibt das Plugin Größe und Grenzen ins Protokoll (`slicing_ergebnis_upload_abgelehnt`).
+- Die Antwort an den Worker nennt die Werte ebenfalls.
+
 ## [0.124.2] – 2026-12-13
 
 ### Behoben: Leiste unten am Handy rutscht in die Bildschirmmitte

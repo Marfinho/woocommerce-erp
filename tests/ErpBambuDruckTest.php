@@ -23,6 +23,24 @@ class ErpBambuDruckTest extends TestCase {
 		return array( min( $xs ), min( $ys ), max( $xs ), max( $ys ) );
 	}
 
+	public function test_bauteile_der_platte_als_text() {
+		$items = array(
+			array( 'article_id' => 26, 'sku' => 'HZ-MFA', 'qty' => 2 ),
+			array( 'article_id' => 9, 'sku' => 'HZ-BSM', 'qty' => 1 ),
+			array( 'article_id' => 44, 'sku' => '', 'qty' => 4 ),
+		);
+		$this->assertSame( '2× HZ-MFA, 1× HZ-BSM, 4× #44', BambuDruck::parts_text( $items ) );
+		$this->assertSame( '', BambuDruck::parts_text( array() ) );
+	}
+
+	public function test_auftragsliste_zeigt_plattennummer() {
+		$php = $this->src( 'includes/Erp/Pages/BambuDruck.php' );
+		$this->assertStringContainsString( "'run'        =>", $php );
+		$this->assertStringContainsString( 'r.plate_job_id = p.id', $php );
+		$js = $this->src( 'assets/erp/pages/bambu_druck.js' );
+		$this->assertStringContainsString( "'#/platte/' + j.run", $js );
+	}
+
 	public function test_status_gruppen_fuer_die_liste() {
 		$this->assertSame( 'wartend', BambuDruck::job_group( 'queued' ) );
 		foreach ( array( 'claimed', 'uploading', 'printing' ) as $status ) {
