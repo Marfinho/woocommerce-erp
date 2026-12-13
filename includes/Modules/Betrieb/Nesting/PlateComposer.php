@@ -186,6 +186,7 @@ class PlateComposer {
 		$object_id_by_path               = array();
 		$bounds_by_path                  = array();
 		$object_id_by_path[ $base_path ] = $base_object->getAttribute( 'id' );
+		$instances                       = array();
 		$bounds_by_path[ $base_path ]    = self::mesh_bounds_min( $base_object );
 		$rotated_min                     = array();
 
@@ -212,6 +213,15 @@ class PlateComposer {
 			if ( ! isset( $rotated_min[ $rot_key ] ) ) {
 				$rotated_min[ $rot_key ] = self::rotated_min( isset( $bounds['points'] ) ? $bounds['points'] : array(), $bounds['min_x'], $bounds['min_y'], $rotation );
 			}
+
+			$oid = (string) $object_id_by_path[ $path ];
+			if ( ! isset( $instances[ $oid ] ) ) {
+				$instances[ $oid ] = array(
+					'name'  => pathinfo( $path, PATHINFO_FILENAME ),
+					'count' => 0,
+				);
+			}
+			++$instances[ $oid ]['count'];
 
 			$item = $doc->createElementNS( $doc->documentElement->namespaceURI ?: null, 'item' );
 			$item->setAttribute( 'objectid', $object_id_by_path[ $path ] );
@@ -246,7 +256,7 @@ class PlateComposer {
 		// nicht zur neuen, noch ungeslicten Platte.
 		for ( $i = 0; $i < $base_zip->numFiles; $i++ ) {
 			$name = $base_zip->getNameIndex( $i );
-			if ( ThreeMf::MODEL_PATH === $name || self::is_stale_slicing_entry( $name ) ) {
+			if ( ThreeMf::MODEL_PATH === $name || ThreeMf::PROJECT_MARKER === $name || self::is_stale_slicing_entry( $name ) ) {
 				continue;
 			}
 			$out->addFromString( $name, $base_zip->getFromIndex( $i ) );
@@ -254,10 +264,135 @@ class PlateComposer {
 
 		$out->addFromString( ThreeMf::MODEL_PATH, $new_model_xml );
 
+		// Objektliste und Platte neu schreiben (siehe model_settings()).
+		// Nur bei einer Bambu-Projektdatei: Eine schlichte 3MF ohne diese
+		// Datei liest OrcaSlicer wie bisher direkt aus dem <build>.
+		$base_settings = $base_zip->getFromName( ThreeMf::PROJECT_MARKER );
+		if ( is_string( $base_settings ) ) {
+			$out->addFromString( ThreeMf::PROJECT_MARKER, self::model_settings( $base_settings, $instances ) );
+		}
+
 		$base_zip->close();
 		$out->close();
 
 		return array( 'ok' => true, 'error' => '' );
+	}
+
+	/**
+	 * Metadata/model_settings.config für die zusammengesetzte Platte.
+	 *
+	 * OrcaSlicer liest eine Bambu-Projektdatei über diese Datei: Es lädt
+	 * nur Objekte, die hier als <object> stehen. Bisher kam die Datei
+	 * unverändert aus der Basis-3MF und nannte nur das erste Bauteil.
+	 * Alle anderen Bauteile fielen beim Slicen weg (live am 12.12.2026:
+	 * Platte mit 2 MFA, 1 BSM und 3 Wandankern druckte nur die 2 MFA).
+	 * Ganz ohne die Datei lädt OrcaSlicer zwar jedes Objekt, aber von
+	 * mehreren Kopien desselben Objekts nur eine.
+	 *
+	 * Deshalb: jedes Objekt als <object>, jede Kopie als <model_instance>
+	 * auf Platte 1. Der Eintrag des Basisobjekts und die Plattenwerte der
+	 * Basis-3MF bleiben erhalten, wenn es sie gibt.
+	 *
+	 * @param string $base_xml  model_settings.config der Basis-3MF (leer: keine).
+	 * @param array  $instances Objekt-ID => {name, count}, in Plattenreihenfolge.
+	 * @return string
+	 */
+	public static function model_settings( $base_xml, array $instances ) {
+		$doc   = new \DOMDocument( '1.0', 'UTF-8' );
+		$root  = null;
+		$plate = null;
+		$kept  = array();
+
+		$doc->preserveWhiteSpace = false;
+		$doc->formatOutput       = true;
+
+		if ( '' !== (string) $base_xml && @$doc->loadXML( (string) $base_xml, LIBXML_NONET ) && $doc->documentElement && 'config' === $doc->documentElement->localName ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			$root = $doc->documentElement;
+
+			foreach ( iterator_to_array( $root->childNodes ) as $child ) {
+				if ( ! $child instanceof \DOMElement ) {
+					continue;
+				}
+
+				$id = $child->getAttribute( 'id' );
+
+				if ( 'object' === $child->localName && isset( $instances[ $id ] ) && ! isset( $kept[ $id ] ) ) {
+					$kept[ $id ] = $child;
+				} elseif ( 'plate' === $child->localName && ! $plate ) {
+					$plate = $child;
+				} else {
+					// Fremde Objekte, weitere Platten, <assemble> (Lage aus der
+					// Quelldatei) gehören nicht zur neuen Platte.
+					$root->removeChild( $child );
+				}
+			}
+		} else {
+			$doc  = new \DOMDocument( '1.0', 'UTF-8' );
+			$doc->formatOutput = true;
+			$root = $doc->appendChild( $doc->createElement( 'config' ) );
+		}
+
+		if ( $plate ) {
+			foreach ( iterator_to_array( $plate->childNodes ) as $child ) {
+				if ( $child instanceof \DOMElement && 'model_instance' === $child->localName ) {
+					$plate->removeChild( $child );
+				}
+			}
+		} else {
+			$plate = $doc->createElement( 'plate' );
+			self::add_metadata( $doc, $plate, 'plater_id', '1' );
+			self::add_metadata( $doc, $plate, 'plater_name', '' );
+			self::add_metadata( $doc, $plate, 'locked', 'false' );
+		}
+
+		// Reihenfolge: alle <object> vor der <plate>.
+		$root->appendChild( $plate );
+
+		foreach ( $instances as $id => $info ) {
+			$id = (string) $id;
+
+			if ( ! isset( $kept[ $id ] ) ) {
+				$object = $doc->createElement( 'object' );
+				$object->setAttribute( 'id', $id );
+				self::add_metadata( $doc, $object, 'name', (string) $info['name'] );
+				self::add_metadata( $doc, $object, 'extruder', '1' );
+
+				$part = $doc->createElement( 'part' );
+				$part->setAttribute( 'id', '1' );
+				$part->setAttribute( 'subtype', 'normal_part' );
+				self::add_metadata( $doc, $part, 'name', (string) $info['name'] );
+				self::add_metadata( $doc, $part, 'matrix', '1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1' );
+				$object->appendChild( $part );
+
+				$kept[ $id ] = $object;
+			}
+
+			$root->insertBefore( $kept[ $id ], $plate );
+
+			for ( $i = 0; $i < (int) $info['count']; $i++ ) {
+				$instance = $doc->createElement( 'model_instance' );
+				self::add_metadata( $doc, $instance, 'object_id', $id );
+				self::add_metadata( $doc, $instance, 'instance_id', (string) $i );
+				$plate->appendChild( $instance );
+			}
+		}
+
+		return (string) $doc->saveXML();
+	}
+
+	/**
+	 * <metadata key="…" value="…"/> anhängen.
+	 *
+	 * @param \DOMDocument $doc    Dokument.
+	 * @param \DOMElement  $parent Elternelement.
+	 * @param string       $key    Schlüssel.
+	 * @param string       $value  Wert.
+	 */
+	protected static function add_metadata( \DOMDocument $doc, \DOMElement $parent, $key, $value ) {
+		$meta = $doc->createElement( 'metadata' );
+		$meta->setAttribute( 'key', $key );
+		$meta->setAttribute( 'value', $value );
+		$parent->appendChild( $meta );
 	}
 
 	/**
