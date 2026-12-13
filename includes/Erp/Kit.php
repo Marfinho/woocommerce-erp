@@ -554,7 +554,7 @@ class Kit {
 	/**
 	 * Firmenkopf für Briefe und PDFs.
 	 *
-	 * @return array {name, strasse, ort, email, telefon, iban, bic, steuernummer, kleinunternehmer}
+	 * @return array {name, strasse, ort, email, telefon, iban, bic, bank, steuernummer, kleinunternehmer}
 	 */
 	public static function company() {
 		$s = function ( $key, $default = '' ) {
@@ -569,6 +569,7 @@ class Kit {
 			'telefon'          => $s( 'firma_telefon' ),
 			'iban'             => $s( 'firma_iban' ),
 			'bic'              => $s( 'firma_bic' ),
+			'bank'             => $s( 'firma_bank' ),
 			'steuernummer'     => $s( 'firma_steuernummer' ),
 			'kleinunternehmer' => 1 === (int) \Lindenweg16\Core\Settings::get( 'kleinunternehmer', 1 ),
 		);
@@ -610,20 +611,56 @@ class Kit {
 	}
 
 	/**
+	 * Zeilen der Bankverbindung – reine Regel.
+	 *
+	 * @param array $c Firmendaten aus company().
+	 * @return string[] Leer, wenn keine IBAN eingetragen ist.
+	 */
+	public static function bank_lines( array $c ) {
+		if ( '' === trim( (string) $c['iban'] ) ) {
+			return array();
+		}
+
+		return array_values(
+			array_filter(
+				array(
+					/* translators: %s: Name. */
+					'' !== trim( (string) $c['name'] ) ? sprintf( __( 'Kontoinhaber: %s', 'lindenweg16' ), $c['name'] ) : '',
+					/* translators: %s: Bank. */
+					'' !== trim( (string) ( isset( $c['bank'] ) ? $c['bank'] : '' ) ) ? sprintf( __( 'Bank: %s', 'lindenweg16' ), $c['bank'] ) : '',
+					/* translators: %s: IBAN. */
+					sprintf( __( 'IBAN: %s', 'lindenweg16' ), $c['iban'] ),
+					/* translators: %s: BIC. */
+					'' !== trim( (string) $c['bic'] ) ? sprintf( __( 'BIC: %s', 'lindenweg16' ), $c['bic'] ) : '',
+				)
+			)
+		);
+	}
+
+	/**
 	 * Fußzeile mit Bank- und Steuerdaten.
 	 *
-	 * @param \Lindenweg16\Core\Pdf $pdf PDF.
+	 * @param \Lindenweg16\Core\Pdf $pdf  PDF.
+	 * @param bool                  $bank Bankverbindung als eigenen Block zeigen (Rechnungen).
 	 */
-	public static function letter_foot( $pdf ) {
+	public static function letter_foot( $pdf, $bank = false ) {
 		$c = self::company();
+
+		if ( $bank && self::bank_lines( $c ) ) {
+			$pdf->space( 18 );
+			$pdf->text( __( 'Bankverbindung', 'lindenweg16' ), 9, true );
+			foreach ( self::bank_lines( $c ) as $line ) {
+				$pdf->text( $line, 9 );
+			}
+		}
 
 		$pdf->space( 18 );
 		$pdf->hr( 0.3 );
 		$pdf->space( 4 );
 		$pdf->text( implode( ' · ', array_filter( array( $c['name'], $c['email'], $c['telefon'] ) ) ), 8 );
-		$bank = array_filter( array( $c['iban'] ? 'IBAN ' . $c['iban'] : '', $c['bic'] ? 'BIC ' . $c['bic'] : '', $c['steuernummer'] ? __( 'Steuernummer', 'lindenweg16' ) . ' ' . $c['steuernummer'] : '' ) );
-		if ( $bank ) {
-			$pdf->text( implode( ' · ', $bank ), 8 );
+		$facts = array_filter( array( $c['iban'] ? 'IBAN ' . $c['iban'] : '', $c['bic'] ? 'BIC ' . $c['bic'] : '', $c['steuernummer'] ? __( 'Steuernummer', 'lindenweg16' ) . ' ' . $c['steuernummer'] : '' ) );
+		if ( $facts ) {
+			$pdf->text( implode( ' · ', $facts ), 8 );
 		}
 		if ( $c['kleinunternehmer'] ) {
 			$pdf->text( __( 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.', 'lindenweg16' ), 8 );

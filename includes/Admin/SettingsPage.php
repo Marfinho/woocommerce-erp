@@ -46,6 +46,7 @@ class SettingsPage {
 				'firma_telefon'      => array( __( 'Telefon', 'lindenweg16' ), 'text' ),
 				'firma_iban'         => array( __( 'IBAN', 'lindenweg16' ), 'text' ),
 				'firma_bic'          => array( __( 'BIC', 'lindenweg16' ), 'text' ),
+				'firma_bank'         => array( __( 'Bank (Name)', 'lindenweg16' ), 'text' ),
 			),
 			__( 'Corporate Identity', 'lindenweg16' ) => array(
 				'ci_logo_id' => array( __( 'Logo (JPEG empfohlen, wird in PDFs und E-Mails verwendet)', 'lindenweg16' ), 'media' ),

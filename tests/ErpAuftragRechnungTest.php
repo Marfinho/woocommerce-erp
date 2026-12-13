@@ -89,6 +89,13 @@ class ErpAuftragRechnungTest extends TestCase {
 		$this->assertSame( array( 'Barverkauf' ), AuftragRechnung::address_lines( 'Barverkauf', '' ) );
 	}
 
+	public function test_bankverbindung() {
+		$c = array( 'name' => 'Lindenweg 16', 'bank' => 'Vivid', 'iban' => 'DE00 1234', 'bic' => 'TRZODEB2' );
+		$this->assertSame( array( 'Kontoinhaber: Lindenweg 16', 'Bank: Vivid', 'IBAN: DE00 1234', 'BIC: TRZODEB2' ), \Lindenweg16\Erp\Kit::bank_lines( $c ) );
+		$this->assertSame( array( 'Kontoinhaber: Lindenweg 16', 'IBAN: DE00 1234' ), \Lindenweg16\Erp\Kit::bank_lines( array( 'name' => 'Lindenweg 16', 'iban' => 'DE00 1234', 'bic' => '' ) ) );
+		$this->assertSame( array(), \Lindenweg16\Erp\Kit::bank_lines( array( 'name' => 'X', 'bank' => 'Vivid', 'iban' => ' ', 'bic' => 'B' ) ) );
+	}
+
 	public function test_mailtext() {
 		$t = AuftragRechnung::mail_text( 'Max', '2026-0042', true, 'Lindenweg 16' );
 		$this->assertSame( 'Rechnung 2026-0042 von Lindenweg 16', $t['subject'] );
