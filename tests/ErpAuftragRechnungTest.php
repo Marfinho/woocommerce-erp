@@ -89,6 +89,14 @@ class ErpAuftragRechnungTest extends TestCase {
 		$this->assertSame( array( 'Barverkauf' ), AuftragRechnung::address_lines( 'Barverkauf', '' ) );
 	}
 
+	public function test_gespeicherter_zahlungsplan() {
+		$p = AuftragRechnung::stored_plan( 'bar', '2026-12-13', 0, '2026-12-14' );
+		$this->assertSame( '2026-12-14', $p['paid_date'] );
+		$p = AuftragRechnung::stored_plan( 'ueberweisung', '2026-12-13', 30, '' );
+		$this->assertSame( '2027-01-12', $p['due'] );
+		$this->assertNull( AuftragRechnung::stored_plan( '', '2026-12-13', 14, '' ) );
+	}
+
 	public function test_bankverbindung() {
 		$c = array( 'name' => 'Lindenweg 16', 'bank' => 'Vivid', 'iban' => 'DE00 1234', 'bic' => 'TRZODEB2' );
 		$this->assertSame( array( 'Kontoinhaber: Lindenweg 16', 'Bank: Vivid', 'IBAN: DE00 1234', 'BIC: TRZODEB2' ), \Lindenweg16\Erp\Kit::bank_lines( $c ) );

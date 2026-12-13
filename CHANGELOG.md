@@ -7,6 +7,13 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.125.2] – 2026-12-13
+
+### Geändert: PDF einer Rechnung neu erstellen
+- Rechnungen zu ERP-Aufträgen haben den Knopf **PDF neu erstellen** (`POST /erp/auftraege/{id}/rechnung/neu`). Das PDF entsteht mit den aktuellen Firmendaten neu, z. B. mit der Bankverbindung aus 0.125.1.
+- Nummer, Rechnungsdatum, Positionen und Betrag bleiben gleich. Ergäbe sich ein anderer Betrag, bricht es ab.
+- Das bisherige PDF bleibt als Kopie neben der Rechnung liegen (`…-bis-JJJJMMTT-hhmmss.pdf`). Der Dateiname in der Hash-Kette ändert sich nicht. Protokoll: `rechnung_pdf_neu`.
+
 ## [0.125.1] – 2026-12-13
 
 ### Geändert: Bankverbindung unten auf der Rechnung

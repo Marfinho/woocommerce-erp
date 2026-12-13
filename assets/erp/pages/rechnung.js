@@ -62,7 +62,12 @@
 			return h('div', { class: 'kt-actions' },
 				h('button', { class: 'btn primary', type: 'button', onclick: function () { printDialog(orderId); } }, 'Drucken'),
 				k.fileBtn('Rechnung PDF', 'auftraege/' + orderId + '/rechnung/pdf'),
-				h('button', { class: 'btn', type: 'button', onclick: function () { mailDialog(orderId); } }, 'Per Mail senden'));
+				h('button', { class: 'btn', type: 'button', onclick: function () { mailDialog(orderId); } }, 'Per Mail senden'),
+				h('button', { class: 'btn', type: 'button', onclick: function () {
+					k.confirmDo('PDF neu erstellen', 'Das PDF der Rechnung entsteht neu mit den aktuellen Firmendaten (z. B. Bankverbindung). Nummer, Datum und Betrag bleiben gleich. Das bisherige PDF bleibt als Kopie im Archiv.', 'Neu erstellen', function () {
+						return ui.api('auftraege/' + orderId + '/rechnung/neu', { method: 'POST', body: {} });
+					});
+				} }, 'PDF neu erstellen'));
 		}
 
 		function afterDialog(orderId, inv) {
