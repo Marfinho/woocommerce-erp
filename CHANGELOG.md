@@ -7,6 +7,12 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.124.1] – 2026-12-13
+
+### Behoben: Leiste unten am Handy rutscht in die Bildschirmmitte
+- Zu breiter Inhalt verbreitert die Seite nicht mehr seitlich (`.main` mit `overflow-x: clip`). Vorher zoomte das Handy heraus oder ließ seitlich schieben. Die Leiste unten stand dann nicht mehr am unteren Rand.
+- Solange die Bildschirmtastatur offen ist, blendet das ERP die Leiste unten aus (Klasse `kb-open`). iOS und Android schoben die Leiste sonst über die Tastatur in die Mitte.
+
 ## [0.124.0] – 2026-12-12
 
 ### Neu: Slicer-Einstellungen im ERP
