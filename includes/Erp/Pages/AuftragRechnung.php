@@ -244,6 +244,7 @@ class AuftragRechnung {
 		register_rest_route( $ns, '/erp/auftraege/(?P<id>\d+)/rechnung', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'create' ), 'permission_callback' => $orders ) );
 		register_rest_route( $ns, '/erp/auftraege/(?P<id>\d+)/rechnung/pdf', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'pdf' ), 'permission_callback' => $orders ) );
 		register_rest_route( $ns, '/erp/auftraege/(?P<id>\d+)/rechnung/mail', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'mail_draft' ), 'permission_callback' => $orders ) );
+		register_rest_route( $ns, '/erp/auftraege/(?P<id>\d+)/rechnung/neu', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'regenerate' ), 'permission_callback' => $orders ) );
 		register_rest_route( $ns, '/erp/auftraege/drucker', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'printers' ), 'permission_callback' => $orders ) );
 		register_rest_route( $ns, '/erp/auftraege/(?P<id>\d+)/rechnung/drucken', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'print_invoice' ), 'permission_callback' => $orders ) );
 		register_rest_route( $ns, '/erp/auftraege/(?P<id>\d+)/rechnung/senden', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'send' ), 'permission_callback' => $orders ) );
@@ -409,45 +410,20 @@ class AuftragRechnung {
 				return $no( __( 'Dieser Auftrag hat schon eine Rechnung. Für eine neue die alte erst stornieren (Zahlen → Rechnungen).', 'lindenweg16' ), 409 );
 			}
 
-			$quote    = self::quote_for( (int) $order['id'] );
-			$customer = self::customer( $order, $quote );
+			$content  = self::content( $order );
+			$customer = $content['customer'];
 
 			if ( ! $customer['lines'] ) {
 				return $no( __( 'Für die Rechnung fehlt der Name des Kunden.', 'lindenweg16' ) );
 			}
 
-			if ( $quote ) {
-				$positions = $quote['items'];
-				$discount  = (float) $quote['discount_pct'];
-				$shipping  = (float) $quote['shipping_gross'];
-			} else {
-				$names = array();
-				foreach ( OrderOpsRepository::items( (int) $order['id'] ) as $item ) {
-					$a = \Lindenweg16\Modules\Betrieb\ArticleRepository::find( (int) $item['article_id'] );
-					$names[ (int) $item['article_id'] ] = $a ? (string) $a['name'] : '';
-				}
-				$positions = self::positions_from_items( OrderOpsRepository::items( (int) $order['id'] ), $names, OrderOpsRepository::order_value( $order ), (float) $order['applied_discount_pct'] );
-				$discount  = 0.0;
-				$shipping  = 0.0;
-			}
-
-			$totals = Angebote::totals( $positions, $discount, $shipping, Kit::company()['kleinunternehmer'] );
+			$totals = Angebote::totals( $content['positions'], $content['discount'], $content['shipping'], Kit::company()['kleinunternehmer'] );
 			$jahr   = (int) substr( $date, 0, 4 );
 
 			list( $laufnummer, $number ) = InvoiceGenerator::next_number( $jahr );
 
 			$filename = 'rechnung-' . $number . '-' . wp_generate_password( 8, false ) . '.pdf';
-			$doc      = array(
-				'number'    => $number,
-				'date'      => $date,
-				'order'     => 'A-' . (int) $order['id'],
-				'customer'  => $customer['lines'],
-				'positions' => $positions,
-				'discount'  => $discount,
-				'shipping'  => $shipping,
-				'method'    => $method,
-				'plan'      => $plan,
-			);
+			$doc      = self::document( $order, $content, $number, $date, $method, $plan );
 
 			$dir = Installer::docs_dir();
 			wp_mkdir_p( $dir );
@@ -511,6 +487,147 @@ class AuftragRechnung {
 		} finally {
 			Lock::release( 'auftrag_rechnung_' . (int) $order['id'] );
 		}
+	}
+
+	/**
+	 * Inhalt der Rechnung eines Auftrags: Kunde und Positionen.
+	 *
+	 * Aus dem Angebot, wenn der Auftrag daraus entstand, sonst aus den
+	 * Auftragspositionen mit dem festgeschriebenen Rabatt.
+	 *
+	 * @param array $order Auftrag.
+	 * @return array {customer, positions, discount, shipping}
+	 */
+	protected static function content( array $order ) {
+		$quote = self::quote_for( (int) $order['id'] );
+
+		if ( $quote ) {
+			return array(
+				'customer'  => self::customer( $order, $quote ),
+				'positions' => $quote['items'],
+				'discount'  => (float) $quote['discount_pct'],
+				'shipping'  => (float) $quote['shipping_gross'],
+			);
+		}
+
+		$items = OrderOpsRepository::items( (int) $order['id'] );
+		$names = array();
+		foreach ( $items as $item ) {
+			$a = \Lindenweg16\Modules\Betrieb\ArticleRepository::find( (int) $item['article_id'] );
+			$names[ (int) $item['article_id'] ] = $a ? (string) $a['name'] : '';
+		}
+
+		return array(
+			'customer'  => self::customer( $order, false ),
+			'positions' => self::positions_from_items( $items, $names, OrderOpsRepository::order_value( $order ), (float) $order['applied_discount_pct'] ),
+			'discount'  => 0.0,
+			'shipping'  => 0.0,
+		);
+	}
+
+	/**
+	 * Daten für build_pdf().
+	 *
+	 * @param array  $order   Auftrag.
+	 * @param array  $content Ergebnis von content().
+	 * @param string $number  Rechnungsnummer.
+	 * @param string $date    Rechnungsdatum.
+	 * @param string $method  Zahlungsart.
+	 * @param array  $plan    Ergebnis von payment_plan().
+	 * @return array
+	 */
+	protected static function document( array $order, array $content, $number, $date, $method, array $plan ) {
+		return array(
+			'number'    => $number,
+			'date'      => $date,
+			'order'     => 'A-' . (int) $order['id'],
+			'customer'  => $content['customer']['lines'],
+			'positions' => $content['positions'],
+			'discount'  => $content['discount'],
+			'shipping'  => $content['shipping'],
+			'method'    => $method,
+			'plan'      => $plan,
+		);
+	}
+
+	/**
+	 * Zahlungsplan einer schon geschriebenen Rechnung aus dem Auftrag.
+	 *
+	 * @param string $method   Zahlungsart.
+	 * @param string $date     Rechnungsdatum.
+	 * @param int    $terms    Zahlungsziel in Tagen.
+	 * @param string $paid     Bezahlt am (leer = offen).
+	 * @return array|null
+	 */
+	public static function stored_plan( $method, $date, $terms, $paid ) {
+		$plan = self::payment_plan( $method, $date, $terms );
+
+		if ( $plan && 'bezahlt' === $plan['invoice_status'] && '' !== (string) $paid ) {
+			$plan['paid_date'] = (string) $paid;
+		}
+
+		return $plan;
+	}
+
+	/**
+	 * PDF einer geschriebenen Rechnung neu erzeugen (z. B. mit neuer Bankverbindung).
+	 *
+	 * Nummer, Datum, Positionen und Betrag bleiben gleich; ändert sich der
+	 * Betrag, bricht es ab. Die bisherige Datei bleibt daneben als Kopie
+	 * liegen, der Dateiname in der Hash-Kette ändert sich nicht.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response
+	 */
+	public static function regenerate( WP_REST_Request $request ) {
+		$order = OrderOpsRepository::find( (int) $request['id'] );
+		$r     = $order ? InvoiceGenerator::get_by_order_op( (int) $order['id'] ) : null;
+
+		if ( ! $r || empty( $r->datei_pfad ) || false !== strpos( (string) $r->datei_pfad, '/' ) ) {
+			return Kit::fail( __( 'Zu diesem Auftrag gibt es keine Rechnung.', 'lindenweg16' ), 404 );
+		}
+
+		$date = substr( (string) $order['invoice_date'], 0, 10 );
+		$date = '' !== $date ? $date : substr( (string) $r->erstellt_am, 0, 10 );
+		$plan = self::stored_plan( (string) $order['payment_method'], $date, (int) $order['payment_terms_days'], (string) $order['paid_date'] );
+
+		if ( ! $plan ) {
+			return Kit::fail( __( 'Die Zahlungsart des Auftrags fehlt, das PDF lässt sich nicht neu erzeugen.', 'lindenweg16' ) );
+		}
+
+		$content = self::content( $order );
+		$totals  = Angebote::totals( $content['positions'], $content['discount'], $content['shipping'], Kit::company()['kleinunternehmer'] );
+
+		if ( abs( $totals['total'] - (float) $r->betrag ) > 0.004 ) {
+			/* translators: 1: neuer Betrag, 2: Rechnungsbetrag. */
+			return Kit::fail( sprintf( __( 'Der Betrag wäre jetzt %1$s statt %2$s. Das PDF bleibt, wie es ist – bitte stornieren und neu schreiben.', 'lindenweg16' ), Kit::eur( $totals['total'] ), Kit::eur( $r->betrag ) ), 409 );
+		}
+
+		$dir  = trailingslashit( Installer::docs_dir() );
+		$file = $dir . $r->datei_pfad;
+		$copy = '';
+
+		if ( is_file( $file ) ) {
+			$copy = preg_replace( '/\.pdf$/', '', (string) $r->datei_pfad ) . '-bis-' . gmdate( 'Ymd-His' ) . '.pdf';
+			if ( ! copy( $file, $dir . $copy ) ) {
+				return Kit::fail( __( 'Die Kopie des bisherigen PDFs ließ sich nicht anlegen. Nichts geändert.', 'lindenweg16' ), 500 );
+			}
+		}
+
+		$doc = self::document( $order, $content, (string) $r->rechnungsnummer, $date, (string) $order['payment_method'], $plan );
+		if ( false === file_put_contents( $file, self::build_pdf( $doc ) ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions
+			return Kit::fail( __( 'Das Rechnungs-PDF ließ sich nicht speichern.', 'lindenweg16' ), 500 );
+		}
+
+		AuditLog::record( 'rechnung_pdf_neu', 'rechnung', (int) $r->id, array( 'rechnungsnummer' => $r->rechnungsnummer, 'kopie' => $copy ) );
+
+		return new WP_REST_Response(
+			array(
+				'ok'      => true,
+				/* translators: %s: Nummer. */
+				'message' => sprintf( __( 'PDF der Rechnung %s neu erstellt. Das bisherige liegt als Kopie im Archiv.', 'lindenweg16' ), $r->rechnungsnummer ) . self::bank_hint(),
+			)
+		);
 	}
 
 	/**
