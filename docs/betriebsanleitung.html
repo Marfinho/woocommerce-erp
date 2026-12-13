@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.124.0">
+<meta name="anleitung-stand" content="0.125.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.124.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.125.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.124.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.125.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -326,6 +326,7 @@ svg.sv{display:block;width:100%;height:auto}
 		<li><a href="#vers-spickzettel"><span class="nr">B.22</span> Spickzettel für den Packtisch</a></li>
 		<li><a href="#vers-preisliste"><span class="nr">B.23</span> Preisliste an Händler: drucken, speichern, per Mail senden</a></li>
 		<li><a href="#vers-verpackung"><span class="nr">B.24</span> Verpackungsetiketten A6 drucken</a></li>
+		<li><a href="#vers-direktverkauf"><span class="nr">B.25</span> Verkauf vor Ort mit Rechnung</a></li>
 	</ol>
 	<p class="teilkopf"><a href="#teil-personal">Teil C – Personal</a> <span class="fuer">Für Personal &amp; Zeit</span></p>
 	<ol class="flach">
@@ -2649,6 +2650,8 @@ svg.sv{display:block;width:100%;height:auto}
 	<li><strong>Telefon, Abholung, Händler ohne Link:</strong> ein <strong>manueller Auftrag</strong>. Den legst du in der klassischen Ansicht von <span class="weg">Verkauf → Bestellungen → Aufträge</span> an (<strong>Klassische Ansicht</strong>, unten das Formular <em>Bestellung manuell erfassen</em>): Kontakt wählen (bei Barverkauf <em>– ohne Kontakt –</em>), Datum prüfen, Kanal wählen und bei jedem Artikel die Menge eintragen.</li>
 </ul>
 
+<p>Brauchst du für einen Verkauf vor Ort eine Rechnung, nimm den Weg über ein Angebot (<a href="#vers-direktverkauf">Kapitel B.25</a>).</p>
+
 <p>Der Rabatt für Händler wird dabei automatisch aus der Rabattstaffel zum Bestelldatum aufgelöst und an der Bestellung <strong>festgeschrieben</strong>. Ändert sich die Staffel später, bleibt diese Bestellung, wie sie war (Kapitel D.7).</p>
 
 <div class="kasten achtung">
@@ -2780,6 +2783,7 @@ svg.sv{display:block;width:100%;height:auto}
 </ol>
 
 <h3>„Angenommen → Auftrag“</h3>
+<p>Ein Angebot ohne Kontakt ist ein Verkauf an einen Endkunden. Mit <strong>Verkaufen + Rechnung</strong> entstehen Auftrag und Rechnung in einem Schritt (<a href="#vers-direktverkauf">Kapitel B.25</a>).</p>
 <p>Nimmt der Kunde an, legst du mit einem Klick einen <strong>bestätigten Auftrag</strong> an. Zahlungsziel kommt aus der Kondition, der Lagerabgang wird gebucht, der Auftrag erscheint unter <span class="weg">Verkauf → Bestellungen → Aufträge</span> (B.9). Die Angebotsnummer hat den Nummernkreis <code>AN-JJJJ-0001</code>.</p>
 
 <div class="kasten merke">
@@ -3308,6 +3312,57 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="kasten merke">
 	<span class="titel">EAN</span>
 	<p>Gib 13 Ziffern ein. Mit 12 Ziffern rechnet das ERP die Prüfziffer selbst aus. Eine falsche Prüfziffer lehnt das ERP ab. Ohne EAN bleibt die Stelle auf dem Etikett leer.</p>
+</div>
+
+<h2 id="vers-direktverkauf"><span class="nr">B.25</span> Verkauf vor Ort mit Rechnung</h2>
+<p><span class="weg">Verkauf → Angebote</span></p>
+<!-- schaubild:vers-direktverkauf -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Verkauf vor Ort mit Rechnung">
+<div class="sb-kopf">Schaubild · Verkauf vor Ort mit Rechnung</div>
+<ol class="fluss c3">
+	<li class="du"><b>Angebot ohne Kontakt</b><span>Name und Adresse des Kunden eintragen</span></li>
+	<li class="du"><b>Positionen und Rabatt</b><span>je Zeile und auf alles</span></li>
+	<li class="du"><b>Verkaufen + Rechnung</b><span>Zahlungsart und Rechnungsdatum wählen</span></li>
+	<li class="erp"><b>Auftrag</b><span>Endkunde, Lagerabgang, kein Benutzerkonto</span></li>
+	<li class="erp"><b>Rechnung</b><span>Nummer aus dem Shop-Nummernkreis, PDF, Journal</span></li>
+	<li class="ok"><b>Drucken, PDF oder Mail</b><span>bar und PayPal bezahlt, Überweisung im Mahnwesen</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ok">Ergebnis</span></p>
+</figure>
+<!-- /schaubild:vers-direktverkauf -->
+
+<p>Kommt jemand persönlich vorbei und kauft, erfasst du den Verkauf im ERP. Der Kunde braucht kein Konto im Shop. Er bekommt eine Rechnung mit Rabatt und dem Hinweis nach § 19 UStG.</p>
+
+<h3>Verkaufen</h3>
+<ol class="schritte">
+<li><strong>Neues Angebot anlegen.</strong> Lass das Feld <em>Kontakt</em> leer.</li>
+<li><strong>Empfänger eintragen.</strong> Schreibe Name und Adresse des Kunden. Die E-Mail brauchst du nur für den Versand der Rechnung.</li>
+<li><strong>Positionen eintragen.</strong> Wähle die Artikel. Trage den Rabatt je Zeile oder auf alles ein.</li>
+<li><strong>„Verkaufen + Rechnung“ drücken.</strong> Wähle die Zahlungsart und das Rechnungsdatum.</li>
+<li><strong>Drucken, PDF öffnen oder per Mail senden.</strong> <em>Drucken</em> schickt die Rechnung als A4-Blatt an den ERP-Drucker. Alles geht auch später in der Auftragsliste.</li>
+</ol>
+
+<p>Das ERP legt dabei einen Auftrag an und bucht die Ware aus dem Lager aus. Der Auftrag steht unter <span class="weg">Verkauf → Bestellungen → Aufträge</span> (<a href="#vers-bestellungen">Kapitel B.10</a>). Es entsteht kein Kontakt und kein Benutzerkonto.</p>
+
+<h3>Zahlungsart</h3>
+<table>
+<tr><th>Zahlungsart</th><th>Was das ERP macht</th></tr>
+<tr><td>Bar, PayPal</td><td>Der Auftrag gilt mit dem Rechnungsdatum als bezahlt. Die Rechnung zeigt „Betrag erhalten“.</td></tr>
+<tr><td>Überweisung</td><td>Die Rechnung nennt IBAN, Verwendungszweck und Fälligkeit. Vorgabe sind 14 Tage. Der offene Posten steht im Mahnwesen (<a href="#adm-mahnwesen">Kapitel D.12</a>).</td></tr>
+</table>
+
+<h3>Die Rechnung</h3>
+<p>Die Rechnung bekommt die nächste Nummer aus demselben Nummernkreis wie die Shop-Rechnungen. Sie steht unter <span class="weg">Zahlen → Rechnungen</span> mit dem Bezug <code>A-</code> und der Auftragsnummer. Die Einnahme wird mit der Rechnung ins Journal gebucht.</p>
+<p>Auch Händleraufträge ohne Rechnung zeigen in der Auftragsliste den Knopf <strong>Rechnung schreiben</strong>.</p>
+
+<div class="kasten achtung">
+	<span class="titel">Fehler in der Rechnung</span>
+	<p>Eine Rechnung lässt sich nicht ändern. Storniere sie unter <span class="weg">Zahlen → Rechnungen</span>. Danach schreibst du in der Auftragsliste eine neue Rechnung.</p>
+</div>
+
+<div class="kasten merke">
+	<span class="titel">Bargeld</span>
+	<p>Ein Barverkauf hier steht nicht im Kassenbuch. Verkaufst du auf einem Markt, nimm die Kasse (<a href="#adm-kasse">Kapitel D.15</a>).</p>
 </div>
 
 </section>
@@ -6208,7 +6263,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.124.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.125.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

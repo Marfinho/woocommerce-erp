@@ -1194,7 +1194,7 @@ class Zahlen {
 		foreach ( InvoiceGenerator::query( array( 'per_page' => self::PER_PAGE, 'page' => $seite ) ) as $r ) {
 			$rows[] = array(
 				'nummer'     => (string) $r->rechnungsnummer,
-				'bestellung' => (string) $r->order_id,
+				'bestellung' => InvoiceGenerator::reference_label( $r ),
 				'betrag'     => (float) $r->betrag,
 				'erstellt'   => (string) $r->erstellt_am,
 				'storniert'  => isset( $r->storniert ) && 1 === (int) $r->storniert,

@@ -170,8 +170,11 @@ class Installer {
 	 * bringt); reorder_tokens um token_enc (Nachbestell-Link verschlüsselt, damit er wieder anzeigbar ist).
 	 *
 	 * DB_VERSION 69: bank_transfers (Überweisungen aus dem ERP über FinTS, siehe Erp\Transfers).
+	 *
+	 * DB_VERSION 70: rechnungen um order_op_id (Rechnung zu einem ERP-Auftrag, gleicher Nummernkreis),
+	 * order_id darf dafür leer sein (siehe maybe_allow_order_op_invoices()); order_ops um payment_method.
 	 */
-	const DB_VERSION = '69';
+	const DB_VERSION = '70';
 
 	/**
 	 * Aktivierungsroutine.
@@ -480,7 +483,8 @@ class Installer {
 
 		$tables[] = "CREATE TABLE {$p}rechnungen (
 			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-			order_id BIGINT UNSIGNED NOT NULL,
+			order_id BIGINT UNSIGNED NULL,
+			order_op_id BIGINT UNSIGNED NULL,
 			rechnungsnummer VARCHAR(50) NOT NULL,
 			jahr SMALLINT UNSIGNED NOT NULL,
 			laufnummer INT UNSIGNED NOT NULL,
@@ -495,6 +499,7 @@ class Installer {
 			PRIMARY KEY  (id),
 			UNIQUE KEY rechnungsnummer (rechnungsnummer),
 			UNIQUE KEY order_id (order_id),
+			KEY order_op_id (order_op_id),
 			KEY jahr (jahr)
 		) {$charset_collate};";
 
@@ -1013,6 +1018,10 @@ class Installer {
 		// den neuen gleichnamigen Schlüssel order_id sonst nicht anlegen kann.
 		self::maybe_allow_several_parcels();
 
+		// Migration: Rechnungen zu ERP-Aufträgen haben keine Shop-Bestellung.
+		// dbDelta ändert NOT NULL nicht zuverlässig, deshalb hier von Hand.
+		self::maybe_allow_order_op_invoices();
+
 		foreach ( $tables as $sql ) {
 			dbDelta( $sql );
 		}
@@ -1046,6 +1055,27 @@ class Installer {
 		// Migration: slicing_profiles von einem Profil je Material auf eines
 		// je Material+Farbe umstellen.
 		self::maybe_replace_slicing_profile_unique_key();
+	}
+
+	/**
+	 * DB_VERSION 70: Rechnungen zu ERP-Aufträgen haben keine Shop-Bestellung,
+	 * order_id muss dafür leer bleiben dürfen. Mehrere leere Werte verträgt
+	 * der eindeutige Schlüssel order_id.
+	 */
+	protected static function maybe_allow_order_op_invoices() {
+		global $wpdb;
+
+		$table = $wpdb->prefix . 'lw16_rechnungen';
+
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) !== $table ) {
+			return;
+		}
+
+		$col = $wpdb->get_row( $wpdb->prepare( "SHOW COLUMNS FROM {$table} WHERE Field = %s", 'order_id' ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+		if ( $col && 'NO' === (string) $col->Null ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Spaltenname von MySQL.
+			$wpdb->query( "ALTER TABLE {$table} MODIFY order_id BIGINT UNSIGNED NULL" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		}
 	}
 
 	/**

@@ -5,8 +5,10 @@
  * Ablauf: Entwurf → versendet → angenommen (wird zum Auftrag) oder abgelehnt.
  * Ein versendetes Angebot, dessen Gültigkeit abgelaufen ist, zeigt die Seite
  * als „abgelaufen“. Der Auftrag entsteht über denselben Weg wie eine manuelle
- * Bestellung (`OrderOpsRepository::create_manual`): mit Kontakt, Positionen,
- * Zahlungsziel aus der Kondition des Kontakts und Lagerabgang.
+ * Bestellung (`OrderOpsRepository::create_manual`): mit Positionen und
+ * Lagerabgang, mit Kontakt auch mit dem Zahlungsziel aus seiner Kondition.
+ * Ohne Kontakt ist es ein Direktverkauf an einen Endkunden; die Rechnung dazu
+ * schreibt `Pages\AuftragRechnung`.
  *
  * Preise sind Bruttopreise wie überall im Betrieb (Artikelpreis bzw.
  * Händlerpreis). Bei Regelbesteuerung weist das PDF die enthaltene
@@ -517,7 +519,7 @@ class Angebote {
 		$c      = Kit::company();
 		$totals = self::totals( $q['items'], $q['discount_pct'], $q['shipping_gross'], $c['kleinunternehmer'] );
 		$pdf    = new Pdf();
-		$widths = array( 30, 255, 50, 75, 85 );
+		$widths = array( 30, 245, 45, 75, 85 );
 		$aligns = array( 'l', 'l', 'r', 'r', 'r' );
 
 		Kit::letter_head(
@@ -545,7 +547,7 @@ class Angebote {
 		foreach ( $q['items'] as $i => $item ) {
 			$title = (string) $item['title'];
 			if ( (float) $item['discount_pct'] > 0 ) {
-				$title .= ' (−' . str_replace( '.', ',', (string) ( 0 + (float) $item['discount_pct'] ) ) . ' %)';
+				$title .= ' (-' . str_replace( '.', ',', (string) ( 0 + (float) $item['discount_pct'] ) ) . ' %)';
 			}
 			$pdf->table_cols( array( (string) ( $i + 1 ), Kit::cut( $title, 58 ), str_replace( '.', ',', (string) ( 0 + (float) $item['qty'] ) ), Kit::eur( $item['unit_price_gross'] ), Kit::eur( $totals['lines'][ $i ] ) ), $widths, $aligns, 9 );
 			if ( '' !== trim( (string) $item['description'] ) ) {
@@ -558,7 +560,7 @@ class Angebote {
 		$pdf->row( __( 'Zwischensumme', 'lindenweg16' ), Kit::eur( $totals['subtotal'] ), 10 );
 		if ( $totals['discount'] > 0 ) {
 			/* translators: %s: Prozent. */
-			$pdf->row( sprintf( __( 'Rabatt %s %%', 'lindenweg16' ), str_replace( '.', ',', (string) ( 0 + (float) $q['discount_pct'] ) ) ), '−' . Kit::eur( $totals['discount'] ), 10 );
+			$pdf->row( sprintf( __( 'Rabatt %s %%', 'lindenweg16' ), str_replace( '.', ',', (string) ( 0 + (float) $q['discount_pct'] ) ) ), '-' . Kit::eur( $totals['discount'] ), 10 );
 		}
 		if ( $totals['shipping'] > 0 ) {
 			$pdf->row( __( 'Versand', 'lindenweg16' ), Kit::eur( $totals['shipping'] ), 10 );
@@ -702,26 +704,46 @@ class Angebote {
 	 * @return WP_REST_Response
 	 */
 	public static function to_order( WP_REST_Request $request ) {
+		$result = self::convert( self::find( (int) $request['id'] ) );
+
+		if ( ! $result['ok'] ) {
+			return Kit::fail( $result['message'], $result['status'] );
+		}
+
+		return new WP_REST_Response( array( 'ok' => true, 'message' => $result['message'], 'order_op_id' => $result['order_op_id'] ), 201 );
+	}
+
+	/**
+	 * Angebot in einen Auftrag umwandeln (auch ohne Kontakt: dann Endkunde).
+	 *
+	 * Mit Kontakt gilt das Zahlungsziel aus seiner Kondition, der Auftrag ist
+	 * ein Händlerauftrag. Ohne Kontakt ist es ein Direktverkauf an einen
+	 * Endkunden: Name und Adresse bleiben am Angebot, es entsteht kein
+	 * Kontakt und kein Benutzerkonto.
+	 *
+	 * @param array|null $q Angebot (mit Positionen).
+	 * @return array {ok, message, status, order_op_id}
+	 */
+	public static function convert( $q ) {
 		global $wpdb;
 
-		$q = self::find( (int) $request['id'] );
+		$no = function ( $message, $status = 422 ) {
+			return array( 'ok' => false, 'message' => $message, 'status' => $status, 'order_op_id' => 0 );
+		};
 
 		if ( ! $q ) {
-			return Kit::fail( __( 'Dieses Angebot gibt es nicht (mehr).', 'lindenweg16' ), 404 );
+			return $no( __( 'Dieses Angebot gibt es nicht (mehr).', 'lindenweg16' ), 404 );
 		}
 		if ( (int) $q['order_op_id'] ) {
-			return Kit::fail( __( 'Aus diesem Angebot ist schon ein Auftrag entstanden.', 'lindenweg16' ), 409 );
+			return $no( __( 'Aus diesem Angebot ist schon ein Auftrag entstanden.', 'lindenweg16' ), 409 );
 		}
 		if ( ! in_array( $q['status'], array( 'entwurf', 'versendet' ), true ) ) {
-			return Kit::fail( __( 'Nur offene Angebote lassen sich umwandeln.', 'lindenweg16' ), 409 );
-		}
-		if ( ! $q['contact_id'] ) {
-			return Kit::fail( __( 'Ein Auftrag braucht einen Kontakt. Bitte im Angebot einen Kontakt wählen (Verkauf → Kontakte).', 'lindenweg16' ) );
+			return $no( __( 'Nur offene Angebote lassen sich umwandeln.', 'lindenweg16' ), 409 );
 		}
 
 		$lock = 'lw16_erp_angebot_' . (int) $q['id'];
 		if ( get_transient( $lock ) ) {
-			return Kit::fail( __( 'Wird gerade umgewandelt – bitte kurz warten.', 'lindenweg16' ), 409 );
+			return $no( __( 'Wird gerade umgewandelt – bitte kurz warten.', 'lindenweg16' ), 409 );
 		}
 		set_transient( $lock, 1, 30 );
 
@@ -745,31 +767,34 @@ class Angebote {
 			);
 		}
 
-		$terms_days = 0;
-		$today      = current_time( 'Y-m-d' );
-		foreach ( \Lindenweg16\Modules\Betrieb\ContactRepository::terms( (int) $q['contact_id'] ) as $term ) {
-			if ( $term['valid_from'] <= $today && ( empty( $term['valid_until'] ) || $term['valid_until'] >= $today ) ) {
-				$terms_days = (int) $term['payment_terms_days'];
-				break;
+		$today = current_time( 'Y-m-d' );
+		$data  = array(
+			'manual_order_date'  => $today,
+			'manual_order_value' => $totals['total'],
+			/* translators: %s: Nummer. */
+			'note'               => sprintf( __( 'Aus Angebot %s', 'lindenweg16' ), $q['number'] ),
+		);
+
+		if ( $q['contact_id'] ) {
+			$terms_days = 0;
+			foreach ( \Lindenweg16\Modules\Betrieb\ContactRepository::terms( (int) $q['contact_id'] ) as $term ) {
+				if ( $term['valid_from'] <= $today && ( empty( $term['valid_until'] ) || $term['valid_until'] >= $today ) ) {
+					$terms_days = (int) $term['payment_terms_days'];
+					break;
+				}
 			}
+			$data['contact_id']         = (int) $q['contact_id'];
+			$data['payment_terms_days'] = $terms_days;
+		} else {
+			$data = array_merge( $data, self::direct_sale_fields() );
 		}
 
-		$order_id = \Lindenweg16\Modules\Betrieb\OrderOpsRepository::create_manual(
-			array(
-				'contact_id'         => (int) $q['contact_id'],
-				'manual_order_date'  => $today,
-				'manual_order_value' => $totals['total'],
-				'payment_terms_days' => $terms_days,
-				/* translators: %s: Nummer. */
-				'note'               => sprintf( __( 'Aus Angebot %s', 'lindenweg16' ), $q['number'] ),
-			),
-			$items
-		);
+		$order_id = \Lindenweg16\Modules\Betrieb\OrderOpsRepository::create_manual( $data, $items );
 
 		delete_transient( $lock );
 
 		if ( ! $order_id ) {
-			return Kit::fail( __( 'Der Auftrag ließ sich nicht anlegen.', 'lindenweg16' ), 500 );
+			return $no( __( 'Der Auftrag ließ sich nicht anlegen.', 'lindenweg16' ), 500 );
 		}
 
 		$wpdb->update( Kit::table( 'quotes' ), array( 'status' => 'angenommen', 'order_op_id' => $order_id, 'decided_at' => current_time( 'mysql', true ) ), array( 'id' => (int) $q['id'] ) );
@@ -781,7 +806,21 @@ class Angebote {
 			$msg .= ' ' . sprintf( _n( '%d Position ohne Artikel steht nur im Auftragswert, nicht als Lagerposition.', '%d Positionen ohne Artikel stehen nur im Auftragswert, nicht als Lagerpositionen.', $free, 'lindenweg16' ), $free );
 		}
 
-		return new WP_REST_Response( array( 'ok' => true, 'message' => $msg, 'order_op_id' => $order_id ), 201 );
+		return array( 'ok' => true, 'message' => $msg, 'status' => 201, 'order_op_id' => $order_id );
+	}
+
+	/**
+	 * Felder eines Direktverkaufs an einen Endkunden (Auftrag ohne Kontakt).
+	 *
+	 * @return array
+	 */
+	public static function direct_sale_fields() {
+		return array(
+			'customer_type'      => 'B2C',
+			'channel'            => 'Direktverkauf',
+			'price_level'        => 'uvp',
+			'payment_terms_days' => 0,
+		);
 	}
 
 	/**

@@ -51,13 +51,7 @@ class InvoiceGenerator {
 
 		$jahr = (int) gmdate( 'Y', $order->get_date_created() ? $order->get_date_created()->getTimestamp() : time() );
 
-		$modus = Settings::get( 'rechnungsnummer_modus', 'jahr' );
-		if ( 'durchlaufend' === $modus ) {
-			$laufnummer = 1 + (int) $wpdb->get_var( 'SELECT COALESCE(MAX(laufnummer),0) FROM ' . self::table() ); // phpcs:ignore
-		} else {
-			$laufnummer = 1 + (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(MAX(laufnummer),0) FROM ' . self::table() . ' WHERE jahr = %d', $jahr ) ); // phpcs:ignore
-		}
-		$nummer = \Lindenweg16\Core\Calc::rechnungsnummer( $modus, $jahr, $laufnummer );
+		list( $laufnummer, $nummer ) = self::next_number( $jahr );
 
 		// Dateiname VOR dem Insert generieren (für Hash-Kette).
 		$filename = 'rechnung-' . $nummer . '-' . wp_generate_password( 8, false ) . '.pdf';
@@ -303,6 +297,13 @@ class InvoiceGenerator {
 			BuchungRepository::create_storno( (int) $buchung->id, $grund );
 		}
 
+		// Rechnung zu einem ERP-Auftrag: Der offene Posten gilt wieder als
+		// nicht berechnet, damit eine neue Rechnung geschrieben werden kann.
+		// Ein schon bezahlter Auftrag bleibt bezahlt – das Geld ist da.
+		if ( ! empty( $rechnung->order_op_id ) ) {
+			$wpdb->query( $wpdb->prepare( 'UPDATE ' . $wpdb->prefix . "lw16_order_ops SET invoice_status = 'offen', invoice_date = NULL WHERE id = %d AND invoice_status = 'berechnet'", (int) $rechnung->order_op_id ) ); // phpcs:ignore
+		}
+
 		return true;
 	}
 
@@ -346,6 +347,55 @@ class InvoiceGenerator {
 			return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t} WHERE jahr = %d", (int) $args['jahr'] ) ); // phpcs:ignore
 		}
 		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$t}" ); // phpcs:ignore
+	}
+
+	/**
+	 * Nächste Rechnungsnummer – ein Nummernkreis für Shop-Rechnungen und
+	 * Rechnungen zu ERP-Aufträgen.
+	 *
+	 * @param int $jahr Rechnungsjahr.
+	 * @return array {0: laufnummer, 1: rechnungsnummer}
+	 */
+	public static function next_number( $jahr ) {
+		global $wpdb;
+
+		$jahr  = (int) $jahr;
+		$modus = Settings::get( 'rechnungsnummer_modus', 'jahr' );
+		if ( 'durchlaufend' === $modus ) {
+			$laufnummer = 1 + (int) $wpdb->get_var( 'SELECT COALESCE(MAX(laufnummer),0) FROM ' . self::table() ); // phpcs:ignore
+		} else {
+			$laufnummer = 1 + (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(MAX(laufnummer),0) FROM ' . self::table() . ' WHERE jahr = %d', $jahr ) ); // phpcs:ignore
+		}
+
+		return array( $laufnummer, \Lindenweg16\Core\Calc::rechnungsnummer( $modus, $jahr, $laufnummer ) );
+	}
+
+	/**
+	 * Gültige (nicht stornierte) Rechnung eines ERP-Auftrags.
+	 *
+	 * @param int $order_op_id Auftrag.
+	 * @return object|null
+	 */
+	public static function get_by_order_op( $order_op_id ) {
+		global $wpdb;
+		return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE order_op_id = %d AND storniert = 0 ORDER BY id DESC LIMIT 1', (int) $order_op_id ) ); // phpcs:ignore
+	}
+
+	/**
+	 * Wozu gehört die Rechnung? „#123“ (Shop-Bestellung) oder „A-45“ (ERP-Auftrag).
+	 *
+	 * @param object|array $r Rechnung.
+	 * @return string
+	 */
+	public static function reference_label( $r ) {
+		$r  = (array) $r;
+		$op = isset( $r['order_op_id'] ) ? (int) $r['order_op_id'] : 0;
+
+		if ( $op ) {
+			return 'A-' . $op;
+		}
+
+		return ! empty( $r['order_id'] ) ? '#' . (int) $r['order_id'] : '';
 	}
 
 	public static function get_by_order( $order_id ) {

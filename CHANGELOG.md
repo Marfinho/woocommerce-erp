@@ -7,6 +7,23 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.125.0] – 2026-12-13
+
+### Neu: Verkauf vor Ort mit Rechnung
+- Angebote gehen jetzt auch ohne Kontakt in einen Auftrag über. Der Auftrag ist dann ein Direktverkauf an einen Endkunden (`B2C`, Kanal „Direktverkauf“). Es entsteht kein Kontakt und kein Benutzerkonto.
+- Neuer Knopf **Verkaufen + Rechnung** im Angebot: Auftrag, Lagerabgang und Rechnung in einem Schritt (`POST /erp/angebote/{id}/verkauf`).
+- Zahlungsart bar, PayPal oder Überweisung. Bar und PayPal gelten mit dem Rechnungsdatum als bezahlt. Überweisung bekommt ein Zahlungsziel (Vorgabe 14 Tage) und steht im Mahnwesen.
+- Die Rechnung läuft im selben Nummernkreis wie die Shop-Rechnungen (Tabelle `lw16_rechnungen`, Hash-Kette, Storno). Sie zeigt Rabatt je Zeile und auf alles, Lieferdatum und den Hinweis nach § 19 UStG. Das PDF liegt nach dem Anlegen unverändert im Dokumentenordner.
+- Die Einnahme wird mit der Rechnung ins Journal gebucht, wie bei Shop-Rechnungen.
+- Aufträge von Hand ohne Rechnung zeigen in der Auftragsliste **Rechnung schreiben**, mit Rechnung **Drucken**, **Rechnung PDF** und **Per Mail senden** (`/erp/auftraege/{id}/rechnung`, `/drucken`, `/pdf`, `/mail`, `/senden`). **Drucken** schickt das gespeicherte PDF als A4-Blatt an einen ERP-Drucker (Druckwarteschlange, voreingestellt „a4“). Das gilt auch für Händleraufträge.
+- Wird eine solche Rechnung storniert, gilt der Auftrag wieder als nicht berechnet. Danach lässt sich eine neue Rechnung schreiben.
+- Rechnungslisten und CSV-Export zeigen den Bezug `A-` plus Auftragsnummer. Das Mahnwesen zeigt den Namen vom Angebot.
+- Datenbank 70: `rechnungen.order_op_id`, `rechnungen.order_id` darf leer sein, `order_ops.payment_method`.
+- Betriebsanleitung: Kapitel B.25. Tests in `tests/ErpAuftragRechnungTest.php`.
+
+### Behoben: Minuszeichen im Angebots-PDF
+- Rabatte im Angebots-PDF zeigten „?“ statt des Minuszeichens. Die Tabelle ragte rechts über den Rand.
+
 ## [0.124.3] – 2026-12-13
 
 ### Geändert: Aufträge zeigen die Plattennummer

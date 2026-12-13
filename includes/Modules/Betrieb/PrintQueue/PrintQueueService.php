@@ -69,6 +69,7 @@ class PrintQueueService {
 			'run_label'                 => __( 'Plattenetikett', 'lindenweg16' ),
 			'pick_aufkleber'            => __( 'Karton-Aufkleber', 'lindenweg16' ),
 			'preisliste'                => __( 'Preisliste', 'lindenweg16' ),
+			'rechnung'                  => __( 'Rechnung', 'lindenweg16' ),
 		);
 
 		return isset( $namen[ $source ] ) ? $namen[ $source ] : (string) $source;

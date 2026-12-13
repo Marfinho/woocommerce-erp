@@ -449,6 +449,14 @@ sb('vers-angebote', 'Vom Angebot zum Auftrag',
    du('Angenommen → Auftrag', 'oder abgelehnt, oder Kopie'),
    erp('Bestätigter Auftrag', 'Zahlungsziel aus Kondition, Lagerabgang'))
 
+sb('vers-direktverkauf', 'Verkauf vor Ort mit Rechnung',
+   du('Angebot ohne Kontakt', 'Name und Adresse des Kunden eintragen'),
+   du('Positionen und Rabatt', 'je Zeile und auf alles'),
+   du('Verkaufen + Rechnung', 'Zahlungsart und Rechnungsdatum wählen'),
+   erp('Auftrag', 'Endkunde, Lagerabgang, kein Benutzerkonto'),
+   erp('Rechnung', 'Nummer aus dem Shop-Nummernkreis, PDF, Journal'),
+   ok('Drucken, PDF oder Mail', 'bar und PayPal bezahlt, Überweisung im Mahnwesen'))
+
 sb('vers-reklamation', 'Eine Reklamation durchlaufen',
    du('Fall anlegen', 'Bestellung oder frei, mit Grund'),
    erp('Eingangsbestätigung', 'wahlweise per Mail mit Fallnummer'),

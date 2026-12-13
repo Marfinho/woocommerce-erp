@@ -273,10 +273,18 @@ class Screens {
 				$contacts[ $cid ] = $row ? (string) $row['company'] : '';
 			}
 
+			// Direktverkauf ohne Kontakt: Name vom Angebot. Rechnung nur bei
+			// Aufträgen von Hand – Shop-Bestellungen haben ihre eigene.
+			$manual  = ! (int) $order['wc_order_id'];
+			$invoice = $manual ? \Lindenweg16\Modules\Accounting\InvoiceGenerator::get_by_order_op( (int) $order['id'] ) : null;
+			$name    = $cid ? $contacts[ $cid ] : ( $manual ? \Lindenweg16\Erp\Pages\AuftragRechnung::customer( $order )['name'] : '' );
+
 			$out[] = array(
 				'id'      => (int) $order['id'],
 				'wc'      => (int) $order['wc_order_id'],
-				'contact' => $cid ? $contacts[ $cid ] : '',
+				'contact' => $name,
+				'manual'  => $manual,
+				'invoice_number' => $invoice ? (string) $invoice->rechnungsnummer : '',
 				'date'    => OrderOpsRepository::order_date( $order ),
 				'value'   => OrderOpsRepository::order_value( $order ),
 				'status'  => (string) $order['order_status'],

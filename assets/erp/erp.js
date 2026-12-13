@@ -1765,6 +1765,10 @@
 						h('span', { class: 'tag ' + chip }, o.status),
 						h('span', { class: 'tag' + (o.overdue ? ' later' : '') }, o.overdue ? 'Rechnung überfällig' : 'Rechnung ' + o.invoice)
 					),
+					o.manual && o.status === 'bestaetigt' && o.invoice_number ? h('span', { class: 'tag' }, 'Rechnung ' + o.invoice_number) : null,
+					o.manual && o.status === 'bestaetigt' && UI.rechnung ? (o.invoice_number
+						? UI.rechnung(UI).buttons(o.id)
+						: h('button', { class: 'btn', type: 'button', onclick: function () { UI.rechnung(UI).invoiceDialog(o.id, (o.contact || 'Auftrag #' + o.id) + ' · ' + money(o.value, 'EUR'), load); } }, 'Rechnung schreiben')) : null,
 					o.status === 'entwurf' && d.confirm ? h('button', {
 						class: 'btn primary', type: 'button',
 						onclick: function (e) {

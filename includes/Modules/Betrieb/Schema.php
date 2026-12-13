@@ -557,6 +557,7 @@ class Schema {
 			invoice_status VARCHAR(20) NOT NULL DEFAULT 'offen',
 			invoice_date DATE NULL,
 			paid_date DATE NULL,
+			payment_method VARCHAR(20) NULL,
 			order_status VARCHAR(20) NOT NULL DEFAULT 'bestaetigt',
 			source_deleted_at DATETIME NULL,
 			note TEXT NULL,
