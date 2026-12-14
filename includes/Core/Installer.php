@@ -173,8 +173,13 @@ class Installer {
 	 *
 	 * DB_VERSION 70: rechnungen um order_op_id (Rechnung zu einem ERP-Auftrag, gleicher Nummernkreis),
 	 * order_id darf dafür leer sein (siehe maybe_allow_order_op_invoices()); order_ops um payment_method.
+	 *
+	 * DB_VERSION 71: articles um set_stock_mode (Lagerführung eines Sets: module = aus Modulen,
+	 * eigen = eigener Bestand). Einmalig festgeschrieben, wie es bisher still galt; Abgänge aus
+	 * ERP-Aufträgen an Sets „aus Modulen“ werden auf die Module umgebucht
+	 * (siehe Modules\Betrieb\SetStock::migrate()).
 	 */
-	const DB_VERSION = '70';
+	const DB_VERSION = '71';
 
 	/**
 	 * Aktivierungsroutine.
@@ -1029,6 +1034,9 @@ class Installer {
 		// Jedes gültige Label bekommt seine Zeile in der Sendungsverfolgung.
 		self::backfill_parcels();
 
+		// Lagerführung der Sets festschreiben und alte Set-Abgänge auf die Module umbuchen (einmalig).
+		self::maybe_migrate_set_stock();
+
 		// Änderungsmarken des Lager-Hubs für vorhandene Artikel, Rolle des Hub-Zugangs.
 		\Lindenweg16\Modules\Lager\Schema::seed();
 		\Lindenweg16\Modules\Lager\Einstellungen::ensure_role();
@@ -1055,6 +1063,24 @@ class Installer {
 		// Migration: slicing_profiles von einem Profil je Material auf eines
 		// je Material+Farbe umstellen.
 		self::maybe_replace_slicing_profile_unique_key();
+	}
+
+	/**
+	 * DB_VERSION 71: Lagerführung der Sets einmalig festschreiben und
+	 * Set-Abgänge aus ERP-Aufträgen auf die Module umbuchen.
+	 */
+	protected static function maybe_migrate_set_stock() {
+		if ( get_option( 'lw16_set_stock_migrated' ) ) {
+			return;
+		}
+
+		try {
+			$result = \Lindenweg16\Modules\Betrieb\SetStock::migrate();
+			update_option( 'lw16_set_stock_migrated', current_time( 'mysql', true ), false );
+			\Lindenweg16\Core\Log::attention( 'lager', sprintf( 'Lagerführung der Sets: %d festgeschrieben, %d Set-Abgänge auf die Module umgebucht', $result['gesetzt'], $result['umgebucht'] ) );
+		} catch ( \Throwable $e ) {
+			\Lindenweg16\Core\Log::error( 'lager', 'Lagerführung der Sets nicht festgeschrieben: ' . $e->getMessage() );
+		}
 	}
 
 	/**

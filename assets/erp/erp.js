@@ -1769,6 +1769,16 @@
 					o.manual && o.status === 'bestaetigt' && UI.rechnung ? (o.invoice_number
 						? UI.rechnung(UI).buttons(o.id)
 						: h('button', { class: 'btn', type: 'button', onclick: function () { UI.rechnung(UI).invoiceDialog(o.id, (o.contact || 'Auftrag #' + o.id) + ' · ' + money(o.value, 'EUR'), load); } }, 'Rechnung schreiben')) : null,
+					o.manual && o.status !== 'storniert' && !o.invoice_number && d.confirm ? h('button', {
+						class: 'btn', type: 'button',
+						onclick: function (e) {
+							var why = window.prompt('Auftrag stornieren? Die Lagerabgänge werden zurückgebucht, bei Sets „aus Modulen“ die Module. Grund:');
+							if (why === null) { return; }
+							if (!why.trim()) { toast('Bitte einen Grund angeben.', true); return; }
+							e.target.disabled = true;
+							api('auftraege/' + o.id + '/stornieren', { method: 'POST', body: { reason: why } }).then(function (r) { toast(r.message); load(); }).catch(function (er) { e.target.disabled = false; toast(er.message, true); });
+						}
+					}, 'Stornieren') : null,
 					o.status === 'entwurf' && d.confirm ? h('button', {
 						class: 'btn primary', type: 'button',
 						onclick: function (e) {

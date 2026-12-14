@@ -63,6 +63,7 @@ class Schema {
 			image_id BIGINT UNSIGNED NULL,
 			shop_short TEXT NULL,
 			shop_description MEDIUMTEXT NULL,
+			set_stock_mode VARCHAR(10) NOT NULL DEFAULT '',
 			PRIMARY KEY  (id),
 			UNIQUE KEY sku (sku),
 			KEY barcode (barcode),

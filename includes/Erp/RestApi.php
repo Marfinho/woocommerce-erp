@@ -109,6 +109,16 @@ class RestApi {
 
 		register_rest_route(
 			self::NAMESPACE_V1,
+			'/erp/auftraege/(?P<id>\d+)/stornieren',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( $this, 'auftrag_stornieren' ),
+				'permission_callback' => $this->needs( array( 'verkauf.orders', 'verkauf.orders.status' ) ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_V1,
 			'/erp/versand',
 			array(
 				'methods'             => 'GET',
@@ -609,6 +619,18 @@ class RestApi {
 		$result = Screens::confirm_order( (int) $request['id'] );
 
 		return new WP_REST_Response( $result, $result['ok'] ? 200 : 409 );
+	}
+
+	/**
+	 * ERP-Auftrag stornieren, Lagerabgänge zurückbuchen.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response
+	 */
+	public function auftrag_stornieren( WP_REST_Request $request ) {
+		$result = \Lindenweg16\Modules\Betrieb\OrderOpsRepository::cancel_manual( (int) $request['id'], sanitize_textarea_field( (string) $request->get_param( 'reason' ) ) );
+
+		return new WP_REST_Response( array( 'ok' => $result['success'], 'message' => $result['message'] ), $result['success'] ? 200 : 409 );
 	}
 
 	/**

@@ -705,6 +705,8 @@
 
 				r.problems.forEach(function (p) { out.appendChild(kit.notice(p, true)); });
 
+				if (r.set) { out.appendChild(setCard(r)); }
+
 				if (!r.rows.length) {
 					out.appendChild(kit.notice('Noch keine Positionen. Ohne Stückliste fehlen die Kleinteilkosten in der Kalkulation.'));
 				} else {
@@ -715,6 +717,44 @@
 
 				if (canEdit) { out.appendChild(addForm(r)); }
 				s.paint(out);
+			}
+
+			// Lagerführung des Sets: aus Modulen oder eigener Bestand; „Set packen“ nur bei eigenem Bestand.
+			function setCard(r) {
+				var st = r.set;
+				var msg = kit.msg();
+				var card = h('div', { class: 'card', style: 'margin-bottom:14px' }, h('h3', null, 'Lagerführung'));
+				var own = st.mode === 'eigen';
+
+				card.appendChild(h('p', { class: 'muted' }, own
+					? 'Eigener Bestand: Das Set liegt fertig verpackt im Lager. Beim Verkauf geht das Set ab, nicht die Module.'
+					: 'Aus Modulen: Das Set hat keinen eigenen Bestand. Beim Verkauf gehen die Module ab, im Shop, im ERP-Auftrag und an der Kasse.'));
+				card.appendChild(h('p', null, (own ? 'Frei im Lager: ' : 'Aus freien Modulen packbar: ') + dec(st.stock, 0) + ' Stück'));
+
+				if (canEdit) {
+					var sel = kit.select(st.options, st.mode);
+					var save = h('button', { class: 'btn', type: 'button' }, 'Speichern');
+					save.addEventListener('click', function () {
+						kit.run(save, msg, function () { return kit.post('produkte/' + d.id + '/lagerfuehrung', { mode: sel.value }); }, 'Wird gespeichert …')
+							.then(function (res) { if (res) { ui.toast(res.message); load(res.message); } });
+					});
+					card.appendChild(kit.field('Lagerführung', sel, 'Ändert, wie Shop, ERP-Auftrag und Kasse dieses Set abbuchen. Schon gebuchte Verkäufe bleiben, wie sie sind.'));
+					card.appendChild(h('div', { class: 'pf-actions' }, save));
+				}
+
+				if (own && st.can_pack) {
+					var qty = kit.num('1', { inputmode: 'numeric' });
+					var pack = h('button', { class: 'btn primary', type: 'button' }, 'Set packen');
+					pack.addEventListener('click', function () {
+						kit.run(pack, msg, function () { return kit.post('produkte/' + d.id + '/set-packen', { qty: qty.value }); }, 'Wird gebucht …')
+							.then(function (res) { if (res) { ui.toast(res.message); load(res.message); } });
+					});
+					card.appendChild(kit.field('Sets packen', qty, 'Bucht die Module laut Stückliste ab und die Sets zu.'));
+					card.appendChild(h('div', { class: 'pf-actions' }, pack));
+				}
+
+				card.appendChild(msg);
+				return card;
 			}
 
 			function rowCard(r, row) {
