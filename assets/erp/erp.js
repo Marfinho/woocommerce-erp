@@ -3111,7 +3111,7 @@
 			body.appendChild(h('label', { class: 'chk', for: 'ws-auto', style: 'margin-top:10px' }, auto, ' Beim Freigeben des Plans automatisch drucken'));
 			body.appendChild(h('h4', { class: 'sec' }, 'Plattenwechsel (Zeitfenster)'));
 			body.appendChild(winGrid);
-			body.appendChild(h('div', { class: 'muted small', style: 'margin-top:4px' }, 'Wann du Platten am Drucker wechseln kannst. Ist eine Platte frei, wählt das ERP die nächste: zuerst Platten für offene Bestellungen, dann die Reihenfolge, mit der alles am frühesten fertig ist. Leer lassen heißt: an diesem Tag kein Wechsel.'));
+			body.appendChild(h('div', { class: 'muted small', style: 'margin-top:4px' }, 'Wann du Platten am Drucker wechseln kannst. Ist eine Platte frei, wählt das ERP die nächste: zuerst Platten für offene Bestellungen, dann die Reihenfolge, mit der alles am frühesten fertig ist. Leer lassen heißt: an diesem Tag kein Wechsel. Sind alle Tage leer, gilt: Wechsel jederzeit.'));
 			body.appendChild(h('h4', { class: 'sec' }, 'Platten über Nacht (ohne Warteschlange)'));
 			body.appendChild(h('div', { class: 'form-grid' },
 				h('div', null, h('label', { for: 'ws-shift-end' }, 'Feierabend'), shiftEnd),

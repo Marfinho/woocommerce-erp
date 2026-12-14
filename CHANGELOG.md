@@ -16,6 +16,7 @@ und im Abschnitt „Umsetzungsstand“ der README.
 - Druckdauer aus dem geslicten G-Code (`slice_info.config`, je Job gemerkt), sonst die Schätzung der Platte.
 - Workflow und Platten-Seite zeigen Platz im Plan, Start und Ende. Neuer Knopf **Als Nächstes drucken** (`POST /erp/runs/{id}/als-naechstes`, Recht „Plan freigeben“).
 - Schlägt das Planen fehl, gilt die alte Reihenfolge nach Nummer.
+- Sind alle Zeitfenster leer, gilt: Wechsel jederzeit. Meldet der laufende Druck noch keine Restzeit, rechnet der Plan mit seiner Druckdauer.
 
 ## [0.126.1] – 2026-12-14
 

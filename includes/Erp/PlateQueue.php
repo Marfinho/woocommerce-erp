@@ -105,6 +105,14 @@ class PlateQueue {
 				$remaining = (int) $active->remaining_minutes;
 			}
 
+			// Noch keine Restzeit gemeldet (etwa beim Hochladen): mit der
+			// Druckdauer des laufenden Jobs rechnen, abzüglich der Zeit seit Start.
+			if ( null === $remaining ) {
+				$own       = self::job_minutes( $active )['minutes'];
+				$elapsed   = ! empty( $active->started_at ) ? (int) floor( ( $now - (int) strtotime( $active->started_at . ' UTC' ) ) / 60 ) : 0;
+				$remaining = max( 0, $own - max( 0, $elapsed ) );
+			}
+
 			return self::plan_for( $printer_id, $jobs, $now + max( 0, (int) $remaining ) * 60, false );
 		}
 

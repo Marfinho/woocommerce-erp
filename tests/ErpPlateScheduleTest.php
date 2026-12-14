@@ -84,6 +84,17 @@ class ErpPlateScheduleTest extends TestCase {
 	}
 
 	/**
+	 * Ganz ohne Zeitfenster kann jederzeit gewechselt werden.
+	 */
+	public function test_ohne_zeitfenster_jederzeit() {
+		$now = $this->berlin( '2026-12-15 03:00' );
+		$iv  = PlateSchedule::intervals( array_fill( 1, 7, '' ), $now, 3, $this->tz(), 15 );
+
+		$this->assertSame( array( array( $now, $now + 3 * 86400 ) ), $iv );
+		$this->assertSame( $now + 3600, PlateSchedule::available( $now + 3600, $iv ) );
+	}
+
+	/**
 	 * Mit der Warteschlange vom 14.12. ist alles 12 Stunden früher fertig.
 	 */
 	public function test_warteschlange_vom_14_12() {

@@ -142,6 +142,17 @@ class PlateSchedule {
 		$out = array();
 		$day = ( new \DateTimeImmutable( '@' . (int) $from_ts ) )->setTimezone( $tz )->setTime( 0, 0 );
 
+		// Kein einziges Fenster in der ganzen Woche: Dann gibt es keine
+		// Einschränkung, gewechselt werden kann jederzeit.
+		$any = false;
+		for ( $d = 1; $d <= 7; $d++ ) {
+			$any = $any || (bool) self::parse_day( isset( $week[ $d ] ) ? $week[ $d ] : '' );
+		}
+
+		if ( ! $any ) {
+			return array( array( (int) $from_ts, (int) $from_ts + max( 1, (int) $days ) * DAY_IN_SECONDS ) );
+		}
+
 		for ( $i = 0; $i < max( 1, (int) $days ); $i++ ) {
 			$date = $day->modify( '+' . $i . ' days' );
 			$iso  = (int) $date->format( 'N' );
