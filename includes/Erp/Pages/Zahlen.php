@@ -634,7 +634,7 @@ class Zahlen {
 		global $wpdb;
 
 		$t    = \Lindenweg16\Modules\Betrieb\OrderOpsRepository::table();
-		$rows = (array) $wpdb->get_results( "SELECT * FROM {$t} WHERE wc_order_id IS NULL AND order_status = 'bestaetigt' ORDER BY id DESC LIMIT 5", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL
+		$rows = (array) $wpdb->get_results( "SELECT * FROM {$t} WHERE wc_order_id IS NULL AND order_status = 'bestaetigt' ORDER BY manual_order_date DESC, id DESC LIMIT 5", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL
 
 		foreach ( $rows as $row ) {
 			$kunde = '';

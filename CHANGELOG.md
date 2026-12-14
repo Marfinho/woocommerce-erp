@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.130.1] – 2026-12-14
+
+### Behoben: Reihenfolge der ERP-Aufträge in „Letzte Bestellungen“
+- Die fünf neuesten ERP-Aufträge werden nach Auftragsdatum gewählt, bei gleichem Datum nach ID. Vorher entschied die ID, und ein Auftrag mit neuerem Datum konnte fehlen.
+
 ## [0.130.0] – 2026-12-14
 
 ### Behoben: ERP-Aufträge fehlten in Zahlen → Übersicht
