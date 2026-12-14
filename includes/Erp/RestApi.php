@@ -520,7 +520,7 @@ class RestApi {
 
 		register_rest_route(
 			self::NAMESPACE_V1,
-			'/erp/runs/(?P<id>\d+)/(?P<action>ruesten|ruestzeit|pause|weiter|druckstart|druckende|melden|abbrechen|etikett|platte-frei|slicen|erneut)',
+			'/erp/runs/(?P<id>\d+)/(?P<action>ruesten|ruestzeit|pause|weiter|druckstart|druckende|melden|abbrechen|etikett|platte-frei|slicen|erneut|als-naechstes)',
 			array(
 				'methods'             => 'POST',
 				'callback'            => array( $this, 'run_act' ),
@@ -1278,6 +1278,16 @@ class RestApi {
 
 		if ( 'platte-frei' === $action ) {
 			$result = Workflow::clear_bed( $id );
+
+			return new WP_REST_Response( $result, $result['ok'] ? 200 : $result['status'] );
+		}
+
+		if ( 'als-naechstes' === $action ) {
+			if ( ! Access::can( 'fertigung.workflow.plan' ) ) {
+				return new WP_Error( 'lw16_forbidden', __( 'Die Reihenfolge ändert nur, wer Pläne freigeben darf.', 'lindenweg16' ), array( 'status' => 403 ) );
+			}
+
+			$result = Workflow::pin_next( $id );
 
 			return new WP_REST_Response( $result, $result['ok'] ? 200 : $result['status'] );
 		}
