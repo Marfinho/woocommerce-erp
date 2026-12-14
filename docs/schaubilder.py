@@ -963,6 +963,12 @@ sb('adm-pi|Slicer-Einstellungen im ERP', 'Brim, Infill und Stützen im ERP einst
    erp('Setzt die Werte ein', 'beim Ausliefern des Prozessprofils an den Worker'),
    ok('Neue Platten slicen mit den Werten', 'schon geslicte bleiben unverändert'))
 
+sb('adm-pi|Slicing-Worker fernsteuern', 'Den Slicing-Worker aus dem ERP steuern',
+   ext('Worker meldet sich', 'jede Minute: Version, OrcaSlicer, letzter Fehler'),
+   erp('Antwortet', 'mit Einstellungen und offenem Befehl'),
+   du('Knopf drücken', 'Neustart · Protokoll holen · Aktualisieren'),
+   ok('Worker führt aus', 'zwischen zwei Platten, in 1 bis 2 Minuten'))
+
 sb('adm-automatisch', 'Was ohne Zutun läuft',
    erp('Action Scheduler', 'gehört zu WooCommerce'),
    erp('Bei Ereignissen', 'Lagerabgang, Storno, „wieder verfügbar“'),

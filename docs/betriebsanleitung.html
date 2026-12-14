@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.127.0">
+<meta name="anleitung-stand" content="0.128.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.127.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.128.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.127.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.128.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -5987,6 +5987,61 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Nach Behebung der Ursache genügt <strong>Erneut slicen</strong> an der Platte. Je fehlgeschlagenem Auftrag bleiben auf dem Worker-Rechner sieben Tage lang Diagnosedateien liegen (Slicer-Log, Fehlerbericht, Eingabedateien) – wo genau, steht im Abschnitt „Fehlersuche“ von <code>raspberry-pi/README.md</code>.</p>
 
+<h3>Slicing-Worker fernsteuern</h3>
+<!-- schaubild:adm-pi|Slicing-Worker fernsteuern -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Den Slicing-Worker aus dem ERP steuern">
+<div class="sb-kopf">Schaubild · Den Slicing-Worker aus dem ERP steuern</div>
+<ol class="fluss c4">
+	<li class="ext"><b>Worker meldet sich</b><span>jede Minute: Version, OrcaSlicer, letzter Fehler</span></li>
+	<li class="erp"><b>Antwortet</b><span>mit Einstellungen und offenem Befehl</span></li>
+	<li class="du"><b>Knopf drücken</b><span>Neustart · Protokoll holen · Aktualisieren</span></li>
+	<li class="ok"><b>Worker führt aus</b><span>zwischen zwei Platten, in 1 bis 2 Minuten</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span> <span class="ok">Ergebnis</span></p>
+</figure>
+<!-- /schaubild:adm-pi|Slicing-Worker fernsteuern -->
+
+<p><span class="weg">Produktion → Drucker → Bambu-Lab-Drucker → Slicing-Worker</span></p>
+
+<p>Der Slicing-Worker steht meist im Heimnetz. Das ERP kommt nicht an ihn heran. Deshalb meldet sich der Worker jede Minute selbst beim ERP. Dabei holt er Einstellungen und Befehle ab. Du brauchst dafür keinen Zugang zum Pi.</p>
+
+<p>Der Reiter <strong>Slicing-Worker</strong> zeigt:</p>
+<ul>
+	<li>ob der Worker online ist und wann er sich zuletzt gemeldet hat,</li>
+	<li>seine Version und ob sie aus dem Docker-Image oder aus dem ERP stammt,</li>
+	<li>die OrcaSlicer-Version, die gerade bearbeitete Platte und den letzten Fehler.</li>
+</ul>
+
+<h4>Befehle</h4>
+<ol class="schritte">
+	<li>Tippe auf <strong>Neustart</strong>, wenn der Worker hängt. Er startet in 1 bis 2 Minuten neu.</li>
+	<li>Tippe auf <strong>Protokoll holen</strong>, wenn eine Platte scheitert. Der Worker lädt sein Protokoll und die 3 jüngsten Fehlerordner hoch. Sie erscheinen unten im Reiter.</li>
+	<li>Tippe auf <strong>Aktualisieren auf …</strong>, wenn das ERP einen neuen Worker-Stand meldet. Der Worker lädt sein Programm aus dem Plugin und startet damit neu.</li>
+	<li>Tippe auf <strong>Zurück zur Version aus dem Image</strong>, wenn die geladene Version Probleme macht.</li>
+</ol>
+
+<div class="kasten merke">
+	<span class="titel">Updates nur per Knopf</span>
+	<p>Ein Plugin-Update ändert den Worker nicht von selbst. Erst dein Knopfdruck gibt das neue Programm frei. Der Worker prüft die Prüfsumme der Datei. Startet die neue Version 3-mal nicht, läuft wieder die Version aus dem Image. Eine laufende Platte rechnet der Worker immer erst zu Ende.</p>
+</div>
+
+<h4>Einstellungen</h4>
+<p>Zeitlimit je Platte, längste Pause zwischen zwei Abfragen, Aufbewahrung der Fehlerordner und Download-Versuche stellst du im Reiter ein. Ein leeres Feld nimmt den Wert aus der <code>.env.slicing</code> auf dem Pi. Der Worker übernimmt neue Werte spätestens nach 1 Minute.</p>
+
+<div class="kasten achtung">
+	<span class="titel">Was weiter einen Neubau auf dem Pi braucht</span>
+	<p>Eine andere OrcaSlicer-Version und neue Python-Pakete kommen nicht über den Knopf. Dafür baust du das Docker-Image neu. Die OrcaSlicer-Version steht fest in <code>docker-compose.slicing-worker.yml</code> (v2.4.2). Zum Wechseln trägst du <code>ORCASLICER_VERSION=v2.5.3</code> in eine Datei <code>.env</code> neben der Compose-Datei ein.</p>
+</div>
+
+<h4>Einmalig: Worker auf die Fernsteuerung umstellen</h4>
+<p>Ein Worker ohne Fernsteuerung meldet sich nie. Der Reiter zeigt dann „hat sich noch nie gemeldet“. So baust du ihn einmal neu, im Ordner <code>raspberry-pi</code> deiner Kopie des Repositorys:</p>
+<ol class="schritte">
+	<li><code>git pull</code></li>
+	<li><code>docker compose -f docker-compose.slicing-worker.yml up -d --build</code></li>
+	<li><code>docker compose -f docker-compose.slicing-worker.yml logs --tail 20</code> – hier muss „Slicing-Worker gestartet“ stehen.</li>
+	<li>Öffne nach 1 Minute den Reiter <strong>Slicing-Worker</strong>. Er muss „Online“ zeigen.</li>
+</ol>
+
 <h3>Die Türklingel über Home Assistant</h3>
 <p>Früher fragten Bambu-Bridge, Slicing-Worker und Etikettendrucker-Client zusammen rund 1.800-mal pro Stunde bei WordPress an, fast immer mit „nichts zu tun“. Jede Anfrage startet WordPress samt WooCommerce; auf kleinem Webspace waren damit die PHP-Prozesse belegt, und wp-admin und Plugin-Update brachen mit Fehler 500/503 ab. Bis Version 0.110.0 hielt die Website eine Anfrage außerdem bis zu 30 Sekunden offen („Long-Polling“) und belegte so dauerhaft einen PHP-Prozess je Pi-Programm. Seit 0.111.0 antwortet sie sofort, und es gilt:</p>
 <ul>
@@ -6364,7 +6419,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.127.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.128.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

@@ -37,6 +37,7 @@ use Lindenweg16\Modules\Betrieb\Nesting\Polygon;
 use Lindenweg16\Modules\Betrieb\Nesting\ProcessSettings;
 use Lindenweg16\Modules\Betrieb\Nesting\Silhouette;
 use Lindenweg16\Modules\Betrieb\Nesting\SlicingProfileRepository;
+use Lindenweg16\Modules\Betrieb\Nesting\SlicingWorkerControl;
 use Lindenweg16\Modules\Betrieb\ModelFile;
 use Lindenweg16\Modules\Betrieb\RevisionRepository;
 use Lindenweg16\Modules\Betrieb\WorkOrderRepository;
@@ -107,6 +108,13 @@ class BambuDruck {
 		self::route( 'bambu/slicing/profil/(?P<id>\d+)/loeschen', 'POST', 'profile_delete', $edit );
 		self::route( 'bambu/slicing/profil/(?P<id>\d+)/einstellungen', 'GET', 'profile_settings', $profile );
 		self::route( 'bambu/slicing/profil/(?P<id>\d+)/einstellungen', 'POST', 'profile_settings_save', $edit );
+
+		// Slicing-Worker auf dem Pi: ansehen mit dem Produktionsrecht,
+		// Einstellungen, Neustart und Update wie Profile ändern.
+		self::route( 'bambu/worker', 'GET', 'worker', $profile );
+		self::route( 'bambu/worker/einstellungen', 'POST', 'worker_settings_save', $edit );
+		self::route( 'bambu/worker/befehl', 'POST', 'worker_command', $edit );
+		self::route( 'bambu/worker/befehl/abbrechen', 'POST', 'worker_command_cancel', $edit );
 	}
 
 	/**
@@ -1327,5 +1335,84 @@ class BambuDruck {
 		AuditLog::record( 'slicing_einstellungen_geaendert', 'slicing_profile', $id, array( 'vorher' => $before, 'nachher' => $result['values'] ) );
 
 		return self::done( __( 'Slicer-Einstellungen gespeichert. Sie gelten für Platten, die ab jetzt geslict werden.', 'lindenweg16' ), array( 'values' => $result['values'] ) );
+	}
+
+	/* ====================================================================
+	 * Slicing-Worker (Fernsteuerung, siehe SlicingWorkerControl)
+	 * ================================================================== */
+
+	/**
+	 * Status, Einstellungen, offener Befehl und letztes Protokoll.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public static function worker() {
+		$data           = SlicingWorkerControl::overview();
+		$data['manage'] = Produktion::allowed( array( 'fertigung.bambu', 'fertigung.stammdaten.edit' ), 'lw16_manage_production' );
+
+		return new WP_REST_Response( $data );
+	}
+
+	/**
+	 * Einstellungen des Workers speichern. Leere Felder nehmen wieder den
+	 * Wert aus der .env.slicing auf dem Pi.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response
+	 */
+	public static function worker_settings_save( WP_REST_Request $request ) {
+		$body   = self::body( $request );
+		$input  = isset( $body['values'] ) && is_array( $body['values'] ) ? $body['values'] : array();
+		$result = SlicingWorkerControl::clean_settings( $input );
+
+		if ( ! empty( $result['errors'] ) ) {
+			return self::fail( implode( ' ', $result['errors'] ) );
+		}
+
+		$before = SlicingWorkerControl::settings();
+		SlicingWorkerControl::save_settings( $result['values'] );
+
+		AuditLog::record( 'slicing_worker_einstellungen', 'slicing_worker', 0, array( 'vorher' => $before, 'nachher' => $result['values'] ) );
+
+		return self::done( __( 'Gespeichert. Der Worker übernimmt die Einstellungen mit seinem nächsten Lebenszeichen, spätestens in 1 Minute.', 'lindenweg16' ) );
+	}
+
+	/**
+	 * Befehl an den Worker: restart, logs, update oder reset_code.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response
+	 */
+	public static function worker_command( WP_REST_Request $request ) {
+		$body   = self::body( $request );
+		$type   = isset( $body['type'] ) ? sanitize_key( (string) $body['type'] ) : '';
+		$status = get_option( SlicingWorkerControl::STATUS_OPTION, array() );
+
+		$command = SlicingWorkerControl::build_command( $type, SlicingWorkerControl::code_info(), is_array( $status ) ? $status : array(), time() );
+
+		if ( ! is_array( $command ) ) {
+			return self::fail( $command );
+		}
+
+		SlicingWorkerControl::queue_command( $command );
+
+		AuditLog::record( 'slicing_worker_befehl', 'slicing_worker', 0, array_intersect_key( $command, array_flip( array( 'type', 'version', 'sha256' ) ) ) );
+
+		return self::done( __( 'Befehl gesendet. Der Worker führt ihn in 1 bis 2 Minuten aus. Läuft gerade eine Platte, wartet er, bis sie fertig ist.', 'lindenweg16' ) );
+	}
+
+	/**
+	 * Offenen Befehl zurücknehmen.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public static function worker_command_cancel() {
+		if ( ! SlicingWorkerControl::cancel_command() ) {
+			return self::fail( __( 'Es ist kein Befehl offen.', 'lindenweg16' ) );
+		}
+
+		AuditLog::record( 'slicing_worker_befehl_zurueck', 'slicing_worker', 0 );
+
+		return self::done( __( 'Befehl zurückgenommen.', 'lindenweg16' ) );
 	}
 }
