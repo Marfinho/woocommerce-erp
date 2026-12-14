@@ -550,4 +550,135 @@
 
 		load();
 	};
+
+	/* ====================================================================
+	 * Reiter „Slicing-Worker“: Lebenszeichen, Einstellungen, Befehle
+	 * (Fernsteuerung des Workers auf dem Pi, siehe SlicingWorkerControl).
+	 * ================================================================== */
+
+	UI.bambuTabs['worker'] = function (host) {
+		var root = h('div');
+		host.appendChild(root);
+		var data = null;
+		var busy = false;
+
+		function alive() { return root.isConnected; }
+
+		function load() {
+			return UI.api('bambu/worker').then(function (d) { data = d; if (alive() && !busy) { paint(); } }).catch(function (e) { if (alive()) { errBox(root, e); } });
+		}
+
+		function paint() {
+			root.textContent = '';
+			root.appendChild(h('p', { class: 'muted' }, 'Der Slicing-Worker auf dem Raspberry Pi meldet sich jede Minute beim ERP. Dabei holt er Einstellungen und Befehle ab. Das ERP braucht dafür keinen Zugang zum Heimnetz.'));
+			root.appendChild(statusCard());
+			root.appendChild(commandCard());
+			root.appendChild(settingsCard());
+			if (data.logs && data.logs.text) { root.appendChild(logsCard()); }
+		}
+
+		function line(label, value) {
+			return h('div', null, h('span', { class: 'muted' }, label + ': '), value || '–');
+		}
+
+		function statusCard() {
+			var s = data.status || {};
+			var card = h('div', { class: 'card', style: 'margin-top:14px' }, h('h3', { style: 'margin-top:0' }, 'Stand'));
+			if (!data.known) {
+				card.appendChild(h('div', { class: 'notice warn' }, 'Der Worker hat sich noch nie gemeldet. Sein Programm ist älter als diese Funktion. Er braucht einmal einen Neubau auf dem Pi (Betriebsanleitung, Kapitel D.20, Abschnitt „Slicing-Worker fernsteuern“).'));
+				return card;
+			}
+			card.appendChild(data.online
+				? h('div', { class: 'notice' }, 'Online · letztes Lebenszeichen ' + UI.ago(s.seen, data.now))
+				: h('div', { class: 'notice warn' }, 'Offline · letztes Lebenszeichen ' + UI.ago(s.seen, data.now) + '. Prüfe Strom und Netz des Pi.'));
+			var source = s.code_source === 'erp' ? 'aus dem ERP geladen (Image: ' + (s.builtin_version || '?') + ')' : 'aus dem Docker-Image';
+			card.appendChild(line('Worker-Version', (s.version || '?') + ' · ' + source));
+			card.appendChild(line('OrcaSlicer', s.orca_version));
+			card.appendChild(line('System', [s.arch, s.python ? 'Python ' + s.python : ''].filter(Boolean).join(' · ')));
+			if (s.started_at) { card.appendChild(line('Läuft seit', UI.ago(s.started_at, data.now))); }
+			card.appendChild(line('Gerade', s.busy_job ? 'slict Auftrag ' + s.busy_job : 'wartet auf Platten'));
+			if (s.last_error) {
+				card.appendChild(h('div', { class: 'notice warn', style: 'margin-top:8px' }, 'Letzter Fehler' + (s.last_error_at ? ' (' + UI.ago(s.last_error_at, data.now) + ')' : '') + ': ' + s.last_error));
+			}
+			if (s.rollback_from) {
+				card.appendChild(h('div', { class: 'notice warn', style: 'margin-top:8px' }, 'Die geladene Version ' + s.rollback_from + ' startete 3-mal nicht. Der Worker läuft deshalb wieder mit der Version aus dem Image.'));
+			}
+			return card;
+		}
+
+		function commandButton(type, label, confirmText, primary) {
+			var btn = h('button', { class: 'btn' + (primary ? ' primary' : ''), type: 'button', onclick: function () {
+				if (confirmText && !window.confirm(confirmText)) { return; }
+				post(btn, 'bambu/worker/befehl', { type: type }, function (r) { UI.toast(r.message); }).then(function () { load(); });
+			} }, label);
+			return btn;
+		}
+
+		function commandCard() {
+			var card = h('div', { class: 'card', style: 'margin-top:14px' }, h('h3', { style: 'margin-top:0' }, 'Befehle'));
+			var code = data.code;
+			if (code && data.known) {
+				card.appendChild(data.update
+					? h('div', { class: 'notice warn' }, 'Im Plugin liegt ein anderer Worker-Stand (Version ' + (code.version || '?') + '). Der Worker läuft mit ' + ((data.status && data.status.version) || '?') + '.')
+					: h('div', { class: 'notice' }, 'Der Worker hat den Stand aus dem Plugin (Version ' + (code.version || '?') + ').'));
+			}
+			if (data.command) {
+				var cancel = h('button', { class: 'btn', type: 'button', onclick: function () {
+					post(cancel, 'bambu/worker/befehl/abbrechen', {}, function (r) { UI.toast(r.message); }).then(function () { load(); });
+				} }, 'Zurücknehmen');
+				card.appendChild(h('div', { class: 'notice', style: 'margin-top:8px' },
+					'Offen: ' + data.command.label + (data.command.version ? ' auf ' + data.command.version : '') + ' (seit ' + UI.ago(data.command.created, data.now) + '). Der Worker holt den Befehl mit dem nächsten Lebenszeichen ab. ', data.manage ? cancel : null));
+			}
+			if (data.result) {
+				card.appendChild(h('div', { class: 'notice' + (data.result.ok ? '' : ' warn'), style: 'margin-top:8px' },
+					'Zuletzt: ' + data.result.label + ' ' + (data.result.ok ? 'erledigt' : 'gescheitert') + ' (' + UI.ago(data.result.at, data.now) + ')' + (data.result.message ? ': ' + data.result.message : '')));
+			}
+			if (!data.manage) {
+				card.appendChild(h('div', { class: 'notice' }, 'Befehle senden darf nur, wer Stammdaten ändern darf.'));
+				return card;
+			}
+			var row = h('div', { style: 'margin-top:12px;display:flex;gap:8px;flex-wrap:wrap' });
+			if (data.update) {
+				row.appendChild(commandButton('update', 'Aktualisieren auf ' + (data.code.version || '?'), 'Worker auf Version ' + (data.code.version || '?') + ' aktualisieren? Er lädt das Programm aus dem ERP und startet neu. Startet die neue Version 3-mal nicht, läuft wieder die Version aus dem Image.', true));
+			}
+			row.appendChild(commandButton('restart', 'Neustart', 'Worker neu starten? Eine laufende Platte rechnet er vorher zu Ende.'));
+			row.appendChild(commandButton('logs', 'Protokoll holen'));
+			if (data.status && data.status.code_source === 'erp') {
+				row.appendChild(commandButton('reset_code', 'Zurück zur Version aus dem Image', 'Das aus dem ERP geladene Programm verwerfen und mit der Version aus dem Docker-Image neu starten?'));
+			}
+			card.appendChild(row);
+			return card;
+		}
+
+		function settingsCard() {
+			var controls = {};
+			var grid = h('div', { class: 'form-grid' });
+			data.fields.forEach(function (f) {
+				var ctl = input('text', f.value, { inputmode: 'numeric', placeholder: 'Wert vom Pi', disabled: !data.manage });
+				controls[f.key] = ctl;
+				var now = f.current !== '' ? 'Aktuell im Worker: ' + f.current + (f.unit ? ' ' + f.unit : '') + ' · ' : '';
+				grid.appendChild(field(f.label + (f.unit ? ' (' + f.unit + ')' : ''), ctl, now + 'erlaubt ' + f.min + ' bis ' + f.max + '. ' + f.hint));
+			});
+			var save = h('button', { class: 'btn primary', type: 'button', onclick: function () {
+				var values = {};
+				Object.keys(controls).forEach(function (k) { values[k] = controls[k].value; });
+				post(save, 'bambu/worker/einstellungen', { values: values }, function (r) { UI.toast(r.message); }).then(function () { busy = false; load(); });
+			} }, 'Einstellungen speichern');
+			Object.keys(controls).forEach(function (k) { controls[k].addEventListener('input', function () { busy = true; }); });
+			return h('div', { class: 'card', style: 'margin-top:14px' },
+				h('h3', { style: 'margin-top:0' }, 'Einstellungen'),
+				h('p', { class: 'muted' }, 'Leeres Feld = Wert aus der .env.slicing auf dem Pi.'),
+				grid,
+				data.manage ? h('div', { style: 'margin-top:12px' }, save) : null);
+		}
+
+		function logsCard() {
+			return h('div', { class: 'card', style: 'margin-top:14px' },
+				h('h3', { style: 'margin-top:0' }, 'Protokoll vom ' + UI.when(data.logs.at)),
+				h('pre', { style: 'max-height:420px;overflow:auto;white-space:pre-wrap;font-size:12px' }, data.logs.text));
+		}
+
+		load();
+		UI.every(function () { if (alive() && !busy && !document.querySelector('dialog[open]')) { load(); } }, 60000);
+	};
 })();

@@ -157,6 +157,26 @@ def test_kamera_ohne_zuschauer_nimmt_nichts_auf(monkeypatch):
 # ---------------------------------------------------------------------
 
 
+class _NoRemote:
+    """Fernsteuerung des Slicing-Workers ohne Thread und Netz."""
+
+    on_command = None
+
+    def start(self):
+        pass
+
+    def run_pending(self):
+        pass
+
+    def idle_wait(self, doorbell, seconds):
+        return doorbell.wait(seconds)
+
+
+def no_remote(mod, monkeypatch):
+    if hasattr(mod, "RemoteControl"):
+        monkeypatch.setattr(mod, "RemoteControl", _NoRemote)
+
+
 def drive(mod, monkeypatch, answers):
     """Die Hauptschleife mit festen Antworten laufen lassen und die Pausen
     mitschreiben."""
@@ -175,6 +195,7 @@ def drive(mod, monkeypatch, answers):
     monkeypatch.setattr(mod.Config, "IDLE_POLL_MAX", 60)
     monkeypatch.setattr(mod.Config, "MAX_RETRY_DELAY", 30)
     monkeypatch.setattr(mod, "ApiClient", Api)
+    no_remote(mod, monkeypatch)
     monkeypatch.setattr(mod, "process_job", lambda api, job: None)
     monkeypatch.setattr(mod.time, "sleep", pauses.append)
     if hasattr(mod, "prune_old_work_dirs"):
@@ -258,6 +279,7 @@ def test_auch_mit_altem_long_poll_schalter_wird_pausiert(mod, monkeypatch):
     monkeypatch.setattr(mod.Config, "FALLBACK_POLL_INTERVAL", 10)
     monkeypatch.setattr(mod.Config, "IDLE_POLL_MAX", 60)
     monkeypatch.setattr(mod, "ApiClient", Api)
+    no_remote(mod, monkeypatch)
     monkeypatch.setattr(mod.time, "sleep", pauses.append)
     if hasattr(mod, "prune_old_work_dirs"):
         monkeypatch.setattr(mod, "prune_old_work_dirs", lambda: None)

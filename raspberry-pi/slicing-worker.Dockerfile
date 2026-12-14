@@ -111,6 +111,7 @@ RUN set -eux; \
 	cd /opt; \
 	/tmp/OrcaSlicer.AppImage --appimage-extract >/dev/null; \
 	mv squashfs-root /opt/orcaslicer; \
+	echo "$URL" | sed -n 's/.*_V\([0-9][0-9.]*\)\.AppImage$/\1/p' > /opt/orcaslicer/LW16_VERSION; \
 	rm /tmp/OrcaSlicer.AppImage; \
 	profiles="$(find /opt/orcaslicer -type d -path '*resources/profiles' | head -n1)"; \
 	[ -n "$profiles" ] || { echo "Profilverzeichnis (resources/profiles) in der AppImage nicht gefunden"; exit 1; }; \
@@ -122,6 +123,10 @@ RUN set -eux; \
 # selbst auf - der OrcaSlicer-CLI kann das für lose Dateien nicht, siehe
 # prepare_profile_bundle() in slicing_worker.py.
 ENV ORCA_PROFILES_DIR=/opt/orca-profiles
+
+# Die OrcaSlicer-Version (aus dem Namen der AppImage) meldet der Worker mit
+# jedem Lebenszeichen ans ERP (Reiter Slicing-Worker).
+ENV ORCASLICER_VERSION_FILE=/opt/orcaslicer/LW16_VERSION
 
 # Wrapper: OrcaSlicer immer unter einer frischen virtuellen Anzeige
 # starten - dasselbe Kommando, das slicing_worker.py über SLICER_CLI

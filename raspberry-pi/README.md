@@ -969,15 +969,25 @@ docker compose -f docker-compose.slicing-worker.yml up -d --build
 docker compose -f docker-compose.slicing-worker.yml logs -f
 ```
 
-`slicing-worker.Dockerfile` lädt beim Bauen automatisch die aktuellste
-OrcaSlicer-Linux-AppImage von GitHub, entpackt sie (kein FUSE im
-Container nötig) und startet sie beim Slicen unter einer virtuellen
-Anzeige (`xvfb-run`) – OrcaSlicer ist im "CLI-Modus" technisch dieselbe
-Anwendung wie mit Fenster, nur ohne sichtbare Oberfläche, und braucht
-trotzdem denselben grafischen Unterbau. Für eine reproduzierbare, feste
-Version statt "jeweils aktuellste beim Bauen": `--build-arg
-ORCASLICER_VERSION=v2.2.0` (Tag-Namen siehe
+`slicing-worker.Dockerfile` lädt beim Bauen die OrcaSlicer-Linux-AppImage
+von GitHub, entpackt sie (kein FUSE im Container nötig) und startet sie
+beim Slicen unter einer virtuellen Anzeige (`xvfb-run`) – OrcaSlicer ist
+im "CLI-Modus" technisch dieselbe Anwendung wie mit Fenster, nur ohne
+sichtbare Oberfläche, und braucht trotzdem denselben grafischen Unterbau.
+Die Version steht fest in `docker-compose.slicing-worker.yml` (v2.4.2).
+Wechseln: `ORCASLICER_VERSION=v2.5.3` in eine `.env` neben der
+Compose-Datei schreiben und neu bauen (Tag-Namen siehe
 [Releases](https://github.com/OrcaSlicer/OrcaSlicer/releases)).
+
+**Fernsteuerung aus dem ERP (ab Worker 2.0.0, Plugin 0.128.0):** Der
+Worker schickt jede Minute ein Lebenszeichen und holt Einstellungen und
+Befehle ab (ERP → Bambu-Lab-Drucker → Reiter *Slicing-Worker*). Neustart,
+Protokoll holen und ein Update des Worker-Programms gehen von dort aus,
+ohne Zugang zum Pi. Ein Update lädt nur `slicing_worker.py` aus dem
+Plugin (nach Knopfdruck, mit Prüfsumme) und legt es im Volume unter
+`/data/worker-code` ab. Neue Python-Pakete oder eine andere
+OrcaSlicer-Version brauchen weiter einen Neubau des Images; ein Neubau
+verwirft die geladene Fassung.
 
 Mit Docker weiter bei Schritt 2 (Profile hochladen), Schritt 4
 (`.env.slicing`) ist mit obigem `nano .env.slicing` schon erledigt.
