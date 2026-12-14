@@ -80,6 +80,38 @@ class SlicingRestApi {
 			)
 		);
 
+		// Fernsteuerung aus dem ERP (siehe SlicingWorkerControl): Der Worker
+		// meldet sich jede Minute und holt Einstellungen und Befehle ab.
+		register_rest_route(
+			self::NAMESPACE_V1,
+			'/worker/heartbeat',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( $this, 'worker_heartbeat' ),
+				'permission_callback' => array( $this, 'authenticate' ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_V1,
+			'/worker/code',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( $this, 'worker_code' ),
+				'permission_callback' => array( $this, 'authenticate' ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_V1,
+			'/worker/logs',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( $this, 'worker_logs' ),
+				'permission_callback' => array( $this, 'authenticate' ),
+			)
+		);
+
 		foreach ( array( 'claim', 'slicing', 'complete', 'failed' ) as $action ) {
 			register_rest_route(
 				self::NAMESPACE_V1,
@@ -398,6 +430,63 @@ class SlicingRestApi {
 		header( 'Content-Length: ' . $groesse );
 		readfile( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile
 		exit;
+	}
+
+	/* -----------------------------------------------------------------
+	 * Fernsteuerung (SlicingWorkerControl)
+	 * ------------------------------------------------------------- */
+
+	/**
+	 * Lebenszeichen annehmen, Einstellungen und offenen Befehl antworten.
+	 *
+	 * @param WP_REST_Request $request Anfrage (JSON).
+	 * @return WP_REST_Response
+	 */
+	public function worker_heartbeat( $request ) {
+		$payload = $request->get_json_params();
+
+		return new WP_REST_Response( SlicingWorkerControl::heartbeat( is_array( $payload ) ? $payload : array() ), 200 );
+	}
+
+	/**
+	 * Worker-Programm aus diesem Plugin ausliefern. Nur solange ein
+	 * Update-Befehl offen ist: Ohne Knopfdruck im ERP holt sich der Worker
+	 * kein neues Programm.
+	 *
+	 * @return WP_Error|void
+	 */
+	public function worker_code() {
+		$command = SlicingWorkerControl::command();
+
+		if ( ! $command || 'update' !== $command['type'] ) {
+			return new WP_Error( 'lw16_slicing_no_update', __( 'Im ERP ist kein Update freigegeben.', 'lindenweg16' ), array( 'status' => 409 ) );
+		}
+
+		$info = SlicingWorkerControl::code_info();
+
+		if ( ! $info || $info['sha256'] !== $command['sha256'] ) {
+			return new WP_Error( 'lw16_slicing_code_changed', __( 'Das Worker-Programm im Plugin hat sich seit der Freigabe geändert. Bitte im ERP neu freigeben.', 'lindenweg16' ), array( 'status' => 409 ) );
+		}
+
+		header( 'X-Worker-Version: ' . $info['version'] );
+		header( 'X-Worker-Sha256: ' . $info['sha256'] );
+
+		return $this->serve_file( SlicingWorkerControl::code_path(), 'slicing_worker.py', 'text/x-python' );
+	}
+
+	/**
+	 * Protokoll vom Worker annehmen (JSON {text}).
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response
+	 */
+	public function worker_logs( $request ) {
+		$payload = $request->get_json_params();
+		$text    = is_array( $payload ) && isset( $payload['text'] ) && is_string( $payload['text'] ) ? $payload['text'] : '';
+
+		SlicingWorkerControl::store_logs( $text );
+
+		return new WP_REST_Response( array( 'ok' => true ), 200 );
 	}
 
 	/* -----------------------------------------------------------------

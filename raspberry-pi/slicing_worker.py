@@ -409,7 +409,7 @@ class ApiClient:
         self.session.headers.update(
             {
                 "Authorization": f"Bearer {Config.API_TOKEN}",
-                "User-Agent": "slicing-worker/1.1",
+                "User-Agent": f"slicing-worker/{WORKER_VERSION}",
             }
         )
         self.base = f"{Config.WORDPRESS_URL}/wp-json/{Config.API_NAMESPACE}"
@@ -455,6 +455,8 @@ class ApiClient:
             return False
 
     def fail(self, job_id: int, message: str) -> bool:
+        WORKER_STATE["last_error"] = f"Auftrag {job_id}: {message}"
+        WORKER_STATE["last_error_at"] = int(time.time())
         r = self._post(f"jobs/{job_id}/failed", data={"message": message[:1000]})
         return r is not None and r.status_code == 200
 
@@ -1547,6 +1549,472 @@ def process_job(api: ApiClient, job: dict) -> None:
 
 
 # ---------------------------------------------------------------------
+# Fernsteuerung aus dem ERP
+# ---------------------------------------------------------------------
+#
+# Der Pi steht im Heimnetz; das ERP kommt nicht an ihn heran. Deshalb
+# meldet sich der Worker selbst: Ein Hintergrund-Thread schickt jede Minute
+# ein Lebenszeichen (POST worker/heartbeat) mit Version, Prüfsumme dieses
+# Programms, OrcaSlicer-Version und letztem Fehler. Die Antwort trägt die
+# im ERP gepflegten Einstellungen (siehe REMOTE_SETTINGS) und höchstens
+# einen Befehl:
+#
+#   restart     beenden; Docker (restart: unless-stopped) bzw. systemd
+#               (Restart=always) startet den Worker neu
+#   logs        Protokoll und letzte Fehlerordner hochladen
+#   update      dieses Programm in der Fassung aus dem Plugin laden
+#               (GET worker/code), Prüfsumme gegen den Befehl prüfen und
+#               damit neu starten - nur nach Knopfdruck im ERP
+#   reset_code  geladenes Programm verwerfen, wieder die Image-Fassung
+#
+# Neustart, Update und Rücksetzen laufen in der Hauptschleife zwischen zwei
+# Aufträgen, nie mitten in einem Slice-Lauf.
+#
+# Das geladene Programm liegt in DOWNLOAD_DIRECTORY/worker-code (im Docker-
+# Volume, übersteht Neustarts). Beim Start übergibt die Image-Fassung per
+# exec an diese Datei (start_loaded_code()), wenn ihre Prüfsumme stimmt.
+# Startet sie MAX_FAILED_STARTS-mal, ohne ein Lebenszeichen durchzubringen,
+# bleibt die Image-Fassung aktiv und meldet das ERP als "rollback_from".
+# Wird das Image neu gebaut (andere Image-Fassung), verfällt das geladene
+# Programm: ein Neubau ist immer der neuere Stand.
+#
+# Neue Python-Pakete oder eine andere OrcaSlicer-Version kommen so NICHT auf
+# den Pi - dafür bleibt ein Neubau des Images nötig.
+
+# Version dieses Programms. Bei jeder Änderung an dieser Datei anheben: Das
+# ERP zeigt sie an und bietet ein Update an, sobald die Prüfsumme der Datei
+# im Plugin von der laufenden abweicht.
+WORKER_VERSION = "2.0.0"
+
+HEARTBEAT_INTERVAL = 60
+MAX_FAILED_STARTS = 3
+CODE_DIRNAME = "worker-code"
+CODE_FILENAME = "slicing_worker.py"
+CODE_STATE_FILENAME = "state.json"
+MAX_LOG_UPLOAD = 200_000
+
+# Einstellungen, die das ERP vorgeben darf: Schlüssel -> (Config-Attribut,
+# kleinster, größter Wert). Fehlt ein Schlüssel in der Antwort, gilt wieder
+# der Wert aus der Umgebung (.env.slicing).
+REMOTE_SETTINGS = {
+    "slicer_timeout": ("SLICER_TIMEOUT", 60, 3600),
+    "idle_poll_max": ("IDLE_POLL_MAX", 10, 600),
+    "keep_failed_jobs_days": ("KEEP_FAILED_JOBS_DAYS", 0, 60),
+    "download_attempts": ("DOWNLOAD_ATTEMPTS", 1, 10),
+}
+_ENV_SETTINGS = {key: getattr(Config, attr) for key, (attr, _lo, _hi) in REMOTE_SETTINGS.items()}
+
+# Laufzeitstand für das Lebenszeichen (Hauptschleife schreibt, Thread liest).
+WORKER_STATE = {"busy_job": 0, "last_error": "", "last_error_at": 0, "started_at": int(time.time())}
+
+
+def file_sha256(path: Path) -> str:
+    import hashlib
+
+    digest = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def code_dir() -> Path:
+    return Config.DOWNLOAD_DIRECTORY / CODE_DIRNAME
+
+
+def done_file() -> Path:
+    """Ergebnis des letzten Befehls, bis das ERP es bestätigt hat."""
+    return Config.DOWNLOAD_DIRECTORY / "worker-befehl.json"
+
+
+def read_code_state() -> dict:
+    try:
+        data = json.loads((code_dir() / CODE_STATE_FILENAME).read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def write_code_state(state: dict) -> None:
+    path = code_dir() / CODE_STATE_FILENAME
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state), encoding="utf-8")
+    tmp.replace(path)
+
+
+def running_from_erp() -> bool:
+    return os.environ.get("LW16_WORKER_DELEGATED") == "1"
+
+
+def builtin_info() -> tuple[str, str]:
+    """Version und Prüfsumme der Image-Fassung (auch im geladenen Programm)."""
+    if running_from_erp():
+        return os.environ.get("LW16_BUILTIN_VERSION", ""), os.environ.get("LW16_BUILTIN_SHA", "")
+    return WORKER_VERSION, file_sha256(Path(__file__).resolve())
+
+
+def choose_loaded_code(state: dict, code_ok: bool, builtin_sha: str) -> tuple[str, dict]:
+    """Entscheiden, ob das geladene Programm starten darf (reine Logik).
+
+    Gibt ("start" | "skip" | "rollback" | "drop", neuer Zustand) zurück.
+    """
+    if not state or state.get("disabled"):
+        return "skip", state
+    if not code_ok:
+        return "drop", {}
+    if state.get("builtin_sha") and state.get("builtin_sha") != builtin_sha:
+        # Image neu gebaut: Der Neubau ist der neuere Stand.
+        return "drop", {}
+    if state.get("sha256") == builtin_sha:
+        return "drop", {}
+    starts = int(state.get("starts_without_heartbeat", 0))
+    if starts >= MAX_FAILED_STARTS:
+        new = dict(state, disabled=True, rollback_from=str(state.get("version", "")))
+        return "rollback", new
+    return "start", dict(state, starts_without_heartbeat=starts + 1)
+
+
+def start_loaded_code() -> None:
+    """Beim Start der Image-Fassung: an das aus dem ERP geladene Programm
+    übergeben, wenn es gültig ist. Kehrt nur zurück, wenn nicht."""
+    if running_from_erp():
+        return
+    state = read_code_state()
+    if not state:
+        return
+    code = code_dir() / CODE_FILENAME
+    try:
+        code_ok = code.is_file() and file_sha256(code) == state.get("sha256")
+    except OSError:
+        code_ok = False
+    own_version, own_sha = builtin_info()
+    action, new_state = choose_loaded_code(state, code_ok, own_sha)
+
+    if action == "skip":
+        return
+    if action == "drop":
+        log.info("Geladenes Worker-Programm verworfen (Image neu gebaut, gleich oder beschädigt).")
+        shutil.rmtree(code_dir(), ignore_errors=True)
+        return
+    write_code_state(new_state)
+    if action == "rollback":
+        log.error(
+            "Geladene Worker-Version %s startete %d-mal ohne Lebenszeichen - es läuft wieder die Image-Fassung %s.",
+            state.get("version"), MAX_FAILED_STARTS, own_version,
+        )
+        return
+
+    log.info("Starte Worker-Version %s aus dem ERP (Image-Fassung %s).", state.get("version"), own_version)
+    env = dict(os.environ, LW16_WORKER_DELEGATED="1", LW16_BUILTIN_VERSION=own_version, LW16_BUILTIN_SHA=own_sha)
+    for handler in logging.getLogger().handlers:
+        handler.flush()
+    os.execve(sys.executable, [sys.executable, str(code)], env)
+
+
+def apply_remote_settings(values) -> dict:
+    """ERP-Einstellungen übernehmen; fehlende oder ungültige Werte fallen auf
+    die Umgebung zurück. Gibt die nun gültigen Werte zurück."""
+    values = values if isinstance(values, dict) else {}
+    applied = {}
+    for key, (attr, lo, hi) in REMOTE_SETTINGS.items():
+        value = _ENV_SETTINGS[key]
+        raw = values.get(key)
+        if isinstance(raw, (int, float, str)) and str(raw).strip().lstrip("-").isdigit():
+            number = int(str(raw).strip())
+            if lo <= number <= hi:
+                value = number
+        if getattr(Config, attr) != value:
+            log.info("Einstellung aus dem ERP: %s = %s.", attr, value)
+        setattr(Config, attr, value)
+        applied[key] = value
+    return applied
+
+
+def orca_version() -> str:
+    """OrcaSlicer-Version, die der Image-Bau notiert (slicing-worker.Dockerfile)."""
+    for path in (os.environ.get("ORCASLICER_VERSION_FILE", ""), "/opt/orcaslicer/LW16_VERSION"):
+        if not path:
+            continue
+        try:
+            text = Path(path).read_text(encoding="utf-8").strip()
+        except OSError:
+            continue
+        if text:
+            return text[:40]
+    return ""
+
+
+class LogBuffer(logging.Handler):
+    """Die letzten Protokollzeilen im Speicher, für „Protokoll holen“."""
+
+    def __init__(self, size: int = 500) -> None:
+        super().__init__()
+        from collections import deque
+
+        self.lines = deque(maxlen=size)
+        self.setFormatter(logging.Formatter("%(asctime)s %(levelname)-8s %(message)s"))
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            self.lines.append(self.format(record))
+        except Exception:  # noqa: BLE001 - Protokoll darf nie den Worker stoppen
+            pass
+
+
+LOG_BUFFER = LogBuffer()
+log.addHandler(LOG_BUFFER)
+
+
+def _tail_file(path: Path, lines: int) -> str:
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+    return "\n".join(text.splitlines()[-lines:])
+
+
+def collect_logs(limit: int = MAX_LOG_UPLOAD) -> str:
+    """Protokoll des Workers plus die 3 jüngsten Fehlerordner."""
+    parts = ["== Worker-Protokoll (letzte Zeilen) ==", "\n".join(LOG_BUFFER.lines)]
+    try:
+        dirs = sorted(
+            (p for p in Config.DOWNLOAD_DIRECTORY.glob("job-*") if p.is_dir()),
+            key=lambda p: p.stat().st_mtime,
+            reverse=True,
+        )[:3]
+    except OSError:
+        dirs = []
+    for job_dir in dirs:
+        parts.append(f"\n== {job_dir.name} ==")
+        for name, count in (("result.json", 50), ("slicer-output.txt", 80), ("slicer.log", 120)):
+            text = _tail_file(job_dir / name, count)
+            if text:
+                parts.append(f"-- {name} --\n{text}")
+    text = redact("\n".join(parts))
+    if len(text) > limit:
+        text = text[-limit:]
+    return text
+
+
+class RemoteControl:
+    """Lebenszeichen-Thread und Befehle aus dem ERP."""
+
+    def __init__(self) -> None:
+        self.session = requests.Session()
+        self.session.headers.update(
+            {"Authorization": f"Bearer {Config.API_TOKEN}", "User-Agent": f"slicing-worker/{WORKER_VERSION}"}
+        )
+        self.base = f"{Config.WORDPRESS_URL}/wp-json/{Config.API_NAMESPACE}"
+        self.interval = HEARTBEAT_INTERVAL
+        self.lock = threading.Lock()
+        self.pending: Optional[dict] = None  # Befehl für die Hauptschleife
+        self.handled: set = set()  # schon angenommene Befehls-IDs
+        self.done: Optional[dict] = None  # Ergebnis für das nächste Lebenszeichen
+        self.applied = apply_remote_settings({})
+        self.on_command = None  # weckt die Hauptschleife (Türklingel)
+        self.own_sha = file_sha256(Path(__file__).resolve())
+        self.builtin_version, self.builtin_sha = builtin_info()
+        self.confirmed = False
+        try:
+            done = json.loads(done_file().read_text(encoding="utf-8"))
+            if isinstance(done, dict) and done.get("id"):
+                self.done = done
+                self.handled.add(done["id"])
+        except (OSError, ValueError):
+            pass
+
+    # --- Lebenszeichen -------------------------------------------------
+
+    def payload(self) -> dict:
+        state = read_code_state() if not running_from_erp() else {}
+        data = {
+            "version": WORKER_VERSION,
+            "sha256": self.own_sha,
+            "code_source": "erp" if running_from_erp() else "image",
+            "builtin_version": self.builtin_version,
+            "orca_version": orca_version(),
+            "arch": __import__("platform").machine(),
+            "python": __import__("platform").python_version(),
+            "started_at": WORKER_STATE["started_at"],
+            "busy_job": WORKER_STATE["busy_job"],
+            "last_error": WORKER_STATE["last_error"][:1000],
+            "last_error_at": WORKER_STATE["last_error_at"],
+            "rollback_from": str(state.get("rollback_from", "")) if state.get("disabled") else "",
+            "settings": self.applied,
+        }
+        with self.lock:
+            if self.done:
+                data["done"] = self.done
+        return data
+
+    def beat(self) -> bool:
+        payload = self.payload()
+        try:
+            r = self.session.post(f"{self.base}/worker/heartbeat", json=payload, timeout=Config.REQUEST_TIMEOUT)
+        except requests.RequestException as exc:
+            log.debug("Lebenszeichen nicht zugestellt: %s", redact(str(exc)))
+            return False
+        if r.status_code == 404:
+            # Plugin zu alt für die Fernsteuerung - selten nachfragen.
+            self.interval = 900
+            return False
+        if r.status_code != 200:
+            log.debug("Lebenszeichen abgelehnt: HTTP %s", r.status_code)
+            return False
+        try:
+            answer = r.json()
+        except ValueError:
+            return False
+        with self.lock:
+            if self.done and payload.get("done") == self.done:
+                self.done = None
+                try:
+                    done_file().unlink()
+                except OSError:
+                    pass
+        self.confirm_start()
+        self.handle_answer(answer if isinstance(answer, dict) else {})
+        return True
+
+    def confirm_start(self) -> None:
+        """Das geladene Programm lebt: Fehlstart-Zähler zurücksetzen."""
+        if self.confirmed or not running_from_erp():
+            return
+        self.confirmed = True
+        state = read_code_state()
+        if state.get("starts_without_heartbeat"):
+            state["starts_without_heartbeat"] = 0
+            write_code_state(state)
+
+    def handle_answer(self, answer: dict) -> None:
+        try:
+            self.interval = min(900, max(15, int(answer.get("interval", HEARTBEAT_INTERVAL))))
+        except (TypeError, ValueError):
+            self.interval = HEARTBEAT_INTERVAL
+        self.applied = apply_remote_settings(answer.get("settings"))
+        command = answer.get("command")
+        if not isinstance(command, dict) or not command.get("id") or command.get("id") in self.handled:
+            return
+        self.handled.add(command["id"])
+        log.info("Befehl aus dem ERP: %s.", command.get("type"))
+        if command.get("type") == "logs":
+            ok = self.upload_logs()
+            self.finish(command, ok, "Protokoll hochgeladen." if ok else "Upload des Protokolls gescheitert.")
+            return
+        with self.lock:
+            self.pending = command
+        if self.on_command is not None:
+            self.on_command()
+
+    def finish(self, command: dict, ok: bool, message: str) -> None:
+        """Ergebnis merken - auch über einen Neustart hinweg, damit derselbe
+        Befehl nach dem Neustart nicht noch einmal läuft."""
+        done = {"id": command.get("id"), "ok": bool(ok), "message": message[:500]}
+        with self.lock:
+            self.done = done
+        try:
+            done_file().parent.mkdir(parents=True, exist_ok=True)
+            done_file().write_text(json.dumps(done), encoding="utf-8")
+        except OSError as exc:
+            log.warning("Befehlsergebnis nicht gespeichert: %s", exc)
+
+    def upload_logs(self) -> bool:
+        try:
+            r = self.session.post(f"{self.base}/worker/logs", json={"text": collect_logs()}, timeout=60)
+            return r.status_code == 200
+        except requests.RequestException as exc:
+            log.warning("Protokoll-Upload gescheitert: %s", redact(str(exc)))
+            return False
+
+    def loop(self) -> None:
+        while True:
+            try:
+                self.beat()
+            except Exception as exc:  # noqa: BLE001 - der Thread darf nie sterben
+                log.warning("Lebenszeichen-Fehler: %s", redact(str(exc)))
+            time.sleep(self.interval)
+
+    def start(self) -> None:
+        threading.Thread(target=self.loop, name="lebenszeichen", daemon=True).start()
+
+    # --- Befehle in der Hauptschleife ----------------------------------
+
+    def take_pending(self) -> Optional[dict]:
+        with self.lock:
+            command, self.pending = self.pending, None
+        return command
+
+    def run_pending(self) -> None:
+        """Offenen Befehl ausführen (zwischen zwei Aufträgen)."""
+        command = self.take_pending()
+        if not command:
+            return
+        kind = command.get("type")
+        if kind == "restart":
+            self.exit_after(command, True, "Worker startet neu.")
+        elif kind == "update":
+            ok, message = self.install_update(command)
+            if ok:
+                self.exit_after(command, True, message)
+            else:
+                log.error("Update gescheitert: %s", message)
+                self.finish(command, False, message)
+                self.beat()
+        elif kind == "reset_code":
+            shutil.rmtree(code_dir(), ignore_errors=True)
+            self.exit_after(command, True, "Geladenes Programm verworfen, Worker startet mit der Image-Fassung.")
+        else:
+            self.finish(command, False, f"Unbekannter Befehl: {kind}")
+            self.beat()
+
+    def exit_after(self, command: dict, ok: bool, message: str) -> None:
+        """Ergebnis melden und beenden; Docker/systemd startet neu."""
+        self.finish(command, ok, message)
+        self.beat()
+        log.info("%s", message)
+        for handler in logging.getLogger().handlers:
+            handler.flush()
+        sys.exit(0)
+
+    def install_update(self, command: dict) -> tuple[bool, str]:
+        expected = str(command.get("sha256", "")).lower()
+        version = str(command.get("version", ""))
+        if not re.fullmatch(r"[0-9a-f]{64}", expected):
+            return False, "Befehl ohne gültige Prüfsumme."
+        target_dir = code_dir()
+        target_dir.mkdir(parents=True, exist_ok=True)
+        tmp = target_dir / (CODE_FILENAME + ".neu")
+        try:
+            with self.session.get(f"{self.base}/worker/code", timeout=60) as r:
+                if r.status_code != 200:
+                    return False, f"Download abgelehnt (HTTP {r.status_code}): {redact(r.text[:200])}"
+                tmp.write_bytes(r.content)
+        except (requests.RequestException, OSError) as exc:
+            return False, f"Download gescheitert: {redact(str(exc))}"
+        if file_sha256(tmp) != expected:
+            tmp.unlink(missing_ok=True)
+            return False, "Prüfsumme der geladenen Datei stimmt nicht."
+        try:
+            compile(tmp.read_text(encoding="utf-8"), str(tmp), "exec")
+        except (SyntaxError, ValueError, UnicodeDecodeError) as exc:
+            tmp.unlink(missing_ok=True)
+            return False, f"Geladene Datei ist kein gültiges Python: {exc}"
+        tmp.replace(target_dir / CODE_FILENAME)
+        write_code_state(
+            {
+                "sha256": expected,
+                "version": version,
+                "builtin_sha": self.builtin_sha,
+                "builtin_version": self.builtin_version,
+                "installed_at": int(time.time()),
+                "starts_without_heartbeat": 0,
+            }
+        )
+        return True, f"Version {version} geladen, Worker startet neu."
+
+
+# ---------------------------------------------------------------------
 # Hauptschleife
 # ---------------------------------------------------------------------
 
@@ -1562,6 +2030,12 @@ def run() -> None:
     doorbell = Doorbell(("slicing",), "")
     doorbell.start()
 
+    # Fernsteuerung: Lebenszeichen im Hintergrund, Befehle zwischen zwei
+    # Aufträgen. Ein neuer Befehl weckt die Hauptschleife über die Klingel.
+    remote = RemoteControl()
+    remote.on_command = doorbell._event.set
+    remote.start()
+
     log.info(
         "Slicing-Worker gestartet: %s, Abfrage alle %s-%ss, Slicer=%s.",
         Config.WORDPRESS_URL,
@@ -1576,6 +2050,7 @@ def run() -> None:
         )
 
     while True:
+        remote.run_pending()
         wait = Config.LONG_POLL_TIMEOUT if Config.LONG_POLL_ENABLED else Config.SHORT_POLL_WAIT
         response = api.get_jobs(wait)
 
@@ -1597,7 +2072,11 @@ def run() -> None:
                 pacer.reset()
 
                 for job in jobs:
-                    process_job(api, job)
+                    WORKER_STATE["busy_job"] = int(job.get("id") or 0) if isinstance(job, dict) else 0
+                    try:
+                        process_job(api, job)
+                    finally:
+                        WORKER_STATE["busy_job"] = 0
 
                 continue
 
@@ -1635,6 +2114,7 @@ def run() -> None:
 
 if __name__ == "__main__":
     try:
+        start_loaded_code()
         run()
     except KeyboardInterrupt:
         log.info("Beendet.")
