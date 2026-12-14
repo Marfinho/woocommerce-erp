@@ -147,13 +147,15 @@ function lindenweg16_newsletter_subscribe(): void {
 		lindenweg16_newsletter_redirect( 'error' );
 	}
 	set_transient( $ip_hash, $count + 1, HOUR_IN_SECONDS );
-	set_transient( 'lw16_nl_global', $global_count + 1, HOUR_IN_SECONDS );
 
 	$subscribers = get_option( LINDENWEG16_NEWSLETTER_OPTION, array() );
 	if ( isset( $subscribers[ strtolower( $email ) ] ) ) {
 		// Schon bestätigt – kein Hinweis darauf, wer eingetragen ist.
 		lindenweg16_newsletter_redirect( 'check' );
 	}
+
+	// Erst jetzt zählt die Gesamtbremse: nur Anmeldungen, die wirklich eine Mail auslösen.
+	set_transient( 'lw16_nl_global', $global_count + 1, HOUR_IN_SECONDS );
 
 	$link = add_query_arg(
 		array(
@@ -277,6 +279,26 @@ function lindenweg16_newsletter_remove( string $email ): bool {
 
 	return true;
 }
+
+/**
+ * Setzt den Zeitstempel beim Ausgeben ins Formular. So gilt er auch für Formulare in
+ * gespeicherten Seiten (Startseite als normale Seite), nicht nur für das Muster.
+ *
+ * @param string $content Gerenderter HTML-Block.
+ */
+function lindenweg16_newsletter_form_time_field( string $content ): string {
+	if ( false === strpos( $content, 'lw16-newsletter__form' ) || false !== strpos( $content, 'name="lw16_t"' ) ) {
+		return $content;
+	}
+
+	return preg_replace(
+		'/(<form[^>]*lw16-newsletter__form[^>]*>)/',
+		'$1<input type="hidden" name="lw16_t" value="' . esc_attr( lindenweg16_newsletter_form_time() ) . '">',
+		$content,
+		1
+	);
+}
+add_filter( 'render_block_core/html', 'lindenweg16_newsletter_form_time_field' );
 
 /**
  * Statusmeldung unter dem Formular nach dem Zurückleiten.
