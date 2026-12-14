@@ -7,6 +7,25 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.129.0] – 2026-12-14
+
+### Behoben: GoBD-Prüfung meldete jede Zeile als verändert
+- Beträge gehen jetzt in fester Schreibweise in den Hash ein (`HashChain::amount_text`). Vorher passte der gespeicherte Hash („84.6“) nicht zum Wert aus der Datenbank („84.60“), und die Prüfung meldete alle Zeilen als „Inhalt verändert“.
+- Die vorhandenen Hashes bleiben gültig. Nachgerechnet an allen 23 Zeilen im Shop (Stand 14.12.2026): vorher 23 Fehler, jetzt 0.
+- Tests in `tests/HashChainBetragTest.php`, auch mit den echten Rechnungszeilen.
+
+### Behoben: Journal und EÜR zeigten verschiedene Einnahmen
+- Der Tagesabschluss der Marktkasse schreibt seinen Beleg gleich fest. Erst dann entsteht die Buchung im Journal. Vorher zählte die EÜR den Marktumsatz, das Journal nicht.
+- Rechnungen zu ERP-Aufträgen buchen die Einnahme erst am Zahltag (Zuflussprinzip), nicht mehr am Rechnungstag. Bar und PayPal sofort, Überweisung beim Zahlungseingang über Bankabgleich, Offene Posten oder von Hand (`BuchungRepository::create_from_auftrag_zahlung`). Die Buchung steht auf dem Erlöskonto (8195 als Kleinunternehmer).
+- Schon vorhandene Buchungen bleiben stehen (GoBD).
+
+### Neu: Teilerstattungen im Journal
+- Eine Teilerstattung im Shop wird als Buchung auf dem Erlöskonto gebucht und mindert die Einnahme (`woocommerce_order_partially_refunded`). Erstattungen vor der Rechnung werden beim Schreiben der Rechnung nachgebucht.
+- Wird die Rechnung storniert (volle Erstattung, Stornierung der Bestellung oder Storno von Hand), storniert das Plugin die Teilerstattungen mit.
+
+### Neu: Eigenbeleg auf Erlöskonten
+- Das Belegformular bietet jetzt auch Erlöskonten an, zum Beispiel 8195 für Trinkgeld auf dem Markt. Betriebsanleitung D.10 „Eigenbeleg für Einnahmen ohne Rechnung“.
+
 ## [0.128.0] – 2026-12-14
 
 ### Neu: Slicing-Worker aus dem ERP steuern

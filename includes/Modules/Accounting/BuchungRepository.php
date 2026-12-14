@@ -139,6 +139,95 @@ class BuchungRepository {
 	}
 
 	/**
+	 * Erlöskonto für Einnahmebuchungen, als Text fürs Journal.
+	 *
+	 * @return string z. B. „8195 Erlöse als Kleinunternehmer §19 UStG“.
+	 */
+	public static function erloes_kategorie() {
+		$ku = 1 === (int) \Lindenweg16\Core\Settings::get( 'kleinunternehmer', 1 );
+		return Kontenrahmen::label( Kontenrahmen::erloes_konto( $ku ) );
+	}
+
+	/**
+	 * Zahlungseingang einer ERP-Auftragsrechnung buchen.
+	 *
+	 * Die EÜR zählt eine Einnahme erst, wenn das Geld da ist (Zuflussprinzip).
+	 * Darum entsteht die Buchung beim Zahlungseingang, nicht beim Schreiben
+	 * der Rechnung. Ein zweiter Aufruf für dieselbe Rechnung bucht nichts.
+	 *
+	 * @param int    $order_op_id ERP-Auftrag.
+	 * @param string $paid_date   Zahltag (Y-m-d).
+	 * @return int Buchungs-ID, 0 wenn nichts zu buchen war.
+	 */
+	public static function create_from_auftrag_zahlung( $order_op_id, $paid_date ) {
+		$paid_date = (string) $paid_date;
+		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $paid_date ) ) {
+			return 0;
+		}
+
+		$rechnung = InvoiceGenerator::get_by_order_op( (int) $order_op_id );
+		if ( ! $rechnung || self::get_by_referenz( 'rechnung', (int) $rechnung->id ) ) {
+			return 0;
+		}
+
+		return (int) self::create(
+			array(
+				'jahr'          => (int) substr( $paid_date, 0, 4 ),
+				'buchungsdatum' => $paid_date,
+				'typ'           => 'einnahme',
+				'betrag'        => abs( (float) $rechnung->betrag ),
+				'kategorie'     => self::erloes_kategorie(),
+				'beschreibung'  => sprintf( 'Rechnung %s / Auftrag A-%d', $rechnung->rechnungsnummer, (int) $order_op_id ),
+				'referenz_typ'  => 'rechnung',
+				'referenz_id'   => (int) $rechnung->id,
+			)
+		);
+	}
+
+	/**
+	 * Teilerstattung einer Shop-Bestellung buchen.
+	 *
+	 * Gebucht wird nur, wenn die Bestellung eine gültige Rechnung mit
+	 * Einnahmebuchung hat: Die Erstattung mindert diese Einnahme. Sie steht
+	 * als Ausgabe auf dem Erlöskonto, so wird sie im Export zur Sollbuchung
+	 * auf dem Erlöskonto. Ein zweiter Aufruf für dieselbe Erstattung bucht
+	 * nichts.
+	 *
+	 * @param \WC_Order        $order  Bestellung.
+	 * @param \WC_Order_Refund $refund Erstattung.
+	 * @return int Buchungs-ID, 0 wenn nichts gebucht wurde.
+	 */
+	public static function create_from_refund( $order, $refund ) {
+		$amount = round( abs( (float) $refund->get_amount() ), 2 );
+		if ( $amount <= 0 || self::get_by_referenz( 'erstattung', (int) $refund->get_id() ) ) {
+			return 0;
+		}
+
+		global $wpdb;
+		$rechnung = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . InvoiceGenerator::table() . ' WHERE order_id = %d AND storniert = 0 ORDER BY id DESC LIMIT 1', (int) $order->get_id() ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		if ( ! $rechnung || ! self::get_by_referenz( 'rechnung', (int) $rechnung->id ) ) {
+			return 0;
+		}
+
+		$datum = $refund->get_date_created()
+			? $refund->get_date_created()->date_i18n( 'Y-m-d' )
+			: current_time( 'Y-m-d' );
+
+		return (int) self::create(
+			array(
+				'jahr'          => (int) substr( $datum, 0, 4 ),
+				'buchungsdatum' => $datum,
+				'typ'           => 'ausgabe',
+				'betrag'        => $amount,
+				'kategorie'     => self::erloes_kategorie(),
+				'beschreibung'  => sprintf( 'Erstattung zu Rechnung %s / Bestellung #%s', $rechnung->rechnungsnummer, $order->get_order_number() ),
+				'referenz_typ'  => 'erstattung',
+				'referenz_id'   => (int) $refund->get_id(),
+			)
+		);
+	}
+
+	/**
 	 * Zahlungsgebühr einer Bestellung als Ausgabe buchen.
 	 *
 	 * Bewusst mit fester Referenz auf die Bestellung: Ein zweiter Aufruf für

@@ -1080,6 +1080,7 @@ class Mahnwesen {
 			$change = array( 'invoice_status' => 'bezahlt', 'paid_date' => $date, 'updated_at' => current_time( 'mysql', true ) );
 			$wpdb->update( OrderOpsRepository::table(), $change, array( 'id' => $id ) );
 			\Lindenweg16\Modules\Betrieb\BetriebAudit::record( 'update', 'order_ops', $id, $o, $change, __( 'Als bezahlt markiert (Offene Posten)', 'lindenweg16' ) );
+			\Lindenweg16\Modules\Accounting\BuchungRepository::create_from_auftrag_zahlung( (int) $id, $date );
 		}
 
 		$blocks = self::blocks();

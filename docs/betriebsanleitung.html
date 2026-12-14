@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.128.0">
+<meta name="anleitung-stand" content="0.129.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.128.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.129.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.128.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.129.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -4937,6 +4937,17 @@ svg.sv{display:block;width:100%;height:auto}
 	<li>Speichern.</li>
 </ol>
 
+<h3>Eigenbeleg für Einnahmen ohne Rechnung</h3>
+<p>Manche Einnahmen haben keine Rechnung, zum Beispiel Trinkgeld auf dem Markt. Trinkgeld an dich als Unternehmer ist eine Betriebseinnahme. Dafür legst du einen Eigenbeleg auf einem Erlöskonto an.</p>
+<ol class="schritte">
+	<li>Klicke auf <strong>Beleg hochladen</strong>, dann auf <strong>Zurück</strong>.</li>
+	<li>Klicke auf <strong>Ohne Datei von Hand erfassen</strong>.</li>
+	<li>Trage Betrag und Datum ein. Schreibe als Händler „Eigenbeleg“ und den Grund, zum Beispiel „Eigenbeleg Trinkgeld Markt“.</li>
+	<li>Wähle als Konto <strong>8195</strong> (Erlöse als Kleinunternehmer).</li>
+	<li>Speichere den Beleg und schreibe ihn fest.</li>
+</ol>
+<p>Erst das Festschreiben legt die Einnahmebuchung im Journal an. Ging das Geld bar in die Kasse, trägst du es zusätzlich im Kassenbuch ein.</p>
+
 <h3>Rechnungen, Festschreiben und Stornieren</h3>
 <p>Unter <strong>Rechnungen</strong> stehen die Rechnungen der Shop-Bestellungen. Ein festgeschriebener Beleg lässt sich nicht mehr ändern – das verlangt die GoBD. Ist etwas falsch, wird der Beleg <strong>storniert</strong> und neu erfasst; beides bleibt sichtbar. Wird eine Bestellung storniert oder erstattet, storniert das Plugin die Rechnung und ihre Einnahmebuchung von selbst (Kapitel D.27).</p>
 
@@ -4944,6 +4955,8 @@ svg.sv{display:block;width:100%;height:auto}
 	<img src="bilder/buchhaltung-rechnungen.png" alt="Die Rechnungsliste mit Nummer, Bestellung, Betrag und Status">
 	<figcaption><span class="weg">Zahlen → Buchhaltung → Rechnungen</span>.</figcaption>
 </figure>
+
+<p><strong>Wann eine Rechnung ins Journal kommt:</strong> Eine Rechnung zu einem ERP-Auftrag bucht die Einnahme erst am Zahltag. Bar und PayPal gelten mit dem Rechnungsdatum als bezahlt. Bei Überweisung entsteht die Buchung, sobald der Auftrag als bezahlt gilt: über den Bankabgleich, über <em>Offene Posten</em> oder von Hand. Eine Teilerstattung im Shop mindert die Einnahme als eigene Buchung auf dem Erlöskonto. Wird die Bestellung danach ganz erstattet, storniert das Plugin Rechnung und Teilerstattungen zusammen. Der Tagesabschluss der Marktkasse schreibt seinen Beleg gleich fest.</p>
 
 <h3>EÜR</h3>
 <figure>
@@ -6419,7 +6432,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.128.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.129.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

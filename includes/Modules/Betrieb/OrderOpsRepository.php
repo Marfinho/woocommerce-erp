@@ -209,6 +209,11 @@ class OrderOpsRepository {
 		$wpdb->update( self::table(), $data, array( 'id' => (int) $id ) );
 		BetriebAudit::record( 'update', 'order_ops', (int) $id, $before, $data, $reason );
 
+		// Von Hand auf „bezahlt“ gesetzt: Zahlungseingang der Auftragsrechnung buchen.
+		if ( 'bezahlt' === $data['invoice_status'] && ! empty( $data['paid_date'] ) ) {
+			\Lindenweg16\Modules\Accounting\BuchungRepository::create_from_auftrag_zahlung( (int) $id, (string) $data['paid_date'] );
+		}
+
 		return true;
 	}
 

@@ -1739,6 +1739,7 @@ class Bank {
 				$change = array( 'invoice_status' => 'bezahlt', 'paid_date' => $date, 'updated_at' => current_time( 'mysql', true ) );
 				$wpdb->update( \Lindenweg16\Modules\Betrieb\OrderOpsRepository::table(), $change, array( 'id' => $target ) );
 				\Lindenweg16\Modules\Betrieb\BetriebAudit::record( 'update', 'order_ops', $target, $order, $change, $auto ? __( 'Zahlungseingang laut Bankabgleich (automatisch)', 'lindenweg16' ) : __( 'Zahlungseingang laut Bankabgleich', 'lindenweg16' ) );
+				\Lindenweg16\Modules\Accounting\BuchungRepository::create_from_auftrag_zahlung( (int) $target, $date );
 			}
 			/* translators: %s: Datum. */
 			$note = sprintf( __( 'Rechnung als bezahlt am %s markiert', 'lindenweg16' ), Kit::dmy( $date ) );
