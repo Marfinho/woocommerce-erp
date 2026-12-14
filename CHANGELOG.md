@@ -7,6 +7,15 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.127.1] – 2026-12-14
+
+### Behoben: Fehlermails von der Newsletter-Anmeldung
+- Bots trugen fremde oder tote Adressen ein. Jede Zustellfehler-Mail landete im ERP-Postfach.
+- Das Formular braucht jetzt mindestens 3 Sekunden bis zum Absenden (signierter Zeitstempel).
+- Neue Gesamtbremse: höchstens 20 Bestätigungsmails je Stunde für alle IPs zusammen (Filter `lindenweg16_newsletter_global_limit`).
+- Neu unter **Werkzeuge → Newsletter-Anmeldungen**: **Adresse für Zustellfehler**. Ist sie gesetzt, gehen Fehlermails dorthin statt an den Absender. Leer = bisheriges Verhalten. Das Postfach muss beim Mail-Anbieter existieren.
+- Theme 1.9.18, Theme-ZIP neu gebaut.
+
 ## [0.127.0] – 2026-12-14
 
 ### Neu: Nächste Druckplatte nach Zeitfenstern

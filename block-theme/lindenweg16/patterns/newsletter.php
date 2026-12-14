@@ -33,6 +33,7 @@ $lindenweg16_privacy = get_privacy_policy_url() ? get_privacy_policy_url() : lin
 			<input type="hidden" name="action" value="lindenweg16_newsletter">
 			<label class="screen-reader-text" for="lw16-newsletter-email"><?php esc_html_e( 'Deine E-Mail-Adresse', 'lindenweg16' ); ?></label>
 			<input id="lw16-newsletter-email" type="email" name="email" required autocomplete="email" placeholder="<?php esc_attr_e( 'deine@mail.de', 'lindenweg16' ); ?>">
+			<input type="hidden" name="lw16_t" value="<?php echo esc_attr( lindenweg16_newsletter_form_time() ); ?>">
 			<span class="lw16-newsletter__hp" aria-hidden="true"><input type="text" name="lw16_website" tabindex="-1" autocomplete="off"></span>
 			<button type="submit"><?php esc_html_e( 'Anmelden', 'lindenweg16' ); ?></button>
 		</form>
