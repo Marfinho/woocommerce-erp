@@ -2706,6 +2706,20 @@
 		return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + ('0' + (m % 60)).slice(-2);
 	}
 
+	// Geplanter Zeitpunkt aus dem Plan der Druck-Warteschlange: „Di 06:22“.
+	function planTime(ts) {
+		var d = new Date(ts * 1000);
+		return ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()] + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+	}
+
+	function slotChips(slot) {
+		if (!slot) { return []; }
+		var out = ['Nr. ' + slot.pos + ' im Plan · fertig ca. ' + planTime(slot.end)];
+		if (slot.pinned) { out.push('als Nächstes (von Hand)'); }
+		else if (slot.order) { out.push('für Bestellung'); }
+		return out;
+	}
+
 	function clock(sec) {
 		sec = Math.max(0, Math.floor(sec));
 		var hh = Math.floor(sec / 3600), mm = Math.floor((sec % 3600) / 60);
@@ -2791,7 +2805,9 @@
 		else if (live && live.file && run.file && (run.status === 'freigegeben' || run.status === 'ruesten')) { chips.push('wartet auf ' + run.file.name); }
 		if (live && run.status === 'druckt' && live.remaining !== null) { chips.push('noch ' + minTxt(live.remaining)); }
 		if (run.status === 'zu_melden') { chips.push('wartet auf Meldung'); }
-		if (run.status === 'freigegeben' && run.hint === 'night_now') { chips.push('jetzt starten – läuft über Nacht'); }
+		slotChips(run.slot).forEach(function (c) { chips.push(c); });
+		if (run.slot) { /* Der Plan ersetzt die Hinweise nach Tageszeit. */ }
+		else if (run.status === 'freigegeben' && run.hint === 'night_now') { chips.push('jetzt starten – läuft über Nacht'); }
 		else if (run.status === 'freigegeben' && run.hint === 'night_later') { chips.push('Nachtplatte – am besten kurz vor Feierabend starten'); }
 
 		var primary = run.primary && run.primary.action ? h('button', {
@@ -3068,6 +3084,15 @@
 			var setupPlan = h('input', { class: 'field', type: 'number', id: 'ws-setup-plan', min: '0', max: '240', step: '0.5', value: String(s.setup_plan_min) });
 			var cover = h('input', { class: 'field', type: 'number', id: 'ws-cover', min: '0', max: '12', step: '0.5', value: String(s.cover_weeks) });
 			var skipPos = h('input', { type: 'checkbox', id: 'ws-skip-pos', checked: !!s.skip_pos });
+			var dayNames = ['', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+			var winInputs = {};
+			var winGrid = h('div', { class: 'form-grid' });
+			for (var wd = 1; wd <= 7; wd++) {
+				winInputs[wd] = h('input', { class: 'field', type: 'text', id: 'ws-win-' + wd, placeholder: 'z. B. 06:00-07:00, 17:00-23:00', value: (s.print_windows && s.print_windows[wd]) || '' });
+				winGrid.appendChild(h('div', null, h('label', { for: 'ws-win-' + wd }, dayNames[wd]), winInputs[wd]));
+			}
+			var winBuffer = h('input', { class: 'field', type: 'number', id: 'ws-win-buffer', min: '0', max: '120', value: String(s.window_buffer_min) });
+			winGrid.appendChild(h('div', null, h('label', { for: 'ws-win-buffer' }, 'Fertig spätestens vor Fensterende (Minuten)'), winBuffer));
 
 			var fields = h('fieldset', { class: 'fieldset' }, h('legend', null, 'Was auf dem Etikett steht'));
 			var boxes = {};
@@ -3084,7 +3109,10 @@
 			));
 			body.appendChild(fields);
 			body.appendChild(h('label', { class: 'chk', for: 'ws-auto', style: 'margin-top:10px' }, auto, ' Beim Freigeben des Plans automatisch drucken'));
-			body.appendChild(h('h4', { class: 'sec' }, 'Platten über Nacht'));
+			body.appendChild(h('h4', { class: 'sec' }, 'Plattenwechsel (Zeitfenster)'));
+			body.appendChild(winGrid);
+			body.appendChild(h('div', { class: 'muted small', style: 'margin-top:4px' }, 'Wann du Platten am Drucker wechseln kannst. Ist eine Platte frei, wählt das ERP die nächste: zuerst Platten für offene Bestellungen, dann die Reihenfolge, mit der alles am frühesten fertig ist. Leer lassen heißt: an diesem Tag kein Wechsel.'));
+			body.appendChild(h('h4', { class: 'sec' }, 'Platten über Nacht (ohne Warteschlange)'));
 			body.appendChild(h('div', { class: 'form-grid' },
 				h('div', null, h('label', { for: 'ws-shift-end' }, 'Feierabend'), shiftEnd),
 				h('div', null, h('label', { for: 'ws-shift-lead' }, 'Lange Platten vorn ab (Stunden vor Feierabend)'), shiftLead),
@@ -3125,7 +3153,9 @@
 					weeks: parseInt(weeks.value, 10), cover_weeks: parseFloat(cover.value), hide_wpadmin: hide.checked ? 1 : 0, lock_wpadmin: lock.checked ? 1 : 0,
 					filament_lead_days: parseInt(fLead.value, 10), filament_safety_days: parseInt(fSafe.value, 10),
 					shift_end: shiftEnd.value, shift_lead_h: parseFloat(shiftLead.value), long_h: parseFloat(longH.value), setup_plan_min: parseFloat(setupPlan.value) || 0,
-					skip_pos: skipPos.checked ? 1 : 0
+					skip_pos: skipPos.checked ? 1 : 0,
+					print_windows: Object.keys(winInputs).reduce(function (o, k) { o[k] = winInputs[k].value; return o; }, {}),
+					window_buffer_min: parseInt(winBuffer.value, 10) || 0
 				} }).then(function () { toast('Gespeichert'); d.close(); }).catch(function (e) { save.disabled = false; toast(e.message, true); });
 			});
 			body.appendChild(save);
@@ -3197,6 +3227,8 @@
 				box.appendChild(h('div', { class: 'card stepcard' }, h('div', { class: 'stepno' }, '1'), h('div', null, h('b', null, 'Datei an den Drucker'), h('div', { class: 'muted small' }, run.file ? 'Automatisch slicen lassen – oder die Projekt-3MF von Hand im Slicer öffnen' : 'Keine Datei hinterlegt'))));
 				var qc = queueCard(run.queue);
 				if (qc) { box.appendChild(qc); }
+				var sc = slotCard();
+				if (sc) { box.appendChild(sc); }
 				if (run.file) { box.appendChild(h('a', { class: 'btn wide', href: run.file.url, style: 'margin-bottom:12px;min-height:52px' }, ico('download'), '3MF herunterladen')); }
 				box.appendChild(h('div', { class: 'card' },
 					h('div', { class: 'stepcard' }, h('div', { class: 'stepno alt' }, '2'), h('div', null, h('b', null, 'Material bereit?'), h('div', { class: 'muted small' }, 'Die Rolle wird beim Melden abgezogen'))),
@@ -3215,6 +3247,8 @@
 				box.appendChild(setupEditButton());
 				var qc2 = queueCard(run.queue);
 				if (qc2) { box.appendChild(qc2); }
+				var sc2 = slotCard();
+				if (sc2) { box.appendChild(sc2); }
 				if (run.file) { box.appendChild(h('a', { class: 'btn wide', href: run.file.url, style: 'margin-bottom:12px' }, ico('download'), '3MF herunterladen')); }
 				box.appendChild(h('div', { class: 'run-foot' }, bigButton('Druck gestartet ▶', function () { act('druckstart'); }), h('div', { class: 'muted small center' }, 'Wird automatisch erkannt, wenn der Drucker verbunden ist')));
 			} else if (run.status === 'druckt') {
@@ -3248,6 +3282,26 @@
 					h('button', { class: 'btn', type: 'button', style: 'color:var(--error)', onclick: function () { if (window.confirm('Platte abbrechen? Es wird nichts gebucht.')) { act('abbrechen'); } } }, 'Abbrechen')
 				));
 			}
+		}
+
+		// Platz im Plan der Druck-Warteschlange (Zeitfenster zum Plattenwechsel).
+		function slotCard() {
+			var slot = run.slot;
+			if (!slot) { return null; }
+			var src = slot.source === 'gcode' ? 'Dauer aus dem G-Code' : (slot.source === 'schaetzung' ? 'Dauer geschätzt aus den Artikeldaten' : 'Dauer unbekannt, mit 1 h gerechnet');
+			var card = h('div', { class: 'card', style: 'margin-bottom:12px' },
+				h('b', null, 'Nr. ' + slot.pos + ' im Druckplan'),
+				h('div', { class: 'muted small', style: 'margin-top:4px' }, 'Start ca. ' + planTime(slot.start) + ' · fertig ca. ' + planTime(slot.end) + ' · ' + minTxt(slot.minutes) + ' (' + src + ')'),
+				h('div', { class: 'muted small' }, slot.pinned ? 'Von Hand als Nächstes gewählt.' : (slot.order ? 'Enthält Teile für offene Bestellungen – kommt vor den Lagerplatten.' : 'Platte fürs Lager.'))
+			);
+			if (canPlan) {
+				var b = h('button', { class: 'btn', type: 'button', style: 'margin-top:8px', onclick: function () {
+					b.disabled = true;
+					api('runs/' + id + '/als-naechstes', { method: 'POST' }).then(function (r) { toast(r.message); if (r.run) { run = r.run; run.fetched = Math.floor(Date.now() / 1000); } paint(); }).catch(function (e) { b.disabled = false; toast(e.message, true); });
+				} }, slot.pinned ? 'Wahl „als Nächstes“ aufheben' : 'Als Nächstes drucken');
+				card.appendChild(b);
+			}
+			return card;
 		}
 
 		// Stand von Slicen und Druck-Warteschlange, mit dem passenden nächsten Schritt.

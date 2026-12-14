@@ -111,6 +111,10 @@ class Workflow {
 			'shift_end'            => '17:00',
 			'shift_lead_h'         => 2.0,
 			'long_h'               => 4.0,
+			// Zeitfenster zum Plattenwechsel je Wochentag (siehe PlateSchedule).
+			'print_windows'        => PlateSchedule::default_windows(),
+			// So viele Minuten vor Fensterende muss eine Platte fertig sein.
+			'window_buffer_min'    => 15,
 			// Geplante Rüstzeit je Platte in Minuten (Soll für Soll gegen Ist).
 			'setup_plan_min'       => 10.0,
 			// In der Kasse angelegte Produkte aus Bedarf, „Planen“ und Nachbestellen heraushalten.
@@ -154,6 +158,8 @@ class Workflow {
 			'shift_end'            => preg_match( '/^([01]?\d|2[0-3]):[0-5]\d$/', isset( $in['shift_end'] ) ? (string) $in['shift_end'] : '' ) ? (string) $in['shift_end'] : $def['shift_end'],
 			'shift_lead_h'         => min( 8.0, max( 0.0, (float) ( isset( $in['shift_lead_h'] ) ? $in['shift_lead_h'] : $def['shift_lead_h'] ) ) ),
 			'long_h'               => min( 48.0, max( 0.5, (float) ( isset( $in['long_h'] ) ? $in['long_h'] : $def['long_h'] ) ) ),
+			'print_windows'        => PlateSchedule::sanitize_windows( isset( $in['print_windows'] ) ? $in['print_windows'] : $def['print_windows'] ),
+			'window_buffer_min'    => min( 120, max( 0, (int) ( isset( $in['window_buffer_min'] ) ? $in['window_buffer_min'] : $def['window_buffer_min'] ) ) ),
 			'setup_plan_min'       => min( 240.0, max( 0.0, round( (float) str_replace( ',', '.', (string) ( isset( $in['setup_plan_min'] ) ? $in['setup_plan_min'] : $def['setup_plan_min'] ) ), 1 ) ) ),
 			'skip_pos'             => ! array_key_exists( 'skip_pos', $in ) ? $def['skip_pos'] : ( ! empty( $in['skip_pos'] ) ? 1 : 0 ),
 		);
@@ -659,7 +665,16 @@ class Workflow {
 	public static function view_by_id( $id ) {
 		$run = RunRepository::find( (int) $id );
 
-		return $run ? self::view( $run, true ) : null;
+		if ( ! $run ) {
+			return null;
+		}
+
+		$view  = self::view( $run, true );
+		$slots = PlateQueue::slots_by_run();
+
+		$view['slot'] = isset( $slots[ (int) $id ] ) ? $slots[ (int) $id ] : null;
+
+		return $view;
 	}
 
 	/**
@@ -991,7 +1006,74 @@ class Workflow {
 
 		$cols['freigegeben'] = self::shift_order( $cols['freigegeben'] );
 
+		// Platten in der Druck-Warteschlange tragen ihren Platz im Plan
+		// (Zeitfenster zum Plattenwechsel, siehe PlateQueue) und stehen in
+		// dieser Reihenfolge vorn.
+		$slots = PlateQueue::slots_by_run();
+
+		foreach ( array( 'freigegeben', 'im_druck' ) as $col ) {
+			foreach ( $cols[ $col ] as $i => $run ) {
+				$cols[ $col ][ $i ]['slot'] = isset( $slots[ (int) $run['id'] ] ) ? $slots[ (int) $run['id'] ] : null;
+			}
+		}
+
+		$cols['freigegeben'] = self::slot_order( $cols['freigegeben'] );
+
 		return $cols;
+	}
+
+	/**
+	 * Geplante Platten nach ihrem Platz im Plan nach vorn, die übrigen
+	 * behalten ihre Reihenfolge dahinter.
+	 *
+	 * @param array $runs Platten mit slot (oder null).
+	 * @return array
+	 */
+	public static function slot_order( array $runs ) {
+		$keyed = array();
+
+		foreach ( array_values( $runs ) as $i => $run ) {
+			$slot    = isset( $run['slot'] ) ? $run['slot'] : null;
+			$keyed[] = array( $slot ? array( 0, (string) $slot['printer'], (int) $slot['pos'] ) : array( 1, '', $i ), $run );
+		}
+
+		usort(
+			$keyed,
+			static function ( $a, $b ) {
+				return $a[0] <=> $b[0];
+			}
+		);
+
+		return array_column( $keyed, 1 );
+	}
+
+	/**
+	 * Platte als nächste Platte ihres Druckers setzen – oder die Wahl
+	 * aufheben, wenn sie es schon ist.
+	 *
+	 * @param int $id Werkstatt-Platte.
+	 * @return array {ok, status, message, run}
+	 */
+	public static function pin_next( $id ) {
+		$run   = RunRepository::find( (int) $id );
+		$plate = $run && ! empty( $run['plate_job_id'] ) ? PlateJobRepository::find( (int) $run['plate_job_id'] ) : null;
+		$job   = $plate && ! empty( $plate->bambu_job_id ) ? BambuJobRepository::find( (int) $plate->bambu_job_id ) : null;
+
+		if ( ! $job || 'queued' !== $job->status ) {
+			return array( 'ok' => false, 'status' => 409, 'message' => __( 'Als Nächstes geht nur bei einer Platte, die in der Druck-Warteschlange wartet.', 'lindenweg16' ) );
+		}
+
+		$pinned = PlateQueue::pinned_job( $job->printer_id ) === (int) $job->id;
+		PlateQueue::set_pin( $job->printer_id, $pinned ? 0 : (int) $job->id );
+
+		AuditLog::record( $pinned ? 'erp_platte_naechste_aufgehoben' : 'erp_platte_naechste', 'run', (int) $id, array( 'job' => (int) $job->id, 'drucker' => (string) $job->printer_id ) );
+
+		return array(
+			'ok'      => true,
+			'status'  => 200,
+			'message' => $pinned ? __( 'Wahl aufgehoben. Der Plan entscheidet wieder.', 'lindenweg16' ) : __( 'Diese Platte druckt als Nächstes.', 'lindenweg16' ),
+			'run'     => self::view_by_id( (int) $id ),
+		);
 	}
 
 	/**

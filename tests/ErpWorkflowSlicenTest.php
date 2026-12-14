@@ -86,7 +86,7 @@ class ErpWorkflowSlicenTest extends TestCase {
 		$wf   = $this->src( 'includes/Erp/Workflow.php' );
 		$js   = $this->src( 'assets/erp/erp.js' );
 
-		$this->assertStringContainsString( '|platte-frei|slicen|erneut)', $rest );
+		$this->assertStringContainsString( '|platte-frei|slicen|erneut|', $rest );
 		$this->assertStringContainsString( 'public static function slice( $id )', $wf );
 		$this->assertStringContainsString( 'public static function requeue( $id )', $wf );
 		$this->assertStringContainsString( "(bool) \$request->get_param( 'slice' )", $rest, 'Freigeben kann gleich slicen.' );

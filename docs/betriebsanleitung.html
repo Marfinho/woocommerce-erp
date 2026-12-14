@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.126.0">
+<meta name="anleitung-stand" content="0.127.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.126.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.127.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.126.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.127.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -298,8 +298,9 @@ svg.sv{display:block;width:100%;height:auto}
 		<li><a href="#prod-qualitaet"><span class="nr">A.17</span> Qualität: Chargen und Rückverfolgung</a></li>
 		<li><a href="#prod-kapazitaet"><span class="nr">A.18</span> Kapazität und Soll gegen Ist: schaffe ich das?</a></li>
 		<li><a href="#prod-tagesplan"><span class="nr">A.19</span> Tagesplan und Nachtschicht</a></li>
-		<li><a href="#prod-fehler"><span class="nr">A.20</span> Wenn etwas nicht geht</a></li>
-		<li><a href="#prod-spickzettel"><span class="nr">A.21</span> Spickzettel für den Tag</a></li>
+		<li><a href="#prod-reihenfolge"><span class="nr">A.20</span> Reihenfolge der Druck-Warteschlange</a></li>
+		<li><a href="#prod-fehler"><span class="nr">A.21</span> Wenn etwas nicht geht</a></li>
+		<li><a href="#prod-spickzettel"><span class="nr">A.22</span> Spickzettel für den Tag</a></li>
 	</ol>
 	<p class="teilkopf"><a href="#teil-versand">Teil B – Versand</a> <span class="fuer">Für den Packtisch</span></p>
 	<ol class="flach">
@@ -1978,7 +1979,46 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 
-<h2 id="prod-fehler"><span class="nr">A.20</span> Wenn etwas nicht geht</h2>
+<h2 id="prod-reihenfolge"><span class="nr">A.20</span> Reihenfolge der Druck-Warteschlange</h2>
+<p><span class="weg">Produktion → Workflow → Einstellungen → Plattenwechsel (Zeitfenster)</span></p>
+<!-- schaubild:prod-reihenfolge -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Welche Platte als Nächstes druckt">
+<div class="sb-kopf">Schaubild · Welche Platte als Nächstes druckt</div>
+<ol class="fluss c3">
+	<li class="du"><b>Platte ist frei</b><span>auf der Platten-Seite tippen</span></li>
+	<li class="erp"><b>Wartende Platten</b><span>Druckdauer aus dem G-Code, sonst geschätzt</span></li>
+	<li class="erp"><b>Von Hand gewählt?</b><span>„Als Nächstes drucken“ schlägt alles</span></li>
+	<li class="erp"><b>Bestellungen zuerst</b><span>Platten mit Teilen für offene Bestellungen vor dem Lager</span></li>
+	<li class="erp"><b>Früheste Endzeit</b><span>Platten enden möglichst in deinen Zeitfenstern</span></li>
+	<li class="ext"><b>Drucker startet</b><span>die gewählte Platte</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span></p>
+</figure>
+<!-- /schaubild:prod-reihenfolge -->
+<p>Der Drucker druckt ohne dich, das Wechseln der Platte nicht. Endet eine Platte, wenn du nicht da bist, steht der Drucker still, bis du wiederkommst. Deshalb wählt das ERP die nächste Platte selbst, sobald du <strong>Platte ist frei</strong> tippst (A.3).</p>
+
+<h3>Wie das ERP wählt</h3>
+<ol>
+<li>Eine Platte mit <strong>Als Nächstes drucken</strong> kommt immer zuerst.</li>
+<li>Danach kommen Platten mit Teilen für <strong>offene Bestellungen</strong>, die der Bestand nicht deckt.</li>
+<li>Zuletzt kommen die Platten fürs Lager.</li>
+<li>Innerhalb jeder Gruppe nimmt das ERP die Reihenfolge, mit der alle Platten am frühesten fertig sind.</li>
+</ol>
+<p>Die Druckdauer kommt aus dem geslicten G-Code. Fehlt sie, nimmt das ERP die Schätzung aus den Artikeldaten. Bis 7 Platten je Gruppe rechnet das ERP alle Reihenfolgen durch. Bei mehr Platten baut es die Reihenfolge Schritt für Schritt und verbessert sie durch Tauschen.</p>
+
+<h3>Zeitfenster einstellen</h3>
+<p>Trage je Wochentag ein, wann du Platten wechseln kannst, zum Beispiel <code>06:00-07:00, 17:00-23:00</code>. Ein leeres Feld heißt: An diesem Tag wechselt niemand. Eine Platte muss mindestens den eingestellten Puffer vor Fensterende fertig sein, sonst zählt das nächste Fenster. Vorgabe: Mo–Fr 6–7 und 17–23 Uhr, Sa–So 10–23 Uhr, Puffer 15 Minuten.</p>
+
+<h3>Was du im Workflow siehst</h3>
+<p>Wartende Platten tragen ihren Platz im Plan, zum Beispiel „Nr. 2 im Plan · fertig ca. Di 15:08“, und stehen in dieser Reihenfolge vorn. Die Seite der Platte zeigt Start, Ende und woher die Dauer stammt. Mit <strong>Als Nächstes drucken</strong> setzt du eine Platte von Hand an die Spitze. Das braucht das Recht, Pläne freizugeben.</p>
+
+<div class="kasten info">
+	<span class="titel">Die Zeiten sind ein Plan</span>
+	<p>Das ERP rechnet mit den Zeiten, zu denen du Platten wechseln kannst. Tippst du <strong>Platte ist frei</strong> zu einer anderen Zeit, startet die nächste Platte trotzdem sofort. Der Plan rechnet ab dann neu.</p>
+</div>
+
+
+<h2 id="prod-fehler"><span class="nr">A.21</span> Wenn etwas nicht geht</h2>
 <!-- schaubild:prod-fehler -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Wenn etwas nicht geht">
 <div class="sb-kopf">Schaubild · Wenn etwas nicht geht</div>
@@ -2016,7 +2056,7 @@ svg.sv{display:block;width:100%;height:auto}
 </table>
 </div>
 
-<h2 id="prod-spickzettel"><span class="nr">A.21</span> Spickzettel für den Tag</h2>
+<h2 id="prod-spickzettel"><span class="nr">A.22</span> Spickzettel für den Tag</h2>
 <!-- schaubild:prod-spickzettel -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Ein Tag in der Werkstatt">
 <div class="sb-kopf">Schaubild · Ein Tag in der Werkstatt</div>
@@ -6324,7 +6364,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.126.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.127.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

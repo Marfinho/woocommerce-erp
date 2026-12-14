@@ -7,6 +7,16 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.127.0] – 2026-12-14
+
+### Neu: Nächste Druckplatte nach Zeitfenstern
+- Ist die Platte am Bambu-Drucker frei, wählt das ERP die nächste wartende Platte selbst, statt strikt nach Freigabe (`Erp\PlateQueue::next_job()`, Regel in `Erp\PlateSchedule`).
+- Reihenfolge: zuerst eine Platte mit **Als Nächstes drucken**, dann Platten mit Teilen für offene Bestellungen, dann Lagerplatten. Innerhalb jeder Gruppe gilt die Reihenfolge mit der frühesten Endzeit.
+- Zeitfenster zum Plattenwechsel je Wochentag und Puffer vor Fensterende stellst du unter **Workflow → Einstellungen** ein. Vorgabe: Mo–Fr 6–7 und 17–23 Uhr, Sa–So 10–23 Uhr, 15 Minuten.
+- Druckdauer aus dem geslicten G-Code (`slice_info.config`, je Job gemerkt), sonst die Schätzung der Platte.
+- Workflow und Platten-Seite zeigen Platz im Plan, Start und Ende. Neuer Knopf **Als Nächstes drucken** (`POST /erp/runs/{id}/als-naechstes`, Recht „Plan freigeben“).
+- Schlägt das Planen fehl, gilt die alte Reihenfolge nach Nummer.
+
 ## [0.126.1] – 2026-12-14
 
 ### Behoben: Plattennummer in „Aufträge“ bei wiederholten Aufträgen
