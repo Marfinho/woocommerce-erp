@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.125.0">
+<meta name="anleitung-stand" content="0.126.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.125.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.126.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.125.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.126.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -292,13 +292,14 @@ svg.sv{display:block;width:100%;height:auto}
 		<li><a href="#prod-bambu"><span class="nr">A.11</span> Bambu-Lab-Drucker und Druckfarm</a></li>
 		<li><a href="#prod-artikel"><span class="nr">A.12</span> Produkte: Stammdaten, Revisionen und Stückliste</a></li>
 		<li><a href="#prod-lager"><span class="nr">A.13</span> Lager: Bestand und Korrekturen</a></li>
-		<li><a href="#prod-inventur"><span class="nr">A.14</span> Inventur und Bestandswert</a></li>
-		<li><a href="#prod-einkauf"><span class="nr">A.15</span> Einkauf: Nachbestellen, Bestellscheine, Wareneingang</a></li>
-		<li><a href="#prod-qualitaet"><span class="nr">A.16</span> Qualität: Chargen und Rückverfolgung</a></li>
-		<li><a href="#prod-kapazitaet"><span class="nr">A.17</span> Kapazität und Soll gegen Ist: schaffe ich das?</a></li>
-		<li><a href="#prod-tagesplan"><span class="nr">A.18</span> Tagesplan und Nachtschicht</a></li>
-		<li><a href="#prod-fehler"><span class="nr">A.19</span> Wenn etwas nicht geht</a></li>
-		<li><a href="#prod-spickzettel"><span class="nr">A.20</span> Spickzettel für den Tag</a></li>
+		<li><a href="#prod-setlager"><span class="nr">A.14</span> Sets: aus Modulen oder mit eigenem Bestand</a></li>
+		<li><a href="#prod-inventur"><span class="nr">A.15</span> Inventur und Bestandswert</a></li>
+		<li><a href="#prod-einkauf"><span class="nr">A.16</span> Einkauf: Nachbestellen, Bestellscheine, Wareneingang</a></li>
+		<li><a href="#prod-qualitaet"><span class="nr">A.17</span> Qualität: Chargen und Rückverfolgung</a></li>
+		<li><a href="#prod-kapazitaet"><span class="nr">A.18</span> Kapazität und Soll gegen Ist: schaffe ich das?</a></li>
+		<li><a href="#prod-tagesplan"><span class="nr">A.19</span> Tagesplan und Nachtschicht</a></li>
+		<li><a href="#prod-fehler"><span class="nr">A.20</span> Wenn etwas nicht geht</a></li>
+		<li><a href="#prod-spickzettel"><span class="nr">A.21</span> Spickzettel für den Tag</a></li>
 	</ol>
 	<p class="teilkopf"><a href="#teil-versand">Teil B – Versand</a> <span class="fuer">Für den Packtisch</span></p>
 	<ol class="flach">
@@ -944,7 +945,7 @@ svg.sv{display:block;width:100%;height:auto}
 <ol class="schritte">
 	<li>Bei <strong>Gut</strong> steht die geplante Menge. Zähl nach und korrigiere, wenn weniger brauchbar ist.</li>
 	<li>Trag bei <strong>Ausschuss</strong> ein, wie viele Teile kaputt sind. Sobald Ausschuss da ist, verlangt das Formular eine <strong>Fehlerursache</strong>. Ohne Ursache lässt sich die Quote später nicht auswerten.</li>
-	<li>Prüf die <strong>Rolle</strong>. Vorgeschlagen ist die älteste mit genug Rest. Hast du von einer anderen gedruckt, wähl sie aus oder <strong>scann das Etikett der Spule</strong> ins Feld daneben – nur so stimmt später die Rückverfolgung (Kapitel A.16). Eine gescannte Spule gilt danach als in Benutzung.</li>
+	<li>Prüf die <strong>Rolle</strong>. Vorgeschlagen ist die älteste mit genug Rest. Hast du von einer anderen gedruckt, wähl sie aus oder <strong>scann das Etikett der Spule</strong> ins Feld daneben – nur so stimmt später die Rückverfolgung (Kapitel A.17). Eine gescannte Spule gilt danach als in Benutzung.</li>
 	<li>Prüf <strong>Einlagern in</strong>: Vorbelegt ist der Standardplatz des Artikels. Legst du die Teile woanders hin, wähl den Platz – der Bestand je Lagerplatz stimmt dann, und die Pickliste findet sie.</li>
 	<li>Optional: eine <strong>Notiz</strong>, etwa „Haftung schlecht“. Sie steht an der Platte und im Druckjournal.</li>
 	<li>Tipp auf <strong>Melden und einlagern ✓</strong>.</li>
@@ -1307,7 +1308,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <div class="kasten merke">
 	<span class="titel">Warum der Chargencode zählt</span>
-	<p>Wenn ein Kunde reklamiert, ist die erste Frage: aus welchem Material war das Teil? Über die Charge findest du in zwei Klicks alle Teile derselben Rolle und alle Bestellungen, in denen sie steckten (Kapitel A.16). Jede Rolle, die ins Haus kommt, braucht deshalb einen eindeutigen Code, den du mit Stift auf die Rolle schreibst. Bewährt hat sich <code>MATERIAL-FARBE-JAHR NUMMER</code>, zum Beispiel <code>PETG-ANT-2601</code>. Zweimal derselbe Code geht nicht.</p>
+	<p>Wenn ein Kunde reklamiert, ist die erste Frage: aus welchem Material war das Teil? Über die Charge findest du in zwei Klicks alle Teile derselben Rolle und alle Bestellungen, in denen sie steckten (Kapitel A.17). Jede Rolle, die ins Haus kommt, braucht deshalb einen eindeutigen Code, den du mit Stift auf die Rolle schreibst. Bewährt hat sich <code>MATERIAL-FARBE-JAHR NUMMER</code>, zum Beispiel <code>PETG-ANT-2601</code>. Zweimal derselbe Code geht nicht.</p>
 </div>
 
 <p>Weiter unten im Lager, unter <span class="weg">Lager → Bestand → Lager → Kleinteile &amp; Kartons</span>, stehen Schrauben, Dübel, Kartons und Klebeband. Wareneingang und Verbrauch schreiben deren Bestand fort; Verbrauchsmaterial wie Karton und Füllstoff wird je Bestellung pauschal abgebucht. Wenn ein Vorrat zur Neige geht, meldet sich der Beschaffungsalarm von selbst.</p>
@@ -1639,7 +1640,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Jede Zahl hier ist die Summe aller Bewegungen zu diesem Artikel. Es gibt nichts, was man „verstellen“ könnte. Stimmt eine Zahl nicht, fehlt eine Buchung oder ist eine zu viel da – such nach der Bewegung, nicht nach einem Bestandsfeld.</p>
 </div>
 
-<p>Die Auswahl über der Liste hat drei Ansichten: <strong>Bestand</strong>, <strong>Kleinteile &amp; Kartons</strong> (Schrauben, Dübel, Verpackung; hier legst du sie auch an, Kapitel A.15) und <strong>Protokoll</strong> (alle Bewegungen).</p>
+<p>Die Auswahl über der Liste hat drei Ansichten: <strong>Bestand</strong>, <strong>Kleinteile &amp; Kartons</strong> (Schrauben, Dübel, Verpackung; hier legst du sie auch an, Kapitel A.16) und <strong>Protokoll</strong> (alle Bewegungen).</p>
 
 <h3>Eine Buchung machen</h3>
 
@@ -1698,7 +1699,65 @@ svg.sv{display:block;width:100%;height:auto}
 <h3>„Buchungen ohne eindeutige Farbe“</h3>
 <p>Steht diese Meldung oben auf der Seite, hat der Shop bei einer Bestellung keine Farbe mitgeliefert. Die Buchung ist trotzdem gemacht worden – sie hängt nur an keiner Farbe. Sag der Betriebsleitung Bescheid, damit das Farbattribut am Produkt ergänzt wird; anschließend lässt sich die Bewegung per Korrektur auf die richtige Farbe umbuchen.</p>
 
-<h2 id="prod-inventur"><span class="nr">A.14</span> Inventur und Bestandswert</h2>
+<h2 id="prod-setlager"><span class="nr">A.14</span> Sets: aus Modulen oder mit eigenem Bestand</h2>
+
+<p><span class="weg">Fertigung → Produkte → Set öffnen → Stückliste</span></p>
+<!-- schaubild:prod-setlager -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Zwei Arten, ein Set zu lagern">
+<div class="sb-kopf">Schaubild · Zwei Arten, ein Set zu lagern</div>
+<ol class="fluss c3">
+	<li class="du"><b>Lagerführung wählen</b><span>Produkt → Stückliste</span></li>
+	<li class="erp"><b>Aus Modulen</b><span>Bestand = Sets aus freien Modulen</span><ul class="alt"><li>Verkauf bucht die Module ab</li></ul></li>
+	<li class="erp"><b>Eigener Bestand</b><span>Set liegt fertig verpackt im Regal</span><ul class="alt"><li>Verkauf bucht das Set ab</li></ul></li>
+	<li class="du"><b>Set packen</b><span>nur bei eigenem Bestand</span></li>
+	<li class="erp"><b>Module ab, Set zu</b><span>als Fertigungsauftrag gebucht</span></li>
+	<li class="ok"><b>Storno</b><span>bucht zurück, was der Verkauf gebucht hat</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ok">Ergebnis</span></p>
+</figure>
+<!-- /schaubild:prod-setlager -->
+
+<p>Ein Set besteht aus Modulen, die es auch einzeln im Shop gibt. Für jedes Set legst du fest, wie es im Lager steht. Die Einstellung heißt <strong>Lagerführung</strong> und steht oben im Reiter <strong>Stückliste</strong>.</p>
+
+<div class="tabelle">
+<table>
+<thead><tr><th>Lagerführung</th><th>Bestand des Sets</th><th>Was beim Verkauf abgeht</th></tr></thead>
+<tbody>
+<tr><td><strong>Aus Modulen</strong></td><td>So viele Sets, wie sich aus den freien Modulen packen lassen. Das knappste Modul bestimmt die Zahl.</td><td>Jedes Modul einzeln, im Shop, im ERP-Auftrag und an der Kasse.</td></tr>
+<tr><td><strong>Eigener Bestand</strong></td><td>Was als fertig verpacktes Set im Lager liegt.</td><td>Das Set als Ganzes. Die Module bleiben unberührt.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Lagerführung ändern</h3>
+<ol class="schritte">
+	<li>Öffne das Set und wechsle auf den Reiter <strong>Stückliste</strong>.</li>
+	<li>Wähle bei <strong>Lagerführung</strong> „Aus Modulen“ oder „Eigener Bestand“.</li>
+	<li>Klick auf <strong>Speichern</strong>. Der Shop-Bestand des Sets wird sofort neu gerechnet.</li>
+</ol>
+
+<div class="kasten achtung">
+	<span class="titel">Schon gebuchte Verkäufe bleiben</span>
+	<p>Die Einstellung gilt ab dem Speichern. Verkäufe davor bleiben so gebucht, wie sie gebucht wurden. Stellst du auf „Eigener Bestand“ um, hat das Set zuerst 0 Stück. Pack dann die vorhandenen Sets mit <strong>Set packen</strong>.</p>
+</div>
+
+<h3>Set packen</h3>
+<p>Den Knopf gibt es nur bei „Eigener Bestand“. Du brauchst dafür das Recht „Aufträge starten und fertigmelden“.</p>
+<ol class="schritte">
+	<li>Trag bei <strong>Sets packen</strong> die Stückzahl ein.</li>
+	<li>Klick auf <strong>Set packen</strong>.</li>
+	<li>Das ERP bucht die Module laut Stückliste ab und die Sets zu. Es legt dafür einen erledigten Fertigungsauftrag an (Kapitel A.5).</li>
+</ol>
+
+<h3>Storno</h3>
+<p>Ein Storno bucht zurück, was der Verkauf gebucht hat. Bei „Aus Modulen“ kommen also die Module zurück ins Lager. Das gilt für Shop-Bestellungen und für ERP-Aufträge. Einen ERP-Auftrag ohne Rechnung stornierst du in der Auftragsliste mit <strong>Stornieren</strong>. Hat der Auftrag eine Rechnung, storniere zuerst die Rechnung (Zahlen → Rechnungen).</p>
+
+<div class="kasten merke">
+	<span class="titel">Bestand 0 im Shop</span>
+	<p>Für Sets gilt dieselbe Einstellung wie für alle Produkte (Kapitel D.6, „Bestand 0 im Shop“).</p>
+</div>
+
+<h2 id="prod-inventur"><span class="nr">A.15</span> Inventur und Bestandswert</h2>
 <p><span class="weg">Lager → Bestand → Inventur</span></p>
 <!-- schaubild:prod-inventur -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Eine Inventur von der Zählliste bis zur Korrektur">
@@ -1742,7 +1801,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Die Differenz sagt, <em>dass</em> etwas fehlt, nicht <em>warum</em>. Bevor du abschließt, lohnt ein Blick ins Lagerprotokoll (A.13) bei den größten Abweichungen: Oft steht dort der vergessene Zugang oder die doppelt gebuchte Platte.</p>
 </div>
 
-<h2 id="prod-einkauf"><span class="nr">A.15</span> Einkauf: Nachbestellen, Bestellscheine, Wareneingang</h2>
+<h2 id="prod-einkauf"><span class="nr">A.16</span> Einkauf: Nachbestellen, Bestellscheine, Wareneingang</h2>
 <p><span class="weg">Lager → Einkauf → Einkauf</span> · <span class="weg">Lager → Einkauf → Bedarf</span> · <span class="weg">Lager → Einkauf → Bestellungen an Lieferanten</span></p>
 <!-- schaubild:prod-einkauf -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Vom Vorschlag zur Lieferung">
@@ -1784,7 +1843,7 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Im Lager, Ansicht <strong>Kleinteile &amp; Kartons</strong>, gibt es <strong>Kleinteil anlegen</strong>, <strong>Karton anlegen</strong> und je Zeile <strong>Bearbeiten</strong>: Code, Bezeichnung, Kategorie, Lieferant, Gebinde und Preis, Bestell-Link, Lieferzeit, Standardplatz. Der Bestand wird nur beim Anlegen gesetzt; danach ändert ihn ausschließlich <strong>Korrigieren</strong> mit Begründung. Beim Bearbeiten lässt ein leeres Feld den gespeicherten Wert stehen. Kleinteile verlangen dasselbe Recht wie <em>Artikel &amp; Revisionen</em>, Kartons wie <em>Material</em>.</p>
 
 
-<h2 id="prod-qualitaet"><span class="nr">A.16</span> Qualität: Chargen und Rückverfolgung</h2>
+<h2 id="prod-qualitaet"><span class="nr">A.17</span> Qualität: Chargen und Rückverfolgung</h2>
 
 <p><span class="weg">Produktion → Journal → Qualität</span></p>
 <!-- schaubild:prod-qualitaet -->
@@ -1826,7 +1885,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Das ist der Weg, wenn eine Rolle Material sich als schlecht herausstellt: Du siehst in einem Schritt, welche Kunden betroffen sind – und musst nicht raten.</p>
 
-<h2 id="prod-kapazitaet"><span class="nr">A.17</span> Kapazität und Soll gegen Ist: schaffe ich das?</h2>
+<h2 id="prod-kapazitaet"><span class="nr">A.18</span> Kapazität und Soll gegen Ist: schaffe ich das?</h2>
 
 <p><span class="weg">Produktion → Soll gegen Ist → Kapazität</span></p>
 <!-- schaubild:prod-kapazitaet -->
@@ -1880,7 +1939,7 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Die Seite wurde neu aufgebaut. Gemessen wird die Druckzeit <strong>je Teil</strong> aus <strong>reinen</strong> Platten (nur ein Artikel darauf), und zwar als <strong>Median</strong> statt Mittelwert, damit ein einzelner Ausreißer das Bild nicht verzerrt. Gemischte Platten zählen nur, wenn es für den Artikel keine reine gibt, und sind als <em>geschätzt</em> markiert. Fehlgeschlagene Drucke und Platten ohne Druckzeit werden nicht gewertet, aber unter <strong>Datenqualität</strong> gezählt – so siehst du, wie belastbar die Zahl ist.</p>
 <p>Für das Rüsten gibt es das <strong>Rüst-Soll</strong>: Die Einstellung <em>Geplante Rüstzeit je Platte</em> (Workflow → Einstellungen → Rüsten) steht neben dem Ist (Median) und der Abweichung, auch je Drucker. Alte Platten ohne Herkunftsangabe zählen für das Rüsten nicht.</p>
 
-<h2 id="prod-tagesplan"><span class="nr">A.18</span> Tagesplan und Nachtschicht</h2>
+<h2 id="prod-tagesplan"><span class="nr">A.19</span> Tagesplan und Nachtschicht</h2>
 <p><span class="weg">Produktion → Tagesplan → Tagesplan</span> · <span class="weg">Produktion → Tagesplan → Nachtschicht</span></p>
 <!-- schaubild:prod-tagesplan -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Wie der Plan für die Nacht entsteht">
@@ -1919,7 +1978,7 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 
-<h2 id="prod-fehler"><span class="nr">A.19</span> Wenn etwas nicht geht</h2>
+<h2 id="prod-fehler"><span class="nr">A.20</span> Wenn etwas nicht geht</h2>
 <!-- schaubild:prod-fehler -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Wenn etwas nicht geht">
 <div class="sb-kopf">Schaubild · Wenn etwas nicht geht</div>
@@ -1957,7 +2016,7 @@ svg.sv{display:block;width:100%;height:auto}
 </table>
 </div>
 
-<h2 id="prod-spickzettel"><span class="nr">A.20</span> Spickzettel für den Tag</h2>
+<h2 id="prod-spickzettel"><span class="nr">A.21</span> Spickzettel für den Tag</h2>
 <!-- schaubild:prod-spickzettel -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Ein Tag in der Werkstatt">
 <div class="sb-kopf">Schaubild · Ein Tag in der Werkstatt</div>
@@ -3624,7 +3683,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<figcaption>Hier ist noch kein Auftrag gestartet. Nach dem Start steht die Zeit in der Zeile, und der Knopf heißt <strong>Pausieren</strong>.</figcaption>
 </figure>
 
-<p>Der Vorteil: Die Zeit hängt dann nicht nur am Tag, sondern am konkreten Auftrag oder an der Platte. Daraus entstehen die Ist-Lohnkosten je Auftrag – und die Auswertung <em>Soll gegen Ist</em> (Kapitel A.17), also die Antwort auf die Frage, ob ein Set beim aktuellen Preis überhaupt lohnt. Pausierst du den Auftrag, hält auch die Uhr an.</p>
+<p>Der Vorteil: Die Zeit hängt dann nicht nur am Tag, sondern am konkreten Auftrag oder an der Platte. Daraus entstehen die Ist-Lohnkosten je Auftrag – und die Auswertung <em>Soll gegen Ist</em> (Kapitel A.18), also die Antwort auf die Frage, ob ein Set beim aktuellen Preis überhaupt lohnt. Pausierst du den Auftrag, hält auch die Uhr an.</p>
 
 <div class="kasten info">
 	<span class="titel">Ab hier geht es um Personalführung</span>
@@ -4146,7 +4205,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <div class="kasten info">
 	<span class="titel">Was nur in der Klassischen Ansicht geht</span>
-	<p>Drei Dinge legst du noch nicht in der ERP-Oberfläche an: <strong>Artikel</strong> in der Stückliste, die <strong>erste Filamentcharge</strong> und <strong>manuelle Bestellungen</strong>. Kleinteile und Kartons legst du im Lager an (Kapitel A.15). Du erreichst sie über den Knopf <strong>Klassische Ansicht</strong> auf den Seiten <span class="weg">Lager → Material</span> und <span class="weg">Verkauf → Bestellungen</span> (im wp-admin: <em>Lager → Material</em>, <em>Verkauf → Bestellungen</em>, <em>Fertigung → Artikel &amp; Revisionen</em>). Danach arbeitest du wieder im ERP weiter. Die Seite <em>Kleinteile &amp; Kartons</em> unter <span class="weg">Lager → Bestand → Lager</span> zeigt, was dort angelegt wurde.</p>
+	<p>Drei Dinge legst du noch nicht in der ERP-Oberfläche an: <strong>Artikel</strong> in der Stückliste, die <strong>erste Filamentcharge</strong> und <strong>manuelle Bestellungen</strong>. Kleinteile und Kartons legst du im Lager an (Kapitel A.16). Du erreichst sie über den Knopf <strong>Klassische Ansicht</strong> auf den Seiten <span class="weg">Lager → Material</span> und <span class="weg">Verkauf → Bestellungen</span> (im wp-admin: <em>Lager → Material</em>, <em>Verkauf → Bestellungen</em>, <em>Fertigung → Artikel &amp; Revisionen</em>). Danach arbeitest du wieder im ERP weiter. Die Seite <em>Kleinteile &amp; Kartons</em> unter <span class="weg">Lager → Bestand → Lager</span> zeigt, was dort angelegt wurde.</p>
 </div>
 
 <h2 id="adm-firmendaten"><span class="nr">D.4</span> Firmendaten und E-Mail-Vorlagen</h2>
@@ -5941,7 +6000,7 @@ svg.sv{display:block;width:100%;height:auto}
 <tr><td>Basiszinssatz von der Bundesbank holen</td><td>Wöchentlich und auf Knopfdruck</td><td>Kapitel D.12</td></tr>
 <tr><td>Täglicher Überblick (Benachrichtigung oder Mail)</td><td>Einmal am Tag ab der eingestellten Stunde (Vorgabe 7 Uhr, im stündlichen Lauf <code>lw16_erp_bank_sync</code>), nur wenn etwas zu tun ist</td><td>Einstellungen der Liquiditätsseite (Kapitel D.14), Meldungsart „Tagesüberblick am Morgen“</td></tr>
 <tr><td>Wochenrückblick per Mail</td><td>Freitag, 16 Uhr</td><td>Kapitel D.16</td></tr>
-<tr><td>Nachtschicht-Plan als Push</td><td>Eine Stunde vor Feierabend</td><td>Profil, Meldungsart „Nachtschicht“ (Kapitel A.18)</td></tr>
+<tr><td>Nachtschicht-Plan als Push</td><td>Eine Stunde vor Feierabend</td><td>Profil, Meldungsart „Nachtschicht“ (Kapitel A.19)</td></tr>
 </tbody>
 </table>
 </div>
@@ -6265,7 +6324,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.125.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.126.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

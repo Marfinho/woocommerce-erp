@@ -317,6 +317,12 @@ class WooStockSync {
 	 * @return int
 	 */
 	public static function available_for_article( $article_id ) {
+		// Ein Set „aus Modulen“ hat so viele, wie sich aus freien Modulen packen lassen.
+		$ctx = OrderLines::cached_context();
+		if ( Variants::packs_at_sale( (int) $article_id, $ctx ) ) {
+			return ShopStock::simple_units( self::free_units( $ctx ), (int) $article_id, $ctx );
+		}
+
 		$balances = StockRepository::balances( (int) $article_id );
 		$stock    = ShopStock::stock_by_color( isset( $balances[ (int) $article_id ] ) ? $balances[ (int) $article_id ] : array() );
 		$reserved = ShopStock::reserved_by_color( WooIntegration::open_order_lines(), (int) $article_id );

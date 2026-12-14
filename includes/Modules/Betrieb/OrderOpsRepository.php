@@ -284,32 +284,41 @@ class OrderOpsRepository {
 	public static function book_stock( $id ) {
 		$count = 0;
 
+		// Ein Set „aus Modulen“ geht als Module ab, wie im Shop.
+		$ctx = OrderLines::context();
+
 		foreach ( self::items( $id ) as $item ) {
-			StockRepository::book(
-				array(
-					'article_id'    => (int) $item['article_id'],
-					'color'         => $item['color'],
-					'qty'           => -1 * (float) $item['qty'],
-					'movement_type' => 'verkauf',
-					'location'      => 'lager',
-					'ref_type'      => 'order_ops',
-					'ref_id'        => (int) $id,
-				)
-			);
+			$color = $item['color'];
 
-			ComponentConsumption::consume_for_sale( (int) $item['article_id'], (float) $item['qty'], 'order_ops', (int) $id );
+			foreach ( SetStock::lines( (int) $item['article_id'], (float) $item['qty'], $color, $ctx ) as $line ) {
+				StockRepository::book(
+					array(
+						'article_id'    => (int) $line['article_id'],
+						'color'         => $color,
+						'qty'           => -1 * (float) $line['qty'],
+						'movement_type' => 'verkauf',
+						'location'      => 'lager',
+						'ref_type'      => 'order_ops',
+						'ref_id'        => (int) $id,
+						'note'          => $line['set_id'] ? SetStock::note( (int) $line['set_id'], $ctx ) : null,
+					)
+				);
 
-			// Eingebaute Unterbaugruppen verlassen mit dem Set das Lager.
-			$ctx = array(
-				'bom'      => BomRepository::all_by_parent(),
-				'articles' => ArticleRepository::all_by_id(),
-			);
-			ComponentConsumption::book_assemblies(
-				ComponentConsumption::assemblies_at_sale( (int) $item['article_id'], (float) $item['qty'], $ctx ),
-				$item['color'],
-				'order_ops',
-				(int) $id
-			);
+				ComponentConsumption::consume_for_sale( (int) $line['article_id'], (float) $line['qty'], 'order_ops', (int) $id );
+
+				// Kleinteile, die direkt im Set liegen.
+				if ( ! empty( $line['components'] ) ) {
+					ComponentConsumption::book_components( $line['components'], 'order_ops', (int) $id );
+				}
+
+				// Eingebaute Unterbaugruppen verlassen mit dem Artikel das Lager.
+				ComponentConsumption::book_assemblies(
+					ComponentConsumption::assemblies_at_sale( (int) $line['article_id'], (float) $line['qty'], $ctx ),
+					$color,
+					'order_ops',
+					(int) $id
+				);
+			}
 
 			$count++;
 		}
@@ -521,6 +530,95 @@ class OrderOpsRepository {
 				_n(
 					'Bestellung storniert, %d Lagerbewegung zurückgenommen.',
 					'Bestellung storniert, %d Lagerbewegungen zurückgenommen.',
+					$zurueck,
+					'lindenweg16'
+				),
+				$zurueck
+			),
+		);
+	}
+
+	/**
+	 * Darf ein ERP-Auftrag storniert werden? – reine Logik.
+	 *
+	 * @param array|null $order      Auftrag.
+	 * @param bool       $has_invoice Gibt es eine gültige Rechnung?
+	 * @return string Leer, wenn ja; sonst der Grund.
+	 */
+	public static function cancel_blocker( $order, $has_invoice ) {
+		if ( ! $order ) {
+			return __( 'Diesen Auftrag gibt es nicht.', 'lindenweg16' );
+		}
+
+		if ( (int) $order['wc_order_id'] ) {
+			return __( 'Eine Shop-Bestellung wird in WooCommerce storniert, nicht hier.', 'lindenweg16' );
+		}
+
+		if ( 'storniert' === (string) $order['order_status'] ) {
+			return __( 'Dieser Auftrag ist bereits storniert.', 'lindenweg16' );
+		}
+
+		if ( $has_invoice ) {
+			return __( 'Dieser Auftrag hat eine Rechnung. Bitte zuerst die Rechnung stornieren (Zahlen → Rechnungen).', 'lindenweg16' );
+		}
+
+		return '';
+	}
+
+	/**
+	 * ERP-Auftrag stornieren: Lagerabgänge zurückbuchen.
+	 *
+	 * Zurück geht, was der Auftrag gebucht hat – bei einem Set „aus
+	 * Modulen“ also die Module. Kleinteile und Verpackung bleiben verbraucht,
+	 * wie beim Storno einer Shop-Bestellung.
+	 *
+	 * @param int    $id     Auftrag.
+	 * @param string $reason Begründung.
+	 * @return array {success, message, reversed}
+	 */
+	public static function cancel_manual( $id, $reason ) {
+		global $wpdb;
+
+		$row     = self::find( $id );
+		$invoice = $row ? \Lindenweg16\Modules\Accounting\InvoiceGenerator::get_by_order_op( (int) $id ) : null;
+		$blocker = self::cancel_blocker( $row, (bool) $invoice );
+
+		if ( '' !== $blocker ) {
+			return array( 'success' => false, 'message' => $blocker, 'reversed' => 0 );
+		}
+
+		$reason = trim( (string) $reason );
+
+		if ( '' === $reason ) {
+			return array( 'success' => false, 'message' => __( 'Bitte einen Grund für das Storno angeben.', 'lindenweg16' ), 'reversed' => 0 );
+		}
+
+		$zurueck = 0;
+
+		foreach ( StockRepository::by_ref( 'order_ops', (int) $id ) as $movement ) {
+			$ergebnis = StockRepository::void( (int) $movement['id'], $reason );
+
+			if ( $ergebnis['success'] ) {
+				$zurueck++;
+			}
+		}
+
+		$daten = array(
+			'order_status' => 'storniert',
+			'updated_at'   => current_time( 'mysql', true ),
+		);
+
+		$wpdb->update( self::table(), $daten, array( 'id' => (int) $id ) );
+		BetriebAudit::record( 'update', 'order_ops', (int) $id, $row, $daten, $reason );
+
+		return array(
+			'success'  => true,
+			'reversed' => $zurueck,
+			'message'  => sprintf(
+				/* translators: %d: Anzahl zurückgenommener Bewegungen. */
+				_n(
+					'Auftrag storniert, %d Lagerbewegung zurückgebucht.',
+					'Auftrag storniert, %d Lagerbewegungen zurückgebucht.',
 					$zurueck,
 					'lindenweg16'
 				),

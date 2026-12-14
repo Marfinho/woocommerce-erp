@@ -388,15 +388,38 @@ class Variants {
 	/**
 	 * Wird dieser Artikel beim Verkauf aus seinen Modulen gepackt?
 	 *
-	 * Das gilt für jeden Artikel, in dessen Stückliste direkt ein wählbares
-	 * Modul steht – also für Sets mit Schuhhalter oder Basismodul, sobald es
-	 * diese in mehreren Varianten gibt.
+	 * Zuerst gilt die Lagerführung des Sets (SetStock): „Aus Modulen“
+	 * packt, „Eigener Bestand“ nicht. Ist nichts eingestellt, gilt die
+	 * alte Regel: gepackt wird jeder Artikel, in dessen Stückliste direkt
+	 * ein wählbares Modul steht.
 	 *
 	 * @param int   $article_id Artikel.
 	 * @param array $ctx        Kontext.
 	 * @return bool
 	 */
 	public static function packs_at_sale( $article_id, array $ctx ) {
+		$mode = SetStock::stored_mode( (int) $article_id, $ctx );
+
+		if ( SetStock::MODE_MODULES === $mode ) {
+			return SetStock::has_article_rows( (int) $article_id, $ctx );
+		}
+
+		if ( SetStock::MODE_OWN === $mode ) {
+			return false;
+		}
+
+		return self::packs_by_old_rule( (int) $article_id, $ctx );
+	}
+
+	/**
+	 * Alte Regel ohne Einstellung: Steht ein wählbares Modul direkt in der
+	 * Stückliste?
+	 *
+	 * @param int   $article_id Artikel.
+	 * @param array $ctx        Kontext.
+	 * @return bool
+	 */
+	public static function packs_by_old_rule( $article_id, array $ctx ) {
 		$rows = isset( $ctx['bom'][ (int) $article_id ] ) ? (array) $ctx['bom'][ (int) $article_id ] : array();
 
 		foreach ( $rows as $row ) {

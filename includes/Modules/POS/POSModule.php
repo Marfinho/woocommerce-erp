@@ -144,16 +144,7 @@ class POSModule {
 		if ( $produkt_id || $article_id ) {
 			$referenz = sprintf( /* translators: %s: Marktname. */ __( 'Marktverkauf %s', 'lindenweg16' ), $tag->markt_name );
 
-			$booked = StockOwnership::book(
-				array( 'article_id' => $article_id, 'legacy_produkt_id' => $produkt_id ),
-				-1 * abs( $menge ),
-				'verkauf',
-				array(
-					'ref_type' => 'kasse',
-					'ref_id'   => $tag_id,
-					'note'     => $referenz,
-				)
-			);
+			$booked = self::book_stock( $article_id, $produkt_id, -1 * abs( $menge ), 'verkauf', $tag_id, $referenz );
 
 			if ( 'betrieb' !== $booked && $produkt_id ) {
 				StockManager::record_movement( $produkt_id, -1 * abs( $menge ), 'verkauf', array( 'referenz' => $referenz ) );
@@ -163,6 +154,48 @@ class POSModule {
 		Log::normal( 'kasse', sprintf( 'Kassenverkauf: %d × %s (%s €)', $menge, $artikel, number_format( $betrag, 2, ',', '.' ) ), array( 'tag_id' => $tag_id ) );
 
 		return array( 'ok' => true, 'message' => __( 'Verkauf gebucht.', 'lindenweg16' ) );
+	}
+
+	/**
+	 * Lagerbuchung eines Kassenverkaufs oder seines Stornos.
+	 *
+	 * Ein Set „aus Modulen“ bucht je Modul, wie im Shop. Alles andere
+	 * läuft unverändert über die Weiche StockOwnership.
+	 *
+	 * @param int    $article_id Artikel (0 = nur Altprodukt).
+	 * @param int    $produkt_id Altprodukt.
+	 * @param float  $qty        Menge mit Vorzeichen.
+	 * @param string $type       verkauf oder retoure.
+	 * @param int    $tag_id     Kassatag.
+	 * @param string $referenz   Buchungstext.
+	 * @return string 'betrieb' oder 'inventory'.
+	 */
+	protected static function book_stock( $article_id, $produkt_id, $qty, $type, $tag_id, $referenz ) {
+		$sign  = $qty < 0 ? -1.0 : 1.0;
+		$teile = array( array( 'article_id' => (int) $article_id, 'qty' => abs( (float) $qty ), 'set_id' => 0 ) );
+		$ctx   = array();
+
+		if ( $article_id && StockOwnership::is_active() ) {
+			$ctx   = \Lindenweg16\Modules\Betrieb\OrderLines::context();
+			$teile = \Lindenweg16\Modules\Betrieb\SetStock::lines( (int) $article_id, abs( (float) $qty ), '', $ctx );
+		}
+
+		$booked = 'inventory';
+
+		foreach ( $teile as $teil ) {
+			$booked = StockOwnership::book(
+				array( 'article_id' => (int) $teil['article_id'], 'legacy_produkt_id' => $teil['set_id'] ? 0 : (int) $produkt_id ),
+				$sign * (float) $teil['qty'],
+				(string) $type,
+				array(
+					'ref_type' => 'kasse',
+					'ref_id'   => (int) $tag_id,
+					'note'     => $teil['set_id'] ? $referenz . ' · ' . \Lindenweg16\Modules\Betrieb\SetStock::note( (int) $teil['set_id'], $ctx ) : $referenz,
+				)
+			);
+		}
+
+		return $booked;
 	}
 
 	/**
@@ -251,19 +284,7 @@ class POSModule {
 					$tag      = POSRepository::get_tag( $pos->tag_id );
 					$referenz = sprintf( /* translators: %s: Marktname. */ __( 'Storno Marktverkauf %s', 'lindenweg16' ), $tag ? $tag->markt_name : '' );
 
-					$booked = StockOwnership::book(
-						array(
-							'article_id'        => isset( $pos->article_id ) ? (int) $pos->article_id : 0,
-							'legacy_produkt_id' => (int) $pos->produkt_id,
-						),
-						abs( (int) $pos->menge ),
-						'retoure',
-						array(
-							'ref_type' => 'kasse',
-							'ref_id'   => (int) $pos->tag_id,
-							'note'     => $referenz,
-						)
-					);
+					$booked = self::book_stock( isset( $pos->article_id ) ? (int) $pos->article_id : 0, (int) $pos->produkt_id, abs( (int) $pos->menge ), 'retoure', (int) $pos->tag_id, $referenz );
 
 					if ( 'betrieb' !== $booked && $pos->produkt_id ) {
 						StockManager::record_movement( (int) $pos->produkt_id, abs( (int) $pos->menge ), 'retoure', array( 'referenz' => $referenz ) );

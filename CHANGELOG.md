@@ -7,6 +7,30 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.126.0] – 2026-12-14
+
+### Neu: Lagerführung je Set
+- Jedes Set hat im Reiter **Stückliste** die Einstellung **Lagerführung**: „Aus Modulen“ oder „Eigener Bestand“ (`POST /erp/produkte/{id}/lagerfuehrung`, Spalte `articles.set_stock_mode`).
+- „Aus Modulen“: Der Set-Bestand ergibt sich aus den freien Modulen. Beim Verkauf gehen die Module ab.
+- „Eigener Bestand“: Das Set hat einen eigenen Bestand und geht als Ganzes ab.
+- Ohne Einstellung gilt die bisherige Regel: gepackt wird, wenn ein Modul mit Varianten in der Stückliste steht (`Variants::packs_by_old_rule()`).
+- Neuer Knopf **Set packen**, nur bei „Eigener Bestand“: bucht die Module ab und die Sets zu, als erledigter Fertigungsauftrag (`POST /erp/produkte/{id}/set-packen`, Recht „Aufträge starten und fertigmelden“).
+- Die Stückliste zeigt, wie viele Sets frei sind.
+
+### Neu: ERP-Auftrag stornieren
+- Aufträge von Hand ohne gültige Rechnung haben in der Auftragsliste den Knopf **Stornieren** (`POST /erp/auftraege/{id}/stornieren`). Grund ist Pflicht.
+- Alle Lagerabgänge des Auftrags werden gegengebucht, bei Sets „aus Modulen“ also die Module.
+- Hat der Auftrag eine Rechnung, muss zuerst die Rechnung storniert werden.
+
+### Behoben: ERP-Auftrag und Kasse buchten das Set statt der Module
+- ERP-Auftrag (`OrderOpsRepository::book_stock()`) und Kasse buchen ein Set „aus Modulen“ jetzt wie der Shop: je Modul ein Abgang, Buchungstext „aus Set … gepackt“.
+- `WooStockSync::available_for_article()` liefert für Sets „aus Modulen“ die packbare Menge (z. B. für die Wunschliste).
+
+### Datenbank 71
+- `articles.set_stock_mode`. Beim Update bekommt jedes Set einmalig die Lagerführung, die bisher still galt.
+- Abgänge aus ERP-Aufträgen, die ein Set „aus Modulen“ als Ganzes gebucht haben, werden einmalig storniert und auf die Module gebucht, mit dem ursprünglichen Buchungsdatum.
+- Betriebsanleitung: Kapitel A.14. Tests in `tests/BetriebSetStockTest.php`.
+
 ## [0.125.2] – 2026-12-13
 
 ### Geändert: PDF einer Rechnung neu erstellen

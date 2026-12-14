@@ -36,6 +36,7 @@ use Lindenweg16\Modules\Betrieb\ModelFile;
 use Lindenweg16\Modules\Betrieb\Nesting\SlicingProfileRepository;
 use Lindenweg16\Modules\Betrieb\PriceSync;
 use Lindenweg16\Modules\Betrieb\RevisionRepository;
+use Lindenweg16\Modules\Betrieb\SetStock;
 use Lindenweg16\Modules\Betrieb\SourcingRepository;
 use Lindenweg16\Modules\Betrieb\ThreeMf;
 use WP_REST_Request;
@@ -92,6 +93,10 @@ class Produkt {
 		$route( $base . '/stueckliste', 'GET', array( __CLASS__, 'bom_get' ), $view );
 		$route( $base . '/stueckliste', 'POST', array( __CLASS__, 'bom_add' ), $edit );
 		$route( $base . '/stueckliste/(?P<bid>\d+)/entfernen', 'POST', array( __CLASS__, 'bom_remove' ), $edit );
+
+		// Lagerführung eines Sets und „Set packen“ (nur bei eigenem Bestand).
+		$route( $base . '/lagerfuehrung', 'POST', array( __CLASS__, 'set_mode_save' ), $edit );
+		$route( $base . '/set-packen', 'POST', array( __CLASS__, 'set_pack' ), $api->needs( array( 'fertigung.artikel', 'fertigung.auftraege.start' ) ) );
 
 		// Kalkulation (nur mit Recht auf Kosten).
 		$route( $base . '/kalkulation', 'GET', array( __CLASS__, 'calc_get' ), $money );
@@ -989,6 +994,7 @@ class Produkt {
 		return new WP_REST_Response(
 			array(
 				'article'  => array( 'id' => $id, 'sku' => (string) $article['sku'], 'name' => (string) $article['name'] ),
+				'set'      => self::set_info( $id ),
 				'rows'     => $rows,
 				'options'  => $options,
 				'problems' => $problems,
@@ -996,6 +1002,84 @@ class Produkt {
 				'depth'    => BomResolver::MAX_DEPTH,
 			)
 		);
+	}
+
+	/**
+	 * Lagerführung eines Sets für die Oberfläche.
+	 *
+	 * @param int $id Artikel.
+	 * @return array|null Null, wenn der Artikel kein Set ist.
+	 */
+	protected static function set_info( $id ) {
+		$ctx = \Lindenweg16\Modules\Betrieb\OrderLines::context();
+
+		if ( ! SetStock::is_set( (int) $id, $ctx ) ) {
+			return null;
+		}
+
+		$options = array();
+		foreach ( SetStock::modes() as $value => $label ) {
+			$options[] = array( 'value' => $value, 'label' => $label );
+		}
+
+		$mode = SetStock::effective_mode( (int) $id, $ctx );
+
+		// Frei verfügbar: bei „Aus Modulen“ so viele, wie sich packen lassen.
+		$stock = \Lindenweg16\Modules\Betrieb\WooStockSync::available_for_article( (int) $id );
+
+		return array(
+			'mode'     => $mode,
+			'stored'   => SetStock::stored_mode( (int) $id, $ctx ),
+			'options'  => $options,
+			'stock'    => $stock,
+			'can_pack' => Access::can( 'fertigung.auftraege.start' ),
+		);
+	}
+
+	/**
+	 * Lagerführung eines Sets speichern.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response
+	 */
+	public static function set_mode_save( WP_REST_Request $request ) {
+		$article = self::article( $request );
+
+		if ( ! $article ) {
+			return self::no_article();
+		}
+
+		if ( ! SetStock::is_set( (int) $article['id'], \Lindenweg16\Modules\Betrieb\OrderLines::context() ) ) {
+			return self::fail( __( 'Dieser Artikel ist kein Set: In seiner Stückliste steht kein Modul aus dem Shop.', 'lindenweg16' ) );
+		}
+
+		$result = SetStock::save_mode( (int) $article['id'], (string) $request->get_param( 'mode' ) );
+
+		return $result['success'] ? self::done( $result['message'] ) : self::fail( $result['message'] );
+	}
+
+	/**
+	 * Fertige Sets packen: Module ab, Set zu.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response
+	 */
+	public static function set_pack( WP_REST_Request $request ) {
+		$article = self::article( $request );
+
+		if ( ! $article ) {
+			return self::no_article();
+		}
+
+		$qty = (float) str_replace( ',', '.', (string) $request->get_param( 'qty' ) );
+
+		if ( $qty <= 0 || floor( $qty ) !== $qty ) {
+			return self::fail( __( 'Bitte eine ganze Stückzahl größer 0 eintragen.', 'lindenweg16' ) );
+		}
+
+		$result = SetStock::pack_sets( (int) $article['id'], $qty, sanitize_text_field( (string) $request->get_param( 'color' ) ) );
+
+		return $result['success'] ? self::done( $result['message'] ) : self::fail( $result['message'] );
 	}
 
 	/**

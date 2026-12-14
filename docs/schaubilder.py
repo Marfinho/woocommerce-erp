@@ -219,6 +219,14 @@ sb('prod-lager', 'Der Bestand ist eine Summe',
    erp('Zeile im Protokoll', 'mit Nummer und Person'),
    du('Falsch? Storno', 'Gegenbuchung statt Löschen'))
 
+sb('prod-setlager', 'Zwei Arten, ein Set zu lagern',
+   du('Lagerführung wählen', 'Produkt → Stückliste'),
+   erp('Aus Modulen', 'Bestand = Sets aus freien Modulen', ['Verkauf bucht die Module ab']),
+   erp('Eigener Bestand', 'Set liegt fertig verpackt im Regal', ['Verkauf bucht das Set ab']),
+   du('Set packen', 'nur bei eigenem Bestand'),
+   erp('Module ab, Set zu', 'als Fertigungsauftrag gebucht'),
+   ok('Storno', 'bucht zurück, was der Verkauf gebucht hat'))
+
 sb('prod-inventur', 'Eine Inventur von der Zählliste bis zur Korrektur',
    du('Inventur anlegen', 'Stichtag'),
    erp('Soll festhalten', 'Bestand zum Stichtag'),
