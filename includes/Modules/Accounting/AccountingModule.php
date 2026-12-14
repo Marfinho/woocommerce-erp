@@ -135,18 +135,6 @@ class AccountingModule {
 
 		if ( $id ) {
 			InvoiceGenerator::stornieren( $id, __( 'Bestellung storniert oder erstattet (automatisch)', 'lindenweg16' ) );
-
-			// Die Rechnung ist jetzt ganz storniert. Vorher gebuchte Teilerstattungen
-			// heben sich mit auf, sonst wäre die Erstattung doppelt abgezogen.
-			$order = function_exists( 'wc_get_order' ) ? wc_get_order( $order_id ) : null;
-			if ( $order ) {
-				foreach ( (array) $order->get_refunds() as $refund ) {
-					$buchung = BuchungRepository::get_by_referenz( 'erstattung', (int) $refund->get_id() );
-					if ( $buchung ) {
-						BuchungRepository::create_storno( (int) $buchung->id, __( 'Rechnung ganz storniert', 'lindenweg16' ) );
-					}
-				}
-			}
 		}
 	}
 

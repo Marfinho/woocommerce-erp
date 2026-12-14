@@ -315,6 +315,21 @@ class InvoiceGenerator {
 			BuchungRepository::create_storno( (int) $buchung->id, $grund );
 		}
 
+		// Teilerstattungen einer Shop-Bestellung heben sich mit auf. Sonst
+		// bliebe die Erstattung als Minderung stehen, obwohl die Einnahme
+		// schon ganz storniert ist.
+		if ( ! empty( $rechnung->order_id ) && function_exists( 'wc_get_order' ) ) {
+			$order = wc_get_order( (int) $rechnung->order_id );
+			if ( $order ) {
+				foreach ( (array) $order->get_refunds() as $refund ) {
+					$erstattung = BuchungRepository::get_by_referenz( 'erstattung', (int) $refund->get_id() );
+					if ( $erstattung ) {
+						BuchungRepository::create_storno( (int) $erstattung->id, $grund );
+					}
+				}
+			}
+		}
+
 		// Rechnung zu einem ERP-Auftrag: Der offene Posten gilt wieder als
 		// nicht berechnet, damit eine neue Rechnung geschrieben werden kann.
 		// Ein schon bezahlter Auftrag bleibt bezahlt – das Geld ist da.

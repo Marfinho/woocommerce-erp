@@ -21,7 +21,7 @@ und im Abschnitt „Umsetzungsstand“ der README.
 
 ### Neu: Teilerstattungen im Journal
 - Eine Teilerstattung im Shop wird als Buchung auf dem Erlöskonto gebucht und mindert die Einnahme (`woocommerce_order_partially_refunded`). Erstattungen vor der Rechnung werden beim Schreiben der Rechnung nachgebucht.
-- Wird die Bestellung danach ganz erstattet, storniert das Plugin Rechnung und Teilerstattungen zusammen.
+- Wird die Rechnung storniert (volle Erstattung, Stornierung der Bestellung oder Storno von Hand), storniert das Plugin die Teilerstattungen mit.
 
 ### Neu: Eigenbeleg auf Erlöskonten
 - Das Belegformular bietet jetzt auch Erlöskonten an, zum Beispiel 8195 für Trinkgeld auf dem Markt. Betriebsanleitung D.10 „Eigenbeleg für Einnahmen ohne Rechnung“.
