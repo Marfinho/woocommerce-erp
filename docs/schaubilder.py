@@ -273,6 +273,14 @@ sb('prod-tagesplan', 'Wie der Plan für die Nacht entsteht',
    ext('Push eine Stunde vor Feierabend', 'Meldungsart „Nachtschicht“'),
    du('Rüsten und freigeben', 'der Plan startet nichts von selbst'))
 
+sb('prod-reihenfolge', 'Welche Platte als Nächstes druckt',
+   du('Platte ist frei', 'auf der Platten-Seite tippen'),
+   erp('Wartende Platten', 'Druckdauer aus dem G-Code, sonst geschätzt'),
+   erp('Von Hand gewählt?', '„Als Nächstes drucken“ schlägt alles'),
+   erp('Bestellungen zuerst', 'Platten mit Teilen für offene Bestellungen vor dem Lager'),
+   erp('Früheste Endzeit', 'Platten enden möglichst in deinen Zeitfenstern'),
+   ext('Drucker startet', 'die gewählte Platte'))
+
 sb('prod-fehler', 'Wenn etwas nicht geht',
    du('Meldung zu Ende lesen', 'es sind ganze Sätze – meist steht die Lösung darin'),
    du('Unten in der Tabelle suchen', 'Meldung oder Beobachtung'),

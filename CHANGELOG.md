@@ -7,21 +7,32 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
-## [0.127.0] – 2026-12-14
+## [0.128.0] – 2026-12-14
 
 ### Neu: Slicing-Worker aus dem ERP steuern
 - Neuer Reiter **Slicing-Worker** unter Bambu-Lab-Drucker. Er zeigt, ob der Worker online ist, seine Version, die OrcaSlicer-Version, die laufende Platte und den letzten Fehler.
 - Der Worker meldet sich jede Minute (`POST lw16-slicing/v1/worker/heartbeat`). Die Antwort trägt Einstellungen und höchstens einen Befehl. Kein Zugriff ins Heimnetz nötig.
 - Einstellungen im ERP: Zeitlimit je Platte, längste Abfragepause, Aufbewahrung der Fehlerordner, Download-Versuche. Leeres Feld = Wert aus `.env.slicing`.
-- Befehle: **Neustart**, **Protokoll holen** (Worker-Protokoll und die 3 jüngsten Fehlerordner, `POST worker/logs`), **Aktualisieren**, **Zurück zur Version aus dem Image**. Neustart und Update laufen nur zwischen zwei Platten.
+- Befehle: **Neustart**, **Protokoll holen** (Worker-Protokoll und die 3 jüngsten Fehlerordner, `POST worker/logs`), **Aktualisieren**, **Zurück zur Version aus dem Image**. Neustart und Update laufen nur zwischen zwei Platten. Ein neuer Befehl bricht die Leerlauf-Pause des Workers ab, auch ohne Türklingel.
 - Update nur per Knopf: Der Worker lädt `raspberry-pi/slicing_worker.py` aus dem Plugin (`GET worker/code`, nur bei offenem Update-Befehl) und prüft die SHA-256-Prüfsumme. Startet die geladene Fassung 3-mal ohne Lebenszeichen, läuft wieder die Image-Fassung. Ein neu gebautes Image verwirft die geladene Fassung.
 - ERP-Routen `GET /erp/bambu/worker`, `POST /erp/bambu/worker/einstellungen`, `POST /erp/bambu/worker/befehl`, `POST /erp/bambu/worker/befehl/abbrechen`. Protokoll im Audit-Log.
 
 ### Geändert: Worker-Image
 - `docker-compose.slicing-worker.yml` pinnt OrcaSlicer auf v2.4.2 (`ORCASLICER_VERSION`). Vorher holte jeder Neubau die neueste Version.
 - Das Image notiert die OrcaSlicer-Version in `/opt/orcaslicer/LW16_VERSION`.
-- Worker-Version 2.0.0 (`WORKER_VERSION` in `slicing_worker.py`). Einmalig neu bauen, siehe Betriebsanleitung D.20.
+- Worker-Version 2.0.1 (`WORKER_VERSION` in `slicing_worker.py`). Einmalig neu bauen, siehe Betriebsanleitung D.20.
 - Tests in `tests/SlicingWorkerControlTest.php` und `raspberry-pi/tests/test_slicing_remote.py`.
+
+## [0.127.0] – 2026-12-14
+
+### Neu: Nächste Druckplatte nach Zeitfenstern
+- Ist die Platte am Bambu-Drucker frei, wählt das ERP die nächste wartende Platte selbst, statt strikt nach Freigabe (`Erp\PlateQueue::next_job()`, Regel in `Erp\PlateSchedule`).
+- Reihenfolge: zuerst eine Platte mit **Als Nächstes drucken**, dann Platten mit Teilen für offene Bestellungen, dann Lagerplatten. Innerhalb jeder Gruppe gilt die Reihenfolge mit der frühesten Endzeit.
+- Zeitfenster zum Plattenwechsel je Wochentag und Puffer vor Fensterende stellst du unter **Workflow → Einstellungen** ein. Vorgabe: Mo–Fr 6–7 und 17–23 Uhr, Sa–So 10–23 Uhr, 15 Minuten.
+- Druckdauer aus dem geslicten G-Code (`slice_info.config`, je Job gemerkt), sonst die Schätzung der Platte.
+- Workflow und Platten-Seite zeigen Platz im Plan, Start und Ende. Neuer Knopf **Als Nächstes drucken** (`POST /erp/runs/{id}/als-naechstes`, Recht „Plan freigeben“).
+- Schlägt das Planen fehl, gilt die alte Reihenfolge nach Nummer.
+- Sind alle Zeitfenster leer, gilt: Wechsel jederzeit. Meldet der laufende Druck noch keine Restzeit, rechnet der Plan mit seiner Druckdauer.
 
 ## [0.126.1] – 2026-12-14
 

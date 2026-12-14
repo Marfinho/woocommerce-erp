@@ -979,7 +979,7 @@ Wechseln: `ORCASLICER_VERSION=v2.5.3` in eine `.env` neben der
 Compose-Datei schreiben und neu bauen (Tag-Namen siehe
 [Releases](https://github.com/OrcaSlicer/OrcaSlicer/releases)).
 
-**Fernsteuerung aus dem ERP (ab Worker 2.0.0, Plugin 0.127.0):** Der
+**Fernsteuerung aus dem ERP (ab Worker 2.0.0, Plugin 0.128.0):** Der
 Worker schickt jede Minute ein Lebenszeichen und holt Einstellungen und
 Befehle ab (ERP → Bambu-Lab-Drucker → Reiter *Slicing-Worker*). Neustart,
 Protokoll holen und ein Update des Worker-Programms gehen von dort aus,
