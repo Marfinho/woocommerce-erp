@@ -33,6 +33,39 @@ class HashChain {
 	);
 
 	/**
+	 * Betragsfelder: Sie gehen in einer festen Schreibweise in den Hash ein.
+	 *
+	 * Beim Anlegen kommt der Betrag als PHP-Zahl an (84.6), aus der
+	 * Datenbank zurück als Text mit zwei Nachkommastellen („84.60“). Ohne
+	 * einheitliche Schreibweise meldet die GoBD-Prüfung jede Zeile als
+	 * verändert, obwohl nichts verändert wurde.
+	 */
+	const AMOUNT_FIELDS = array( 'betrag', 'einnahme', 'ausgabe', 'saldo' );
+
+	/**
+	 * Betrag in die Schreibweise bringen, mit der die Hashes gespeichert sind.
+	 *
+	 * Das ist die Schreibweise einer PHP-Zahl, auf Cent gerundet: 84.6, 0, 177.
+	 * Leere Werte bleiben leer.
+	 *
+	 * @param mixed $value Betrag als Zahl oder Text.
+	 * @return string
+	 */
+	public static function amount_text( $value ) {
+		if ( null === $value || '' === $value ) {
+			return '';
+		}
+		if ( ! is_numeric( $value ) ) {
+			return (string) $value;
+		}
+		$n = round( (float) $value, 2 );
+		if ( 0.0 === $n ) {
+			$n = 0.0; // -0 und 0 sind derselbe Betrag.
+		}
+		return (string) $n;
+	}
+
+	/**
 	 * Hash für einen Datensatz berechnen.
 	 *
 	 * @param string $table_key     Kurzname der Tabelle (z. B. 'belege').
@@ -44,7 +77,8 @@ class HashChain {
 		$fields = isset( self::HASH_FIELDS[ $table_key ] ) ? self::HASH_FIELDS[ $table_key ] : array();
 		$parts  = array( $table_key );
 		foreach ( $fields as $field ) {
-			$parts[] = array_key_exists( $field, $data ) ? (string) $data[ $field ] : '';
+			$value   = array_key_exists( $field, $data ) ? $data[ $field ] : '';
+			$parts[] = in_array( $field, self::AMOUNT_FIELDS, true ) ? self::amount_text( $value ) : (string) $value;
 		}
 		$parts[] = $previous_hash ? $previous_hash : 'GENESIS';
 		return hash( 'sha256', implode( '|', $parts ) );

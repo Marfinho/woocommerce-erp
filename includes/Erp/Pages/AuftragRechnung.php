@@ -449,18 +449,11 @@ class AuftragRechnung {
 				return $no( __( 'Die Rechnung ließ sich nicht speichern. Ist das Plugin-Update vollständig gelaufen (Datenbank)?', 'lindenweg16' ), 500 );
 			}
 
-			BuchungRepository::create(
-				array(
-					'jahr'          => $jahr,
-					'buchungsdatum' => $date,
-					'typ'           => 'einnahme',
-					'betrag'        => abs( $totals['total'] ),
-					'kategorie'     => 'Einnahmen',
-					'beschreibung'  => sprintf( 'Rechnung %s / Auftrag A-%d', $number, (int) $order['id'] ),
-					'referenz_typ'  => 'rechnung',
-					'referenz_id'   => (int) $id,
-				)
-			);
+			// Die Einnahme bucht erst der Zahlungseingang (Zuflussprinzip).
+			// Bar und PayPal sind mit dem Rechnungsdatum bezahlt, dann sofort.
+			if ( ! empty( $plan['paid_date'] ) ) {
+				BuchungRepository::create_from_auftrag_zahlung( (int) $order['id'], (string) $plan['paid_date'] );
+			}
 
 			$change = array(
 				'invoice_status'     => $plan['invoice_status'],

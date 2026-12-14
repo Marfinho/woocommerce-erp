@@ -337,6 +337,12 @@ class POSModule {
 					'notiz'         => $notiz ?: sprintf( __( 'Tagesumsatz Markt: %s', 'lindenweg16' ), $tag->markt_name ),
 					'quelle'        => 'marktkasse',
 				) );
+
+				// Gleich festschreiben: Erst dann entsteht die Buchung im Journal.
+				// Ohne sie zählte die EÜR den Marktumsatz, das Journal aber nicht.
+				if ( $beleg_id ) {
+					BelegRepository::festschreiben( $beleg_id );
+				}
 			}
 
 			// Kassenbuch-Eintrag: Tagesumsatz als Bareinnahme buchen.

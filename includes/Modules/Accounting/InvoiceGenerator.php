@@ -89,6 +89,12 @@ class InvoiceGenerator {
 		$rechnung = self::get( $rechnung_id );
 		if ( $rechnung ) {
 			BuchungRepository::create_from_rechnung( $rechnung, $order );
+
+			// Teilerstattungen vor der Rechnung: Die Rechnung lautet über den
+			// vollen Betrag, also mindern die Erstattungen ihn jetzt im Journal.
+			foreach ( (array) $order->get_refunds() as $refund ) {
+				BuchungRepository::create_from_refund( $order, $refund );
+			}
 		}
 
 		return $rechnung_id;

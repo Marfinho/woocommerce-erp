@@ -35,6 +35,7 @@ class AccountingModule {
 		add_action( 'woocommerce_order_status_completed', array( $this, 'enqueue_invoice' ), 30, 1 );
 		add_action( 'woocommerce_order_status_cancelled', array( $this, 'storno_invoice_for_order' ), 30, 1 );
 		add_action( 'woocommerce_order_status_refunded', array( $this, 'storno_invoice_for_order' ), 30, 1 );
+		add_action( 'woocommerce_order_partially_refunded', array( $this, 'book_partial_refund' ), 30, 2 );
 		add_action( \Lindenweg16\Core\Scheduler::HOOK_GENERATE_INVOICE, array( $this, 'generate_invoice' ), 10, 1 );
 
 		// Zahlungsgebühr übernehmen. Bewusst an mehreren Statuswechseln: Die
@@ -134,6 +135,32 @@ class AccountingModule {
 
 		if ( $id ) {
 			InvoiceGenerator::stornieren( $id, __( 'Bestellung storniert oder erstattet (automatisch)', 'lindenweg16' ) );
+
+			// Die Rechnung ist jetzt ganz storniert. Vorher gebuchte Teilerstattungen
+			// heben sich mit auf, sonst wäre die Erstattung doppelt abgezogen.
+			$order = function_exists( 'wc_get_order' ) ? wc_get_order( $order_id ) : null;
+			if ( $order ) {
+				foreach ( (array) $order->get_refunds() as $refund ) {
+					$buchung = BuchungRepository::get_by_referenz( 'erstattung', (int) $refund->get_id() );
+					if ( $buchung ) {
+						BuchungRepository::create_storno( (int) $buchung->id, __( 'Rechnung ganz storniert', 'lindenweg16' ) );
+					}
+				}
+			}
+		}
+	}
+
+	/**
+	 * Teilerstattung im Journal buchen.
+	 *
+	 * @param int $order_id  Bestell-ID.
+	 * @param int $refund_id Erstattungs-ID.
+	 */
+	public function book_partial_refund( $order_id, $refund_id ) {
+		$order  = function_exists( 'wc_get_order' ) ? wc_get_order( $order_id ) : null;
+		$refund = function_exists( 'wc_get_order' ) ? wc_get_order( $refund_id ) : null;
+		if ( $order && $refund ) {
+			BuchungRepository::create_from_refund( $order, $refund );
 		}
 	}
 
