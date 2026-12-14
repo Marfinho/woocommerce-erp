@@ -133,8 +133,11 @@ class Dashboard {
 		$jahr_from  = $jahr . '-01-01';
 		$jahr_to    = $jahr . '-12-31';
 
-		$umsatz_monat = EuerCalculator::einnahmen( $monat_from, $monat_to );
-		$umsatz_jahr  = EuerCalculator::einnahmen( $jahr_from, $jahr_to );
+		// Shop (abgeschlossen) plus bezahlte ERP-Aufträge ohne Shop-Bestellung
+		// (Zahltag, wie in der EÜR). Aufträge mit Shop-Bestellung zählen nur
+		// über den Shop, nie doppelt.
+		$umsatz_monat = EuerCalculator::einnahmen( $monat_from, $monat_to ) + EuerCalculator::einnahmen_auftraege( $monat_from, $monat_to );
+		$umsatz_jahr  = EuerCalculator::einnahmen( $jahr_from, $jahr_to ) + EuerCalculator::einnahmen_auftraege( $jahr_from, $jahr_to );
 
 		$offene = wc_get_orders( array(
 			'status' => array( 'wc-processing', 'wc-kommissioniert', 'wc-on-hold', 'wc-pending' ),
