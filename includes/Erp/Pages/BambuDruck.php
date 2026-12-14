@@ -677,8 +677,10 @@ class BambuDruck {
 
 	/**
 	 * Werkstatt-Platte je Druckauftrag: Die Plattennummer im Workflow
-	 * („Platte 27“) ist die ID des Runs. Der Weg führt über die
-	 * Plattendatei (bambu_plate_jobs.bambu_job_id → runs.plate_job_id).
+	 * („Platte 27“) ist die ID des Runs. Der Weg führt über die eigene
+	 * Plattendatei des Auftrags (bambu_jobs.plate_job_id → runs.plate_job_id).
+	 * So behält auch ein wiederholter Auftrag seine Platte, obwohl die
+	 * Platte dann auf den neuen Auftrag zeigt.
 	 *
 	 * @param array $job_ids Auftrags-IDs.
 	 * @return array Auftrags-ID => {id, parts}; parts z. B. „2× HZ-MFA, 1× HZ-BSM“.
@@ -693,7 +695,7 @@ class BambuDruck {
 
 		$in   = implode( ',', $job_ids );
 		$rows = $wpdb->get_results(
-			'SELECT p.bambu_job_id AS job_id, MAX(r.id) AS run_id FROM ' . PlateJobRepository::table() . ' p JOIN ' . \Lindenweg16\Erp\RunRepository::table() . " r ON r.plate_job_id = p.id WHERE p.bambu_job_id IN ($in) GROUP BY p.bambu_job_id", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- nur Ganzzahlen.
+			'SELECT j.id AS job_id, MAX(r.id) AS run_id FROM ' . BambuJobRepository::table() . ' j JOIN ' . \Lindenweg16\Erp\RunRepository::table() . " r ON r.plate_job_id = j.plate_job_id WHERE j.id IN ($in) GROUP BY j.id", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- nur Ganzzahlen.
 			ARRAY_A
 		);
 
