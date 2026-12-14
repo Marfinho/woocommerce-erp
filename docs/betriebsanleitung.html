@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.130.1">
+<meta name="anleitung-stand" content="0.131.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.130.1</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.131.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.130.1</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.131.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -299,8 +299,9 @@ svg.sv{display:block;width:100%;height:auto}
 		<li><a href="#prod-kapazitaet"><span class="nr">A.18</span> Kapazität und Soll gegen Ist: schaffe ich das?</a></li>
 		<li><a href="#prod-tagesplan"><span class="nr">A.19</span> Tagesplan und Nachtschicht</a></li>
 		<li><a href="#prod-reihenfolge"><span class="nr">A.20</span> Reihenfolge der Druck-Warteschlange</a></li>
-		<li><a href="#prod-fehler"><span class="nr">A.21</span> Wenn etwas nicht geht</a></li>
-		<li><a href="#prod-spickzettel"><span class="nr">A.22</span> Spickzettel für den Tag</a></li>
+		<li><a href="#prod-kalender"><span class="nr">A.21</span> Kalender: To-dos, Wiedervorlagen und Druckplatten</a></li>
+		<li><a href="#prod-fehler"><span class="nr">A.22</span> Wenn etwas nicht geht</a></li>
+		<li><a href="#prod-spickzettel"><span class="nr">A.23</span> Spickzettel für den Tag</a></li>
 	</ol>
 	<p class="teilkopf"><a href="#teil-versand">Teil B – Versand</a> <span class="fuer">Für den Packtisch</span></p>
 	<ol class="flach">
@@ -480,9 +481,10 @@ svg.sv{display:block;width:100%;height:auto}
 <table>
 <thead><tr><th>Platz</th><th>Reiter</th><th>Auswahl</th></tr></thead>
 <tbody>
-<tr><td rowspan="5"><strong>Produktion</strong></td><td>Plan und Board</td><td>Workflow · Produktion</td></tr>
+<tr><td rowspan="6"><strong>Produktion</strong></td><td>Plan und Board</td><td>Workflow · Produktion</td></tr>
 <tr><td>Drucker</td><td>Druckfarm · 3D-Drucker &amp; Wartung · Bambu-Lab-Drucker</td></tr>
 <tr><td>Tagesplan</td><td>Tagesplan · Nachtschicht</td></tr>
+<tr><td>Kalender</td><td>Kalender</td></tr>
 <tr><td>Soll gegen Ist</td><td>Soll gegen Ist · Kapazität</td></tr>
 <tr><td>Journal</td><td>Druckjournal · Qualität</td></tr>
 <tr><td rowspan="5"><strong>Verkauf</strong></td><td>Bestellungen</td><td>Versand · Aufträge · Picklisten · Shop-Bestellungen</td></tr>
@@ -2018,7 +2020,52 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 
-<h2 id="prod-fehler"><span class="nr">A.21</span> Wenn etwas nicht geht</h2>
+<h2 id="prod-kalender"><span class="nr">A.21</span> Kalender: To-dos, Wiedervorlagen und Druckplatten</h2>
+<p><span class="weg">Produktion → Kalender → Kalender</span></p>
+<!-- schaubild:prod-kalender -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Was im Kalender steht und wie es aufs Handy kommt">
+<div class="sb-kopf">Schaubild · Was im Kalender steht und wie es aufs Handy kommt</div>
+<ol class="fluss c5">
+	<li class="du"><b>To-do eintragen</b><span>Titel, Datum, optional Uhrzeit und Notiz</span></li>
+	<li class="erp"><b>Termine sammeln</b><span>To-dos, Wiedervorlagen der Kontakte und geplante Druckplatten</span><ul class="alt"><li>Druck von Start bis Ende</li><li>Zeitpunkt zum Plattenwechsel</li></ul></li>
+	<li class="erp"><b>Monatsblick im ERP</b><span>Punkte je Tag, Liste für den gewählten Tag</span></li>
+	<li class="ext"><b>Kalender-App am Handy</b><span>abonniert den geheimen Link (ICS) und holt Änderungen stündlich</span><ul class="alt"><li>Erinnerung 15 Minuten vor dem Plattenwechsel</li></ul></li>
+	<li class="ok"><b>Alles in einem Kalender</b><span>To-dos abhaken geht im ERP</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span> <span class="ok">Ergebnis</span></p>
+</figure>
+<!-- /schaubild:prod-kalender -->
+
+<p>Der <strong>Kalender</strong> zeigt auf einen Blick, was ansteht: deine eigenen To-dos, die Wiedervorlagen deiner Kontakte und die geplanten Druckplatten mit dem Zeitpunkt zum Plattenwechsel.</p>
+
+<h3>Was im Kalender steht</h3>
+<ul>
+<li><strong>To-do:</strong> eine Aufgabe mit Datum, auf Wunsch mit Uhrzeit und Notiz. Ohne Datum steht sie nur in der Liste.</li>
+<li><strong>Wiedervorlage:</strong> der Termin zum Nachfassen aus den Kontakten (Verkauf → Kunden). Du trägst ihn dort ein, nicht hier.</li>
+<li><strong>Druck:</strong> von Start bis Ende der Platte, so wie der Plan der Druck-Warteschlange (A.20) sie rechnet.</li>
+<li><strong>Plattenwechsel:</strong> der früheste Zeitpunkt, an dem du die nächste Platte einlegen kannst. Er richtet sich nach deinen Wechsel-Zeitfenstern.</li>
+</ul>
+
+<h3>To-dos anlegen und abhaken</h3>
+<ol>
+<li>Tippe auf <em>Neues To-do</em>.</li>
+<li>Schreibe den Titel und wähle das Datum. Die Uhrzeit ist freiwillig.</li>
+<li>Tippe auf <em>Speichern</em>.</li>
+<li>Wenn die Aufgabe erledigt ist, tippe in der Liste auf <em>Erledigt</em>. Mit <em>Wieder öffnen</em> holst du sie zurück.</li>
+</ol>
+<p>Überfällige To-dos stehen in der Liste mit dem Hinweis „überfällig“.</p>
+
+<h3>Kalender aufs Handy</h3>
+<p>Unter <em>Kalender aufs Handy (Abo)</em> steht ein Link. Trage ihn in deiner Kalender-App als Abo ein. Die App holt die Termine der nächsten 90 Tage alle paar Stunden neu. Vor jedem Plattenwechsel erinnert sie dich 15 Minuten vorher. Erledigte To-dos fehlen im Abo.</p>
+
+<div class="kasten warn">
+	<span class="titel">Der Link ist wie ein Passwort</span>
+	<p>Wer den Link kennt, sieht deine Termine, ohne sich anzumelden. Gib ihn nicht weiter. Wenn er in falsche Hände gerät, tippe auf <em>Neuen Link erzeugen</em>. Der alte Link geht dann nicht mehr, und du trägst den neuen im Handy ein.</p>
+</div>
+
+<p>Die Seite braucht das Recht <em>Kalender</em>. Die Rollen Fertigung und Betriebsleitung haben es von selbst.</p>
+
+<h2 id="prod-fehler"><span class="nr">A.22</span> Wenn etwas nicht geht</h2>
 <!-- schaubild:prod-fehler -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Wenn etwas nicht geht">
 <div class="sb-kopf">Schaubild · Wenn etwas nicht geht</div>
@@ -2056,7 +2103,7 @@ svg.sv{display:block;width:100%;height:auto}
 </table>
 </div>
 
-<h2 id="prod-spickzettel"><span class="nr">A.22</span> Spickzettel für den Tag</h2>
+<h2 id="prod-spickzettel"><span class="nr">A.23</span> Spickzettel für den Tag</h2>
 <!-- schaubild:prod-spickzettel -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Ein Tag in der Werkstatt">
 <div class="sb-kopf">Schaubild · Ein Tag in der Werkstatt</div>
@@ -3875,6 +3922,7 @@ svg.sv{display:block;width:100%;height:auto}
 <tr><td><code>finanzen.bank</code>, <code>.mahnwesen</code>, <code>.steuer</code>, <code>.liquiditaet</code></td><td>Bankabgleich, Offene Posten, Steuer &amp; DATEV, Liquidität</td><td>D.11–D.14</td></tr>
 <tr><td><code>finanzen.stundenlohn</code>, <code>finanzen.rueckblick</code></td><td>Stundenlohn (braucht „Preise, Kosten und Löhne sehen“), Wochenrückblick</td><td>D.16</td></tr>
 <tr><td><code>fertigung.nachtschicht</code></td><td>Nachtschicht-Planer</td><td>A.18</td></tr>
+<tr><td><code>fertigung.kalender</code></td><td>Kalender mit To-dos, Wiedervorlagen und Druckplatten; Link fürs Handy</td><td>A.21</td></tr>
 <tr><td><code>verwaltung.abwesenheit</code>, <code>.genehmigen</code></td><td>Urlaub &amp; Abwesenheit, Anträge genehmigen</td><td>C.9</td></tr>
 <tr><td><code>verwaltung.claude</code></td><td>Claude-Zugang. Nur Vollzugriff, nicht vergebbar</td><td>D.26</td></tr>
 </tbody>
@@ -6432,7 +6480,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.130.1</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.131.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

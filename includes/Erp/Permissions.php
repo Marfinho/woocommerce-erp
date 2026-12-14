@@ -176,6 +176,7 @@ class Permissions {
 
 			// Verwaltung.
 			'verwaltung.zeit'         => self::def( 'verwaltung', __( 'Zeiterfassung', 'lindenweg16' ), __( 'Eigene Arbeitszeit erfassen.', 'lindenweg16' ), array( $capture ), $page ),
+			'fertigung.kalender'     => self::def( 'fertigung', __( 'Kalender', 'lindenweg16' ), __( 'Eigene To-dos mit Datum, Wiedervorlagen und geplante Druckplatten mit Wechselzeit im Kalender sehen; Link fürs Handy (ICS) holen.', 'lindenweg16' ), array( $production ), $page ),
 			'verwaltung.abwesenheit'  => self::def( 'verwaltung', __( 'Urlaub & Abwesenheit', 'lindenweg16' ), __( 'Eigenen Urlaub beantragen, Krankheit melden, Resturlaub und Team-Kalender sehen.', 'lindenweg16' ), array( $capture ), $page ),
 			'verwaltung.abwesenheit.genehmigen' => self::def( 'verwaltung', __( 'Urlaub genehmigen', 'lindenweg16' ), __( 'Urlaubsanträge aller Personen genehmigen oder ablehnen und Urlaubsanspruch je Person festlegen.', 'lindenweg16' ), array( $users ), $cap, array( 'verwaltung.abwesenheit' ) ),
 			'verwaltung.etiketten'    => self::def( 'verwaltung', __( 'Etikettendrucker', 'lindenweg16' ), __( 'Etiketten drucken, Warteschlange.', 'lindenweg16' ), array( $capture ), $page ),
@@ -356,7 +357,7 @@ class Permissions {
 			'fertigung'   => array(
 				'label' => __( 'Fertigung', 'lindenweg16' ),
 				'hint'  => __( 'Wie Werkstatt, dazu Stammdaten, Material, Bedarf und Berichte – aber kein Geld.', 'lindenweg16' ),
-				'keys'  => array( 'fertigung.workflow', 'fertigung.workflow.plan', 'fertigung.sollist', 'fertigung.tagesplan', 'fertigung.artikel', 'fertigung.verpackung', 'fertigung.konfigurator', 'fertigung.kapazitaet', 'fertigung.qualitaet', 'fertigung.druckjournal', 'fertigung.drucker', 'fertigung.bambu', 'fertigung.druckfarm', 'fertigung.auftraege.start', 'fertigung.stammdaten.edit', 'lager.bestand', 'lager.scannen', 'lager.lagerplaetze', 'lager.material', 'lager.bedarf', 'lager.einkauf', 'lager.buchen', 'finanzen.berichte', 'verwaltung.zeit' ),
+				'keys'  => array( 'fertigung.workflow', 'fertigung.workflow.plan', 'fertigung.sollist', 'fertigung.tagesplan', 'fertigung.artikel', 'fertigung.verpackung', 'fertigung.konfigurator', 'fertigung.kapazitaet', 'fertigung.qualitaet', 'fertigung.druckjournal', 'fertigung.drucker', 'fertigung.bambu', 'fertigung.druckfarm', 'fertigung.auftraege.start', 'fertigung.stammdaten.edit', 'lager.bestand', 'lager.scannen', 'lager.lagerplaetze', 'lager.material', 'lager.bedarf', 'lager.einkauf', 'lager.buchen', 'finanzen.berichte', 'verwaltung.zeit', 'fertigung.kalender' ),
 			),
 			'leitung'     => array(
 				'label' => __( 'Betriebsleitung', 'lindenweg16' ),
@@ -367,7 +368,7 @@ class Permissions {
 					array( 'fertigung.workflow', 'fertigung.workflow.plan', 'fertigung.sollist', 'fertigung.tagesplan', 'fertigung.artikel', 'fertigung.verpackung', 'fertigung.konfigurator', 'fertigung.kapazitaet', 'fertigung.qualitaet', 'fertigung.druckjournal', 'fertigung.drucker', 'fertigung.bambu', 'fertigung.druckfarm', 'fertigung.auftraege.start', 'fertigung.stammdaten.edit' ),
 					array( 'lager.bestand', 'lager.scannen', 'lager.lagerplaetze', 'lager.hub', 'lager.material', 'lager.bedarf', 'lager.einkauf', 'lager.buchen' ),
 					array( 'finanzen.berichte', 'finanzen.prognose', 'finanzen.kosten', 'finanzen.export' ),
-					array( 'verwaltung.zeit', 'verwaltung.etiketten' )
+					array( 'verwaltung.zeit', 'verwaltung.etiketten', 'fertigung.kalender' )
 				),
 			),
 			'vollzugriff' => array(

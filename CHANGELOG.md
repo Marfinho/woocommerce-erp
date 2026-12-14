@@ -7,6 +7,15 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.131.0] – 2026-12-14
+
+### Neu: Kalender mit To-dos, Wiedervorlagen und Druckplatten
+- Neue Seite „Kalender“ (Produktion → Kalender, Recht `fertigung.kalender`). Ein Monatsblick zeigt eigene To-dos, Wiedervorlagen der Kontakte und die geplanten Druckplatten.
+- Zu jeder Platte stehen Druckzeit und der Zeitpunkt zum Plattenwechsel. Er folgt den Wechsel-Zeitfenstern aus dem Plattenplan (`PlateQueue`).
+- Eigene To-dos mit Datum, optionaler Uhrzeit und Notiz anlegen, ändern, abhaken und löschen (`Erp\Todos`, Option `lw16_erp_todos`).
+- Kalender-Abo fürs Handy: Ein geheimer Link (`/lw16/v1/erp/kalender.ics?key=…`) liefert die Termine der nächsten 90 Tage als ICS. Der Plattenwechsel hat 15 Minuten vorher eine Erinnerung. Der Link lässt sich neu erzeugen.
+- Neue Klassen `Erp\CalendarFeed` (Termine, ICS) und `Erp\Pages\Kalender` (Routen). Tests in `tests/ErpKalenderTest.php`.
+
 ## [0.130.1] – 2026-12-14
 
 ### Behoben: Reihenfolge der ERP-Aufträge in „Letzte Bestellungen“
