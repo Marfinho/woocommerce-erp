@@ -1584,7 +1584,7 @@ def process_job(api: ApiClient, job: dict) -> None:
 # Version dieses Programms. Bei jeder Änderung an dieser Datei anheben: Das
 # ERP zeigt sie an und bietet ein Update an, sobald die Prüfsumme der Datei
 # im Plugin von der laufenden abweicht.
-WORKER_VERSION = "2.0.0"
+WORKER_VERSION = "2.0.1"
 
 HEARTBEAT_INTERVAL = 60
 MAX_FAILED_STARTS = 3
@@ -1813,6 +1813,7 @@ class RemoteControl:
         self.done: Optional[dict] = None  # Ergebnis für das nächste Lebenszeichen
         self.applied = apply_remote_settings({})
         self.on_command = None  # weckt die Hauptschleife (Türklingel)
+        self._wake = threading.Event()  # weckt die Leerlauf-Pause ohne Klingel
         self.own_sha = file_sha256(Path(__file__).resolve())
         self.builtin_version, self.builtin_sha = builtin_info()
         self.confirmed = False
@@ -1904,6 +1905,7 @@ class RemoteControl:
             return
         with self.lock:
             self.pending = command
+        self._wake.set()
         if self.on_command is not None:
             self.on_command()
 
@@ -1939,6 +1941,17 @@ class RemoteControl:
         threading.Thread(target=self.loop, name="lebenszeichen", daemon=True).start()
 
     # --- Befehle in der Hauptschleife ----------------------------------
+
+    def idle_wait(self, doorbell: "Doorbell", seconds: float) -> bool:
+        """Leerlauf-Pause, die ein neuer Befehl abbricht. Mit Klingel weckt
+        on_command die Klingel; ohne Klingel schliefe Doorbell.wait() per
+        time.sleep() bis zu IDLE_POLL_MAX (höchstens 600 s) - ein Befehl
+        müsste dann so lange warten. True, wenn es geklingelt hat."""
+        if doorbell.enabled:
+            return doorbell.wait(seconds)
+        self._wake.wait(seconds)
+        self._wake.clear()
+        return False
 
     def take_pending(self) -> Optional[dict]:
         with self.lock:
@@ -2086,7 +2099,7 @@ def run() -> None:
             # (IdlePacer), bis IDLE_POLL_MAX. Der Server wartet nicht mehr -
             # ohne diese Pause fragte der Worker im Dauerfeuer.
             pacer.maximum = doorbell.idle_max(Config.IDLE_POLL_MAX)
-            if doorbell.wait(pacer.idle()):
+            if remote.idle_wait(doorbell, pacer.idle()):
                 pacer.reset()
             continue
 

@@ -250,3 +250,16 @@ def test_start_ohne_geladenes_programm_bleibt_bei_der_image_fassung(data_dir, mo
     monkeypatch.delenv("LW16_WORKER_DELEGATED", raising=False)
     monkeypatch.setattr(sw.os, "execve", lambda *a: pytest.fail("darf nicht übergeben"))
     sw.start_loaded_code()
+
+
+def test_befehl_bricht_die_leerlauf_pause_ohne_klingel_ab(data_dir):
+    import threading
+    import time as _time
+
+    r = remote(data_dir)
+    bell = sw.Doorbell(("slicing",), "")
+    assert not bell.enabled
+    threading.Timer(0.1, lambda: r.handle_answer({"command": {"id": "w1", "type": "restart"}})).start()
+    start = _time.monotonic()
+    r.idle_wait(bell, 30)
+    assert _time.monotonic() - start < 5

@@ -168,6 +168,9 @@ class _NoRemote:
     def run_pending(self):
         pass
 
+    def idle_wait(self, doorbell, seconds):
+        return doorbell.wait(seconds)
+
 
 def no_remote(mod, monkeypatch):
     if hasattr(mod, "RemoteControl"):
