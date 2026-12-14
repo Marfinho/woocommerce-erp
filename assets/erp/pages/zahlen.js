@@ -171,7 +171,8 @@
 			if (d.bestellungen.length) {
 				box.appendChild(h('h3', { class: 'zt-h' }, 'Letzte Bestellungen'));
 				box.appendChild(h('div', { class: 'card' }, table(ui, ['Bestellung', 'Kunde', 'Datum', 'Betrag', 'Status'], d.bestellungen.map(function (o) {
-					return { cells: [o.url ? h('a', { href: o.url, target: '_blank', rel: 'noopener' }, '#' + o.nummer) : '#' + o.nummer, o.kunde, o.datum, eur(ui, o.betrag), o.status] };
+					var nr = /^A-/.test(o.nummer) ? o.nummer : '#' + o.nummer;
+					return { cells: [o.url ? h('a', { href: o.url, target: '_blank', rel: 'noopener' }, nr) : nr, o.kunde, o.datum, eur(ui, o.betrag), o.status] };
 				}), [3])));
 			}
 		}

@@ -7,6 +7,17 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.130.1] – 2026-12-14
+
+### Behoben: Reihenfolge der ERP-Aufträge in „Letzte Bestellungen“
+- Die fünf neuesten ERP-Aufträge werden nach Auftragsdatum gewählt, bei gleichem Datum nach ID. Vorher entschied die ID, und ein Auftrag mit neuerem Datum konnte fehlen.
+
+## [0.130.0] – 2026-12-14
+
+### Behoben: ERP-Aufträge fehlten in Zahlen → Übersicht
+- „Umsatz Monat“ und „Umsatz Jahr“ zählen jetzt auch bezahlte ERP-Aufträge ohne Shop-Bestellung, am Zahltag wie in der EÜR. Aufträge mit Shop-Bestellung zählen nur über den Shop, nie doppelt.
+- Die Liste „Letzte Bestellungen“ zeigt bestätigte ERP-Aufträge mit Nummer „A-…“. Entwürfe und stornierte Aufträge fehlen.
+
 ## [0.129.0] – 2026-12-14
 
 ### Behoben: GoBD-Prüfung meldete jede Zeile als verändert
