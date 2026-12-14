@@ -7,6 +7,12 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.126.1] – 2026-12-14
+
+### Behoben: Plattennummer in „Aufträge“ bei wiederholten Aufträgen
+- Wird ein Auftrag erneut eingereiht, behält der alte Eintrag jetzt seine Plattennummer und Bauteile. Die Zuordnung läuft über die Platte des Auftrags selbst.
+- Den Link auf die Platte sehen nur Personen mit Recht auf den Workflow. Ohne dieses Recht steht „Platte N“ als Text da.
+
 ## [0.126.0] – 2026-12-14
 
 ### Neu: Lagerführung je Set

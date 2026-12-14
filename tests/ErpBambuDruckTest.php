@@ -36,9 +36,10 @@ class ErpBambuDruckTest extends TestCase {
 	public function test_auftragsliste_zeigt_plattennummer() {
 		$php = $this->src( 'includes/Erp/Pages/BambuDruck.php' );
 		$this->assertStringContainsString( "'run'        =>", $php );
-		$this->assertStringContainsString( 'r.plate_job_id = p.id', $php );
+		$this->assertStringContainsString( 'r.plate_job_id = j.plate_job_id', $php );
 		$js = $this->src( 'assets/erp/pages/bambu_druck.js' );
 		$this->assertStringContainsString( "'#/platte/' + j.run", $js );
+		$this->assertStringContainsString( "UI.can('fertigung.workflow')", $js, 'Link nur mit Workflow-Recht' );
 	}
 
 	public function test_status_gruppen_fuer_die_liste() {

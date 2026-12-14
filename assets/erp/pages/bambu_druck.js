@@ -260,7 +260,9 @@
 			if (j.actual_min !== null) { meta.push('Ist-Druckzeit ' + UI.minTxt(Math.round(j.actual_min))); }
 
 			// Plattennummer wie im Workflow; die Datei nur klein darunter.
-			var title = j.run ? h('a', { href: '#/platte/' + j.run }, h('b', null, 'Platte ' + j.run)) : h('b', null, j.file);
+			var title = !j.run ? h('b', null, j.file)
+				: UI.can('fertigung.workflow') ? h('a', { href: '#/platte/' + j.run }, h('b', null, 'Platte ' + j.run))
+				: h('b', null, 'Platte ' + j.run);
 			if (j.run) { meta.unshift(j.file); }
 			var main = h('div', { class: 'row-main' },
 				title,
