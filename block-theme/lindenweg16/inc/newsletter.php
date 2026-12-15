@@ -24,6 +24,36 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 const LINDENWEG16_NEWSLETTER_OPTION = 'lindenweg16_newsletter_subscribers';
 const LINDENWEG16_NEWSLETTER_TTL    = 7 * DAY_IN_SECONDS;
+const LINDENWEG16_NEWSLETTER_BOUNCE = 'lindenweg16_newsletter_bounce';
+
+/**
+ * Signierter Zeitstempel fürs Formular (Zeitprüfung gegen Bots).
+ */
+function lindenweg16_newsletter_form_time(): string {
+	return lindenweg16_newsletter_token( 'form@lindenweg16.de', 'formtime' );
+}
+
+/**
+ * Wie alt ist der Zeitstempel in Sekunden? null, wenn ungültig.
+ */
+function lindenweg16_newsletter_form_age( string $token ): ?int {
+	$raw = base64_decode( strtr( $token, '-_', '+/' ), true );
+
+	if ( false === $raw || null === lindenweg16_newsletter_verify( $token, 'formtime' ) ) {
+		return null;
+	}
+
+	return max( 0, time() - (int) explode( '|', $raw )[2] );
+}
+
+/**
+ * Adresse für Zustellfehler (Return-Path) der Bestätigungsmail. Leer = WordPress-Standard.
+ */
+function lindenweg16_newsletter_bounce_address(): string {
+	$address = sanitize_email( (string) get_option( LINDENWEG16_NEWSLETTER_BOUNCE, '' ) );
+
+	return (string) apply_filters( 'lindenweg16_newsletter_bounce_address', is_email( $address ) ? $address : '' );
+}
 
 /**
  * Ist die eingebaute Anmeldung aktiv?
@@ -97,6 +127,19 @@ function lindenweg16_newsletter_subscribe(): void {
 		lindenweg16_newsletter_redirect( 'invalid' );
 	}
 
+	// Zeitprüfung: Menschen brauchen mehr als 3 Sekunden, Bots senden sofort.
+	$age = isset( $_POST['lw16_t'] ) ? lindenweg16_newsletter_form_age( sanitize_text_field( wp_unslash( (string) $_POST['lw16_t'] ) ) ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+	if ( null === $age || $age < 3 || $age > 30 * DAY_IN_SECONDS ) {
+		lindenweg16_newsletter_redirect( 'error' );
+	}
+
+	// Gesamtbremse: höchstens 20 Bestätigungsmails je Stunde, egal von welcher IP.
+	$global_limit = (int) apply_filters( 'lindenweg16_newsletter_global_limit', 20 );
+	$global_count = (int) get_transient( 'lw16_nl_global' );
+	if ( $global_count >= $global_limit ) {
+		lindenweg16_newsletter_redirect( 'error' );
+	}
+
 	// Bremse: höchstens fünf Anmeldungen je IP und Stunde.
 	$ip_hash = 'lw16_nl_' . md5( (string) ( $_SERVER['REMOTE_ADDR'] ?? '' ) . wp_salt( 'nonce' ) );
 	$count   = (int) get_transient( $ip_hash );
@@ -110,6 +153,9 @@ function lindenweg16_newsletter_subscribe(): void {
 		// Schon bestätigt – kein Hinweis darauf, wer eingetragen ist.
 		lindenweg16_newsletter_redirect( 'check' );
 	}
+
+	// Erst jetzt zählt die Gesamtbremse: nur Anmeldungen, die wirklich eine Mail auslösen.
+	set_transient( 'lw16_nl_global', $global_count + 1, HOUR_IN_SECONDS );
 
 	$link = add_query_arg(
 		array(
@@ -131,7 +177,20 @@ function lindenweg16_newsletter_subscribe(): void {
 		$link
 	);
 
+	// Zustellfehler an die eingestellte Bounce-Adresse statt an den Absender (sven@).
+	$bounce = lindenweg16_newsletter_bounce_address();
+	$set    = static function ( $phpmailer ) use ( $bounce ): void {
+		$phpmailer->Sender = $bounce;
+	};
+	if ( '' !== $bounce ) {
+		add_action( 'phpmailer_init', $set, PHP_INT_MAX );
+	}
+
 	wp_mail( $email, $subject, $message );
+
+	if ( '' !== $bounce ) {
+		remove_action( 'phpmailer_init', $set, PHP_INT_MAX );
+	}
 
 	lindenweg16_newsletter_redirect( 'check' );
 }
@@ -222,6 +281,26 @@ function lindenweg16_newsletter_remove( string $email ): bool {
 }
 
 /**
+ * Setzt den Zeitstempel beim Ausgeben ins Formular. So gilt er auch für Formulare in
+ * gespeicherten Seiten (Startseite als normale Seite), nicht nur für das Muster.
+ *
+ * @param string $content Gerenderter HTML-Block.
+ */
+function lindenweg16_newsletter_form_time_field( string $content ): string {
+	if ( false === strpos( $content, 'lw16-newsletter__form' ) || false !== strpos( $content, 'name="lw16_t"' ) ) {
+		return $content;
+	}
+
+	return preg_replace(
+		'/(<form[^>]*lw16-newsletter__form[^>]*>)/',
+		'$1<input type="hidden" name="lw16_t" value="' . esc_attr( lindenweg16_newsletter_form_time() ) . '">',
+		$content,
+		1
+	);
+}
+add_filter( 'render_block_core/html', 'lindenweg16_newsletter_form_time_field' );
+
+/**
  * Statusmeldung unter dem Formular nach dem Zurückleiten.
  *
  * @param string $content Gerenderter HTML-Block.
@@ -298,6 +377,13 @@ function lindenweg16_newsletter_admin_actions(): void {
 		exit;
 	}
 
+	if ( isset( $_POST['lw16-bounce-save'] ) ) {
+		check_admin_referer( 'lindenweg16_newsletter_bounce' );
+		update_option( LINDENWEG16_NEWSLETTER_BOUNCE, sanitize_email( wp_unslash( (string) ( $_POST['lw16_bounce'] ?? '' ) ) ), false );
+		wp_safe_redirect( admin_url( 'tools.php?page=lindenweg16-newsletter&saved=1' ) );
+		exit;
+	}
+
 	if ( isset( $_GET['lw16-delete'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		check_admin_referer( 'lindenweg16_newsletter_delete' );
 		lindenweg16_newsletter_remove( sanitize_email( wp_unslash( (string) $_GET['lw16-delete'] ) ) );
@@ -321,6 +407,17 @@ function lindenweg16_newsletter_admin_page(): void {
 	if ( isset( $_GET['deleted'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		echo '<div class="notice notice-success"><p>' . esc_html__( 'Eintrag gelöscht.', 'lindenweg16' ) . '</p></div>';
 	}
+
+	if ( isset( $_GET['saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		echo '<div class="notice notice-success"><p>' . esc_html__( 'Gespeichert.', 'lindenweg16' ) . '</p></div>';
+	}
+
+	echo '<form method="post" style="margin:1em 0">';
+	wp_nonce_field( 'lindenweg16_newsletter_bounce' );
+	echo '<p><label for="lw16_bounce"><strong>' . esc_html__( 'Adresse für Zustellfehler', 'lindenweg16' ) . '</strong></label><br>';
+	printf( '<input type="email" id="lw16_bounce" name="lw16_bounce" class="regular-text" value="%s" placeholder="bounces@lindenweg16.de"> ', esc_attr( (string) get_option( LINDENWEG16_NEWSLETTER_BOUNCE, '' ) ) );
+	echo '<button type="submit" name="lw16-bounce-save" value="1" class="button">' . esc_html__( 'Speichern', 'lindenweg16' ) . '</button><br>';
+	echo '<span class="description">' . esc_html__( 'Fehlermails der Bestätigungsmail (Postfach voll, Adresse gibt es nicht) gehen an diese Adresse statt an den Absender. Das Postfach muss beim Mail-Anbieter existieren. Leer lassen = bisheriges Verhalten.', 'lindenweg16' ) . '</span></p></form>';
 
 	printf(
 		'<p><a class="button button-primary" href="%1$s">%2$s</a> <span>%3$s</span></p>',
