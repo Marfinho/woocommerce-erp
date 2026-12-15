@@ -160,6 +160,29 @@ class ContactRepository {
 	}
 
 	/**
+	 * Wiedervorlagen in einem Zeitraum (auch die noch nicht fälligen).
+	 *
+	 * @param string $from Erster Tag JJJJ-MM-TT.
+	 * @param string $to   Letzter Tag JJJJ-MM-TT.
+	 * @return array
+	 */
+	public static function follow_ups_between( $from, $to ) {
+		global $wpdb;
+		$table = self::table();
+		return $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT id, company, follow_up_on FROM {$table}
+				 WHERE follow_up_on IS NOT NULL AND follow_up_on BETWEEN %s AND %s
+				 AND status NOT IN ( 'abgelehnt', 'ruht' )
+				 ORDER BY follow_up_on ASC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$from,
+				$to
+			),
+			ARRAY_A
+		);
+	}
+
+	/**
 	 * Kontakt anlegen oder ändern.
 	 *
 	 * @param array $input Eingaben.

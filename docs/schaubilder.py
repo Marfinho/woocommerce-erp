@@ -273,6 +273,14 @@ sb('prod-tagesplan', 'Wie der Plan für die Nacht entsteht',
    ext('Push eine Stunde vor Feierabend', 'Meldungsart „Nachtschicht“'),
    du('Rüsten und freigeben', 'der Plan startet nichts von selbst'))
 
+sb('prod-kalender', 'Was im Kalender steht und wie es aufs Handy kommt',
+   du('To-do eintragen', 'Titel, Datum, optional Uhrzeit, Notiz und zuständige Person'),
+   erp('Termine sammeln', 'To-dos, Wartungen, Wiedervorlagen und geplante Druckplatten', ['Druck von Start bis Ende', 'Zeitpunkt zum Plattenwechsel']),
+   erp('Nach Zuständigkeit verteilen', 'jede Person sieht ihre eigenen Termine und die ihrer Bereiche', ['ohne Zuständigen: alle sehen den Termin']),
+   erp('Monatsblick im ERP', 'Punkte je Tag, Liste für den gewählten Tag'),
+   ext('Kalender-App am Handy', 'abonniert den persönlichen Link (ICS) und holt Änderungen regelmäßig', ['Erinnerung 15 Minuten vor dem Plattenwechsel']),
+   ok('Jede Person hat ihren Kalender', 'To-dos abhaken geht im ERP'))
+
 sb('prod-reihenfolge', 'Welche Platte als Nächstes druckt',
    du('Platte ist frei', 'auf der Platten-Seite tippen'),
    erp('Wartende Platten', 'Druckdauer aus dem G-Code, sonst geschätzt'),

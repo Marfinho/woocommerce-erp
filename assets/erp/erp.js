@@ -676,12 +676,16 @@
 		var list = h('div', { class: 'tasks' });
 		var tiles = h('div', { class: 'grid tiles' });
 		var ordersCard = h('div', { class: 'card' }, h('h3', null, 'Letzte Bestellungen'), h('p', { class: 'muted' }, 'Wird geladen …'));
+		var calCard = can('fertigung.kalender') ? h('div', { class: 'card' }) : null;
 
 		el.view.appendChild(h('div', { class: 'today' },
 			h('div', { class: 'today-main' }, next, list,
 				h('a', { class: 'muted', href: '#/ueberblick', style: 'display:inline-block;margin-top:10px' }, 'Alle offenen Punkte im Überblick (Mahnungen, Angebote, Reklamationen …) →')),
-			h('div', { class: 'today-side' }, tiles, ordersCard)
+			h('div', { class: 'today-side' }, tiles, calCard, ordersCard)
 		));
+
+		// Kalender-Karte nur mit Recht; sie lädt selbst und entfernt sich bei einem Fehler.
+		if (calCard && UI.widgets && UI.widgets.kalender) { UI.widgets.kalender(calCard, UI); }
 
 		function paintTasks(d) {
 			next.textContent = '';
