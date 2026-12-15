@@ -7,7 +7,7 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
-## [0.135.0] – 2026-12-15
+## [0.136.0] – 2026-12-15
 
 ### Neu: Kartenzahlung an der Kasse
 - Der Bon hat zwei Knöpfe: **Bar kassieren** und **Mit Karte**. Jede Position speichert ihre Zahlungsart (`kasse_positionen.zahlungsart`).
@@ -23,6 +23,12 @@ und im Abschnitt „Umsetzungsstand“ der README.
 
 ### Geändert: Rechnungsnummer von ERP-Aufträgen im Bankabgleich
 - Steht die Rechnungsnummer eines ERP-Auftrags (z. B. 2026-0002) im Verwendungszweck, erkennt der Bankabgleich sie jetzt wie die Auftragsnummer „A-6“.
+
+## [0.135.0] – 2026-12-15
+
+### Behoben: Newsletter fehlte im Menü des ERP
+- Die Seite „Newsletter“ war in der neuen ERP-Oberfläche keinem Platz zugeordnet und landete deshalb im Profilmenü. Sie steht jetzt unter Verkauf im Reiter „Marketing“, neben Kurzlinks, Besucher und Affiliates.
+- Test: `tests/ErpNavigationLayoutTest.php` stellt sicher, dass jede ERP-Seite einen festen Platz hat.
 
 ## [0.134.0] – 2026-12-15
 

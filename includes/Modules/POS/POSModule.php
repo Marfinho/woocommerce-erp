@@ -61,7 +61,7 @@ class POSModule {
 	/**
 	 * Umsatz nach Zahlungsart – reine Rechnung.
 	 *
-	 * Positionen ohne Zahlungsart (vor 0.135.0) zählen als bar.
+	 * Positionen ohne Zahlungsart (vor 0.136.0) zählen als bar.
 	 *
 	 * @param array $positionen Positionen des Tages.
 	 * @return array {bar, karte} in Euro, auf Cent gerundet.
