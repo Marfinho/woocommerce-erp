@@ -18,6 +18,7 @@
 .kal-dot.kal-k-nachfassen { background: var(--a-finanzen); }
 .kal-dot.kal-k-druck { background: var(--a-fertigung); }
 .kal-dot.kal-k-wechsel { background: var(--success); }
+.kal-dot.kal-k-wartung { background: var(--warning); }
 .kal-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 13px; color: var(--text-muted); }
 .kal-legend .kal-dot { vertical-align: 0; }
 .kal-ev { border-left: 4px solid var(--line); }
@@ -25,6 +26,7 @@
 .kal-ev.kal-nachfassen { border-left-color: var(--a-finanzen); }
 .kal-ev.kal-druck { border-left-color: var(--a-fertigung); }
 .kal-ev.kal-wechsel { border-left-color: var(--success); }
+.kal-ev.kal-wartung { border-left-color: var(--warning); }
 .kal-done { text-decoration: line-through; color: var(--text-muted); }
 .kal-late { color: var(--error); font-weight: 600; }
 @media (max-width: 560px) { .kal-day { min-height: 46px; } }

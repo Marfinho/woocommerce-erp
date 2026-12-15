@@ -6,6 +6,7 @@
  */
 
 use Lindenweg16\Erp\CalendarFeed;
+use Lindenweg16\Erp\Duties;
 use Lindenweg16\Erp\Todos;
 use PHPUnit\Framework\TestCase;
 
@@ -26,6 +27,8 @@ class ErpKalenderTest extends TestCase {
 				'done'    => false,
 				'done_at' => 0,
 				'created' => 1,
+				'user'    => 1,
+				'by'      => 1,
 			),
 			$over
 		);
@@ -168,5 +171,68 @@ class ErpKalenderTest extends TestCase {
 
 		// Entfaltet ergibt wieder den ganzen Titel.
 		$this->assertStringContainsString( 'SUMMARY:' . trim( $long ), str_replace( "\r\n ", '', $ics ) );
+	}
+
+	public function test_todo_gehoert_der_zustaendigen_und_dem_anleger() {
+		$t = $this->todo( array( 'user' => 2, 'by' => 1 ) );
+		$this->assertTrue( Todos::may_touch( $t, 1 ) );
+		$this->assertTrue( Todos::may_touch( $t, 2 ) );
+		$this->assertFalse( Todos::may_touch( $t, 3 ) );
+		$this->assertSame( array( $t ), Todos::for_user( array( $t ), 2 ) );
+		$this->assertSame( array(), Todos::for_user( array( $t ), 3 ) );
+	}
+
+	public function test_neues_todo_ohne_zustaendige_gehoert_dem_anleger() {
+		$list = Todos::add( array(), array( 'title' => 'A', 'note' => '', 'due' => '', 'time' => '', 'by' => 5 ), 'tx', 1 );
+		$this->assertSame( 5, $list[0]['user'] );
+	}
+
+	public function test_zustaendigkeiten_nur_bekannte_bereiche_und_personen() {
+		$map = Duties::clean(
+			array( 'druck:x1c_1' => '2', 'nachfassen' => '3', 'unbekannt' => '2', 'wartung:1' => '99', 'wartung:2' => '0' ),
+			array( 'druck:x1c_1', 'nachfassen', 'wartung:1', 'wartung:2' ),
+			array( 2, 3 )
+		);
+		$this->assertSame( array( 'druck:x1c_1' => 2, 'nachfassen' => 3 ), $map );
+		$this->assertSame( array( 2 ), Duties::users_for( $map, 'druck:x1c_1' ) );
+		$this->assertSame( array(), Duties::users_for( $map, 'wartung:1' ) );
+	}
+
+	public function test_termine_je_person() {
+		$start = strtotime( '2026-12-15 16:00:00 UTC' );
+		$rows  = array( array( 'run_id' => 7, 'label' => 'C7', 'printer' => 'x1c_1', 'printer_name' => 'X1C-1', 'start' => $start, 'end' => $start + 3600, 'swap' => $start + 7200 ) );
+		$all   = array_merge(
+			CalendarFeed::from_plates( $rows, $this->tz(), array( 'druck:x1c_1' => 2 ) ),
+			CalendarFeed::from_follow_ups( array( array( 'id' => 4, 'company' => 'Rad GmbH', 'follow_up_on' => '2026-12-16' ) ), array( 3 ) ),
+			CalendarFeed::from_todos( array( $this->todo( array( 'user' => 2, 'by' => 1 ) ) ), $this->tz() )
+		);
+
+		$this->assertSame( array( 'druck', 'wechsel', 'todo' ), array_column( CalendarFeed::for_user( $all, 2 ), 'kind' ) );
+		$this->assertSame( array( 'nachfassen' ), array_column( CalendarFeed::for_user( $all, 3 ), 'kind' ) );
+		$this->assertSame( array( 'todo' ), array_column( CalendarFeed::for_user( $all, 1 ), 'kind' ) );
+	}
+
+	public function test_ohne_zustaendigkeit_sehen_alle_den_termin() {
+		$ev = CalendarFeed::from_follow_ups( array( array( 'id' => 4, 'company' => 'Rad GmbH', 'follow_up_on' => '2026-12-16' ) ) );
+		$this->assertCount( 1, CalendarFeed::for_user( $ev, 9 ) );
+	}
+
+	public function test_wartung_faelligkeit() {
+		$this->assertSame( array( 'date' => '2026-12-15', 'overdue' => true ), CalendarFeed::maintenance_due( '', 7, '2026-12-15' ) );
+		$this->assertSame( array( 'date' => '2026-12-20', 'overdue' => false ), CalendarFeed::maintenance_due( '2026-12-13', 7, '2026-12-15' ) );
+		$this->assertSame( array( 'date' => '2026-12-15', 'overdue' => true ), CalendarFeed::maintenance_due( '2026-12-01', 7, '2026-12-15' ) );
+		$this->assertSame( array( 'date' => '2027-01-02', 'overdue' => false ), CalendarFeed::maintenance_due( '2026-12-03', 30, '2026-12-15' ) );
+	}
+
+	public function test_termine_aus_wartung() {
+		$ev = CalendarFeed::from_maintenance(
+			array( array( 'printer_id' => 3, 'name' => 'P1 X1C', 'interval' => 'woechentlich', 'label' => 'wöchentlich', 'last_on' => '', 'days' => 7 ) ),
+			'2026-12-15',
+			array( 'wartung:3' => 2 )
+		);
+		$this->assertSame( 'wartung', $ev[0]['kind'] );
+		$this->assertSame( 'Wartung wöchentlich: P1 X1C', $ev[0]['title'] );
+		$this->assertSame( array( 2 ), $ev[0]['users'] );
+		$this->assertSame( 'überfällig', $ev[0]['sub'] );
 	}
 }

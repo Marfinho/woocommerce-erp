@@ -176,7 +176,7 @@ class Permissions {
 
 			// Verwaltung.
 			'verwaltung.zeit'         => self::def( 'verwaltung', __( 'Zeiterfassung', 'lindenweg16' ), __( 'Eigene Arbeitszeit erfassen.', 'lindenweg16' ), array( $capture ), $page ),
-			'fertigung.kalender'     => self::def( 'fertigung', __( 'Kalender', 'lindenweg16' ), __( 'Eigene To-dos mit Datum, Wiedervorlagen und geplante Druckplatten mit Wechselzeit im Kalender sehen; Link fürs Handy (ICS) holen.', 'lindenweg16' ), array( $production ), $page ),
+			'fertigung.kalender'     => self::def( 'fertigung', __( 'Kalender', 'lindenweg16' ), __( 'Eigene To-dos mit Datum, Wartungen, Wiedervorlagen und geplante Druckplatten mit Wechselzeit im Kalender sehen; persönlichen Link fürs Handy (ICS) holen.', 'lindenweg16' ), array( $production ), $page ),
 			'verwaltung.abwesenheit'  => self::def( 'verwaltung', __( 'Urlaub & Abwesenheit', 'lindenweg16' ), __( 'Eigenen Urlaub beantragen, Krankheit melden, Resturlaub und Team-Kalender sehen.', 'lindenweg16' ), array( $capture ), $page ),
 			'verwaltung.abwesenheit.genehmigen' => self::def( 'verwaltung', __( 'Urlaub genehmigen', 'lindenweg16' ), __( 'Urlaubsanträge aller Personen genehmigen oder ablehnen und Urlaubsanspruch je Person festlegen.', 'lindenweg16' ), array( $users ), $cap, array( 'verwaltung.abwesenheit' ) ),
 			'verwaltung.etiketten'    => self::def( 'verwaltung', __( 'Etikettendrucker', 'lindenweg16' ), __( 'Etiketten drucken, Warteschlange.', 'lindenweg16' ), array( $capture ), $page ),

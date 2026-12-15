@@ -122,7 +122,49 @@ class Todos {
 				'done'    => ! empty( $row['done'] ),
 				'done_at' => isset( $row['done_at'] ) ? (int) $row['done_at'] : 0,
 				'created' => isset( $row['created'] ) ? (int) $row['created'] : 0,
+				'user'    => isset( $row['user'] ) ? (int) $row['user'] : 0,
+				'by'      => isset( $row['by'] ) ? (int) $row['by'] : 0,
 			);
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Personen, die ein To-do sehen: die zuständige und die, die es angelegt hat.
+	 *
+	 * @param array $todo To-do.
+	 * @return int[]
+	 */
+	public static function people( array $todo ) {
+		return array_values( array_unique( array_filter( array( (int) ( $todo['user'] ?? 0 ), (int) ( $todo['by'] ?? 0 ) ) ) ) );
+	}
+
+	/**
+	 * Darf diese Person das To-do sehen, ändern oder löschen?
+	 *
+	 * @param array $todo    To-do.
+	 * @param int   $user_id Person.
+	 * @return bool
+	 */
+	public static function may_touch( array $todo, $user_id ) {
+		return in_array( (int) $user_id, self::people( $todo ), true );
+	}
+
+	/**
+	 * Nur die To-dos einer Person: eigene und die, die sie vergeben hat.
+	 *
+	 * @param array $list    Liste.
+	 * @param int   $user_id Person.
+	 * @return array
+	 */
+	public static function for_user( array $list, $user_id ) {
+		$out = array();
+
+		foreach ( $list as $todo ) {
+			if ( self::may_touch( $todo, $user_id ) ) {
+				$out[] = $todo;
+			}
 		}
 
 		return $out;
@@ -132,12 +174,16 @@ class Todos {
 	 * Neues To-do an die Liste hängen.
 	 *
 	 * @param array  $list   Liste.
-	 * @param array  $fields Bereinigte Felder.
+	 * @param array  $fields Bereinigte Felder; user = zuständige Person, by = wer es anlegt.
 	 * @param string $id     Kennung.
 	 * @param int    $now    Jetzt (Unix).
 	 * @return array Neue Liste.
 	 */
 	public static function add( array $list, array $fields, $id, $now ) {
+		if ( empty( $fields['user'] ) ) {
+			$fields['user'] = (int) ( $fields['by'] ?? 0 );
+		}
+
 		$list[] = array_merge(
 			$fields,
 			array(

@@ -229,6 +229,7 @@ require $lw16_root . '/includes/Modules/Retention/Waitlist.php';
 require $lw16_root . '/includes/Erp/ShiftOrder.php';
 require $lw16_root . '/includes/Erp/PlateSchedule.php';
 require $lw16_root . '/includes/Erp/Todos.php';
+require $lw16_root . '/includes/Erp/Duties.php';
 require $lw16_root . '/includes/Erp/CalendarFeed.php';
 require $lw16_root . '/includes/Core/Rollback.php';
 require $lw16_root . '/includes/Modules/Accounting/PdfText.php';

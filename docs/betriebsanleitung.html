@@ -2025,42 +2025,48 @@ svg.sv{display:block;width:100%;height:auto}
 <!-- schaubild:prod-kalender -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Was im Kalender steht und wie es aufs Handy kommt">
 <div class="sb-kopf">Schaubild · Was im Kalender steht und wie es aufs Handy kommt</div>
-<ol class="fluss c5">
-	<li class="du"><b>To-do eintragen</b><span>Titel, Datum, optional Uhrzeit und Notiz</span></li>
-	<li class="erp"><b>Termine sammeln</b><span>To-dos, Wiedervorlagen der Kontakte und geplante Druckplatten</span><ul class="alt"><li>Druck von Start bis Ende</li><li>Zeitpunkt zum Plattenwechsel</li></ul></li>
+<ol class="fluss c3">
+	<li class="du"><b>To-do eintragen</b><span>Titel, Datum, optional Uhrzeit, Notiz und zuständige Person</span></li>
+	<li class="erp"><b>Termine sammeln</b><span>To-dos, Wartungen, Wiedervorlagen und geplante Druckplatten</span><ul class="alt"><li>Druck von Start bis Ende</li><li>Zeitpunkt zum Plattenwechsel</li></ul></li>
+	<li class="erp"><b>Nach Zuständigkeit verteilen</b><span>jede Person sieht ihre eigenen Termine und die ihrer Bereiche</span><ul class="alt"><li>ohne Zuständigen: alle sehen den Termin</li></ul></li>
 	<li class="erp"><b>Monatsblick im ERP</b><span>Punkte je Tag, Liste für den gewählten Tag</span></li>
-	<li class="ext"><b>Kalender-App am Handy</b><span>abonniert den geheimen Link (ICS) und holt Änderungen stündlich</span><ul class="alt"><li>Erinnerung 15 Minuten vor dem Plattenwechsel</li></ul></li>
-	<li class="ok"><b>Alles in einem Kalender</b><span>To-dos abhaken geht im ERP</span></li>
+	<li class="ext"><b>Kalender-App am Handy</b><span>abonniert den persönlichen Link (ICS) und holt Änderungen regelmäßig</span><ul class="alt"><li>Erinnerung 15 Minuten vor dem Plattenwechsel</li></ul></li>
+	<li class="ok"><b>Jede Person hat ihren Kalender</b><span>To-dos abhaken geht im ERP</span></li>
 </ol>
 <p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span> <span class="ok">Ergebnis</span></p>
 </figure>
 <!-- /schaubild:prod-kalender -->
 
-<p>Der <strong>Kalender</strong> zeigt auf einen Blick, was ansteht: deine eigenen To-dos, die Wiedervorlagen deiner Kontakte und die geplanten Druckplatten mit dem Zeitpunkt zum Plattenwechsel.</p>
+<p>Der <strong>Kalender</strong> zeigt auf einen Blick, was für dich ansteht: deine To-dos, die Wartungen der Geräte, die Wiedervorlagen deiner Kontakte und die geplanten Druckplatten mit dem Zeitpunkt zum Plattenwechsel. Jede Person sieht nur ihre eigenen Termine.</p>
 
 <h3>Was im Kalender steht</h3>
 <ul>
 <li><strong>To-do:</strong> eine Aufgabe mit Datum, auf Wunsch mit Uhrzeit und Notiz. Ohne Datum steht sie nur in der Liste.</li>
+<li><strong>Wartung:</strong> die nächste regelmäßige Wartung eines Geräts (wöchentlich, monatlich, jährlich). Sie steht am Tag der Fälligkeit. Überfälliges steht heute. Der Düsentausch nach Betriebsstunden hat kein Datum und fehlt im Kalender.</li>
 <li><strong>Wiedervorlage:</strong> der Termin zum Nachfassen aus den Kontakten (Verkauf → Kunden). Du trägst ihn dort ein, nicht hier.</li>
 <li><strong>Druck:</strong> von Start bis Ende der Platte, so wie der Plan der Druck-Warteschlange (A.20) sie rechnet.</li>
 <li><strong>Plattenwechsel:</strong> der früheste Zeitpunkt, an dem du die nächste Platte einlegen kannst. Er richtet sich nach deinen Wechsel-Zeitfenstern.</li>
 </ul>
 
-<h3>To-dos anlegen und abhaken</h3>
+<h3>To-dos anlegen, zuteilen und abhaken</h3>
 <ol>
 <li>Tippe auf <em>Neues To-do</em>.</li>
 <li>Schreibe den Titel und wähle das Datum. Die Uhrzeit ist freiwillig.</li>
+<li>Wenn du das To-do einer anderen Person geben willst, wähle sie bei <em>Zuständig</em>.</li>
 <li>Tippe auf <em>Speichern</em>.</li>
 <li>Wenn die Aufgabe erledigt ist, tippe in der Liste auf <em>Erledigt</em>. Mit <em>Wieder öffnen</em> holst du sie zurück.</li>
 </ol>
-<p>Überfällige To-dos stehen in der Liste mit dem Hinweis „überfällig“.</p>
+<p>Das To-do sehen die zuständige Person und du. Beide dürfen es ändern, abhaken und löschen. Überfällige To-dos stehen in der Liste mit dem Hinweis „überfällig“.</p>
+
+<h3>Wer ist wofür zuständig?</h3>
+<p>Unter <em>Wer ist wofür zuständig?</em> legst du je Bereich eine Person fest: den Plattenwechsel an jedem Drucker, die Wartung jedes Geräts und das Nachfassen bei Kunden. Nur diese Person sieht die Termine des Bereichs im Kalender und im Handy-Abo. Steht bei einem Bereich „Alle sehen es“, sieht ihn jede Person mit Kalender-Zugang. Den Abschnitt siehst du nur mit dem Recht <em>Rechte vergeben</em>.</p>
 
 <h3>Kalender aufs Handy</h3>
-<p>Unter <em>Kalender aufs Handy (Abo)</em> steht ein Link. Trage ihn in deiner Kalender-App als Abo ein. Die App holt die Termine der nächsten 90 Tage alle paar Stunden neu. Vor jedem Plattenwechsel erinnert sie dich 15 Minuten vorher. Erledigte To-dos fehlen im Abo.</p>
+<p>Unter <em>Kalender aufs Handy (Abo)</em> steht dein persönlicher Link. Trage ihn in deiner Kalender-App als Abo ein. Die App holt deine Termine der nächsten 90 Tage regelmäßig neu. Vor jedem Plattenwechsel erinnert sie dich 15 Minuten vorher. Erledigte To-dos fehlen im Abo.</p>
 
 <div class="kasten warn">
 	<span class="titel">Der Link ist wie ein Passwort</span>
-	<p>Wer den Link kennt, sieht deine Termine, ohne sich anzumelden. Gib ihn nicht weiter. Wenn er in falsche Hände gerät, tippe auf <em>Neuen Link erzeugen</em>. Der alte Link geht dann nicht mehr, und du trägst den neuen im Handy ein.</p>
+	<p>Wer den Link kennt, sieht deine Termine, ohne sich anzumelden. Gib ihn nicht weiter. Wenn er in falsche Hände gerät, tippe auf <em>Neuen Link erzeugen</em>. Der alte Link geht dann nicht mehr, und du trägst den neuen im Handy ein. Verliert eine Person das Kalender-Recht, liefert ihr Link nichts mehr.</p>
 </div>
 
 <p>Die Seite braucht das Recht <em>Kalender</em>. Die Rollen Fertigung und Betriebsleitung haben es von selbst.</p>

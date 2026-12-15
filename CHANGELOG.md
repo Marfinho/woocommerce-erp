@@ -9,11 +9,13 @@ und im Abschnitt „Umsetzungsstand“ der README.
 
 ## [0.131.0] – 2026-12-14
 
-### Neu: Kalender mit To-dos, Wiedervorlagen und Druckplatten
-- Neue Seite „Kalender“ (Produktion → Kalender, Recht `fertigung.kalender`). Ein Monatsblick zeigt eigene To-dos, Wiedervorlagen der Kontakte und die geplanten Druckplatten.
+### Neu: Kalender mit To-dos, Wartung, Wiedervorlagen und Druckplatten
+- Neue Seite „Kalender“ (Produktion → Kalender, Recht `fertigung.kalender`). Ein Monatsblick zeigt To-dos, Wartungen der Geräte, Wiedervorlagen der Kontakte und die geplanten Druckplatten.
 - Zu jeder Platte stehen Druckzeit und der Zeitpunkt zum Plattenwechsel. Er folgt den Wechsel-Zeitfenstern aus dem Plattenplan (`PlateQueue`).
-- Eigene To-dos mit Datum, optionaler Uhrzeit und Notiz anlegen, ändern, abhaken und löschen (`Erp\Todos`, Option `lw16_erp_todos`).
-- Kalender-Abo fürs Handy: Ein geheimer Link (`/lw16/v1/erp/kalender.ics?key=…`) liefert die Termine der nächsten 90 Tage als ICS. Der Plattenwechsel hat 15 Minuten vorher eine Erinnerung. Der Link lässt sich neu erzeugen.
+- To-dos gehören einer Person: mit Datum, optionaler Uhrzeit und Notiz anlegen, ändern, abhaken und löschen. Man kann ein To-do einer anderen Person zuteilen; beide sehen es (`Erp\Todos`, Option `lw16_erp_todos`).
+- Wartungen: Die regelmäßigen Wartungen (wöchentlich, monatlich, jährlich) stehen am Tag der nächsten Fälligkeit. Überfälliges steht heute. Düsentausch nach Betriebsstunden hat kein Datum und fehlt.
+- Standard-Zuständigkeiten: Wer das Recht „Rechte vergeben“ hat, legt je Bereich eine Person fest (Plattenwechsel je Drucker, Wartung je Gerät, Nachfassen bei Kunden). Ohne Eintrag sehen alle den Termin (`Erp\Duties`, Option `lw16_erp_calendar_duties`).
+- Kalender-Abo fürs Handy: Jede Person hat einen eigenen geheimen Link (`/lw16/v1/erp/kalender.ics?key=…`) mit den eigenen Terminen der nächsten 90 Tage als ICS. Der Plattenwechsel erinnert 15 Minuten vorher. Der Link lässt sich neu erzeugen; wer das Recht verliert, bekommt nichts mehr.
 - Neue Klassen `Erp\CalendarFeed` (Termine, ICS) und `Erp\Pages\Kalender` (Routen). Tests in `tests/ErpKalenderTest.php`.
 
 ## [0.130.1] – 2026-12-14

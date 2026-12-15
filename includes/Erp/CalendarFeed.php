@@ -9,7 +9,7 @@
  * Form eines Termins:
  *   uid, kind (todo | nachfassen | druck | wechsel), title, sub, all_day,
  *   date (JJJJ-MM-TT im Ortszeit-Tag), start/end (Unix, bei ganztägig null),
- *   done, href.
+ *   done, href, users (Personen, die ihn sehen; leer = alle).
  *
  * @package Lindenweg16
  */
@@ -94,6 +94,7 @@ class CalendarFeed {
 				'done'    => (bool) $t['done'],
 				'href'    => '',
 				'id'      => $t['id'],
+				'users'   => Todos::people( $t ),
 			);
 		}
 
@@ -103,10 +104,11 @@ class CalendarFeed {
 	/**
 	 * Termine aus Wiedervorlagen (Kontakte mit Termin zum Nachfassen).
 	 *
-	 * @param array $rows Kontakte mit company, follow_up_on, id.
+	 * @param array $rows  Kontakte mit company, follow_up_on, id.
+	 * @param int[] $users Zuständige Personen (leer = alle).
 	 * @return array
 	 */
-	public static function from_follow_ups( array $rows ) {
+	public static function from_follow_ups( array $rows, array $users = array() ) {
 		$out = array();
 
 		foreach ( $rows as $r ) {
@@ -131,6 +133,7 @@ class CalendarFeed {
 				'end'     => null,
 				'done'    => false,
 				'href'    => '#/kontakt/' . (int) $r['id'],
+				'users'   => $users,
 			);
 		}
 
@@ -142,9 +145,10 @@ class CalendarFeed {
 	 *
 	 * @param array        $rows Platten mit run_id, label, printer, start, end, swap.
 	 * @param DateTimeZone $tz   Zeitzone.
+	 * @param array        $duty Zuständigkeiten (Bereich => Person); `druck:<Drucker>` gilt für Druck und Wechsel.
 	 * @return array
 	 */
-	public static function from_plates( array $rows, DateTimeZone $tz ) {
+	public static function from_plates( array $rows, DateTimeZone $tz, array $duty = array() ) {
 		$out = array();
 
 		foreach ( $rows as $r ) {
@@ -154,6 +158,7 @@ class CalendarFeed {
 			$key   = (string) $r['printer'] . '-' . (int) $r['run_id'];
 			$label = (string) $r['label'];
 			$href  = (int) $r['run_id'] > 0 ? '#/platte/' . (int) $r['run_id'] : '';
+			$users = Duties::users_for( $duty, 'druck:' . (string) $r['printer'] );
 
 			if ( $start <= 0 || $end <= $start ) {
 				continue;
@@ -174,6 +179,7 @@ class CalendarFeed {
 				'end'     => $end,
 				'done'    => false,
 				'href'    => $href,
+				'users'   => $users,
 			);
 
 			if ( $swap > 0 ) {
@@ -192,7 +198,89 @@ class CalendarFeed {
 					'end'     => $swap + self::SWAP_MINUTES * 60,
 					'done'    => false,
 					'href'    => $href,
+					'users'   => $users,
 				);
+			}
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Nächstes Datum einer regelmäßigen Wartung.
+	 *
+	 * Ohne frühere Wartung ist sie sofort fällig. Überfälliges steht am
+	 * heutigen Tag, damit es nicht in der Vergangenheit verschwindet.
+	 *
+	 * @param string $last_on Datum der letzten Wartung JJJJ-MM-TT oder leer.
+	 * @param int    $days    Abstand in Tagen.
+	 * @param string $today   Heute JJJJ-MM-TT.
+	 * @return array {date, overdue}
+	 */
+	public static function maintenance_due( $last_on, $days, $today ) {
+		$last = Todos::date( $last_on );
+
+		if ( '' === $last ) {
+			return array( 'date' => $today, 'overdue' => true );
+		}
+
+		$due = gmdate( 'Y-m-d', strtotime( $last . ' UTC' ) + (int) $days * 86400 );
+
+		return $due < $today ? array( 'date' => $today, 'overdue' => true ) : array( 'date' => $due, 'overdue' => false );
+	}
+
+	/**
+	 * Termine aus den regelmäßigen Wartungen der Geräte.
+	 *
+	 * @param array  $rows  Zeilen mit printer_id, name, interval, label, last_on, days.
+	 * @param string $today Heute JJJJ-MM-TT.
+	 * @param array  $duty  Zuständigkeiten; `wartung:<Gerät>` gilt je Gerät.
+	 * @return array
+	 */
+	public static function from_maintenance( array $rows, $today, array $duty = array() ) {
+		$out = array();
+
+		foreach ( $rows as $r ) {
+			$due = self::maintenance_due( (string) $r['last_on'], (int) $r['days'], $today );
+
+			$out[] = array(
+				'uid'     => 'wartung-' . (int) $r['printer_id'] . '-' . (string) $r['interval'],
+				'kind'    => 'wartung',
+				'title'   => sprintf(
+					/* translators: 1: Intervall, 2: Gerät. */
+					__( 'Wartung %1$s: %2$s', 'lindenweg16' ),
+					(string) $r['label'],
+					(string) $r['name']
+				),
+				'sub'     => $due['overdue'] ? __( 'überfällig', 'lindenweg16' ) : '',
+				'all_day' => true,
+				'date'    => $due['date'],
+				'start'   => null,
+				'end'     => null,
+				'done'    => false,
+				'href'    => '',
+				'users'   => Duties::users_for( $duty, 'wartung:' . (int) $r['printer_id'] ),
+			);
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Nur die Termine, die eine Person sieht: ihre eigenen und die ohne Zuständigen.
+	 *
+	 * @param array $events  Termine.
+	 * @param int   $user_id Person.
+	 * @return array
+	 */
+	public static function for_user( array $events, $user_id ) {
+		$out = array();
+
+		foreach ( $events as $e ) {
+			$users = isset( $e['users'] ) ? (array) $e['users'] : array();
+
+			if ( ! $users || in_array( (int) $user_id, array_map( 'intval', $users ), true ) ) {
+				$out[] = $e;
 			}
 		}
 

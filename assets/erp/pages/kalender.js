@@ -14,7 +14,8 @@
 		todo: 'To-do',
 		nachfassen: 'Wiedervorlage',
 		druck: 'Druck',
-		wechsel: 'Plattenwechsel'
+		wechsel: 'Plattenwechsel',
+		wartung: 'Wartung'
 	};
 
 	function pad(n) { return ('0' + n).slice(-2); }
@@ -65,17 +66,20 @@
 			var due = k.input(t ? t.due : iso(parse(state.selected)), { type: 'date' });
 			var time = k.input(t ? t.time : '', { type: 'time' });
 			var note = k.area(t ? t.note : '', { maxlength: 1000 });
+			var people = (state.data.people || []).map(function (p) { return [p.id, p.id === state.data.me ? p.name + ' (ich)' : p.name]; });
+			var who = k.select(people, t ? t.user : state.data.me);
 			var btn = h('button', { class: 'btn primary', type: 'submit' }, 'Speichern');
 			var form = h('form', null,
 				k.field('Was ist zu tun?', title),
 				h('div', { class: 'kt-grid kt-gap' }, k.field('Datum', due, 'Leer lassen für ein To-do ohne Termin.'), k.field('Uhrzeit', time, 'Leer lassen für ganztägig.')),
+				people.length > 1 ? k.field('Zuständig', who, 'Die Person sieht das To-do in ihrem Kalender.') : null,
 				k.field('Notiz', note),
 				h('div', { class: 'kt-actions' }, btn));
 			var d = ui.dlg(t ? 'To-do ändern' : 'Neues To-do', form);
 			form.addEventListener('submit', function (e) {
 				e.preventDefault();
 				btn.disabled = true;
-				ui.api(t ? 'kalender/todos/' + t.id : 'kalender/todos', { method: 'POST', body: { title: title.value, due: due.value, time: time.value, note: note.value } })
+				ui.api(t ? 'kalender/todos/' + t.id : 'kalender/todos', { method: 'POST', body: { title: title.value, due: due.value, time: time.value, note: note.value, user: who.value } })
 					.then(function (r) { ui.toast(r.message); d.close(); load(); })
 					.catch(function (e2) { ui.toast(e2.message, true); btn.disabled = false; });
 			});
@@ -151,7 +155,7 @@
 				rows.appendChild(h('article', { class: 'row-card' },
 					h('div', { class: 'row-main' },
 						h('b', { class: t.done ? 'kal-done' : null }, t.title),
-						h('small', { class: late ? 'kal-late' : 'muted' }, (t.due ? longDay(t.due) + (t.time ? ', ' + t.time + ' Uhr' : '') : 'ohne Termin') + (late ? ' · überfällig' : '')),
+						h('small', { class: late ? 'kal-late' : 'muted' }, (t.due ? longDay(t.due) + (t.time ? ', ' + t.time + ' Uhr' : '') : 'ohne Termin') + (t.user_name && !t.mine ? ' · für ' + t.user_name : '') + (late ? ' · überfällig' : '')),
 						t.note ? h('small', { class: 'muted' }, t.note) : null),
 					h('div', { class: 'kt-btns' },
 						h('button', { class: 'btn', type: 'button', onclick: function () { save('kalender/todos/' + t.id, { erledigt: t.done ? 0 : 1 }); } }, t.done ? 'Wieder öffnen' : 'Erledigt'),
@@ -160,6 +164,30 @@
 			});
 			card.appendChild(rows);
 			return card;
+		}
+
+		function dutyCard() {
+			var d = state.data;
+			if (!d.can_assign || !(d.duties || []).length) { return null; }
+			var people = [[0, 'Alle sehen es']].concat((d.people || []).map(function (p) { return [p.id, p.name]; }));
+			var selects = {};
+			var btn = h('button', { class: 'btn primary', type: 'submit' }, 'Speichern');
+			var form = h('form', null,
+				d.duties.map(function (a) { selects[a.key] = k.select(people, a.user); return k.field(a.label, selects[a.key]); }),
+				h('div', { class: 'kt-actions' }, btn));
+			form.addEventListener('submit', function (e) {
+				e.preventDefault();
+				var map = {};
+				Object.keys(selects).forEach(function (key) { map[key] = selects[key].value; });
+				btn.disabled = true;
+				ui.api('kalender/zustaendigkeiten', { method: 'POST', body: { zustaendig: map } })
+					.then(function (r) { ui.toast(r.message); btn.disabled = false; load(); })
+					.catch(function (e2) { ui.toast(e2.message, true); btn.disabled = false; });
+			});
+			return h('details', { class: 'card kal-card' },
+				h('summary', null, 'Wer ist wofür zuständig?'),
+				h('p', { class: 'muted' }, 'Wähle je Bereich die Person, die diese Termine im Kalender und im Handy-Abo bekommt. „Alle sehen es“ zeigt den Termin jeder Person mit Kalender-Zugang.'),
+				form);
 		}
 
 		function feedCard() {
@@ -176,7 +204,7 @@
 			} }, 'Neuen Link erzeugen');
 			return h('details', { class: 'card kal-card' },
 				h('summary', null, 'Kalender aufs Handy (Abo)'),
-				h('p', { class: 'muted' }, 'Trage diesen Link in deiner Kalender-App als Abo ein (iPhone: Einstellungen → Kalender → Accounts → Kalenderabo; Google: Weitere Kalender → Per URL). Wer den Link kennt, sieht deine Termine. Gib ihn nicht weiter.'),
+				h('p', { class: 'muted' }, 'Das ist dein persönlicher Link. Trage ihn in deiner Kalender-App als Abo ein (iPhone: Einstellungen → Kalender → Accounts → Kalenderabo; Google: Weitere Kalender → Per URL). Wer den Link kennt, sieht deine Termine. Gib ihn nicht weiter.'),
 				link, h('div', { class: 'kt-actions' }, copy, renew));
 		}
 
@@ -193,6 +221,7 @@
 				grid(map), legend));
 			body.appendChild(dayCard(map));
 			body.appendChild(todoList());
+			body.appendChild(dutyCard());
 			body.appendChild(feedCard());
 		}
 
