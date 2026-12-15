@@ -229,4 +229,52 @@
 		load();
 		ui.every(load, 300000);
 	};
+
+	// Karte für die Startseite: heute, bald, nächster Plattenwechsel. Aufruf aus erp.js (viewStart).
+	UI.widgets = UI.widgets || {};
+	UI.widgets.kalender = function (card, ui) {
+		var h = ui.h;
+
+		function line(e) {
+			var when = e.all_day ? 'ganztägig' : hm(e.start);
+			return h('li', null, h('b', null, e.all_day ? '' : when + ' '), e.title, e.all_day ? h('small', { class: 'muted' }, ' · ganztägig') : null);
+		}
+
+		function paint(d) {
+			card.textContent = '';
+			card.appendChild(h('h3', null, 'Kalender'));
+			var lead = [];
+			if (d.wechsel) {
+				var w = new Date(d.wechsel.start * 1000);
+				var same = iso(w) === iso(new Date());
+				lead.push(h('p', { class: 'kal-lead' }, h('b', null, 'Nächster Plattenwechsel: '), (same ? 'heute ' : longDay(iso(w)) + ', ') + hm(d.wechsel.start) + ' Uhr', d.wechsel.sub ? h('small', { class: 'muted' }, ' · ' + d.wechsel.sub) : null));
+			}
+			if (d.wartung > 0) {
+				lead.push(h('p', { class: 'kal-lead kal-late' }, d.wartung + (d.wartung === 1 ? ' Wartung fällig' : ' Wartungen fällig')));
+			}
+			if (d.ueberfaellig > 0) {
+				lead.push(h('p', { class: 'kal-lead kal-late' }, d.ueberfaellig + (d.ueberfaellig === 1 ? ' To-do überfällig' : ' To-dos überfällig')));
+			}
+			lead.forEach(function (p) { card.appendChild(p); });
+			if (d.heute.length) {
+				card.appendChild(h('h4', { class: 'kal-sub' }, 'Heute'));
+				card.appendChild(h('ul', { class: 'kal-list' }, d.heute.map(line)));
+			}
+			if (d.bald.length) {
+				card.appendChild(h('h4', { class: 'kal-sub' }, 'Als Nächstes'));
+				card.appendChild(h('ul', { class: 'kal-list' }, d.bald.map(function (e) {
+					return h('li', null, h('b', null, longDay(e.date) + (e.all_day ? '' : ', ' + hm(e.start)) + ' '), e.title);
+				})));
+			}
+			if (!lead.length && !d.heute.length && !d.bald.length) {
+				card.appendChild(h('p', { class: 'muted' }, 'Nichts eingetragen. Bis in 14 Tagen steht nichts an.'));
+			}
+			card.appendChild(h('a', { class: 'btn', href: '#/seite/kalender' }, 'Zum Kalender'));
+		}
+
+		card.appendChild(h('h3', null, 'Kalender'));
+		card.appendChild(h('p', { class: 'muted' }, 'Wird geladen …'));
+		ui.api('kalender/heute').then(paint).catch(function () { card.remove(); });
+		ui.every(function () { ui.api('kalender/heute').then(paint).catch(function () {}); }, 300000);
+	};
 })();

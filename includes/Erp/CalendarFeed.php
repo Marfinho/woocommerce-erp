@@ -288,6 +288,53 @@ class CalendarFeed {
 	}
 
 	/**
+	 * Kurzfassung für die Startseite: heute, bald, nächster Plattenwechsel.
+	 *
+	 * @param array  $events Termine einer Person (sortiert, auch Vergangenes).
+	 * @param int    $now    Jetzt (Unix).
+	 * @param string $today  Heute JJJJ-MM-TT.
+	 * @param int    $limit  Höchstzahl der kommenden Termine.
+	 * @return array {heute, bald, wechsel, ueberfaellig, wartung}
+	 */
+	public static function summary( array $events, $now, $today, $limit = 5 ) {
+		$out = array(
+			'heute'        => array(),
+			'bald'         => array(),
+			'wechsel'      => null,
+			'ueberfaellig' => 0,
+			'wartung'      => 0,
+		);
+
+		foreach ( $events as $e ) {
+			if ( ! empty( $e['done'] ) ) {
+				continue;
+			}
+
+			if ( 'wechsel' === $e['kind'] && null === $out['wechsel'] && (int) $e['start'] >= (int) $now ) {
+				$out['wechsel'] = $e;
+			}
+
+			if ( 'wartung' === $e['kind'] && $e['date'] <= $today ) {
+				++$out['wartung'];
+				continue;
+			}
+
+			if ( 'todo' === $e['kind'] && $e['date'] < $today ) {
+				++$out['ueberfaellig'];
+				continue;
+			}
+
+			if ( $e['date'] === $today ) {
+				$out['heute'][] = $e;
+			} elseif ( $e['date'] > $today && count( $out['bald'] ) < (int) $limit ) {
+				$out['bald'][] = $e;
+			}
+		}
+
+		return $out;
+	}
+
+	/**
 	 * Termine eines Zeitraums, nach Beginn sortiert (ganztägige zuerst).
 	 *
 	 * @param array  $events Termine.

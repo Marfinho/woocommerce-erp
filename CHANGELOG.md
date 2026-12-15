@@ -16,6 +16,7 @@ und im Abschnitt „Umsetzungsstand“ der README.
 - Wartungen: Die regelmäßigen Wartungen (wöchentlich, monatlich, jährlich) stehen am Tag der nächsten Fälligkeit. Überfälliges steht heute. Düsentausch nach Betriebsstunden hat kein Datum und fehlt.
 - Standard-Zuständigkeiten: Wer das Recht „Rechte vergeben“ hat, legt je Bereich eine Person fest (Plattenwechsel je Drucker, Wartung je Gerät, Nachfassen bei Kunden). Ohne Eintrag sehen alle den Termin (`Erp\Duties`, Option `lw16_erp_calendar_duties`).
 - Kalender-Abo fürs Handy: Jede Person hat einen eigenen geheimen Link (`/lw16/v1/erp/kalender.ics?key=…`) mit den eigenen Terminen der nächsten 90 Tage als ICS. Der Plattenwechsel erinnert 15 Minuten vorher. Der Link lässt sich neu erzeugen; wer das Recht verliert, bekommt nichts mehr.
+- Startseite „Heute“: Neue Karte „Kalender“ mit nächstem Plattenwechsel, fälligen Wartungen, überfälligen To-dos sowie den Terminen von heute und der nächsten Tage (`GET /erp/kalender/heute`). Sie erscheint nur mit dem Kalender-Recht.
 - Neue Klassen `Erp\CalendarFeed` (Termine, ICS) und `Erp\Pages\Kalender` (Routen). Tests in `tests/ErpKalenderTest.php`.
 
 ## [0.130.1] – 2026-12-14

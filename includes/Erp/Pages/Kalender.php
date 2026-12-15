@@ -52,6 +52,7 @@ class Kalender {
 		$needs = $api->needs( array( 'fertigung.kalender' ) );
 
 		register_rest_route( $ns, '/erp/kalender', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'overview' ), 'permission_callback' => $needs ) );
+		register_rest_route( $ns, '/erp/kalender/heute', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'today' ), 'permission_callback' => $needs ) );
 		register_rest_route( $ns, '/erp/kalender/todos', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'create' ), 'permission_callback' => $needs ) );
 		register_rest_route( $ns, '/erp/kalender/todos/(?P<id>[a-z0-9]+)', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'update' ), 'permission_callback' => $needs ) );
 		register_rest_route( $ns, '/erp/kalender/todos/(?P<id>[a-z0-9]+)/loeschen', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'delete' ), 'permission_callback' => $needs ) );
@@ -319,6 +320,20 @@ class Kalender {
 				'feed'       => self::feed_url( $me ),
 			)
 		);
+	}
+
+	/**
+	 * Kurzfassung für die Startseite der angemeldeten Person.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public static function today() {
+		$tz    = wp_timezone();
+		$today = wp_date( 'Y-m-d', null, $tz );
+		$from  = wp_date( 'Y-m-d', time() - 30 * DAY_IN_SECONDS, $tz );
+		$to    = wp_date( 'Y-m-d', time() + 14 * DAY_IN_SECONDS, $tz );
+
+		return new WP_REST_Response( CalendarFeed::summary( self::events( $from, $to, get_current_user_id() ), time(), $today ) );
 	}
 
 	/**

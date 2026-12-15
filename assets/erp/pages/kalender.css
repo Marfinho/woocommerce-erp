@@ -31,3 +31,6 @@
 .kal-late { color: var(--error); font-weight: 600; }
 @media (max-width: 560px) { .kal-day { min-height: 46px; } }
 @media (prefers-reduced-motion: reduce) { .kal-day { transition: none; } }
+.kal-lead { margin: 0 0 8px; }
+.kal-sub { margin: 12px 0 4px; font-size: 13px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+.kal-list { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 4px; }

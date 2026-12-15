@@ -235,4 +235,29 @@ class ErpKalenderTest extends TestCase {
 		$this->assertSame( array( 2 ), $ev[0]['users'] );
 		$this->assertSame( 'überfällig', $ev[0]['sub'] );
 	}
+
+	public function test_kurzfassung_fuer_die_startseite() {
+		$ev = function ( $kind, $date, $start = null, $done = false ) {
+			return array( 'uid' => $kind . $date, 'kind' => $kind, 'title' => $kind, 'sub' => '', 'all_day' => null === $start, 'date' => $date, 'start' => $start, 'end' => $start, 'done' => $done );
+		};
+		$sum = CalendarFeed::summary(
+			array(
+				$ev( 'todo', '2026-12-10' ),
+				$ev( 'todo', '2026-12-11', null, true ),
+				$ev( 'wartung', '2026-12-15' ),
+				$ev( 'druck', '2026-12-15', 1000 ),
+				$ev( 'wechsel', '2026-12-15', 500 ),
+				$ev( 'wechsel', '2026-12-16', 2000 ),
+				$ev( 'nachfassen', '2026-12-17' ),
+			),
+			1000,
+			'2026-12-15',
+			5
+		);
+		$this->assertSame( 1, $sum['ueberfaellig'] );
+		$this->assertSame( 1, $sum['wartung'] );
+		$this->assertSame( array( 'druck', 'wechsel' ), array_column( $sum['heute'], 'kind' ) );
+		$this->assertSame( array( 'wechsel', 'nachfassen' ), array_column( $sum['bald'], 'kind' ) );
+		$this->assertSame( 2000, $sum['wechsel']['start'] );
+	}
 }
