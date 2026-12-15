@@ -35,7 +35,7 @@
 	UI.pages['newsletter'] = function (item, ui) {
 		var h = ui.h;
 		ui.pageHead('Sendungen', 'Alle Newsletter mit Status und Fortschritt. Der Versand läuft in Paketen, auch wenn du die Seite schließt.',
-			[h('button', { class: 'btn primary', type: 'button', onclick: function () { openDraft(0); } }, 'Neue Sendung'), ui.classicBtn(item)]);
+			[ui.can('verkauf.newsletter.neu') ? h('button', { class: 'btn primary', type: 'button', onclick: function () { openDraft(0); } }, 'Neue Sendung') : null, ui.classicBtn(item)]);
 
 		var box = h('div');
 		ui.view().appendChild(box);

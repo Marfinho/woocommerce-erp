@@ -12,10 +12,19 @@ und im Abschnitt „Umsetzungsstand“ der README.
 ### Geändert: Newsletter ist ein eigener Bereich im ERP
 - Neuer Platz **Newsletter** in der linken Leiste mit fünf eigenen ERP-Seiten statt einer eingebetteten wp-admin-Seite: Sendungen (Liste, Status, Fortschritt, nächstes Paket sofort), Neue Sendung (Editor mit Vorschau, Testmail, Versandstart), Empfänger (Suche, CSV, Abmelden von Hand, Datum der Bestätigung), Auswertung (Versand, Bestellungen und Umsatz je Sendung) und Einstellungen (Absender, Rücklaufadresse, Mailserver, Paketgröße, Verbindungstest).
 - Neue Routen unter `/lw16/v1/erp/newsletter/…` (`Erp\Pages\Newsletter`). Jede Seite hat ein eigenes Recht: `verkauf.newsletter`, `verkauf.newsletter.neu`, `.empfaenger`, `.auswertung`, `.einstellungen`. Die Einstellungen enthalten Zugangsdaten; das Passwort geht nie zurück an den Browser.
-- Der Newsletter nutzt das Mail-Design des Shops (Kopf, Farben, Fuß) wie Bestell- und ERP-Mails, in der Vorschau und im Versand. Abmeldelink, Hinweis zur Anmeldung und Anschrift stehen darin. Dazu bekommt `MailTemplate::wrap_html()` die Zusätze `html_body` (fertiges HTML) und `newsletter` im Kontext. Das Theme hebt auf 1.9.18, das Theme-ZIP ist neu gebaut.
+- Der Newsletter nutzt das Mail-Design des Shops (Kopf, Farben, Fuß) wie Bestell- und ERP-Mails, in der Vorschau und im Versand. Abmeldelink, Hinweis zur Anmeldung und Anschrift stehen darin. Dazu bekommt `MailTemplate::wrap_html()` die Zusätze `html_body` (fertiges HTML) und `newsletter` im Kontext. Das Theme hebt auf 1.9.19, das Theme-ZIP ist neu gebaut.
 - Neu: Abonnenten von Hand abmelden (`Store::remove_subscriber`).
 - Die wp-admin-Seite Verkauf → Newsletter bleibt als „Klassische Ansicht“.
 - Tests: `tests/ErpNavigationLayoutTest.php` (Platz und Reiter des Newsletters).
+
+## [0.137.1] – 2026-12-14
+
+### Behoben: Fehlermails von der Newsletter-Anmeldung
+- Bots trugen fremde oder tote Adressen ein. Jede Zustellfehler-Mail landete im ERP-Postfach.
+- Das Formular braucht jetzt mindestens 3 Sekunden bis zum Absenden (signierter Zeitstempel).
+- Neue Gesamtbremse: höchstens 20 Bestätigungsmails je Stunde für alle IPs zusammen (Filter `lindenweg16_newsletter_global_limit`).
+- Neu unter **Werkzeuge → Newsletter-Anmeldungen**: **Adresse für Zustellfehler**. Ist sie gesetzt, gehen Fehlermails dorthin statt an den Absender. Leer = bisheriges Verhalten. Das Postfach muss beim Mail-Anbieter existieren.
+- Theme 1.9.18, Theme-ZIP neu gebaut.
 
 ## [0.137.0] – 2026-12-15
 
