@@ -1898,13 +1898,19 @@ class Bank {
 	 * Die Gutschrift des Kartenanbieters ist die Summe der Kartenumsätze
 	 * abzüglich seiner Gebühr. Mehr als die Kartenumsätze kann nicht kommen.
 	 *
-	 * @param float $gutschrift Betrag der Gutschrift (positiv).
+	 * Fremdgeld: Kartenzahlungen, die jemand anderes über das eigene Gerät
+	 * angenommen hat (brutto). Sie stecken in der Gutschrift, sind aber weder
+	 * Einnahme noch Ausgabe. Die Gebühr rechnet über alles, was durchs Gerät ging.
+	 *
+	 * @param float $gutschrift    Betrag der Gutschrift (positiv).
 	 * @param array $kartenanteile Kartenanteil je gewähltem Tag.
-	 * @return array {ok, karte, gebuehr, fehler}
+	 * @param float $fremd         Davon Fremdgeld, brutto.
+	 * @return array {ok, karte, fremd, gebuehr, fehler}
 	 */
-	public static function card_plan( $gutschrift, array $kartenanteile ) {
-		$gut   = (int) round( (float) $gutschrift * 100 );
-		$karte = 0;
+	public static function card_plan( $gutschrift, array $kartenanteile, $fremd = 0.0 ) {
+		$gut    = (int) round( (float) $gutschrift * 100 );
+		$fremdc = max( 0, (int) round( (float) $fremd * 100 ) );
+		$karte  = 0;
 		foreach ( $kartenanteile as $k ) {
 			$karte += (int) round( (float) $k * 100 );
 		}
@@ -1916,14 +1922,15 @@ class Bank {
 			$fehler = __( 'Bitte mindestens einen Kassentag wählen.', 'lindenweg16' );
 		} elseif ( $karte <= 0 ) {
 			$fehler = __( 'Die gewählten Tage haben keinen Kartenumsatz.', 'lindenweg16' );
-		} elseif ( $gut > $karte ) {
-			$fehler = __( 'Die Gutschrift ist höher als die Kartenumsätze der gewählten Tage. Prüfe die Auswahl oder den Kartenanteil.', 'lindenweg16' );
+		} elseif ( $gut > $karte + $fremdc ) {
+			$fehler = __( 'Die Gutschrift ist höher als die Kartenumsätze der gewählten Tage plus Fremdgeld. Prüfe die Auswahl, den Kartenanteil oder das Fremdgeld.', 'lindenweg16' );
 		}
 
 		return array(
 			'ok'      => '' === $fehler,
 			'karte'   => $karte / 100.0,
-			'gebuehr' => '' === $fehler ? ( $karte - $gut ) / 100.0 : 0.0,
+			'fremd'   => $fremdc / 100.0,
+			'gebuehr' => '' === $fehler ? ( $karte + $fremdc - $gut ) / 100.0 : 0.0,
 			'fehler'  => $fehler,
 		);
 	}
@@ -2044,7 +2051,12 @@ class Bank {
 			$anteil[] = $wert;
 		}
 
-		$plan = self::card_plan( (float) $tx['amount'], $anteil );
+		$fremd = isset( $in['fremdgeld'] ) && '' !== (string) $in['fremdgeld'] ? Kit::amount( $in['fremdgeld'] ) : 0.0;
+		if ( null === $fremd || $fremd < 0 ) {
+			return Kit::fail( __( 'Bitte beim Fremdgeld einen Betrag ab 0 eintragen.', 'lindenweg16' ) );
+		}
+
+		$plan = self::card_plan( (float) $tx['amount'], $anteil, $fremd );
 		if ( ! $plan['ok'] ) {
 			return Kit::fail( $plan['fehler'] );
 		}
@@ -2084,7 +2096,9 @@ class Bank {
 					'konto'         => \Lindenweg16\Modules\Accounting\Kontenrahmen::KONTO_GELDVERKEHR,
 					'eur_kategorie' => 'Nebenkosten des Geldverkehrs',
 					/* translators: 1: Kartenumsatz, 2: Gutschrift, 3: Tage. */
-					'notiz'         => sprintf( __( 'Kartenumsatz %1$s minus Gutschrift %2$s, Kassentage %3$s', 'lindenweg16' ), Kit::eur( $plan['karte'] ), Kit::eur( (float) $tx['amount'] ), implode( ', ', $namen ) ),
+					'notiz'         => sprintf( __( 'Kartenumsatz %1$s minus Gutschrift %2$s, Kassentage %3$s', 'lindenweg16' ), Kit::eur( $plan['karte'] + $plan['fremd'] ), Kit::eur( (float) $tx['amount'] ), implode( ', ', $namen ) )
+						/* translators: %s: Betrag. */
+						. ( $plan['fremd'] > 0 ? ' · ' . sprintf( __( 'darin Fremdgeld %s', 'lindenweg16' ), Kit::eur( $plan['fremd'] ) ) : '' ),
 					'quelle'        => 'kartengebuehr',
 				)
 			);
@@ -2095,6 +2109,10 @@ class Bank {
 
 		/* translators: 1: Tage, 2: Kartenumsatz. */
 		$note = sprintf( __( 'Kassentage %1$s (Karte %2$s)', 'lindenweg16' ), implode( ', ', $namen ), Kit::eur( $plan['karte'] ) );
+		if ( $plan['fremd'] > 0 ) {
+			/* translators: %s: Betrag. */
+			$note .= ', ' . sprintf( __( 'Fremdgeld %s', 'lindenweg16' ), Kit::eur( $plan['fremd'] ) );
+		}
 		if ( $plan['gebuehr'] > 0 ) {
 			/* translators: %s: Gebühr. */
 			$note .= ', ' . sprintf( __( 'Gebühr %s als Beleg', 'lindenweg16' ), Kit::eur( $plan['gebuehr'] ) );
@@ -2113,7 +2131,7 @@ class Bank {
 			),
 			array( 'id' => (int) $tx['id'] )
 		);
-		AuditLog::record( 'erp_bank_zuordnung', 'bank_transaction', (int) $tx['id'], array( 'typ' => 'kassentage', 'tage' => array_keys( $wahl ), 'karte' => $plan['karte'], 'gebuehr' => $plan['gebuehr'], 'betrag' => (float) $tx['amount'] ) );
+		AuditLog::record( 'erp_bank_zuordnung', 'bank_transaction', (int) $tx['id'], array( 'typ' => 'kassentage', 'tage' => array_keys( $wahl ), 'karte' => $plan['karte'], 'fremdgeld' => $plan['fremd'], 'gebuehr' => $plan['gebuehr'], 'betrag' => (float) $tx['amount'] ) );
 
 		return new WP_REST_Response( array( 'ok' => true, 'message' => __( 'Zugeordnet: ', 'lindenweg16' ) . $note . '.' ) );
 	}

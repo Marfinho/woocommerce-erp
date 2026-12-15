@@ -68,6 +68,19 @@ class KasseKarteTest extends TestCase {
 		$this->assertNotSame( '', $plan['fehler'] );
 	}
 
+	public function test_fremdgeld_erhoeht_die_erlaubte_gutschrift() {
+		$plan = Bank::card_plan( 186.38, array( 43.0, 86.0 ), 60.0 );
+
+		$this->assertTrue( $plan['ok'] );
+		$this->assertSame( 60.0, $plan['fremd'] );
+		$this->assertSame( 2.62, $plan['gebuehr'] );
+	}
+
+	public function test_gutschrift_ueber_karte_plus_fremdgeld_wird_abgelehnt() {
+		$this->assertFalse( Bank::card_plan( 186.38, array( 43.0, 86.0 ), 50.0 )['ok'] );
+		$this->assertFalse( Bank::card_plan( 186.38, array( 43.0, 86.0 ) )['ok'] );
+	}
+
 	public function test_lastschrift_und_leere_auswahl_werden_abgelehnt() {
 		$this->assertFalse( Bank::card_plan( -10, array( 10.0 ) )['ok'] );
 		$this->assertFalse( Bank::card_plan( 10, array() )['ok'] );
