@@ -237,6 +237,7 @@ class Navigation {
 			self::item( 'marketing', 'verkauf', __( 'Marketing', 'lindenweg16' ), 'verkauf.marketing', '', 'native', '', 'lw16-marketing' ),
 			self::item( 'besucher', 'verkauf', __( 'Besucher', 'lindenweg16' ), 'verkauf.besucher', '', 'native' ),
 			self::item( 'kurzlinks', 'verkauf', __( 'Kurzlinks', 'lindenweg16' ), 'verkauf.kurzlinks', '', 'native', '', 'lw16-kurzlinks' ),
+			self::item( 'newsletter', 'verkauf', __( 'Newsletter', 'lindenweg16' ), 'verkauf.newsletter', 'lw16-newsletter' ),
 			self::item( 'affiliates', 'verkauf', __( 'Affiliates', 'lindenweg16' ), 'verkauf.affiliates', '', 'native' ),
 			self::item( 'angebote', 'verkauf', __( 'Angebote', 'lindenweg16' ), 'verkauf.angebote', '', 'native' ),
 			self::item( 'reklamationen', 'verkauf', __( 'Reklamationen', 'lindenweg16' ), 'verkauf.reklamationen', '', 'native' ),
