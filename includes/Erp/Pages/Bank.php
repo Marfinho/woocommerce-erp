@@ -1967,6 +1967,27 @@ class Bank {
 	 * @return WP_REST_Response
 	 */
 	public static function assign_card_days( WP_REST_Request $request ) {
+		// Ein Schlüssel für alle Kartenzuordnungen: Zwei gleichzeitige Anfragen
+		// könnten sonst denselben Kassentag beanspruchen und den Nachtrag im
+		// Kassenbuch doppelt buchen.
+		if ( ! \Lindenweg16\Core\Lock::acquire( 'bank_kassentage' ) ) {
+			return Kit::fail( __( 'Gerade läuft eine andere Zuordnung. Bitte kurz warten und noch einmal versuchen.', 'lindenweg16' ), 409 );
+		}
+
+		try {
+			return self::assign_card_days_locked( $request );
+		} finally {
+			\Lindenweg16\Core\Lock::release( 'bank_kassentage' );
+		}
+	}
+
+	/**
+	 * Kartengutschrift zuordnen, unter der Sperre aus assign_card_days().
+	 *
+	 * @param WP_REST_Request $request Anfrage {tage: [{id, karte}]}.
+	 * @return WP_REST_Response
+	 */
+	protected static function assign_card_days_locked( WP_REST_Request $request ) {
 		global $wpdb;
 
 		$tx = self::find( (int) $request['id'] );
