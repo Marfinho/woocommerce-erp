@@ -76,7 +76,7 @@ class POSRepository {
 		global $wpdb;
 		$formats = array();
 		foreach ( $data as $key => $value ) {
-			if ( in_array( $key, array( 'kassenbestand_ende', 'umsatz_gesamt', 'kassenbestand_anfang' ), true ) ) {
+			if ( in_array( $key, array( 'kassenbestand_ende', 'umsatz_gesamt', 'kassenbestand_anfang', 'umsatz_karte' ), true ) ) {
 				$formats[] = '%f';
 			} elseif ( in_array( $key, array( 'beleg_id', 'erstellt_von' ), true ) ) {
 				$formats[] = '%d';
@@ -109,10 +109,11 @@ class POSRepository {
 				'menge'        => $data['menge'] ?? 1,
 				'einzelpreis'  => $data['einzelpreis'] ?? 0,
 				'betrag'       => $data['betrag'] ?? 0,
+				'zahlungsart'  => 'karte' === ( $data['zahlungsart'] ?? '' ) ? 'karte' : 'bar',
 				'storniert'    => 0,
 				'erstellt_am'  => current_time( 'mysql' ),
 			),
-			array( '%d', '%d', '%d', '%s', '%d', '%f', '%f', '%d', '%s' )
+			array( '%d', '%d', '%d', '%s', '%d', '%f', '%f', '%s', '%d', '%s' )
 		);
 		return $wpdb->insert_id;
 	}

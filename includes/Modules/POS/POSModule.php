@@ -59,6 +59,38 @@ class POSModule {
 	}
 
 	/**
+	 * Umsatz nach Zahlungsart – reine Rechnung.
+	 *
+	 * Positionen ohne Zahlungsart (vor 0.135.0) zählen als bar.
+	 *
+	 * @param array $positionen Positionen des Tages.
+	 * @return array {bar, karte} in Euro, auf Cent gerundet.
+	 */
+	public static function sum_by_payment( array $positionen ) {
+		$cent = array( 'bar' => 0, 'karte' => 0 );
+		foreach ( $positionen as $pos ) {
+			$pos = (object) $pos;
+			if ( ! empty( $pos->storniert ) ) {
+				continue;
+			}
+			$art           = isset( $pos->zahlungsart ) && 'karte' === $pos->zahlungsart ? 'karte' : 'bar';
+			$cent[ $art ] += (int) round( (float) $pos->betrag * 100 );
+		}
+
+		return array( 'bar' => $cent['bar'] / 100.0, 'karte' => $cent['karte'] / 100.0 );
+	}
+
+	/**
+	 * Zahlungsart aus der Eingabe: „karte“ oder „bar“ (Standard).
+	 *
+	 * @param mixed $value Eingabe.
+	 * @return string
+	 */
+	public static function payment_method( $value ) {
+		return 'karte' === $value ? 'karte' : 'bar';
+	}
+
+	/**
 	 * Neuen Kassatag starten.
 	 *
 	 * @param array $data markt_name, kampagne_id, datum, kassenbestand_anfang (roh).
@@ -134,6 +166,7 @@ class POSModule {
 			'menge'        => $menge,
 			'einzelpreis'  => $einzelpreis,
 			'betrag'       => $betrag,
+			'zahlungsart'  => self::payment_method( $data['zahlungsart'] ?? '' ),
 		) );
 
 		// Lagerbestand abbuchen. Die Weiche entscheidet, welche
@@ -210,7 +243,7 @@ class POSModule {
 	 * @param array $zeilen Je Zeile produkt_id, artikel_name, menge, einzelpreis (roh).
 	 * @return array {ok, message}
 	 */
-	public static function book_bon( $tag_id, array $zeilen ) {
+	public static function book_bon( $tag_id, array $zeilen, $zahlungsart = 'bar' ) {
 		$tag = POSRepository::get_tag( (int) $tag_id );
 		if ( ! $tag || 'offen' !== $tag->status ) {
 			return array( 'ok' => false, 'message' => __( 'Kein offener Kassatag.', 'lindenweg16' ) );
@@ -230,7 +263,8 @@ class POSModule {
 
 		$summe = 0.0;
 		foreach ( $zeilen as $i => $zeile ) {
-			$result = self::book_sale( $tag_id, $zeile );
+			$zeile['zahlungsart'] = self::payment_method( $zahlungsart );
+			$result               = self::book_sale( $tag_id, $zeile );
 
 			if ( ! $result['ok'] ) {
 				return array(
@@ -250,9 +284,10 @@ class POSModule {
 		return array(
 			'ok'      => true,
 			'message' => sprintf(
-				/* translators: %s: Betrag. */
-				__( 'Kassiert: %s €', 'lindenweg16' ),
-				number_format( $summe, 2, ',', '.' )
+				/* translators: 1: Betrag, 2: bar oder mit Karte. */
+				__( 'Kassiert: %1$s € %2$s', 'lindenweg16' ),
+				number_format( $summe, 2, ',', '.' ),
+				'karte' === self::payment_method( $zahlungsart ) ? __( 'mit Karte', 'lindenweg16' ) : __( 'bar', 'lindenweg16' )
 			),
 		);
 	}
@@ -321,7 +356,9 @@ class POSModule {
 
 			$kassenbestand_ende = self::parse_amount( $data['kassenbestand_ende'] ?? '' );
 			$notiz              = sanitize_textarea_field( (string) ( $data['notiz'] ?? '' ) );
-			$umsatz             = self::sum_positions( POSRepository::get_positionen( $tag_id ) );
+			$positionen         = POSRepository::get_positionen( $tag_id );
+			$umsatz             = self::sum_positions( $positionen );
+			$anteile            = self::sum_by_payment( $positionen );
 
 			// Beleg in der Buchhaltung anlegen (Einnahme).
 			$beleg_id = null;
@@ -345,13 +382,17 @@ class POSModule {
 				}
 			}
 
-			// Kassenbuch-Eintrag: Tagesumsatz als Bareinnahme buchen.
+			// Kassenbuch-Eintrag: nur der Baranteil ist Bargeld. Der Kartenanteil
+			// kommt später als Gutschrift aufs Konto (Bankabgleich → Kassentage).
 			$kassenbuch_id = null;
-			if ( $umsatz > 0 ) {
+			if ( $anteile['bar'] > 0 ) {
 				$kassenbuch_id = KassenbuchRepository::create( array(
 					'datum'        => $tag->datum,
-					'beschreibung' => sprintf( __( 'Marktkasse %s – Tagesumsatz', 'lindenweg16' ), $tag->markt_name ),
-					'einnahme'     => $umsatz,
+					'beschreibung' => $anteile['karte'] > 0
+						/* translators: 1: Marktname, 2: Kartenanteil. */
+						? sprintf( __( 'Marktkasse %1$s – Tagesumsatz bar (Karte %2$s € nicht in der Kasse)', 'lindenweg16' ), $tag->markt_name, number_format( $anteile['karte'], 2, ',', '.' ) )
+						: sprintf( __( 'Marktkasse %s – Tagesumsatz', 'lindenweg16' ), $tag->markt_name ),
+					'einnahme'     => $anteile['bar'],
 					'ausgabe'      => 0,
 					'beleg_id'     => $beleg_id,
 				) );
@@ -361,6 +402,7 @@ class POSModule {
 				'status'             => 'abgeschlossen',
 				'kassenbestand_ende' => $kassenbestand_ende,
 				'umsatz_gesamt'      => $umsatz,
+				'umsatz_karte'       => $anteile['karte'],
 				'notiz'              => $notiz,
 				'beleg_id'           => $beleg_id,
 				'abgeschlossen_am'   => current_time( 'mysql' ),
