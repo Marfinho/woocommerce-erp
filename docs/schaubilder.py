@@ -510,12 +510,12 @@ sb('vers-affiliates', 'Vom Influencer zur Auszahlung',
    erp('Als Beleg gebucht', 'Werbekosten, Kostenstelle des Affiliates; Stornieren möglich'))
 
 sb('vers-newsletter', 'Vom Entwurf zur Auswertung',
-   du('Einmal einrichten', 'Absender, Rücklaufadresse, Mailserver-Zugang, Fußzeile'),
-   du('Sendung schreiben', 'Segment, Betreff, Text; Entwurf speichern'),
+   du('Einstellungen', 'Absender, Rücklaufadresse, Mailserver-Zugang, Fußzeile'),
+   du('Neue Sendung', 'Segment, Betreff, Text; Vorschau und Entwurf speichern'),
    du('Testmail an dich', 'Text, Links und Fußzeile prüfen'),
    du('Versand starten', 'mit Rückfrage'),
    erp('Pakete alle 5 Minuten', 'je Mail Abmeldelink, UTM-Links, Abgemeldete werden übersprungen'),
-   ok('Abgemeldete bleiben draußen', 'auch mitten in einer Sendung'),
+   ok('Sendungen', 'Status und Fortschritt, nächstes Paket auf Knopfdruck'),
    erp('Auswertung', 'gesendet, Fehler, abgemeldet, Bestellungen und Umsatz je Sendung'))
 
 sb('vers-plaetze', 'Lagerplätze und Etiketten',

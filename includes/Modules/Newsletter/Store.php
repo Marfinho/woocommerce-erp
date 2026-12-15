@@ -54,6 +54,26 @@ class Store {
 	}
 
 	/**
+	 * Abonnent von Hand abmelden (aus der Liste entfernen).
+	 *
+	 * @param string $email Adresse.
+	 * @return bool Ob die Adresse auf der Liste stand.
+	 */
+	public static function remove_subscriber( $email ) {
+		$rows = get_option( self::SUBSCRIBERS_OPTION, array() );
+		$key  = strtolower( (string) $email );
+
+		if ( ! is_array( $rows ) || ! isset( $rows[ $key ] ) ) {
+			return false;
+		}
+
+		unset( $rows[ $key ] );
+		update_option( self::SUBSCRIBERS_OPTION, $rows, false );
+
+		return true;
+	}
+
+	/**
 	 * Adressen der B2B-Kontakte (für das Segment Händler).
 	 *
 	 * @return string[]

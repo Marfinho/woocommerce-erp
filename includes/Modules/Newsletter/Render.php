@@ -1,6 +1,6 @@
 <?php
 /**
- * HTML einer Newsletter-Mail: Text, Fuß mit Abmeldelink und Impressum, UTM-Links.
+ * HTML einer Newsletter-Mail: Text, Fuß mit Abmeldelink und Impressum, UTM-Links, im Mail-Layout des Shops.
  *
  * @package Lindenweg16
  */
@@ -8,6 +8,8 @@
 namespace Lindenweg16\Modules\Newsletter;
 
 defined( 'ABSPATH' ) || exit;
+
+use Lindenweg16\Core\MailTemplate;
 
 /**
  * Baut die Mail für eine Adresse.
@@ -45,17 +47,24 @@ class Render {
 
 		$unsub = null === $email
 			? esc_html__( '(Hier steht in der echten Mail dein persönlicher Abmeldelink.)', 'lindenweg16' )
-			: '<a href="' . esc_url( self::unsubscribe_url( $email ) ) . '" style="color:#7a6a5a">' . esc_html__( 'Newsletter abbestellen', 'lindenweg16' ) . '</a>';
+			: '<a href="' . esc_url( self::unsubscribe_url( $email ) ) . '" style="color:inherit">' . esc_html__( 'Newsletter abbestellen', 'lindenweg16' ) . '</a>';
 
 		$footer = nl2br( esc_html( (string) $c['footer'] ) );
 
-		return '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>'
-			. '<body style="margin:0;background:#f6f1ea;font-family:Arial,Helvetica,sans-serif;color:#2b2420">'
-			. '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">'
-			. '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:6px">'
-			. '<tr><td style="padding:28px 32px;font-size:16px;line-height:1.55">' . $body . '</td></tr>'
-			. '<tr><td style="padding:18px 32px 26px;border-top:1px solid #eadfd2;font-size:12px;line-height:1.5;color:#7a6a5a">'
-			. '<p style="margin:0 0 8px">' . $footer . '</p><p style="margin:0">' . $unsub . '</p></td></tr>'
-			. '</table></td></tr></table></body></html>';
+		$inner = '<div style="font-size:15px;line-height:1.6">' . $body . '</div>'
+			. '<div style="margin-top:28px;padding-top:16px;border-top:1px solid rgba(58,67,77,.12);font-size:12px;line-height:1.6;opacity:.75">'
+			. '<p style="margin:0 0 8px">' . $footer . '</p>'
+			. '<p style="margin:0">' . esc_html__( 'Du bekommst diese Mail, weil du dich für den Newsletter angemeldet hast.', 'lindenweg16' ) . ' ' . $unsub . '</p></div>';
+
+		// Gleiches Mail-Layout wie alle anderen Mails (Theme-Layout, sonst Layout des Plugins).
+		return MailTemplate::wrap_html(
+			'',
+			(string) $send->betreff,
+			array(
+				'html_body'  => $inner,
+				'newsletter' => true,
+				'template'   => 'newsletter',
+			)
+		);
 	}
 }
