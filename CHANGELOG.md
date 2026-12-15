@@ -7,6 +7,14 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.132.0] – 2026-12-15
+
+### Geändert: Ladezeit (PageSpeed „Effiziente Verweildauer im Cache“)
+- Neue Klasse `Core\BrowserCache`: Das Plugin schreibt beim ersten Aufruf des Adminbereichs einen Block „Lindenweg16 Browser-Cache“ in die `.htaccess`. Schriften laufen 1 Jahr, Bilder 6 Monate, CSS und JS 1 Monat. Text-Dateien werden komprimiert. Fehlen die Apache-Module `mod_expires` oder `mod_deflate`, ignoriert der Server den Block.
+- Der Block entsteht nicht, wenn die `.htaccess` nicht beschreibbar ist oder eine andere Regel (z. B. LiteSpeed Cache) schon `ExpiresByType` setzt. Beim Deaktivieren des Plugins verschwindet er wieder. Abschalten: Filter `lw16_browsercache_aktiv` auf `false`.
+- Hinweis: Dateien aus Theme und Plugin tragen die Version oder die Änderungszeit in der Adresse. Eine neue Version lädt deshalb sofort neu.
+- Test: `tests/BrowserCacheTest.php`.
+
 ## [0.131.0] – 2026-12-14
 
 ### Neu: Kalender mit To-dos, Wartung, Wiedervorlagen und Druckplatten

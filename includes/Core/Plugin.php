@@ -74,6 +74,9 @@ class Plugin {
 		// Schema-Upgrades on-the-fly (falls Version sich geändert hat).
 		Installer::maybe_upgrade();
 
+		// Browser-Cache-Regeln in der .htaccess (einmalig, nur im Adminbereich).
+		add_action( 'admin_init', array( BrowserCache::class, 'maybe_apply' ) );
+
 		// Hintergrundjobs sicherstellen.
 		add_action( 'init', array( Scheduler::class, 'ensure_recurring' ) );
 		Scheduler::watch_failures();

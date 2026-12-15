@@ -219,6 +219,7 @@ class Installer {
 			}
 		}
 		delete_transient( Scheduler::TRANSIENT_CHECKED );
+		BrowserCache::remove();
 		flush_rewrite_rules();
 	}
 
