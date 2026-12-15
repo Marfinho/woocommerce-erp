@@ -101,6 +101,7 @@ class Navigation {
 			'kurzlinks'        => array( 'verkauf', __( 'Marketing', 'lindenweg16' ) ),
 			'besucher'         => array( 'verkauf', __( 'Marketing', 'lindenweg16' ) ),
 			'affiliates'       => array( 'verkauf', __( 'Marketing', 'lindenweg16' ) ),
+			'newsletter'       => array( 'verkauf', __( 'Marketing', 'lindenweg16' ) ),
 			'angebote'         => array( 'verkauf', __( 'Angebote', 'lindenweg16' ) ),
 			'reklamationen'    => array( 'verkauf', __( 'Kunden', 'lindenweg16' ) ),
 			'nachkauf'         => array( 'verkauf', __( 'Kunden', 'lindenweg16' ) ),
