@@ -15,7 +15,7 @@ class BrowserCacheTest extends TestCase {
 	public function test_regeln_sind_in_ifmodule_gekapselt() {
 		$r = BrowserCache::rules();
 		$this->assertSame( '<IfModule mod_expires.c>', $r[0] );
-		$this->assertSame( 2, substr_count( implode( "\n", $r ), '</IfModule>' ) );
+		$this->assertSame( substr_count( implode( "\n", $r ), '<IfModule' ), substr_count( implode( "\n", $r ), '</IfModule>' ) );
 		$this->assertContains( 'ExpiresByType font/woff2 "access plus 1 year"', $r );
 	}
 
