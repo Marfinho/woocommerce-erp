@@ -261,15 +261,21 @@
 				}
 				paintTotal();
 
-				var pay = h('button', { class: 'btn primary ks-pay', type: 'button' }, 'Kassieren');
-				pay.disabled = !bon.length;
-				pay.addEventListener('click', function () {
+				// Zwei Knöpfe statt einem: Die Zahlungsart entscheidet, ob das Geld in die
+				// Kasse kommt (bar) oder später als Gutschrift aufs Konto (Karte).
+				function kassieren(btn, art) {
 					for (var i = 0; i < bon.length; i++) {
 						if (!String(bon[i].preis).trim()) { ui.toast('Bitte bei „' + bon[i].name + '“ einen Preis eintragen.', true); return; }
 					}
 					var zeilen = bon.map(function (l) { return { produkt_id: l.value, artikel_name: l.name, menge: l.menge, einzelpreis: l.preis }; });
-					post('bon', { tag_id: t.id, zeilen: zeilen }, pay, function (res) { bon = []; return load(); });
-				});
+					post('bon', { tag_id: t.id, zeilen: zeilen, zahlungsart: art }, btn, function (res) { bon = []; return load(); });
+				}
+				var pay = h('button', { class: 'btn primary ks-pay', type: 'button' }, 'Bar kassieren');
+				pay.disabled = !bon.length;
+				pay.addEventListener('click', function () { kassieren(pay, 'bar'); });
+				var payCard = h('button', { class: 'btn ks-pay', type: 'button' }, 'Mit Karte');
+				payCard.disabled = !bon.length;
+				payCard.addEventListener('click', function () { kassieren(payCard, 'karte'); });
 				var clear = h('button', { class: 'btn', type: 'button' }, 'Leeren');
 				clear.disabled = !bon.length;
 				clear.addEventListener('click', function () { bon = []; paintBon(); });
@@ -288,7 +294,7 @@
 					h('h3', null, 'Bon'),
 					list,
 					h('div', { class: 'ks-bonfoot' }, h('span', null, 'Summe'), total),
-					h('div', { class: 'ks-payrow' }, pay, clear),
+					h('div', { class: 'ks-payrow' }, pay, payCard, clear),
 					h('details', { class: 'ks-free' }, h('summary', null, 'Freier Betrag (ohne Artikel, kein Lagerabgang)'),
 						h('div', { class: 'ks-row' }, fname, fbetrag), h('div', { style: 'margin-top:8px' }, fadd))));
 				updateBadges();
@@ -402,21 +408,21 @@
 
 		function paintTage(d) {
 			var tb = h('tbody');
-			if (!d.tage.length) { tb.appendChild(h('tr', null, h('td', { colspan: '6' }, 'Noch keine abgeschlossenen Kassatage.'))); }
+			if (!d.tage.length) { tb.appendChild(h('tr', null, h('td', { colspan: '7' }, 'Noch keine abgeschlossenen Kassatage.'))); }
 			d.tage.forEach(function (t) {
 				var det = h('button', { class: 'btn', type: 'button' }, 'Details');
 				det.addEventListener('click', function () { openDetail(t.id); });
 				tb.appendChild(h('tr', null, h('td', null, datum(t.datum)), h('td', null, t.markt),
-					h('td', { class: 'num' }, eur(t.umsatz)), h('td', { class: 'num' }, eur(t.ende)),
+					h('td', { class: 'num' }, eur(t.umsatz)), h('td', { class: 'num' }, t.karte ? eur(t.karte) : '–'), h('td', { class: 'num' }, eur(t.ende)),
 					h('td', { class: 'num' }, diffEl(t.differenz)), h('td', { class: 'num' }, det)));
 			});
 			box.appendChild(h('div', { class: 'card', style: 'margin-top:14px' },
 				h('h3', null, 'Abgeschlossene Kassatage'),
 				h('div', { style: 'overflow-x:auto' }, h('table', { class: 'list' },
 					h('thead', null, h('tr', null, h('th', null, 'Datum'), h('th', null, 'Markt'), h('th', { class: 'num' }, 'Umsatz'),
-						h('th', { class: 'num' }, 'Kasse Ende'), h('th', { class: 'num' }, 'Differenz'), h('th'))),
+						h('th', { class: 'num' }, 'davon Karte'), h('th', { class: 'num' }, 'Kasse Ende'), h('th', { class: 'num' }, 'Differenz'), h('th'))),
 					tb)),
-				h('p', { class: 'muted' }, 'Differenz = Kasse Ende − Kasse Anfang − Umsatz. Null heißt: Es liegt genau so viel in der Kasse, wie es sein soll.')));
+				h('p', { class: 'muted' }, 'Differenz = Kasse Ende − Kasse Anfang − Barumsatz. Kartenzahlungen liegen nicht in der Kasse, sie kommen als Gutschrift aufs Konto (Bankabgleich → Kassentage). Null heißt: Es liegt genau so viel in der Kasse, wie es sein soll.')));
 		}
 
 		function openDetail(id) {
@@ -424,7 +430,7 @@
 				var rows = h('tbody');
 				t.positionen.forEach(function (p) {
 					rows.appendChild(h('tr', { class: 'ks-pos' + (p.storniert ? ' storno' : '') },
-						h('td', null, p.zeit), h('td', null, p.artikel), h('td', { class: 'num' }, String(p.menge)), h('td', { class: 'num' }, eur(p.betrag))));
+						h('td', null, p.zeit), h('td', null, p.artikel + (p.zahlart === 'karte' ? ' · Karte' : '')), h('td', { class: 'num' }, String(p.menge)), h('td', { class: 'num' }, eur(p.betrag))));
 				});
 				box.textContent = '';
 				var back = h('button', { class: 'btn', type: 'button' }, '← Zurück');
@@ -433,6 +439,7 @@
 				box.appendChild(h('div', { class: 'grid tiles', style: 'margin-bottom:14px' },
 					h('div', { class: 'tile' }, h('div', { class: 'lab' }, 'Kasse Anfang'), h('div', { class: 'val' }, eur(t.anfang))),
 					h('div', { class: 'tile' }, h('div', { class: 'lab' }, 'Umsatz'), h('div', { class: 'val' }, eur(t.umsatz))),
+					h('div', { class: 'tile' }, h('div', { class: 'lab' }, 'davon Karte'), h('div', { class: 'val' }, eur(t.karte))),
 					h('div', { class: 'tile' }, h('div', { class: 'lab' }, 'Kasse Ende'), h('div', { class: 'val' }, eur(t.ende))),
 					h('div', { class: 'tile' }, h('div', { class: 'lab' }, 'Differenz'), h('div', { class: 'val' }, diffEl(t.differenz)))));
 				box.appendChild(h('div', { class: 'card' },

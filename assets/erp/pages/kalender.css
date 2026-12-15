@@ -1,0 +1,36 @@
+/* Kalender (assets/erp/pages/kalender.js) */
+.kal { display: grid; gap: 14px; }
+.kal-card h3 { margin: 0 0 10px; font-size: 17px; }
+.kal-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.kal-nav h3 { margin: 0; flex: 1; text-align: center; }
+.kal-nav .btn { min-width: 44px; min-height: 44px; }
+.kal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.kal-dow { text-align: center; font-size: 12px; font-weight: 700; color: var(--text-muted); padding: 4px 0; }
+.kal-day { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-height: 52px; padding: 6px 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.kal-day.off { opacity: .45; }
+.kal-day.today { border-color: var(--accent); font-weight: 700; }
+.kal-day.sel { background: var(--accent-soft); color: var(--ink); }
+.kal-day:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.kal-n { font-size: 14px; }
+.kal-dots { display: flex; gap: 3px; flex-wrap: wrap; justify-content: center; min-height: 8px; }
+.kal-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
+.kal-dot.kal-k-todo { background: var(--a-verkauf); }
+.kal-dot.kal-k-nachfassen { background: var(--a-finanzen); }
+.kal-dot.kal-k-druck { background: var(--a-fertigung); }
+.kal-dot.kal-k-wechsel { background: var(--success); }
+.kal-dot.kal-k-wartung { background: var(--warning); }
+.kal-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 13px; color: var(--text-muted); }
+.kal-legend .kal-dot { vertical-align: 0; }
+.kal-ev { border-left: 4px solid var(--line); }
+.kal-ev.kal-todo { border-left-color: var(--a-verkauf); }
+.kal-ev.kal-nachfassen { border-left-color: var(--a-finanzen); }
+.kal-ev.kal-druck { border-left-color: var(--a-fertigung); }
+.kal-ev.kal-wechsel { border-left-color: var(--success); }
+.kal-ev.kal-wartung { border-left-color: var(--warning); }
+.kal-done { text-decoration: line-through; color: var(--text-muted); }
+.kal-late { color: var(--error); font-weight: 600; }
+@media (max-width: 560px) { .kal-day { min-height: 46px; } }
+@media (prefers-reduced-motion: reduce) { .kal-day { transition: none; } }
+.kal-lead { margin: 0 0 8px; }
+.kal-sub { margin: 12px 0 4px; font-size: 13px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+.kal-list { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 4px; }

@@ -89,6 +89,12 @@ class InvoiceGenerator {
 		$rechnung = self::get( $rechnung_id );
 		if ( $rechnung ) {
 			BuchungRepository::create_from_rechnung( $rechnung, $order );
+
+			// Teilerstattungen vor der Rechnung: Die Rechnung lautet über den
+			// vollen Betrag, also mindern die Erstattungen ihn jetzt im Journal.
+			foreach ( (array) $order->get_refunds() as $refund ) {
+				BuchungRepository::create_from_refund( $order, $refund );
+			}
 		}
 
 		return $rechnung_id;
@@ -307,6 +313,21 @@ class InvoiceGenerator {
 		$buchung = BuchungRepository::get_by_referenz( 'rechnung', $id );
 		if ( $buchung ) {
 			BuchungRepository::create_storno( (int) $buchung->id, $grund );
+		}
+
+		// Teilerstattungen einer Shop-Bestellung heben sich mit auf. Sonst
+		// bliebe die Erstattung als Minderung stehen, obwohl die Einnahme
+		// schon ganz storniert ist.
+		if ( ! empty( $rechnung->order_id ) && function_exists( 'wc_get_order' ) ) {
+			$order = wc_get_order( (int) $rechnung->order_id );
+			if ( $order ) {
+				foreach ( (array) $order->get_refunds() as $refund ) {
+					$erstattung = BuchungRepository::get_by_referenz( 'erstattung', (int) $refund->get_id() );
+					if ( $erstattung ) {
+						BuchungRepository::create_storno( (int) $erstattung->id, $grund );
+					}
+				}
+			}
 		}
 
 		// Rechnung zu einem ERP-Auftrag: Der offene Posten gilt wieder als

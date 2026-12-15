@@ -94,6 +94,66 @@
 			}).catch(function (e) { k.fail(box, e); });
 		}
 
+		// Kartengutschrift: ein oder mehrere Kassentage. Bei Tagen vor der
+		// Zahlungsart trägt man den Kartenanteil hier nach.
+		function cardDaysDialog(t) {
+			var box = h('div', { class: 'sheet-body' }, h('p', { class: 'muted' }, 'Wird geladen …'));
+			var d = ui.dlg('Kassentage (Karte): ' + k.eur(t.amount), box, true);
+			ui.api('bank/' + t.id + '/kassentage').then(function (r) {
+				box.textContent = '';
+				if (!r.tage.length) { box.appendChild(h('p', { class: 'muted' }, 'Kein abgeschlossener Kassentag mit Kartenumsatz offen.')); return; }
+				var wahl = {};
+				var fremd = k.input('', { inputmode: 'decimal', placeholder: '0,00', 'aria-label': 'davon Fremdgeld' });
+				var sumEl = h('p', { class: 'muted' });
+				var ok = h('button', { class: 'btn primary', type: 'button', disabled: true }, 'Zuordnen');
+				// Wie Kit::amount auf dem Server: letztes Trennzeichen ist das Dezimalzeichen.
+				function betrag(v) {
+					var t = String(v).replace(/[\s\u00a0€]/g, '');
+					var c = t.lastIndexOf(','), p = t.lastIndexOf('.');
+					if (c >= 0 && c > p) { t = t.replace(/\./g, '').replace(',', '.'); }
+					else if (p >= 0 && c >= 0) { t = t.replace(/,/g, ''); }
+					else if (p >= 0 && /^[+-]?\d{1,3}(\.\d{3})+$/.test(t)) { t = t.replace(/\./g, ''); }
+					return parseFloat(t) || 0;
+				}
+				function karteVon(x) { return x.karte !== null ? x.karte : betrag(wahl[x.id].input.value); }
+				function paint() {
+					var sum = 0, n = 0;
+					r.tage.forEach(function (x) { if (wahl[x.id].box.checked) { sum += karteVon(x); n++; } });
+					sum = Math.round(sum * 100) / 100;
+					var fr = betrag(fremd.value);
+					var fee = Math.round((sum + fr - t.amount) * 100) / 100;
+					ok.disabled = !n || fee < 0;
+					sumEl.textContent = !n ? 'Bitte Tage wählen.' : ('Kartenumsatz ' + k.eur(sum) + (fr ? ' + Fremdgeld ' + k.eur(fr) : '') + ' · Gutschrift ' + k.eur(t.amount) + (fee < 0 ? ' · Gutschrift ist höher als Kartenumsätze plus Fremdgeld.' : (fee > 0 ? ' · Gebühr ' + k.eur(fee) + ' wird als Eigenbeleg auf 4970 gebucht.' : ' · keine Gebühr.')));
+				}
+				var list = h('div', { class: 'rows' });
+				r.tage.forEach(function (x) {
+					var cb = h('input', { type: 'checkbox', 'aria-label': 'Kassentag ' + k.dmy(x.datum) });
+					var inp = x.karte === null ? k.input('', { inputmode: 'decimal', placeholder: 'Kartenanteil', 'aria-label': 'Kartenanteil ' + k.dmy(x.datum) }) : null;
+					wahl[x.id] = { box: cb, input: inp };
+					cb.addEventListener('change', paint);
+					if (inp) { inp.addEventListener('input', function () { if (inp.value.trim()) { cb.checked = true; } paint(); }); }
+					list.appendChild(h('label', { class: 'row-card kt-row' },
+						h('div', { class: 'row-main' }, h('b', null, cb, ' ', x.markt), h('small', null, k.dmy(x.datum) + ' · Umsatz ' + k.eur(x.umsatz) + (x.karte === null ? ' · ohne Zahlungsart: Kartenanteil eintragen' : ''))),
+						h('div', { class: 'kt-num' }, inp || k.eur(x.karte))));
+				});
+				ok.addEventListener('click', function () {
+					var tage = r.tage.filter(function (x) { return wahl[x.id].box.checked; }).map(function (x) { return { id: x.id, karte: x.karte === null ? wahl[x.id].input.value : '' }; });
+					ok.disabled = true;
+					ui.api('bank/' + t.id + '/kassentage', { method: 'POST', body: { tage: tage, fremdgeld: fremd.value } })
+						.then(function (res) { d.close(); ui.toast(res.message); load(); })
+						.catch(function (e) { ui.toast(e.message, true); ok.disabled = false; });
+				});
+				box.appendChild(h('p', null, h('b', null, t.counterparty || '—'), ' · ', t.purpose || ''));
+				box.appendChild(list);
+				fremd.addEventListener('input', paint);
+				box.appendChild(k.field('davon Fremdgeld (brutto)', fremd, 'Kartenzahlungen, die jemand anderes über dein Gerät angenommen hat. Keine Einnahme, keine Ausgabe. Die Bargeldübergabe trägst du im Kassenbuch als Ausgabe ein.'));
+				box.appendChild(sumEl);
+				box.appendChild(h('p', { class: 'muted' }, 'Die Einnahme steht schon über den Kassentag in den Büchern. Hier wird nur die Gutschrift zugeordnet. Bei Tagen ohne Zahlungsart nimmt das ERP den Kartenanteil zusätzlich aus dem Kassenbuch, weil er nie Bargeld war.'));
+				box.appendChild(h('div', { class: 'kt-btns' }, ok));
+				paint();
+			}).catch(function (e) { k.fail(box, e); });
+		}
+
 		function ignoreDialog(t) {
 			var note = k.input('', { placeholder: 'z. B. Privatentnahme, Umbuchung Tagesgeld', required: '' });
 			k.formDialog('Ohne Zuordnung erledigen', [
@@ -121,6 +181,7 @@
 				if (!t.suggestions.length) { sug.appendChild(h('small', { class: 'muted' }, 'Kein eindeutiger Vorschlag.')); }
 				main.appendChild(sug);
 				btns.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () { pickDialog(t); } }, 'Andere wählen'));
+				if (t.amount > 0) { btns.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () { cardDaysDialog(t); } }, 'Kassentage (Karte)')); }
 				btns.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () { ignoreDialog(t); } }, 'Ohne Zuordnung'));
 				if (t.amount < 0 && !t.suggestions.length && ui.findItem('buchhaltung')) { btns.appendChild(h('a', { class: 'btn', href: '#/seite/buchhaltung', title: 'Beleg hochladen, danach hier zuordnen' }, 'Beleg erfassen')); }
 			} else {

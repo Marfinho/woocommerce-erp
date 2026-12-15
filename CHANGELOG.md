@@ -7,7 +7,7 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
-## [0.128.1] – 2026-12-14
+## [0.137.1] – 2026-12-14
 
 ### Behoben: Fehlermails von der Newsletter-Anmeldung
 - Bots trugen fremde oder tote Adressen ein. Jede Zustellfehler-Mail landete im ERP-Postfach.
@@ -15,6 +15,108 @@ und im Abschnitt „Umsetzungsstand“ der README.
 - Neue Gesamtbremse: höchstens 20 Bestätigungsmails je Stunde für alle IPs zusammen (Filter `lindenweg16_newsletter_global_limit`).
 - Neu unter **Werkzeuge → Newsletter-Anmeldungen**: **Adresse für Zustellfehler**. Ist sie gesetzt, gehen Fehlermails dorthin statt an den Absender. Leer = bisheriges Verhalten. Das Postfach muss beim Mail-Anbieter existieren.
 - Theme 1.9.18, Theme-ZIP neu gebaut.
+
+## [0.137.0] – 2026-12-15
+
+### Neu: Fremdgeld in Kartengutschriften
+- Der Dialog **Kassentage (Karte)** hat das Feld **davon Fremdgeld (brutto)**. Es ist für fremde Kartenzahlungen über das eigene Kartengerät gedacht, die bar weitergegeben wurden.
+- Erlaubt ist eine Gutschrift bis Kartenumsatz plus Fremdgeld. Gebühr = Kartenumsatz + Fremdgeld − Gutschrift, als Eigenbeleg auf 4970.
+- Fremdgeld bucht keine Einnahme. Die Barauszahlung an die fremde Person trägst du als Ausgabe ins Kassenbuch ein.
+- Beträge im Dialog werden wie auf dem Server gelesen („59.00“ = 59 €).
+- Betriebsanleitung D.15. Tests in `tests/KasseKarteTest.php`.
+
+## [0.136.0] – 2026-12-15
+
+### Neu: Kartenzahlung an der Kasse
+- Der Bon hat zwei Knöpfe: **Bar kassieren** und **Mit Karte**. Jede Position speichert ihre Zahlungsart (`kasse_positionen.zahlungsart`).
+- Der Tagesabschluss bucht weiter den ganzen Umsatz als Einnahme. Ins Kassenbuch kommt nur der Baranteil. Der Kartenanteil steht in `kasse_tage.umsatz_karte`.
+- Die Kassendifferenz rechnet mit dem Barumsatz. Die Liste der Kassentage zeigt „davon Karte“.
+
+### Neu: Kassentage im Bankabgleich
+- Neues Ziel **Kassentage (Karte)** für Gutschriften: eine Gutschrift zu einem oder mehreren Kassentagen (`GET/POST /erp/bank/{id}/kassentage`).
+- Kartenumsatz minus Gutschrift wird ein festgeschriebener Eigenbeleg auf 4970 (Nebenkosten des Geldverkehrs). Eine Gutschrift über den Kartenumsätzen wird abgelehnt.
+- Kassentage vor dieser Version: Kartenanteil beim Zuordnen nachtragen. Das ERP bucht ihn als Ausgabe aus dem Kassenbuch, weil er nie Bargeld war.
+- Es wird keine Einnahme gebucht. Bestehende Zeilen der Hash-Kette ändern sich nicht. **Lösen** storniert den Gebühren-Beleg.
+- DB-Version 73. Betriebsanleitung D.11 und D.15. Tests in `tests/KasseKarteTest.php`.
+
+### Geändert: Rechnungsnummer von ERP-Aufträgen im Bankabgleich
+- Steht die Rechnungsnummer eines ERP-Auftrags (z. B. 2026-0002) im Verwendungszweck, erkennt der Bankabgleich sie jetzt wie die Auftragsnummer „A-6“.
+
+## [0.135.0] – 2026-12-15
+
+### Behoben: Newsletter fehlte im Menü des ERP
+- Die Seite „Newsletter“ war in der neuen ERP-Oberfläche keinem Platz zugeordnet und landete deshalb im Profilmenü. Sie steht jetzt unter Verkauf im Reiter „Marketing“, neben Kurzlinks, Besucher und Affiliates.
+- Test: `tests/ErpNavigationLayoutTest.php` stellt sicher, dass jede ERP-Seite einen festen Platz hat.
+
+## [0.134.0] – 2026-12-15
+
+### Neu: Newsletter schreiben und in Paketen versenden (Verkauf → Newsletter)
+- Neues Modul `Modules\Newsletter`. Es sendet an die bestätigten Abonnenten (Double-Opt-in aus dem Theme), mit Segmenten Alle, Händler (Adresse steht bei den B2B-Kontakten) und Endkunden.
+- Entwurf, Testmail und Versand in Paketen: Standard 20 Mails alle 5 Minuten (neuer Zeitplan `lw16_newsletter_tick`), einstellbar bis 200. Abgemeldete werden auch mitten in einer Sendung übersprungen.
+- Eigener SMTP-Zugang in den Newsletter-Einstellungen (Passwort verschlüsselt über `MailCrypto`), dazu Absendername, Absenderadresse, Antwortadresse, Rücklaufadresse (Return-Path) und Fußzeile. Der Haken „Auch für alle anderen Mails nutzen“ leitet `wp_mail()` über denselben Zugang. WP Mail SMTP wird damit überflüssig.
+- Jede Mail trägt Abmeldelink und `List-Unsubscribe` mit One-Click-Hinweis. Links auf die eigene Website bekommen `utm_source=newsletter`, `utm_medium=email` und eine `utm_campaign` je Sendung.
+- Auswertung je Sendung: gesendet, Fehler, seither abgemeldet, Bestellungen und Umsatz über die WooCommerce-Herkunft (`utm_campaign`), nach Erstattungen. Keine IP-Speicherung, keine Öffnungs- oder Klickverfolgung.
+- Neue Tabellen `newsletter_sends` und `newsletter_queue` (DB-Version 72). Die Warteschlange wird 90 Tage nach Ende einer Sendung gelöscht und gehört zum DSGVO-Löschen.
+- Neues Recht `verkauf.newsletter` (WordPress-Recht `manage_woocommerce`).
+- Test: `tests/NewsletterRulesTest.php`.
+- Betriebsanleitung: neues Kapitel „Newsletter“.
+
+## [0.133.0] – 2026-12-15
+
+### Behoben: Fehler 500 beim Besucherzähler
+- Die Meldung `POST /lw16/v1/pv` antwortete mit „kritischer Fehler“. Der Schnellweg (`Traffic::maybe_serve`) läuft beim Laden des Plugins, bevor WordPress `wp_rand()` kennt (steht in `pluggable.php`). `Presence`, `Flow`, `Stat` und `Traffic` riefen es auf. Sie nutzen jetzt `mt_rand()`. Die Zählung funktioniert wieder.
+- Test: `tests/FruehLadenTest.php` stellt sicher, dass diese Klassen keine Funktionen aus `pluggable.php` aufrufen.
+
+## [0.132.0] – 2026-12-15
+
+### Geändert: Ladezeit (PageSpeed „Effiziente Verweildauer im Cache“)
+- Neue Klasse `Core\BrowserCache`: Das Plugin schreibt beim ersten Aufruf des Adminbereichs einen Block „Lindenweg16 Browser-Cache“ in die `.htaccess`. Schriften laufen 1 Jahr, Bilder 6 Monate, CSS und JS 1 Monat. Text-Dateien werden komprimiert. Fehlen die Apache-Module `mod_expires` oder `mod_deflate`, ignoriert der Server den Block.
+- Der Block entsteht nicht, wenn die `.htaccess` nicht beschreibbar ist oder eine andere Regel (z. B. LiteSpeed Cache) schon `ExpiresByType` setzt. Beim Deaktivieren des Plugins verschwindet er wieder. Abschalten: Filter `lw16_browsercache_aktiv` auf `false`.
+- Sicherung: Nach dem Schreiben ruft das Plugin die Startseite auf. Antwortet der Server mit einem Fehler 5xx (z. B. weil `AllowOverride Indexes` fehlt), entfernt es den Block sofort wieder. Ein Wechsel des Filters `lw16_browsercache_aktiv` auf `false` entfernt den Block ebenfalls.
+- Hinweis: Dateien aus Theme und Plugin tragen die Version oder die Änderungszeit in der Adresse. Eine neue Version lädt deshalb sofort neu.
+- Test: `tests/BrowserCacheTest.php`.
+
+## [0.131.0] – 2026-12-14
+
+### Neu: Kalender mit To-dos, Wartung, Wiedervorlagen und Druckplatten
+- Neue Seite „Kalender“ (Produktion → Kalender, Recht `fertigung.kalender`). Ein Monatsblick zeigt To-dos, Wartungen der Geräte, Wiedervorlagen der Kontakte und die geplanten Druckplatten.
+- Zu jeder Platte stehen Druckzeit und der Zeitpunkt zum Plattenwechsel. Er folgt den Wechsel-Zeitfenstern aus dem Plattenplan (`PlateQueue`).
+- To-dos gehören einer Person: mit Datum, optionaler Uhrzeit und Notiz anlegen, ändern, abhaken und löschen. Man kann ein To-do einer anderen Person zuteilen; beide sehen es (`Erp\Todos`, Option `lw16_erp_todos`).
+- Wartungen: Die regelmäßigen Wartungen (wöchentlich, monatlich, jährlich) stehen am Tag der nächsten Fälligkeit. Überfälliges steht heute. Düsentausch nach Betriebsstunden hat kein Datum und fehlt.
+- Standard-Zuständigkeiten: Wer das Recht „Rechte vergeben“ hat, legt je Bereich eine Person fest (Plattenwechsel je Drucker, Wartung je Gerät, Nachfassen bei Kunden). Ohne Eintrag sehen alle den Termin (`Erp\Duties`, Option `lw16_erp_calendar_duties`).
+- Kalender-Abo fürs Handy: Jede Person hat einen eigenen geheimen Link (`/lw16/v1/erp/kalender.ics?key=…`) mit den eigenen Terminen der nächsten 90 Tage als ICS. Der Plattenwechsel erinnert 15 Minuten vorher. Der Link lässt sich neu erzeugen; wer das Recht verliert, bekommt nichts mehr.
+- Startseite „Heute“: Neue Karte „Kalender“ mit nächstem Plattenwechsel, fälligen Wartungen, überfälligen To-dos sowie den Terminen von heute und der nächsten Tage (`GET /erp/kalender/heute`). Sie erscheint nur mit dem Kalender-Recht.
+- Neue Klassen `Erp\CalendarFeed` (Termine, ICS) und `Erp\Pages\Kalender` (Routen). Tests in `tests/ErpKalenderTest.php`.
+
+## [0.130.1] – 2026-12-14
+
+### Behoben: Reihenfolge der ERP-Aufträge in „Letzte Bestellungen“
+- Die fünf neuesten ERP-Aufträge werden nach Auftragsdatum gewählt, bei gleichem Datum nach ID. Vorher entschied die ID, und ein Auftrag mit neuerem Datum konnte fehlen.
+
+## [0.130.0] – 2026-12-14
+
+### Behoben: ERP-Aufträge fehlten in Zahlen → Übersicht
+- „Umsatz Monat“ und „Umsatz Jahr“ zählen jetzt auch bezahlte ERP-Aufträge ohne Shop-Bestellung, am Zahltag wie in der EÜR. Aufträge mit Shop-Bestellung zählen nur über den Shop, nie doppelt.
+- Die Liste „Letzte Bestellungen“ zeigt bestätigte ERP-Aufträge mit Nummer „A-…“. Entwürfe und stornierte Aufträge fehlen.
+
+## [0.129.0] – 2026-12-14
+
+### Behoben: GoBD-Prüfung meldete jede Zeile als verändert
+- Beträge gehen jetzt in fester Schreibweise in den Hash ein (`HashChain::amount_text`). Vorher passte der gespeicherte Hash („84.6“) nicht zum Wert aus der Datenbank („84.60“), und die Prüfung meldete alle Zeilen als „Inhalt verändert“.
+- Die vorhandenen Hashes bleiben gültig. Nachgerechnet an allen 23 Zeilen im Shop (Stand 14.12.2026): vorher 23 Fehler, jetzt 0.
+- Tests in `tests/HashChainBetragTest.php`, auch mit den echten Rechnungszeilen.
+
+### Behoben: Journal und EÜR zeigten verschiedene Einnahmen
+- Der Tagesabschluss der Marktkasse schreibt seinen Beleg gleich fest. Erst dann entsteht die Buchung im Journal. Vorher zählte die EÜR den Marktumsatz, das Journal nicht.
+- Rechnungen zu ERP-Aufträgen buchen die Einnahme erst am Zahltag (Zuflussprinzip), nicht mehr am Rechnungstag. Bar und PayPal sofort, Überweisung beim Zahlungseingang über Bankabgleich, Offene Posten oder von Hand (`BuchungRepository::create_from_auftrag_zahlung`). Die Buchung steht auf dem Erlöskonto (8195 als Kleinunternehmer).
+- Schon vorhandene Buchungen bleiben stehen (GoBD).
+
+### Neu: Teilerstattungen im Journal
+- Eine Teilerstattung im Shop wird als Buchung auf dem Erlöskonto gebucht und mindert die Einnahme (`woocommerce_order_partially_refunded`). Erstattungen vor der Rechnung werden beim Schreiben der Rechnung nachgebucht.
+- Wird die Rechnung storniert (volle Erstattung, Stornierung der Bestellung oder Storno von Hand), storniert das Plugin die Teilerstattungen mit.
+
+### Neu: Eigenbeleg auf Erlöskonten
+- Das Belegformular bietet jetzt auch Erlöskonten an, zum Beispiel 8195 für Trinkgeld auf dem Markt. Betriebsanleitung D.10 „Eigenbeleg für Einnahmen ohne Rechnung“.
 
 ## [0.128.0] – 2026-12-14
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.128.0">
+<meta name="anleitung-stand" content="0.137.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.128.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.137.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.128.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.137.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -299,8 +299,9 @@ svg.sv{display:block;width:100%;height:auto}
 		<li><a href="#prod-kapazitaet"><span class="nr">A.18</span> Kapazität und Soll gegen Ist: schaffe ich das?</a></li>
 		<li><a href="#prod-tagesplan"><span class="nr">A.19</span> Tagesplan und Nachtschicht</a></li>
 		<li><a href="#prod-reihenfolge"><span class="nr">A.20</span> Reihenfolge der Druck-Warteschlange</a></li>
-		<li><a href="#prod-fehler"><span class="nr">A.21</span> Wenn etwas nicht geht</a></li>
-		<li><a href="#prod-spickzettel"><span class="nr">A.22</span> Spickzettel für den Tag</a></li>
+		<li><a href="#prod-kalender"><span class="nr">A.21</span> Kalender: To-dos, Wiedervorlagen und Druckplatten</a></li>
+		<li><a href="#prod-fehler"><span class="nr">A.22</span> Wenn etwas nicht geht</a></li>
+		<li><a href="#prod-spickzettel"><span class="nr">A.23</span> Spickzettel für den Tag</a></li>
 	</ol>
 	<p class="teilkopf"><a href="#teil-versand">Teil B – Versand</a> <span class="fuer">Für den Packtisch</span></p>
 	<ol class="flach">
@@ -321,14 +322,15 @@ svg.sv{display:block;width:100%;height:auto}
 		<li><a href="#vers-reklamation"><span class="nr">B.15</span> Reklamationen und Retouren</a></li>
 		<li><a href="#vers-nachkauf"><span class="nr">B.16</span> Nachkauf: wer bald wieder bestellt</a></li>
 		<li><a href="#vers-affiliates"><span class="nr">B.17</span> Affiliates: Influencer mit eigenem Rabattcode</a></li>
-		<li><a href="#vers-plaetze"><span class="nr">B.18</span> Lagerplätze, Etiketten und Scannen</a></li>
-		<li><a href="#vers-bestand"><span class="nr">B.19</span> Bestand prüfen und korrigieren</a></li>
-		<li><a href="#vers-lagerhub"><span class="nr">B.20</span> Picken mit dem Lager-Hub (LED-Regal)</a></li>
-		<li><a href="#vers-fehler"><span class="nr">B.21</span> Wenn etwas nicht geht</a></li>
-		<li><a href="#vers-spickzettel"><span class="nr">B.22</span> Spickzettel für den Packtisch</a></li>
-		<li><a href="#vers-preisliste"><span class="nr">B.23</span> Preisliste an Händler: drucken, speichern, per Mail senden</a></li>
-		<li><a href="#vers-verpackung"><span class="nr">B.24</span> Verpackungsetiketten A6 drucken</a></li>
-		<li><a href="#vers-direktverkauf"><span class="nr">B.25</span> Verkauf vor Ort mit Rechnung</a></li>
+		<li><a href="#vers-newsletter"><span class="nr">B.18</span> Newsletter: schreiben und in Paketen versenden</a></li>
+		<li><a href="#vers-plaetze"><span class="nr">B.19</span> Lagerplätze, Etiketten und Scannen</a></li>
+		<li><a href="#vers-bestand"><span class="nr">B.20</span> Bestand prüfen und korrigieren</a></li>
+		<li><a href="#vers-lagerhub"><span class="nr">B.21</span> Picken mit dem Lager-Hub (LED-Regal)</a></li>
+		<li><a href="#vers-fehler"><span class="nr">B.22</span> Wenn etwas nicht geht</a></li>
+		<li><a href="#vers-spickzettel"><span class="nr">B.23</span> Spickzettel für den Packtisch</a></li>
+		<li><a href="#vers-preisliste"><span class="nr">B.24</span> Preisliste an Händler: drucken, speichern, per Mail senden</a></li>
+		<li><a href="#vers-verpackung"><span class="nr">B.25</span> Verpackungsetiketten A6 drucken</a></li>
+		<li><a href="#vers-direktverkauf"><span class="nr">B.26</span> Verkauf vor Ort mit Rechnung</a></li>
 	</ol>
 	<p class="teilkopf"><a href="#teil-personal">Teil C – Personal</a> <span class="fuer">Für Personal &amp; Zeit</span></p>
 	<ol class="flach">
@@ -480,9 +482,10 @@ svg.sv{display:block;width:100%;height:auto}
 <table>
 <thead><tr><th>Platz</th><th>Reiter</th><th>Auswahl</th></tr></thead>
 <tbody>
-<tr><td rowspan="5"><strong>Produktion</strong></td><td>Plan und Board</td><td>Workflow · Produktion</td></tr>
+<tr><td rowspan="6"><strong>Produktion</strong></td><td>Plan und Board</td><td>Workflow · Produktion</td></tr>
 <tr><td>Drucker</td><td>Druckfarm · 3D-Drucker &amp; Wartung · Bambu-Lab-Drucker</td></tr>
 <tr><td>Tagesplan</td><td>Tagesplan · Nachtschicht</td></tr>
+<tr><td>Kalender</td><td>Kalender</td></tr>
 <tr><td>Soll gegen Ist</td><td>Soll gegen Ist · Kapazität</td></tr>
 <tr><td>Journal</td><td>Druckjournal · Qualität</td></tr>
 <tr><td rowspan="5"><strong>Verkauf</strong></td><td>Bestellungen</td><td>Versand · Aufträge · Picklisten · Shop-Bestellungen</td></tr>
@@ -1694,7 +1697,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <figure class="handy">
 	<img src="bilder/m-lager.png" alt="Der Reiter Lager der Handy-Erfassung mit den Knöpfen Scannen für Lagerplatz und Artikel, Code eintippen, Vorgang, Farbe, Menge und Buchen">
-	<figcaption>Der Reiter <strong>Lager</strong>. Lagerplatz und Artikel kannst du auch scannen, statt sie zu suchen (<a href="#vers-plaetze">Kapitel B.18</a>).</figcaption>
+	<figcaption>Der Reiter <strong>Lager</strong>. Lagerplatz und Artikel kannst du auch scannen, statt sie zu suchen (<a href="#vers-plaetze">Kapitel B.19</a>).</figcaption>
 </figure>
 
 <h3>„Buchungen ohne eindeutige Farbe“</h3>
@@ -2018,7 +2021,61 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 
-<h2 id="prod-fehler"><span class="nr">A.21</span> Wenn etwas nicht geht</h2>
+<h2 id="prod-kalender"><span class="nr">A.21</span> Kalender: To-dos, Wiedervorlagen und Druckplatten</h2>
+<p><span class="weg">Produktion → Kalender → Kalender</span></p>
+<!-- schaubild:prod-kalender -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Was im Kalender steht und wie es aufs Handy kommt">
+<div class="sb-kopf">Schaubild · Was im Kalender steht und wie es aufs Handy kommt</div>
+<ol class="fluss c3">
+	<li class="du"><b>To-do eintragen</b><span>Titel, Datum, optional Uhrzeit, Notiz und zuständige Person</span></li>
+	<li class="erp"><b>Termine sammeln</b><span>To-dos, Wartungen, Wiedervorlagen und geplante Druckplatten</span><ul class="alt"><li>Druck von Start bis Ende</li><li>Zeitpunkt zum Plattenwechsel</li></ul></li>
+	<li class="erp"><b>Nach Zuständigkeit verteilen</b><span>jede Person sieht ihre eigenen Termine und die ihrer Bereiche</span><ul class="alt"><li>ohne Zuständigen: alle sehen den Termin</li></ul></li>
+	<li class="erp"><b>Monatsblick im ERP</b><span>Punkte je Tag, Liste für den gewählten Tag</span></li>
+	<li class="ext"><b>Kalender-App am Handy</b><span>abonniert den persönlichen Link (ICS) und holt Änderungen regelmäßig</span><ul class="alt"><li>Erinnerung 15 Minuten vor dem Plattenwechsel</li></ul></li>
+	<li class="ok"><b>Jede Person hat ihren Kalender</b><span>To-dos abhaken geht im ERP</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span> <span class="ok">Ergebnis</span></p>
+</figure>
+<!-- /schaubild:prod-kalender -->
+
+<p>Der <strong>Kalender</strong> zeigt auf einen Blick, was für dich ansteht: deine To-dos, die Wartungen der Geräte, die Wiedervorlagen deiner Kontakte und die geplanten Druckplatten mit dem Zeitpunkt zum Plattenwechsel. Jede Person sieht nur ihre eigenen Termine.</p>
+
+<h3>Was im Kalender steht</h3>
+<ul>
+<li><strong>To-do:</strong> eine Aufgabe mit Datum, auf Wunsch mit Uhrzeit und Notiz. Ohne Datum steht sie nur in der Liste.</li>
+<li><strong>Wartung:</strong> die nächste regelmäßige Wartung eines Geräts (wöchentlich, monatlich, jährlich). Sie steht am Tag der Fälligkeit. Überfälliges steht heute. Der Düsentausch nach Betriebsstunden hat kein Datum und fehlt im Kalender.</li>
+<li><strong>Wiedervorlage:</strong> der Termin zum Nachfassen aus den Kontakten (Verkauf → Kunden). Du trägst ihn dort ein, nicht hier.</li>
+<li><strong>Druck:</strong> von Start bis Ende der Platte, so wie der Plan der Druck-Warteschlange (A.20) sie rechnet.</li>
+<li><strong>Plattenwechsel:</strong> der früheste Zeitpunkt, an dem du die nächste Platte einlegen kannst. Er richtet sich nach deinen Wechsel-Zeitfenstern.</li>
+</ul>
+
+<h3>To-dos anlegen, zuteilen und abhaken</h3>
+<ol>
+<li>Tippe auf <em>Neues To-do</em>.</li>
+<li>Schreibe den Titel und wähle das Datum. Die Uhrzeit ist freiwillig.</li>
+<li>Wenn du das To-do einer anderen Person geben willst, wähle sie bei <em>Zuständig</em>.</li>
+<li>Tippe auf <em>Speichern</em>.</li>
+<li>Wenn die Aufgabe erledigt ist, tippe in der Liste auf <em>Erledigt</em>. Mit <em>Wieder öffnen</em> holst du sie zurück.</li>
+</ol>
+<p>Das To-do sehen die zuständige Person und du. Beide dürfen es ändern, abhaken und löschen. Überfällige To-dos stehen in der Liste mit dem Hinweis „überfällig“.</p>
+
+<h3>Der Kalender auf der Startseite</h3>
+<p>Auf der Startseite <em>Heute</em> zeigt die Karte <em>Kalender</em> den nächsten Plattenwechsel, fällige Wartungen, überfällige To-dos und deine Termine von heute und der nächsten Tage. Tippe auf <em>Zum Kalender</em>, um alles zu sehen. Die Karte erscheint nur, wenn du das Recht <em>Kalender</em> hast.</p>
+
+<h3>Wer ist wofür zuständig?</h3>
+<p>Unter <em>Wer ist wofür zuständig?</em> legst du je Bereich eine Person fest: den Plattenwechsel an jedem Drucker, die Wartung jedes Geräts und das Nachfassen bei Kunden. Nur diese Person sieht die Termine des Bereichs im Kalender und im Handy-Abo. Steht bei einem Bereich „Alle sehen es“, sieht ihn jede Person mit Kalender-Zugang. Den Abschnitt siehst du nur mit dem Recht <em>Rechte vergeben</em>.</p>
+
+<h3>Kalender aufs Handy</h3>
+<p>Unter <em>Kalender aufs Handy (Abo)</em> steht dein persönlicher Link. Trage ihn in deiner Kalender-App als Abo ein. Die App holt deine Termine der nächsten 90 Tage regelmäßig neu. Vor jedem Plattenwechsel erinnert sie dich 15 Minuten vorher. Erledigte To-dos fehlen im Abo.</p>
+
+<div class="kasten warn">
+	<span class="titel">Der Link ist wie ein Passwort</span>
+	<p>Wer den Link kennt, sieht deine Termine, ohne sich anzumelden. Gib ihn nicht weiter. Wenn er in falsche Hände gerät, tippe auf <em>Neuen Link erzeugen</em>. Der alte Link geht dann nicht mehr, und du trägst den neuen im Handy ein. Verliert eine Person das Kalender-Recht, liefert ihr Link nichts mehr.</p>
+</div>
+
+<p>Die Seite braucht das Recht <em>Kalender</em>. Die Rollen Fertigung und Betriebsleitung haben es von selbst.</p>
+
+<h2 id="prod-fehler"><span class="nr">A.22</span> Wenn etwas nicht geht</h2>
 <!-- schaubild:prod-fehler -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Wenn etwas nicht geht">
 <div class="sb-kopf">Schaubild · Wenn etwas nicht geht</div>
@@ -2056,7 +2113,7 @@ svg.sv{display:block;width:100%;height:auto}
 </table>
 </div>
 
-<h2 id="prod-spickzettel"><span class="nr">A.22</span> Spickzettel für den Tag</h2>
+<h2 id="prod-spickzettel"><span class="nr">A.23</span> Spickzettel für den Tag</h2>
 <!-- schaubild:prod-spickzettel -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Ein Tag in der Werkstatt">
 <div class="sb-kopf">Schaubild · Ein Tag in der Werkstatt</div>
@@ -2749,7 +2806,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<li><strong>Telefon, Abholung, Händler ohne Link:</strong> ein <strong>manueller Auftrag</strong>. Den legst du in der klassischen Ansicht von <span class="weg">Verkauf → Bestellungen → Aufträge</span> an (<strong>Klassische Ansicht</strong>, unten das Formular <em>Bestellung manuell erfassen</em>): Kontakt wählen (bei Barverkauf <em>– ohne Kontakt –</em>), Datum prüfen, Kanal wählen und bei jedem Artikel die Menge eintragen.</li>
 </ul>
 
-<p>Brauchst du für einen Verkauf vor Ort eine Rechnung, nimm den Weg über ein Angebot (<a href="#vers-direktverkauf">Kapitel B.25</a>).</p>
+<p>Brauchst du für einen Verkauf vor Ort eine Rechnung, nimm den Weg über ein Angebot (<a href="#vers-direktverkauf">Kapitel B.26</a>).</p>
 
 <p>Der Rabatt für Händler wird dabei automatisch aus der Rabattstaffel zum Bestelldatum aufgelöst und an der Bestellung <strong>festgeschrieben</strong>. Ändert sich die Staffel später, bleibt diese Bestellung, wie sie war (Kapitel D.7).</p>
 
@@ -2882,7 +2939,7 @@ svg.sv{display:block;width:100%;height:auto}
 </ol>
 
 <h3>„Angenommen → Auftrag“</h3>
-<p>Ein Angebot ohne Kontakt ist ein Verkauf an einen Endkunden. Mit <strong>Verkaufen + Rechnung</strong> entstehen Auftrag und Rechnung in einem Schritt (<a href="#vers-direktverkauf">Kapitel B.25</a>).</p>
+<p>Ein Angebot ohne Kontakt ist ein Verkauf an einen Endkunden. Mit <strong>Verkaufen + Rechnung</strong> entstehen Auftrag und Rechnung in einem Schritt (<a href="#vers-direktverkauf">Kapitel B.26</a>).</p>
 <p>Nimmt der Kunde an, legst du mit einem Klick einen <strong>bestätigten Auftrag</strong> an. Zahlungsziel kommt aus der Kondition, der Lagerabgang wird gebucht, der Auftrag erscheint unter <span class="weg">Verkauf → Bestellungen → Aufträge</span> (B.9). Die Angebotsnummer hat den Nummernkreis <code>AN-JJJJ-0001</code>.</p>
 
 <div class="kasten merke">
@@ -3070,7 +3127,58 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Die Zahlungsangabe der Ambassadors (PayPal-Adresse oder IBAN) steht in der Anforderung. Gib sie nicht weiter und lösche die Mail, wenn du sie nicht mehr brauchst. Der Beleg hat keine Datei: Nimm die <strong>Rechnung oder Gutschrift des Influencers</strong> zum Beleg und bewahre sie auf. Ob der Influencer Gewerbetreibender ist und Umsatzsteuer ausweisen muss, klärst du mit deiner Steuerberatung, bevor die erste Provision fließt.</p>
 	</div>
 
-<h2 id="vers-plaetze"><span class="nr">B.18</span> Lagerplätze, Etiketten und Scannen</h2>
+<h2 id="vers-newsletter"><span class="nr">B.18</span> Newsletter: schreiben und in Paketen versenden</h2>
+<p><span class="weg">Verkauf → Newsletter</span></p>
+<!-- schaubild:vers-newsletter -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Vom Entwurf zur Auswertung">
+<div class="sb-kopf">Schaubild · Vom Entwurf zur Auswertung</div>
+<ol class="fluss c4">
+	<li class="du"><b>Einmal einrichten</b><span>Absender, Rücklaufadresse, Mailserver-Zugang, Fußzeile</span></li>
+	<li class="du"><b>Sendung schreiben</b><span>Segment, Betreff, Text; Entwurf speichern</span></li>
+	<li class="du"><b>Testmail an dich</b><span>Text, Links und Fußzeile prüfen</span></li>
+	<li class="du"><b>Versand starten</b><span>mit Rückfrage</span></li>
+	<li class="erp"><b>Pakete alle 5 Minuten</b><span>je Mail Abmeldelink, UTM-Links, Abgemeldete werden übersprungen</span></li>
+	<li class="ok"><b>Abgemeldete bleiben draußen</b><span>auch mitten in einer Sendung</span></li>
+	<li class="erp"><b>Auswertung</b><span>gesendet, Fehler, abgemeldet, Bestellungen und Umsatz je Sendung</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ok">Ergebnis</span></p>
+</figure>
+<!-- /schaubild:vers-newsletter -->
+
+<p>Der Newsletter geht an alle, die sich im Shop angemeldet und die Anmeldung per Link bestätigt haben (Double-Opt-in). Du brauchst kein Zusatz-Plugin wie WP Mail SMTP: Das ERP sendet über seinen eigenen Mailserver-Zugang.</p>
+
+<h3>Einmal einrichten: Einstellungen</h3>
+<ol class="schritte">
+	<li>Öffne <strong>Verkauf → Newsletter → Einstellungen</strong>.</li>
+	<li>Trage <strong>Absendername</strong> und <strong>Absenderadresse</strong> ein. Die Adresse soll zur Domain deines Mailservers gehören.</li>
+	<li>Trage bei <strong>Rücklaufadresse</strong> die Adresse ein, an die Fehlermeldungen unzustellbarer Mails gehen (zum Beispiel <code>bounces@lindenweg16.de</code>).</li>
+	<li>Schreibe in die <strong>Fußzeile</strong> Name und Anschrift wie im Impressum.</li>
+	<li>Trage Server, Port, Benutzer und Passwort deines Mailpostfachs ein (IONOS: <code>smtp.ionos.de</code>, Port 587, STARTTLS). Das Passwort wird verschlüsselt gespeichert.</li>
+	<li>Klicke <strong>Speichern</strong> und dann <strong>Verbindung zum Mailserver testen</strong>.</li>
+</ol>
+<div class="kasten info">
+	<p><strong>WP Mail SMTP ersetzen:</strong> Setze den Haken <strong>Auch für alle anderen Mails nutzen</strong>, damit auch Bestellmails und die Anmeldebestätigung über diesen Zugang gehen. Prüfe zuerst mit einer Testmail, dass alles ankommt. Deaktiviere WP Mail SMTP erst danach.</p>
+</div>
+
+<h3>Eine Sendung schreiben und senden</h3>
+<ol class="schritte">
+	<li>Öffne den Reiter <strong>Neue Sendung</strong>.</li>
+	<li>Wähle das <strong>Segment</strong>: alle Abonnenten, nur Händler (Adresse steht bei den B2B-Kontakten) oder nur Endkunden. Die Zahl dahinter zeigt, wie viele Empfänger es sind.</li>
+	<li>Schreibe <strong>Betreff</strong> und <strong>Text</strong>. Eine Leerzeile beginnt einen neuen Absatz.</li>
+	<li>Klicke <strong>Entwurf speichern</strong>, damit nichts verloren geht.</li>
+	<li>Trage deine Adresse ein und klicke <strong>Testmail senden</strong>. Prüfe Text, Links und Fußzeile.</li>
+	<li>Klicke <strong>Speichern und Versand starten</strong> und bestätige die Rückfrage.</li>
+</ol>
+<p>Der Versand läuft in <strong>Paketen</strong>: Standard sind 20 Mails alle 5 Minuten. Du kannst die Seite schließen. Willst du sofort das nächste Paket, klicke in der Liste <strong>Nächstes Paket jetzt senden</strong>. Die Paketgröße änderst du in den Einstellungen.</p>
+
+<h3>Abmeldung und Einwilligung</h3>
+<p>Jede Mail enthält unten einen persönlichen <strong>Abmeldelink</strong> und den Kopfzeilen-Hinweis, den Mailprogramme als Abmelde-Knopf zeigen. Wer sich abmeldet, bekommt nichts mehr; auch nicht aus einer Sendung, die gerade läuft. Den Nachweis der Einwilligung bildet das Datum der Bestätigung beim Double-Opt-in. Das ERP speichert keine IP-Adresse.</p>
+
+<h3>Auswertung und Umsatz</h3>
+<p>Die Liste zeigt je Sendung: gesendet, Fehler, seither abgemeldet, Bestellungen und Umsatz. Links auf deine Website bekommen automatisch die Angaben <code>utm_source=newsletter</code>, <code>utm_medium=email</code> und eine eigene <code>utm_campaign</code> je Sendung. Der Umsatz zählt bezahlte Bestellungen, bei denen WooCommerce diese Kampagne als Herkunft gespeichert hat, nach Erstattungen. Öffnungen und Klicks werden bewusst nicht verfolgt.</p>
+<p>Die Liste der Empfänger je Sendung löscht das ERP 90 Tage nach dem Ende der Sendung.</p>
+
+<h2 id="vers-plaetze"><span class="nr">B.19</span> Lagerplätze, Etiketten und Scannen</h2>
 
 <p><span class="weg">Lager → Bestand → Lagerplätze &amp; Picklisten → Lagerplätze</span></p>
 <!-- schaubild:vers-plaetze -->
@@ -3133,7 +3241,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Ein Lagerplatz zeigt dir, was dort liegt. Ein Artikel zeigt Bestand und springt auf die Buchung. Ein Kleinteil oder Artikel mit offener Bestellung zeigt darunter den Block <strong>Wareneingang</strong> mit der Menge und dem Knopf <strong>Eingegangen ✓</strong>.</p>
 
-<h2 id="vers-bestand"><span class="nr">B.19</span> Bestand prüfen und korrigieren</h2>
+<h2 id="vers-bestand"><span class="nr">B.20</span> Bestand prüfen und korrigieren</h2>
 
 <p><span class="weg">Lager → Bestand → Lager</span></p>
 <!-- schaubild:vers-bestand -->
@@ -3152,7 +3260,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Wenn beim Picken im Fach weniger lag als auf der Liste: Klick beim Artikel auf <strong>Buchen</strong>, wähle <strong>Korrektur</strong>, trag die Differenz ein – lagen 18 statt 20 Stück da, trägst du <code>-2</code> ein –, schreib eine <strong>Begründung</strong> (Pflicht: „Fach A-01-01 nachgezählt, zwei Stück fehlten“) und klick auf <strong>Buchen</strong>. Die Einzelheiten stehen in Kapitel A.13.</p>
 
-<h2 id="vers-lagerhub"><span class="nr">B.20</span> Picken mit dem Lager-Hub (LED-Regal)</h2>
+<h2 id="vers-lagerhub"><span class="nr">B.21</span> Picken mit dem Lager-Hub (LED-Regal)</h2>
 
 <p><span class="weg">Lager → Lager-Hub</span></p>
 <!-- schaubild:vers-lagerhub -->
@@ -3236,7 +3344,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Die Schnittstelle zum Hub ist in <code>docs/lager-api.md</code> beschrieben. Der Shop merkt davon nichts: Das Modul lädt nur, wenn der Hub anfragt.</p>
 </div>
 
-<h2 id="vers-fehler"><span class="nr">B.21</span> Wenn etwas nicht geht</h2>
+<h2 id="vers-fehler"><span class="nr">B.22</span> Wenn etwas nicht geht</h2>
 <!-- schaubild:vers-fehler -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Wenn am Packtisch etwas nicht geht">
 <div class="sb-kopf">Schaubild · Wenn am Packtisch etwas nicht geht</div>
@@ -3268,7 +3376,7 @@ svg.sv{display:block;width:100%;height:auto}
 </table>
 </div>
 
-<h2 id="vers-spickzettel"><span class="nr">B.22</span> Spickzettel für den Packtisch</h2>
+<h2 id="vers-spickzettel"><span class="nr">B.23</span> Spickzettel für den Packtisch</h2>
 <!-- schaubild:vers-spickzettel -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Eine Runde Versand">
 <div class="sb-kopf">Schaubild · Eine Runde Versand</div>
@@ -3303,7 +3411,7 @@ svg.sv{display:block;width:100%;height:auto}
 	Nichts abhaken, was nicht wirklich im Karton liegt.<br>
 	Vor <strong>Label erzeugen</strong> das Gewicht anschauen – ab da ist das Paket frankiert.</p>
 </div>
-<h2 id="vers-preisliste"><span class="nr">B.23</span> Preisliste an Händler: drucken, speichern, per Mail senden</h2>
+<h2 id="vers-preisliste"><span class="nr">B.24</span> Preisliste an Händler: drucken, speichern, per Mail senden</h2>
 
 <p><span class="weg">Verkauf → Kunden → Kontakte / B2B → Kontakt → Preisliste</span></p>
 <!-- schaubild:vers-preisliste -->
@@ -3364,7 +3472,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Als Kleinunternehmer steht auf der Liste: „Alle Preise sind Endpreise. Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“</p>
 
-<h2 id="vers-verpackung"><span class="nr">B.24</span> Verpackungsetiketten A6 drucken</h2>
+<h2 id="vers-verpackung"><span class="nr">B.25</span> Verpackungsetiketten A6 drucken</h2>
 
 <p><span class="weg">Katalog → Produkte → Verpackungsetiketten</span></p>
 <!-- schaubild:vers-verpackung -->
@@ -3413,7 +3521,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Gib 13 Ziffern ein. Mit 12 Ziffern rechnet das ERP die Prüfziffer selbst aus. Eine falsche Prüfziffer lehnt das ERP ab. Ohne EAN bleibt die Stelle auf dem Etikett leer.</p>
 </div>
 
-<h2 id="vers-direktverkauf"><span class="nr">B.25</span> Verkauf vor Ort mit Rechnung</h2>
+<h2 id="vers-direktverkauf"><span class="nr">B.26</span> Verkauf vor Ort mit Rechnung</h2>
 <p><span class="weg">Verkauf → Angebote</span></p>
 <!-- schaubild:vers-direktverkauf -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Verkauf vor Ort mit Rechnung">
@@ -3875,6 +3983,7 @@ svg.sv{display:block;width:100%;height:auto}
 <tr><td><code>finanzen.bank</code>, <code>.mahnwesen</code>, <code>.steuer</code>, <code>.liquiditaet</code></td><td>Bankabgleich, Offene Posten, Steuer &amp; DATEV, Liquidität</td><td>D.11–D.14</td></tr>
 <tr><td><code>finanzen.stundenlohn</code>, <code>finanzen.rueckblick</code></td><td>Stundenlohn (braucht „Preise, Kosten und Löhne sehen“), Wochenrückblick</td><td>D.16</td></tr>
 <tr><td><code>fertigung.nachtschicht</code></td><td>Nachtschicht-Planer</td><td>A.18</td></tr>
+<tr><td><code>fertigung.kalender</code></td><td>Kalender mit To-dos, Wiedervorlagen und Druckplatten; Link fürs Handy</td><td>A.21</td></tr>
 <tr><td><code>verwaltung.abwesenheit</code>, <code>.genehmigen</code></td><td>Urlaub &amp; Abwesenheit, Anträge genehmigen</td><td>C.9</td></tr>
 <tr><td><code>verwaltung.claude</code></td><td>Claude-Zugang. Nur Vollzugriff, nicht vergebbar</td><td>D.26</td></tr>
 </tbody>
@@ -4937,6 +5046,17 @@ svg.sv{display:block;width:100%;height:auto}
 	<li>Speichern.</li>
 </ol>
 
+<h3>Eigenbeleg für Einnahmen ohne Rechnung</h3>
+<p>Manche Einnahmen haben keine Rechnung, zum Beispiel Trinkgeld auf dem Markt. Trinkgeld an dich als Unternehmer ist eine Betriebseinnahme. Dafür legst du einen Eigenbeleg auf einem Erlöskonto an.</p>
+<ol class="schritte">
+	<li>Klicke auf <strong>Beleg hochladen</strong>, dann auf <strong>Zurück</strong>.</li>
+	<li>Klicke auf <strong>Ohne Datei von Hand erfassen</strong>.</li>
+	<li>Trage Betrag und Datum ein. Schreibe als Händler „Eigenbeleg“ und den Grund, zum Beispiel „Eigenbeleg Trinkgeld Markt“.</li>
+	<li>Wähle als Konto <strong>8195</strong> (Erlöse als Kleinunternehmer).</li>
+	<li>Speichere den Beleg und schreibe ihn fest.</li>
+</ol>
+<p>Erst das Festschreiben legt die Einnahmebuchung im Journal an. Ging das Geld bar in die Kasse, trägst du es zusätzlich im Kassenbuch ein.</p>
+
 <h3>Rechnungen, Festschreiben und Stornieren</h3>
 <p>Unter <strong>Rechnungen</strong> stehen die Rechnungen der Shop-Bestellungen. Ein festgeschriebener Beleg lässt sich nicht mehr ändern – das verlangt die GoBD. Ist etwas falsch, wird der Beleg <strong>storniert</strong> und neu erfasst; beides bleibt sichtbar. Wird eine Bestellung storniert oder erstattet, storniert das Plugin die Rechnung und ihre Einnahmebuchung von selbst (Kapitel D.27).</p>
 
@@ -4944,6 +5064,8 @@ svg.sv{display:block;width:100%;height:auto}
 	<img src="bilder/buchhaltung-rechnungen.png" alt="Die Rechnungsliste mit Nummer, Bestellung, Betrag und Status">
 	<figcaption><span class="weg">Zahlen → Buchhaltung → Rechnungen</span>.</figcaption>
 </figure>
+
+<p><strong>Wann eine Rechnung ins Journal kommt:</strong> Eine Rechnung zu einem ERP-Auftrag bucht die Einnahme erst am Zahltag. Bar und PayPal gelten mit dem Rechnungsdatum als bezahlt. Bei Überweisung entsteht die Buchung, sobald der Auftrag als bezahlt gilt: über den Bankabgleich, über <em>Offene Posten</em> oder von Hand. Eine Teilerstattung im Shop mindert die Einnahme als eigene Buchung auf dem Erlöskonto. Wird die Bestellung danach ganz erstattet, storniert das Plugin Rechnung und Teilerstattungen zusammen. Der Tagesabschluss der Marktkasse schreibt seinen Beleg gleich fest.</p>
 
 <h3>EÜR</h3>
 <figure>
@@ -5078,11 +5200,29 @@ svg.sv{display:block;width:100%;height:auto}
 <tr><td>B2B-Auftrag</td><td>Die Rechnung gilt als <strong>bezahlt</strong> (mit Datum, im Protokoll).</td></tr>
 <tr><td>wartende Shop-Bestellung</td><td>Die Zahlung wird in WooCommerce verbucht.</td></tr>
 <tr><td>Beleg</td><td>Nur verknüpft, es ändert sich nichts am Beleg.</td></tr>
+<tr><td>Kassentage (Karte)</td><td>Die Gutschrift des Kartenanbieters gehört zu einem oder mehreren Kassentagen. Ist sie kleiner als die Kartenumsätze, bucht das ERP die Differenz als Gebühr (siehe unten).</td></tr>
 <tr><td>„Ohne Zuordnung“</td><td>Mit Notiz (Privatentnahme, Umbuchung, Finanzamt). Lässt sich lösen.</td></tr>
 </tbody>
 </table>
 </div>
 <p>Jede Zuordnung ist lösbar. Der Filter <strong>Ausgaben ohne Beleg</strong> zeigt, wofür noch ein Beleg fehlt; <strong>Beleg erfassen</strong> öffnet die Erfassung (D.10).</p>
+
+<h3>Kartengutschrift einem Kassentag zuordnen</h3>
+<p>Kartenzahlungen am Markt kommen nicht in die Kasse, sondern später als Gutschrift aufs Konto. So ordnest du sie zu:</p>
+<ol class="schritte">
+	<li>Klicke bei der Gutschrift auf <strong>Kassentage (Karte)</strong>.</li>
+	<li>Hake die Kassentage an, die in der Gutschrift stecken. Das können mehrere sein.</li>
+	<li>Wenn ein Tag noch keine Zahlungsart kennt, dann trage seinen Kartenanteil ein.</li>
+	<li>Prüfe die Summe unten: Kartenumsatz, Gutschrift und Gebühr.</li>
+	<li>Klicke auf <strong>Zuordnen</strong>.</li>
+</ol>
+<p>Das ERP bucht dabei keine Einnahme, denn die steht schon über den Kassentag in den Büchern. Es macht nur Folgendes:</p>
+<ul>
+<li><strong>Gebühr:</strong> Kartenumsatz minus Gutschrift wird ein festgeschriebener Eigenbeleg auf Konto 4970 (Nebenkosten des Geldverkehrs). Er zählt in der EÜR als Ausgabe.</li>
+<li><strong>Tage ohne Zahlungsart</strong> (vor Version 0.136.0): Der eingetragene Kartenanteil geht als Ausgabe aus dem Kassenbuch („Nachtrag … Kartenzahlungen, kein Bargeld“), weil er nie Bargeld war.</li>
+</ul>
+<p><strong>Fremdgeld:</strong> Wenn jemand anderes über dein Kartengerät kassiert hat, dann steckt sein Geld in der Gutschrift. Trage seinen Bruttobetrag in <strong>davon Fremdgeld (brutto)</strong> ein. Das ERP bucht dafür keine Einnahme. Die Gebühr ist dann Kartenumsatz plus Fremdgeld minus Gutschrift. Hast du der Person ihr Geld bar aus der Kasse gegeben, dann trage das als Ausgabe ins Kassenbuch ein. Halte die Absprache schriftlich als Beleg fest.</p>
+<p>Eine Gutschrift, die höher ist als Kartenumsätze plus Fremdgeld, lehnt das ERP ab. <strong>Lösen</strong> storniert den Gebühren-Beleg. Nachgetragene Kartenanteile und ihre Kassenbuch-Zeilen bleiben stehen.</p>
 
 <h3>Regeln und Automatik</h3>
 <ul>
@@ -5277,13 +5417,17 @@ svg.sv{display:block;width:100%;height:auto}
 	<li>Eine <strong>Kostenstelle</strong> wählen, wenn zu diesem Anlass eine Marketing-Kampagne läuft – dann zählt der Tagesumsatz dort gegen die Kosten.</li>
 	<li><strong>Kassenbestand Anfang</strong> eintragen: das Wechselgeld.</li>
 	<li>Auf <strong>Kassatag starten</strong> klicken. Dieselbe Seite zeigt danach die Kasse – am Handy genauso wie am Rechner, eine eigene mobile Ansicht gibt es nicht mehr.</li>
-	<li>Am Ende den Tag abschließen und den gezählten Kassenbestand eintragen. Das System zeigt die Differenz (Kasse Ende − Kasse Anfang − Umsatz) in der Liste der abgeschlossenen Tage.</li>
+	<li>Kassiere jeden Bon mit <strong>Bar kassieren</strong> oder <strong>Mit Karte</strong>. Kartenzahlungen kommen nicht in die Kasse.</li>
+	<li>Am Ende den Tag abschließen und den gezählten Kassenbestand eintragen. Das System zeigt die Differenz (Kasse Ende − Kasse Anfang − Barumsatz) in der Liste der abgeschlossenen Tage.</li>
 	<li>Ein falsch gebuchter Verkauf lässt sich mit <strong>Storno</strong> zurücknehmen; der Bestand wird zurückgebucht.</li>
 </ol>
 
 <h4>Produkt nur für die Kasse anlegen</h4>
 
 <p>Über <strong>+ Neues Produkt</strong> über den Kacheln legst du Ware an, die es nur am Stand gibt. Am Handy öffnet <strong>Foto aufnehmen</strong> direkt die Kamera; mit <strong>Bild hochladen</strong> wählst du ein vorhandenes Bild aus der Galerie oder den Dateien. Dazu kommen <strong>Name</strong> und <strong>Preis</strong>, optional der <strong>Anfangsbestand</strong>. Nach <strong>Produkt anlegen</strong> steht die Kachel in der Liste und ist schon gewählt. Das Produkt erscheint nicht im Shop; der Bestand geht bei jedem Verkauf ab und lässt sich wie bei jedem Artikel im Lager nachbuchen.</p>
+
+<h4>Bar und Karte beim Abschluss</h4>
+<p>Der Abschluss bucht den ganzen Umsatz als Einnahme (Beleg auf 8195). Ins Kassenbuch kommt nur der Baranteil. Den Kartenanteil ordnest du später im Bankabgleich der Gutschrift zu (Kapitel D.11, „Kartengutschrift einem Kassentag zuordnen“).</p>
 
 <p>Das geht auch <em>ohne</em> offenen Kassatag: Ist keiner offen, steht unter dem Startformular der Block <strong>Kassenprodukte</strong> mit derselben Anlage und <strong>Ändern</strong> je Produkt. So bereitest du die Ware vorab am Schreibtisch vor.</p>
 
@@ -6419,7 +6563,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.128.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.137.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

@@ -938,7 +938,13 @@ class BuchBelege {
 	 */
 	public static function optionen() {
 		$gruppen = array();
-		foreach ( Kontenrahmen::grouped( 'ausgabe' ) as $gruppe => $konten ) {
+		// Erlöskonten stehen mit in der Auswahl: für Eigenbelege über Einnahmen
+		// ohne Rechnung, zum Beispiel Trinkgeld auf dem Markt.
+		$alle = Kontenrahmen::grouped( 'ausgabe' );
+		foreach ( Kontenrahmen::grouped( 'einnahme' ) as $gruppe => $konten ) {
+			$alle[ $gruppe ] = isset( $alle[ $gruppe ] ) ? $alle[ $gruppe ] + $konten : $konten;
+		}
+		foreach ( $alle as $gruppe => $konten ) {
 			$liste = array();
 			foreach ( $konten as $nr => $k ) {
 				$liste[] = array(

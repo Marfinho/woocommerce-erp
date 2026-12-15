@@ -33,6 +33,7 @@ use Lindenweg16\Modules\ArView\ArViewModule;
 use Lindenweg16\Modules\Mailbox\MailboxModule;
 use Lindenweg16\Modules\Gutschein\GutscheinModule;
 use Lindenweg16\Modules\Kurzlinks\KurzlinksModule;
+use Lindenweg16\Modules\Newsletter\NewsletterModule;
 use Lindenweg16\Modules\Affiliate\AffiliateModule;
 use Lindenweg16\Modules\Lager\LagerModule;
 
@@ -73,6 +74,9 @@ class Plugin {
 	public function boot() {
 		// Schema-Upgrades on-the-fly (falls Version sich geändert hat).
 		Installer::maybe_upgrade();
+
+		// Browser-Cache-Regeln in der .htaccess (einmalig, nur im Adminbereich).
+		add_action( 'admin_init', array( BrowserCache::class, 'maybe_apply' ) );
 
 		// Hintergrundjobs sicherstellen.
 		add_action( 'init', array( Scheduler::class, 'ensure_recurring' ) );
@@ -138,6 +142,7 @@ class Plugin {
 			'mailbox'      => MailboxModule::class,
 			'gutschein'    => GutscheinModule::class,
 			'kurzlinks'    => KurzlinksModule::class,
+			'newsletter'   => NewsletterModule::class,
 			'affiliate'    => AffiliateModule::class,
 			// Lager-Hub: lädt REST-Teile nur unter /lw16/v1/lager/, schaltbar im ERP.
 			'lager'        => LagerModule::class,

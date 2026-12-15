@@ -181,6 +181,7 @@ class Schema {
 			match_note VARCHAR(255) NULL,
 			matched_at DATETIME NULL,
 			matched_by BIGINT UNSIGNED NULL,
+			gebuehr_beleg_id BIGINT UNSIGNED NULL,
 			created_at DATETIME NOT NULL,
 			PRIMARY KEY  (id),
 			UNIQUE KEY fingerprint (fingerprint),

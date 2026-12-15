@@ -619,6 +619,52 @@ class Zahlen {
 			);
 		}
 
+		return array_slice( self::merge_manual_orders( $out ), 0, 5 );
+	}
+
+	/**
+	 * ERP-Aufträge ohne Shop-Bestellung unter die letzten Bestellungen mischen.
+	 *
+	 * Entwürfe und stornierte Aufträge fehlen. Neueste zuerst.
+	 *
+	 * @param array $out Shop-Bestellungen (Nummer, Kunde, Datum, Betrag, Status, URL).
+	 * @return array
+	 */
+	protected static function merge_manual_orders( array $out ) {
+		global $wpdb;
+
+		$t    = \Lindenweg16\Modules\Betrieb\OrderOpsRepository::table();
+		$rows = (array) $wpdb->get_results( "SELECT * FROM {$t} WHERE wc_order_id IS NULL AND order_status = 'bestaetigt' ORDER BY manual_order_date DESC, id DESC LIMIT 5", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL
+
+		foreach ( $rows as $row ) {
+			$kunde = '';
+			if ( ! empty( $row['contact_id'] ) ) {
+				$c     = \Lindenweg16\Modules\Betrieb\ContactRepository::find( (int) $row['contact_id'] );
+				$kunde = $c ? (string) $c['company'] : '';
+			}
+			if ( '' === $kunde ) {
+				$kunde = (string) AuftragRechnung::customer( $row )['name'];
+			}
+			$datum = (string) $row['manual_order_date'];
+			$out[] = array(
+				'nummer' => 'A-' . (int) $row['id'],
+				'kunde'  => $kunde,
+				'datum'  => $datum ? gmdate( 'd.m.Y', strtotime( $datum ) ) : '',
+				'sort'   => $datum ? strtotime( $datum ) : 0,
+				'betrag' => (float) $row['manual_order_value'],
+				'status' => 'bezahlt' === $row['invoice_status'] ? __( 'Bezahlt', 'lindenweg16' ) : __( 'Auftrag', 'lindenweg16' ),
+				'url'    => '',
+			);
+		}
+
+		foreach ( $out as $i => $o ) {
+			if ( ! isset( $o['sort'] ) ) {
+				$ts              = \DateTime::createFromFormat( 'd.m.Y H:i', (string) $o['datum'] );
+				$out[ $i ]['sort'] = $ts ? $ts->getTimestamp() : 0;
+			}
+		}
+		usort( $out, function ( $a, $b ) { return $b['sort'] <=> $a['sort']; } );
+
 		return $out;
 	}
 

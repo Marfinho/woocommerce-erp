@@ -174,12 +174,19 @@ class Installer {
 	 * DB_VERSION 70: rechnungen um order_op_id (Rechnung zu einem ERP-Auftrag, gleicher Nummernkreis),
 	 * order_id darf dafür leer sein (siehe maybe_allow_order_op_invoices()); order_ops um payment_method.
 	 *
+	 * DB_VERSION 72: Tabellen newsletter_sends und newsletter_queue (Newsletter-Versand in Paketen,
+	 * siehe Modules\Newsletter).
+	 *
 	 * DB_VERSION 71: articles um set_stock_mode (Lagerführung eines Sets: module = aus Modulen,
 	 * eigen = eigener Bestand). Einmalig festgeschrieben, wie es bisher still galt; Abgänge aus
 	 * ERP-Aufträgen an Sets „aus Modulen“ werden auf die Module umgebucht
 	 * (siehe Modules\Betrieb\SetStock::migrate()).
+	 *
+	 * DB_VERSION 73: kasse_positionen um zahlungsart (bar/karte); kasse_tage um umsatz_karte
+	 * (NULL = Tag vor der Zahlungsart) und karte_bank_tx_id (Gutschrift im Bankabgleich);
+	 * bank_transactions um gebuehr_beleg_id (Eigenbeleg für die Kartengebühr).
 	 */
-	const DB_VERSION = '71';
+	const DB_VERSION = '73';
 
 	/**
 	 * Aktivierungsroutine.
@@ -219,6 +226,7 @@ class Installer {
 			}
 		}
 		delete_transient( Scheduler::TRANSIENT_CHECKED );
+		BrowserCache::remove();
 		flush_rewrite_rules();
 	}
 
@@ -726,6 +734,8 @@ class Installer {
 			kassenbestand_anfang DECIMAL(12,2) NOT NULL DEFAULT 0,
 			kassenbestand_ende DECIMAL(12,2) NULL,
 			umsatz_gesamt DECIMAL(12,2) NOT NULL DEFAULT 0,
+			umsatz_karte DECIMAL(12,2) NULL,
+			karte_bank_tx_id BIGINT UNSIGNED NULL,
 			notiz TEXT NULL,
 			beleg_id BIGINT UNSIGNED NULL,
 			status VARCHAR(20) NOT NULL DEFAULT 'offen',
@@ -736,7 +746,8 @@ class Installer {
 			KEY datum (datum),
 			KEY status (status),
 			KEY beleg_id (beleg_id),
-			KEY kampagne_id (kampagne_id)
+			KEY kampagne_id (kampagne_id),
+			KEY karte_bank_tx_id (karte_bank_tx_id)
 		) {$charset_collate};";
 
 		$tables[] = "CREATE TABLE {$p}kasse_positionen (
@@ -748,6 +759,7 @@ class Installer {
 			menge INT NOT NULL DEFAULT 1,
 			einzelpreis DECIMAL(12,2) NOT NULL DEFAULT 0,
 			betrag DECIMAL(12,2) NOT NULL DEFAULT 0,
+			zahlungsart VARCHAR(10) NOT NULL DEFAULT 'bar',
 			storniert TINYINT(1) NOT NULL DEFAULT 0,
 			erstellt_am DATETIME NOT NULL,
 			PRIMARY KEY  (id),
@@ -1003,6 +1015,9 @@ class Installer {
 
 		// --- Modul Kurzlinks ----------------------------------------------
 		$tables = array_merge( $tables, \Lindenweg16\Modules\Kurzlinks\Schema::tables( $p, $charset_collate ) );
+
+		// --- Modul Newsletter ---------------------------------------------
+		$tables = array_merge( $tables, \Lindenweg16\Modules\Newsletter\Schema::tables( $p, $charset_collate ) );
 
 		// --- Modul Mailbox ------------------------------------------------
 		$tables = array_merge( $tables, \Lindenweg16\Modules\Mailbox\Schema::tables( $p, $charset_collate ) );

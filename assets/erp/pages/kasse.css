@@ -33,7 +33,7 @@
 .ks-line { grid-template-columns: auto 1fr auto auto auto; }
 .ks-bonfoot { display: flex; justify-content: space-between; align-items: baseline; margin: 8px 0 12px; font-size: 15px; }
 .ks-bontotal { font: 700 30px/1.1 var(--font-head); font-variant-numeric: tabular-nums; }
-.ks-payrow { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.ks-payrow { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
 .ks-pay { min-height: 56px; font-size: 20px; }
 .ks-free { margin-top: 12px; }
 .ks-free summary { cursor: pointer; font-size: 13px; color: var(--text-muted); }
