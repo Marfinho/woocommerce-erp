@@ -793,6 +793,12 @@ class Bank {
 				if ( $inv && ! empty( $inv->rechnungsnummer ) ) {
 					$refs[] = (string) $inv->rechnungsnummer;
 				}
+			} else {
+				// Rechnung zu einem ERP-Auftrag: Kunden schreiben oft die Rechnungsnummer in den Zweck.
+				$inv = \Lindenweg16\Modules\Accounting\InvoiceGenerator::get_by_order_op( (int) $o['id'] );
+				if ( $inv && ! empty( $inv->rechnungsnummer ) ) {
+					$refs[] = (string) $inv->rechnungsnummer;
+				}
 			}
 			$out[] = array(
 				'type'   => 'auftrag',

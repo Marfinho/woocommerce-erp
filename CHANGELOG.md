@@ -21,6 +21,9 @@ und im Abschnitt „Umsetzungsstand“ der README.
 - Es wird keine Einnahme gebucht. Bestehende Zeilen der Hash-Kette ändern sich nicht. **Lösen** storniert den Gebühren-Beleg.
 - DB-Version 73. Betriebsanleitung D.11 und D.15. Tests in `tests/KasseKarteTest.php`.
 
+### Geändert: Rechnungsnummer von ERP-Aufträgen im Bankabgleich
+- Steht die Rechnungsnummer eines ERP-Auftrags (z. B. 2026-0002) im Verwendungszweck, erkennt der Bankabgleich sie jetzt wie die Auftragsnummer „A-6“.
+
 ## [0.134.0] – 2026-12-15
 
 ### Neu: Newsletter schreiben und in Paketen versenden (Verkauf → Newsletter)
