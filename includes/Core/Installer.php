@@ -174,12 +174,15 @@ class Installer {
 	 * DB_VERSION 70: rechnungen um order_op_id (Rechnung zu einem ERP-Auftrag, gleicher Nummernkreis),
 	 * order_id darf dafür leer sein (siehe maybe_allow_order_op_invoices()); order_ops um payment_method.
 	 *
+	 * DB_VERSION 72: Tabellen newsletter_sends und newsletter_queue (Newsletter-Versand in Paketen,
+	 * siehe Modules\Newsletter).
+	 *
 	 * DB_VERSION 71: articles um set_stock_mode (Lagerführung eines Sets: module = aus Modulen,
 	 * eigen = eigener Bestand). Einmalig festgeschrieben, wie es bisher still galt; Abgänge aus
 	 * ERP-Aufträgen an Sets „aus Modulen“ werden auf die Module umgebucht
 	 * (siehe Modules\Betrieb\SetStock::migrate()).
 	 */
-	const DB_VERSION = '71';
+	const DB_VERSION = '72';
 
 	/**
 	 * Aktivierungsroutine.
@@ -1004,6 +1007,9 @@ class Installer {
 
 		// --- Modul Kurzlinks ----------------------------------------------
 		$tables = array_merge( $tables, \Lindenweg16\Modules\Kurzlinks\Schema::tables( $p, $charset_collate ) );
+
+		// --- Modul Newsletter ---------------------------------------------
+		$tables = array_merge( $tables, \Lindenweg16\Modules\Newsletter\Schema::tables( $p, $charset_collate ) );
 
 		// --- Modul Mailbox ------------------------------------------------
 		$tables = array_merge( $tables, \Lindenweg16\Modules\Mailbox\Schema::tables( $p, $charset_collate ) );

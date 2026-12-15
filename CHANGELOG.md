@@ -7,6 +7,19 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.134.0] – 2026-12-15
+
+### Neu: Newsletter schreiben und in Paketen versenden (Verkauf → Newsletter)
+- Neues Modul `Modules\Newsletter`. Es sendet an die bestätigten Abonnenten (Double-Opt-in aus dem Theme), mit Segmenten Alle, Händler (Adresse steht bei den B2B-Kontakten) und Endkunden.
+- Entwurf, Testmail und Versand in Paketen: Standard 20 Mails alle 5 Minuten (neuer Zeitplan `lw16_newsletter_tick`), einstellbar bis 200. Abgemeldete werden auch mitten in einer Sendung übersprungen.
+- Eigener SMTP-Zugang in den Newsletter-Einstellungen (Passwort verschlüsselt über `MailCrypto`), dazu Absendername, Absenderadresse, Antwortadresse, Rücklaufadresse (Return-Path) und Fußzeile. Der Haken „Auch für alle anderen Mails nutzen“ leitet `wp_mail()` über denselben Zugang. WP Mail SMTP wird damit überflüssig.
+- Jede Mail trägt Abmeldelink und `List-Unsubscribe` mit One-Click-Hinweis. Links auf die eigene Website bekommen `utm_source=newsletter`, `utm_medium=email` und eine `utm_campaign` je Sendung.
+- Auswertung je Sendung: gesendet, Fehler, seither abgemeldet, Bestellungen und Umsatz über die WooCommerce-Herkunft (`utm_campaign`), nach Erstattungen. Keine IP-Speicherung, keine Öffnungs- oder Klickverfolgung.
+- Neue Tabellen `newsletter_sends` und `newsletter_queue` (DB-Version 72). Die Warteschlange wird 90 Tage nach Ende einer Sendung gelöscht und gehört zum DSGVO-Löschen.
+- Neues Recht `verkauf.newsletter` (WordPress-Recht `manage_woocommerce`).
+- Test: `tests/NewsletterRulesTest.php`.
+- Betriebsanleitung: neues Kapitel „Newsletter“.
+
 ## [0.133.0] – 2026-12-15
 
 ### Behoben: Fehler 500 beim Besucherzähler
