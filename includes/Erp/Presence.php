@@ -187,7 +187,7 @@ class Presence {
 			)
 		);
 
-		self::purge( $now, 1 === wp_rand( 1, 40 ) );
+		self::purge( $now, 1 === mt_rand( 1, 40 ) );
 
 		return ! $known;
 	}
