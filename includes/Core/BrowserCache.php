@@ -52,7 +52,9 @@ class BrowserCache {
 			'ExpiresByType text/javascript "access plus 1 month"',
 			'</IfModule>',
 			'<IfModule mod_deflate.c>',
+			'<IfModule mod_filter.c>',
 			'AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json image/svg+xml',
+			'</IfModule>',
 			'</IfModule>',
 		);
 	}
@@ -79,6 +81,9 @@ class BrowserCache {
 	 */
 	public static function maybe_apply() {
 		if ( ! apply_filters( 'lw16_browsercache_aktiv', true ) ) {
+			if ( get_option( self::OPTION_HASH ) ) {
+				self::remove();
+			}
 			return;
 		}
 		global $is_apache;
@@ -101,9 +106,18 @@ class BrowserCache {
 		if ( ! function_exists( 'insert_with_markers' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/misc.php';
 		}
-		if ( insert_with_markers( $datei, self::MARKER, self::rules() ) ) {
-			update_option( self::OPTION_HASH, $hash, false );
+		if ( ! insert_with_markers( $datei, self::MARKER, self::rules() ) ) {
+			return;
 		}
+		// Sicherung: ExpiresActive braucht „AllowOverride Indexes“. Fehlt das,
+		// antwortet der Server mit 500. Dann den Block sofort wieder entfernen.
+		$antwort = wp_remote_get( home_url( '/' ), array( 'timeout' => 10, 'redirection' => 3 ) );
+		if ( ! is_wp_error( $antwort ) && (int) wp_remote_retrieve_response_code( $antwort ) >= 500 ) {
+			insert_with_markers( $datei, self::MARKER, array() );
+			update_option( self::OPTION_HASH, 'fehler', false );
+			return;
+		}
+		update_option( self::OPTION_HASH, $hash, false );
 	}
 
 	/**
