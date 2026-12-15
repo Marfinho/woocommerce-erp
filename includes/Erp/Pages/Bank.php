@@ -564,6 +564,8 @@ class Bank {
 		register_rest_route( $ns, '/erp/bank/(?P<id>\d+)/zuordnen', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'assign' ), 'permission_callback' => $needs ) );
 		register_rest_route( $ns, '/erp/bank/(?P<id>\d+)/ignorieren', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'ignore' ), 'permission_callback' => $needs ) );
 		register_rest_route( $ns, '/erp/bank/(?P<id>\d+)/loesen', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'release' ), 'permission_callback' => $needs ) );
+		register_rest_route( $ns, '/erp/bank/(?P<id>\d+)/kassentage', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'card_days' ), 'permission_callback' => $needs ) );
+		register_rest_route( $ns, '/erp/bank/(?P<id>\d+)/kassentage', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'assign_card_days' ), 'permission_callback' => $needs ) );
 		register_rest_route( $ns, '/erp/bank/vivid', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'vivid_save' ), 'permission_callback' => $api->needs( array( 'finanzen.bank', 'verwaltung.einstellungen' ) ) ) );
 		register_rest_route( $ns, '/erp/bank/vivid/abrufen', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'vivid_now' ), 'permission_callback' => $needs ) );
 		register_rest_route( $ns, '/erp/bank/fints', array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'fints_save' ), 'permission_callback' => $api->needs( array( 'finanzen.bank', 'verwaltung.einstellungen' ) ) ) );
@@ -791,6 +793,12 @@ class Bank {
 				if ( $inv && ! empty( $inv->rechnungsnummer ) ) {
 					$refs[] = (string) $inv->rechnungsnummer;
 				}
+			} else {
+				// Rechnung zu einem ERP-Auftrag: Kunden schreiben oft die Rechnungsnummer in den Zweck.
+				$inv = \Lindenweg16\Modules\Accounting\InvoiceGenerator::get_by_order_op( (int) $o['id'] );
+				if ( $inv && ! empty( $inv->rechnungsnummer ) ) {
+					$refs[] = (string) $inv->rechnungsnummer;
+				}
 			}
 			$out[] = array(
 				'type'   => 'auftrag',
@@ -838,7 +846,7 @@ class Bank {
 
 		// Belege (Ausgaben).
 		$b = \Lindenweg16\Modules\Accounting\BelegRepository::table();
-		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, belegnummer, betrag, datum, haendler FROM {$b} WHERE storniert = 0 AND datum >= %s ORDER BY datum DESC LIMIT 500", gmdate( 'Y-m-d', time() - 120 * DAY_IN_SECONDS ) ), ARRAY_A ) as $beleg ) { // phpcs:ignore WordPress.DB.PreparedSQL
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, belegnummer, betrag, datum, haendler FROM {$b} WHERE storniert = 0 AND quelle <> 'kartengebuehr' AND datum >= %s ORDER BY datum DESC LIMIT 500", gmdate( 'Y-m-d', time() - 120 * DAY_IN_SECONDS ) ), ARRAY_A ) as $beleg ) { // phpcs:ignore WordPress.DB.PreparedSQL
 			if ( isset( $taken[ 'beleg:' . (int) $beleg['id'] ] ) ) {
 				continue;
 			}
@@ -1849,24 +1857,264 @@ class Bank {
 			return Kit::fail( __( 'Diesen Umsatz gibt es nicht (mehr).', 'lindenweg16' ), 404 );
 		}
 
+		$gebuehr_storniert = false;
+		if ( 'kassentage' === (string) $tx['match_type'] ) {
+			$wpdb->query( $wpdb->prepare( 'UPDATE ' . $wpdb->prefix . 'lw16_kasse_tage SET karte_bank_tx_id = NULL WHERE karte_bank_tx_id = %d', (int) $tx['id'] ) ); // phpcs:ignore WordPress.DB.PreparedSQL
+			if ( ! empty( $tx['gebuehr_beleg_id'] ) ) {
+				$gebuehr_storniert = (bool) \Lindenweg16\Modules\Accounting\BelegRepository::stornieren( (int) $tx['gebuehr_beleg_id'], __( 'Zuordnung der Kartengutschrift gelöst', 'lindenweg16' ) );
+			}
+		}
+
 		$wpdb->update(
 			Kit::table( 'bank_transactions' ),
 			array(
-				'status'     => 'offen',
-				'match_type' => null,
-				'match_id'   => null,
-				'match_note' => null,
-				'matched_at' => null,
-				'matched_by' => null,
+				'status'           => 'offen',
+				'match_type'       => null,
+				'match_id'         => null,
+				'match_note'       => null,
+				'matched_at'       => null,
+				'matched_by'       => null,
+				'gebuehr_beleg_id' => null,
 			),
 			array( 'id' => (int) $tx['id'] )
 		);
 		AuditLog::record( 'erp_bank_zuordnung_geloest', 'bank_transaction', (int) $tx['id'], array( 'typ' => (string) $tx['match_type'], 'ziel' => (int) $tx['match_id'] ) );
 
-		$msg = 'auftrag' === $tx['match_type'] || 'shop' === $tx['match_type']
-			? __( 'Zuordnung gelöst. Die Rechnung bzw. Bestellung bleibt bezahlt – falls das falsch war, bitte dort ändern.', 'lindenweg16' )
-			: __( 'Zuordnung gelöst.', 'lindenweg16' );
+		if ( 'kassentage' === (string) $tx['match_type'] ) {
+			$msg = $gebuehr_storniert
+				? __( 'Zuordnung gelöst und der Gebühren-Beleg storniert. Nachgetragene Kartenanteile und ihre Kassenbuch-Zeilen bleiben stehen.', 'lindenweg16' )
+				: __( 'Zuordnung gelöst. Nachgetragene Kartenanteile und ihre Kassenbuch-Zeilen bleiben stehen.', 'lindenweg16' );
+		} else {
+			$msg = 'auftrag' === $tx['match_type'] || 'shop' === $tx['match_type']
+				? __( 'Zuordnung gelöst. Die Rechnung bzw. Bestellung bleibt bezahlt – falls das falsch war, bitte dort ändern.', 'lindenweg16' )
+				: __( 'Zuordnung gelöst.', 'lindenweg16' );
+		}
 
 		return new WP_REST_Response( array( 'ok' => true, 'message' => $msg ) );
+	}
+	/**
+	 * Kartengutschrift gegen Kassentage rechnen – reine Regel.
+	 *
+	 * Die Gutschrift des Kartenanbieters ist die Summe der Kartenumsätze
+	 * abzüglich seiner Gebühr. Mehr als die Kartenumsätze kann nicht kommen.
+	 *
+	 * @param float $gutschrift Betrag der Gutschrift (positiv).
+	 * @param array $kartenanteile Kartenanteil je gewähltem Tag.
+	 * @return array {ok, karte, gebuehr, fehler}
+	 */
+	public static function card_plan( $gutschrift, array $kartenanteile ) {
+		$gut   = (int) round( (float) $gutschrift * 100 );
+		$karte = 0;
+		foreach ( $kartenanteile as $k ) {
+			$karte += (int) round( (float) $k * 100 );
+		}
+
+		$fehler = '';
+		if ( $gut <= 0 ) {
+			$fehler = __( 'Kassentage passen nur zu einer Gutschrift.', 'lindenweg16' );
+		} elseif ( ! $kartenanteile ) {
+			$fehler = __( 'Bitte mindestens einen Kassentag wählen.', 'lindenweg16' );
+		} elseif ( $karte <= 0 ) {
+			$fehler = __( 'Die gewählten Tage haben keinen Kartenumsatz.', 'lindenweg16' );
+		} elseif ( $gut > $karte ) {
+			$fehler = __( 'Die Gutschrift ist höher als die Kartenumsätze der gewählten Tage. Prüfe die Auswahl oder den Kartenanteil.', 'lindenweg16' );
+		}
+
+		return array(
+			'ok'      => '' === $fehler,
+			'karte'   => $karte / 100.0,
+			'gebuehr' => '' === $fehler ? ( $karte - $gut ) / 100.0 : 0.0,
+			'fehler'  => $fehler,
+		);
+	}
+
+	/**
+	 * Abgeschlossene Kassentage, die noch keiner Gutschrift zugeordnet sind.
+	 *
+	 * @param WP_REST_Request $request Anfrage (id des Umsatzes).
+	 * @return WP_REST_Response
+	 */
+	public static function card_days( WP_REST_Request $request ) {
+		global $wpdb;
+
+		$tx = self::find( (int) $request['id'] );
+		if ( ! $tx ) {
+			return Kit::fail( __( 'Diesen Umsatz gibt es nicht (mehr).', 'lindenweg16' ), 404 );
+		}
+
+		$t    = $wpdb->prefix . 'lw16_kasse_tage';
+		$rows = (array) $wpdb->get_results( "SELECT id, markt_name, datum, umsatz_gesamt, umsatz_karte FROM {$t} WHERE status = 'abgeschlossen' AND karte_bank_tx_id IS NULL AND ( umsatz_karte IS NULL OR umsatz_karte > 0 ) ORDER BY datum DESC, id DESC LIMIT 60", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL
+
+		$out = array();
+		foreach ( $rows as $r ) {
+			$out[] = array(
+				'id'     => (int) $r['id'],
+				'markt'  => (string) $r['markt_name'],
+				'datum'  => (string) $r['datum'],
+				'umsatz' => round( (float) $r['umsatz_gesamt'], 2 ),
+				'karte'  => null === $r['umsatz_karte'] ? null : round( (float) $r['umsatz_karte'], 2 ),
+			);
+		}
+
+		return new WP_REST_Response( array( 'tage' => $out, 'betrag' => round( (float) $tx['amount'], 2 ) ) );
+	}
+
+	/**
+	 * Kartengutschrift einem oder mehreren Kassentagen zuordnen.
+	 *
+	 * Bucht keine Einnahme: Die steht schon über den Marktkasse-Beleg in den
+	 * Büchern. Es entstehen nur neue Zeilen, keine bestehende ändert sich:
+	 * - Tage vor der Zahlungsart: Kartenanteil nachtragen und als Ausgabe aus
+	 *   dem Kassenbuch nehmen, denn er war nie Bargeld.
+	 * - Gebühr (Kartenumsatz minus Gutschrift): festgeschriebener Eigenbeleg
+	 *   auf 4970 Nebenkosten des Geldverkehrs.
+	 *
+	 * @param WP_REST_Request $request Anfrage {tage: [{id, karte}]}.
+	 * @return WP_REST_Response
+	 */
+	public static function assign_card_days( WP_REST_Request $request ) {
+		// Ein Schlüssel für alle Kartenzuordnungen: Zwei gleichzeitige Anfragen
+		// könnten sonst denselben Kassentag beanspruchen und den Nachtrag im
+		// Kassenbuch doppelt buchen.
+		if ( ! \Lindenweg16\Core\Lock::acquire( 'bank_kassentage' ) ) {
+			return Kit::fail( __( 'Gerade läuft eine andere Zuordnung. Bitte kurz warten und noch einmal versuchen.', 'lindenweg16' ), 409 );
+		}
+
+		try {
+			return self::assign_card_days_locked( $request );
+		} finally {
+			\Lindenweg16\Core\Lock::release( 'bank_kassentage' );
+		}
+	}
+
+	/**
+	 * Kartengutschrift zuordnen, unter der Sperre aus assign_card_days().
+	 *
+	 * @param WP_REST_Request $request Anfrage {tage: [{id, karte}]}.
+	 * @return WP_REST_Response
+	 */
+	protected static function assign_card_days_locked( WP_REST_Request $request ) {
+		global $wpdb;
+
+		$tx = self::find( (int) $request['id'] );
+		$in = Kit::input( $request );
+
+		if ( ! $tx ) {
+			return Kit::fail( __( 'Diesen Umsatz gibt es nicht (mehr).', 'lindenweg16' ), 404 );
+		}
+		if ( 'offen' !== $tx['status'] ) {
+			return Kit::fail( __( 'Dieser Umsatz ist schon erledigt. Erst die Zuordnung lösen, dann neu zuordnen.', 'lindenweg16' ), 409 );
+		}
+
+		$wahl = array();
+		foreach ( (array) ( isset( $in['tage'] ) ? $in['tage'] : array() ) as $w ) {
+			$w = (array) $w;
+			$id = isset( $w['id'] ) ? (int) $w['id'] : 0;
+			if ( $id > 0 ) {
+				$wahl[ $id ] = isset( $w['karte'] ) && '' !== (string) $w['karte'] ? Kit::amount( $w['karte'] ) : null;
+			}
+		}
+		if ( ! $wahl || count( $wahl ) > 31 ) {
+			return Kit::fail( __( 'Bitte zwischen 1 und 31 Kassentage wählen.', 'lindenweg16' ) );
+		}
+
+		$t      = $wpdb->prefix . 'lw16_kasse_tage';
+		$tage   = array();
+		$anteil = array();
+		foreach ( $wahl as $id => $karte ) {
+			$tag = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$t} WHERE id = %d", $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL
+			if ( ! $tag || 'abgeschlossen' !== $tag->status ) {
+				return Kit::fail( __( 'Ein gewählter Kassentag ist nicht abgeschlossen oder fehlt.', 'lindenweg16' ), 404 );
+			}
+			if ( ! empty( $tag->karte_bank_tx_id ) ) {
+				/* translators: %s: Datum. */
+				return Kit::fail( sprintf( __( 'Der Kassentag vom %s hat schon eine Kartengutschrift.', 'lindenweg16' ), Kit::dmy( $tag->datum ) ), 409 );
+			}
+			$nachtrag = null === $tag->umsatz_karte;
+			if ( $nachtrag ) {
+				if ( null === $karte || $karte <= 0 || $karte > (float) $tag->umsatz_gesamt + 0.001 ) {
+					/* translators: 1: Datum, 2: Umsatz. */
+					return Kit::fail( sprintf( __( 'Bitte für den %1$s den Kartenanteil eintragen (höchstens %2$s).', 'lindenweg16' ), Kit::dmy( $tag->datum ), Kit::eur( (float) $tag->umsatz_gesamt ) ) );
+				}
+				$wert = round( $karte, 2 );
+			} else {
+				$wert = round( (float) $tag->umsatz_karte, 2 );
+			}
+			$tage[]   = array( 'tag' => $tag, 'karte' => $wert, 'nachtrag' => $nachtrag );
+			$anteil[] = $wert;
+		}
+
+		$plan = self::card_plan( (float) $tx['amount'], $anteil );
+		if ( ! $plan['ok'] ) {
+			return Kit::fail( $plan['fehler'] );
+		}
+
+		$heute  = current_time( 'Y-m-d' );
+		$namen  = array();
+		foreach ( $tage as $x ) {
+			$tag     = $x['tag'];
+			$namen[] = Kit::dmy( $tag->datum );
+
+			if ( $x['nachtrag'] ) {
+				\Lindenweg16\Modules\POS\POSRepository::update_tag( (int) $tag->id, array( 'umsatz_karte' => $x['karte'] ) );
+				\Lindenweg16\Modules\Accounting\KassenbuchRepository::create(
+					array(
+						'datum'        => $heute,
+						/* translators: 1: Marktname, 2: Datum. */
+						'beschreibung' => sprintf( __( 'Nachtrag Marktkasse %1$s vom %2$s: Kartenzahlungen, kein Bargeld', 'lindenweg16' ), $tag->markt_name, Kit::dmy( $tag->datum ) ),
+						'einnahme'     => 0,
+						'ausgabe'      => $x['karte'],
+						'beleg_id'     => $tag->beleg_id ? (int) $tag->beleg_id : null,
+					)
+				);
+			}
+
+			$wpdb->update( $t, array( 'karte_bank_tx_id' => (int) $tx['id'] ), array( 'id' => (int) $tag->id ), array( '%d' ), array( '%d' ) );
+		}
+
+		$beleg_id = 0;
+		if ( $plan['gebuehr'] > 0 ) {
+			$anbieter = trim( (string) $tx['counterparty'] );
+			$beleg_id = (int) \Lindenweg16\Modules\Accounting\BelegRepository::create(
+				array(
+					'betrag'        => $plan['gebuehr'],
+					'datum'         => (string) $tx['booking_date'],
+					/* translators: %s: Anbieter. */
+					'haendler'      => sprintf( __( 'Kartengebühr %s (Eigenbeleg)', 'lindenweg16' ), '' !== $anbieter ? $anbieter : __( 'Kartenanbieter', 'lindenweg16' ) ),
+					'konto'         => \Lindenweg16\Modules\Accounting\Kontenrahmen::KONTO_GELDVERKEHR,
+					'eur_kategorie' => 'Nebenkosten des Geldverkehrs',
+					/* translators: 1: Kartenumsatz, 2: Gutschrift, 3: Tage. */
+					'notiz'         => sprintf( __( 'Kartenumsatz %1$s minus Gutschrift %2$s, Kassentage %3$s', 'lindenweg16' ), Kit::eur( $plan['karte'] ), Kit::eur( (float) $tx['amount'] ), implode( ', ', $namen ) ),
+					'quelle'        => 'kartengebuehr',
+				)
+			);
+			if ( $beleg_id ) {
+				\Lindenweg16\Modules\Accounting\BelegRepository::festschreiben( $beleg_id );
+			}
+		}
+
+		/* translators: 1: Tage, 2: Kartenumsatz. */
+		$note = sprintf( __( 'Kassentage %1$s (Karte %2$s)', 'lindenweg16' ), implode( ', ', $namen ), Kit::eur( $plan['karte'] ) );
+		if ( $plan['gebuehr'] > 0 ) {
+			/* translators: %s: Gebühr. */
+			$note .= ', ' . sprintf( __( 'Gebühr %s als Beleg', 'lindenweg16' ), Kit::eur( $plan['gebuehr'] ) );
+		}
+
+		$wpdb->update(
+			Kit::table( 'bank_transactions' ),
+			array(
+				'status'           => 'zugeordnet',
+				'match_type'       => 'kassentage',
+				'match_id'         => (int) $tage[0]['tag']->id,
+				'match_note'       => Kit::cut( $note, 250 ),
+				'matched_at'       => current_time( 'mysql', true ),
+				'matched_by'       => get_current_user_id(),
+				'gebuehr_beleg_id' => $beleg_id ? $beleg_id : null,
+			),
+			array( 'id' => (int) $tx['id'] )
+		);
+		AuditLog::record( 'erp_bank_zuordnung', 'bank_transaction', (int) $tx['id'], array( 'typ' => 'kassentage', 'tage' => array_keys( $wahl ), 'karte' => $plan['karte'], 'gebuehr' => $plan['gebuehr'], 'betrag' => (float) $tx['amount'] ) );
+
+		return new WP_REST_Response( array( 'ok' => true, 'message' => __( 'Zugeordnet: ', 'lindenweg16' ) . $note . '.' ) );
 	}
 }

@@ -80,6 +80,7 @@ class Kasse {
 			'menge'     => (int) $pos->menge,
 			'preis'     => (float) $pos->einzelpreis,
 			'betrag'    => (float) $pos->betrag,
+			'zahlart'   => POSModule::payment_method( $pos->zahlungsart ?? '' ),
 			'storniert' => (bool) $pos->storniert,
 			'zeit'      => gmdate( 'H:i', strtotime( (string) $pos->erstellt_am ) ),
 		);
@@ -94,8 +95,10 @@ class Kasse {
 	public static function tag( $tag ) {
 		$positionen = POSRepository::get_positionen( $tag->id );
 		$umsatz     = POSModule::sum_positions( $positionen );
+		$anteile    = POSModule::sum_by_payment( $positionen );
 		$anfang     = (float) $tag->kassenbestand_anfang;
 		$ende       = (float) $tag->kassenbestand_ende;
+		$karte      = self::card_share( $tag, $anteile['karte'] );
 
 		return array(
 			'id'          => (int) $tag->id,
@@ -105,11 +108,47 @@ class Kasse {
 			'anfang'      => $anfang,
 			'ende'        => $ende,
 			'umsatz'      => round( $umsatz, 2 ),
-			'differenz'   => 'abgeschlossen' === $tag->status ? round( $ende - $anfang - $umsatz, 2 ) : null,
+			'karte'       => $karte,
+			'bar'         => round( $umsatz - $karte, 2 ),
+			'karte_bank'  => (int) ( $tag->karte_bank_tx_id ?? 0 ),
+			'differenz'   => 'abgeschlossen' === $tag->status ? self::difference( $anfang, $ende, $umsatz, $karte ) : null,
 			'notiz'       => (string) ( $tag->notiz ?? '' ),
 			'beleg_id'    => (int) ( $tag->beleg_id ?? 0 ),
 			'positionen'  => array_map( array( __CLASS__, 'position' ), $positionen ),
 		);
+	}
+
+	/**
+	 * Kartenanteil eines Tages.
+	 *
+	 * Abgeschlossene Tage tragen ihn in umsatz_karte. Bei Tagen vor der
+	 * Zahlungsart ist er leer, bis er im Bankabgleich nachgetragen wird.
+	 *
+	 * @param object $tag    Kassatag.
+	 * @param float  $offen  Kartenanteil aus den Positionen (für offene Tage).
+	 * @return float
+	 */
+	public static function card_share( $tag, $offen ) {
+		if ( 'abgeschlossen' === (string) ( $tag->status ?? '' ) && isset( $tag->umsatz_karte ) && null !== $tag->umsatz_karte ) {
+			return round( (float) $tag->umsatz_karte, 2 );
+		}
+
+		return round( (float) $offen, 2 );
+	}
+
+	/**
+	 * Kassendifferenz – reine Rechnung.
+	 *
+	 * Nur der Baranteil liegt in der Kasse. Kartenzahlungen kommen aufs Konto.
+	 *
+	 * @param float $anfang Kasse Anfang.
+	 * @param float $ende   Kasse Ende (gezählt).
+	 * @param float $umsatz Umsatz gesamt.
+	 * @param float $karte  Davon mit Karte.
+	 * @return float
+	 */
+	public static function difference( $anfang, $ende, $umsatz, $karte ) {
+		return round( (float) $ende - (float) $anfang - ( (float) $umsatz - (float) $karte ), 2 );
 	}
 
 	/**
@@ -123,14 +162,16 @@ class Kasse {
 		$tage = array();
 		foreach ( POSRepository::get_tage( 'abgeschlossen', 20 ) as $t ) {
 			$umsatz = (float) $t->umsatz_gesamt;
+			$karte  = self::card_share( $t, 0.0 );
 			$tage[] = array(
 				'id'        => (int) $t->id,
 				'markt'     => (string) $t->markt_name,
 				'datum'     => (string) $t->datum,
 				'umsatz'    => $umsatz,
+				'karte'     => $karte,
 				'anfang'    => (float) $t->kassenbestand_anfang,
 				'ende'      => (float) $t->kassenbestand_ende,
-				'differenz' => round( (float) $t->kassenbestand_ende - (float) $t->kassenbestand_anfang - $umsatz, 2 ),
+				'differenz' => self::difference( (float) $t->kassenbestand_anfang, (float) $t->kassenbestand_ende, $umsatz, $karte ),
 			);
 		}
 
@@ -215,7 +256,7 @@ class Kasse {
 	public static function bon( WP_REST_Request $request ) {
 		$body = (array) $request->get_json_params();
 
-		return self::answer( POSModule::book_bon( (int) ( $body['tag_id'] ?? 0 ), (array) ( $body['zeilen'] ?? array() ) ) );
+		return self::answer( POSModule::book_bon( (int) ( $body['tag_id'] ?? 0 ), (array) ( $body['zeilen'] ?? array() ), (string) ( $body['zahlungsart'] ?? 'bar' ) ) );
 	}
 
 	/**

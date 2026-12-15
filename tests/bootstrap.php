@@ -474,6 +474,7 @@ require $lw16_root . '/includes/Erp/Kit.php';
 require $lw16_root . '/includes/Erp/PriceListPdf.php';
 require $lw16_root . '/includes/Erp/Vivid.php';
 require $lw16_root . '/includes/Erp/Pages/Bank.php';
+require $lw16_root . '/includes/Erp/Pages/Kasse.php';
 require $lw16_root . '/includes/Erp/Pages/Steuer.php';
 require $lw16_root . '/includes/Erp/Pages/Angebote.php';
 require $lw16_root . '/includes/Erp/Pages/AuftragRechnung.php';
