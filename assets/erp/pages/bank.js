@@ -106,12 +106,21 @@
 				var fremd = k.input('', { inputmode: 'decimal', placeholder: '0,00', 'aria-label': 'davon Fremdgeld' });
 				var sumEl = h('p', { class: 'muted' });
 				var ok = h('button', { class: 'btn primary', type: 'button', disabled: true }, 'Zuordnen');
-				function karteVon(x) { return x.karte !== null ? x.karte : (parseFloat(String(wahl[x.id].input.value).replace(/\./g, '').replace(',', '.')) || 0); }
+				// Wie Kit::amount auf dem Server: letztes Trennzeichen ist das Dezimalzeichen.
+				function betrag(v) {
+					var t = String(v).replace(/[\s\u00a0€]/g, '');
+					var c = t.lastIndexOf(','), p = t.lastIndexOf('.');
+					if (c >= 0 && c > p) { t = t.replace(/\./g, '').replace(',', '.'); }
+					else if (p >= 0 && c >= 0) { t = t.replace(/,/g, ''); }
+					else if (p >= 0 && /^[+-]?\d{1,3}(\.\d{3})+$/.test(t)) { t = t.replace(/\./g, ''); }
+					return parseFloat(t) || 0;
+				}
+				function karteVon(x) { return x.karte !== null ? x.karte : betrag(wahl[x.id].input.value); }
 				function paint() {
 					var sum = 0, n = 0;
 					r.tage.forEach(function (x) { if (wahl[x.id].box.checked) { sum += karteVon(x); n++; } });
 					sum = Math.round(sum * 100) / 100;
-					var fr = parseFloat(String(fremd.value).replace(/\./g, '').replace(',', '.')) || 0;
+					var fr = betrag(fremd.value);
 					var fee = Math.round((sum + fr - t.amount) * 100) / 100;
 					ok.disabled = !n || fee < 0;
 					sumEl.textContent = !n ? 'Bitte Tage wählen.' : ('Kartenumsatz ' + k.eur(sum) + (fr ? ' + Fremdgeld ' + k.eur(fr) : '') + ' · Gutschrift ' + k.eur(t.amount) + (fee < 0 ? ' · Gutschrift ist höher als Kartenumsätze plus Fremdgeld.' : (fee > 0 ? ' · Gebühr ' + k.eur(fee) + ' wird als Eigenbeleg auf 4970 gebucht.' : ' · keine Gebühr.')));

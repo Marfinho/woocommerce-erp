@@ -13,6 +13,7 @@ und im Abschnitt „Umsetzungsstand“ der README.
 - Der Dialog **Kassentage (Karte)** hat das Feld **davon Fremdgeld (brutto)**. Es ist für fremde Kartenzahlungen über das eigene Kartengerät gedacht, die bar weitergegeben wurden.
 - Erlaubt ist eine Gutschrift bis Kartenumsatz plus Fremdgeld. Gebühr = Kartenumsatz + Fremdgeld − Gutschrift, als Eigenbeleg auf 4970.
 - Fremdgeld bucht keine Einnahme. Die Barauszahlung an die fremde Person trägst du als Ausgabe ins Kassenbuch ein.
+- Beträge im Dialog werden wie auf dem Server gelesen („59.00“ = 59 €).
 - Betriebsanleitung D.15. Tests in `tests/KasseKarteTest.php`.
 
 ## [0.136.0] – 2026-12-15
