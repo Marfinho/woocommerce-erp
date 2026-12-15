@@ -7,6 +7,12 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.133.0] – 2026-12-15
+
+### Behoben: Fehler 500 beim Besucherzähler
+- Die Meldung `POST /lw16/v1/pv` antwortete mit „kritischer Fehler“. Der Schnellweg (`Traffic::maybe_serve`) läuft beim Laden des Plugins, bevor WordPress `wp_rand()` kennt (steht in `pluggable.php`). `Presence`, `Flow`, `Stat` und `Traffic` riefen es auf. Sie nutzen jetzt `mt_rand()`. Die Zählung funktioniert wieder.
+- Test: `tests/FruehLadenTest.php` stellt sicher, dass diese Klassen keine Funktionen aus `pluggable.php` aufrufen.
+
 ## [0.132.0] – 2026-12-15
 
 ### Geändert: Ladezeit (PageSpeed „Effiziente Verweildauer im Cache“)

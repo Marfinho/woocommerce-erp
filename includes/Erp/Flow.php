@@ -133,7 +133,7 @@ class Flow {
 			)
 		);
 
-		if ( 1 === wp_rand( 1, 200 ) ) {
+		if ( 1 === mt_rand( 1, 200 ) ) {
 			$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE day < %s", gmdate( 'Y-m-d', $now - self::KEEP_DAYS * DAY_IN_SECONDS ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		}
 	}
