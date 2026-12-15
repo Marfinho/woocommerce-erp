@@ -219,6 +219,10 @@ class MailTemplate {
 	 * dazu 'signature' (Klartext) und 'quote' (zitierte Ursprungsmail): Sie
 	 * stehen unter dem Text, und der Hinweis „automatisch versendet" entfällt.
 	 *
+	 * Mit $context['html_body'] kommt der Inhalt als fertiges, bereinigtes HTML (Newsletter)
+	 * und wird nicht mehr als Klartext umgewandelt; $context['newsletter'] lässt den Hinweis
+	 * „automatisch versendet“ weg.
+	 *
 	 * Über $context bekommt das Theme strukturierte Daten, um sie schöner
 	 * darzustellen als im Klartext – etwa die Artikel einer Warenkorb-Erinnerung:
 	 * 'items' => array( 'text' => Klartext-Liste im Body, 'list' => array( array(
@@ -258,7 +262,8 @@ class MailTemplate {
 			}
 		}
 
-		$body_html = nl2br( esc_html( $text ) );
+		// Fertiges HTML (Newsletter) wird unverändert eingesetzt; der Aufrufer hat es bereinigt.
+		$body_html = ! empty( $context['html_body'] ) ? (string) $context['html_body'] : nl2br( esc_html( $text ) );
 		$personal  = ! empty( $context['personal'] );
 
 		// Persönliche Mails (Mailbox): Signatur und Zitat unter dem Text.
@@ -310,7 +315,7 @@ class MailTemplate {
 		// Footer.
 		$html .= '<tr><td style="padding:24px 40px 36px;text-align:center;font-size:12px;color:' . $footer_color . ';line-height:1.7;border-top:1px solid ' . $border_light . '">';
 		$html .= '<div>' . $footer_line . '</div>';
-		if ( ! $personal ) {
+		if ( ! $personal && empty( $context['newsletter'] ) ) {
 			$html .= '<div style="margin-top:4px">' . esc_html__( 'Diese E-Mail wurde automatisch versendet.', 'lindenweg16' ) . '</div>';
 		}
 		$html .= '</td></tr>';

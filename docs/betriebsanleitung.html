@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.137.0">
+<meta name="anleitung-stand" content="0.138.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.137.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.138.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.137.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.138.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -3128,28 +3128,28 @@ svg.sv{display:block;width:100%;height:auto}
 	</div>
 
 <h2 id="vers-newsletter"><span class="nr">B.18</span> Newsletter: schreiben und in Paketen versenden</h2>
-<p><span class="weg">Verkauf → Newsletter</span></p>
+<p><span class="weg">Newsletter (eigener Bereich in der linken Leiste)</span></p>
 <!-- schaubild:vers-newsletter -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Vom Entwurf zur Auswertung">
 <div class="sb-kopf">Schaubild · Vom Entwurf zur Auswertung</div>
 <ol class="fluss c4">
-	<li class="du"><b>Einmal einrichten</b><span>Absender, Rücklaufadresse, Mailserver-Zugang, Fußzeile</span></li>
-	<li class="du"><b>Sendung schreiben</b><span>Segment, Betreff, Text; Entwurf speichern</span></li>
+	<li class="du"><b>Einstellungen</b><span>Absender, Rücklaufadresse, Mailserver-Zugang, Fußzeile</span></li>
+	<li class="du"><b>Neue Sendung</b><span>Segment, Betreff, Text; Vorschau und Entwurf speichern</span></li>
 	<li class="du"><b>Testmail an dich</b><span>Text, Links und Fußzeile prüfen</span></li>
 	<li class="du"><b>Versand starten</b><span>mit Rückfrage</span></li>
 	<li class="erp"><b>Pakete alle 5 Minuten</b><span>je Mail Abmeldelink, UTM-Links, Abgemeldete werden übersprungen</span></li>
-	<li class="ok"><b>Abgemeldete bleiben draußen</b><span>auch mitten in einer Sendung</span></li>
+	<li class="ok"><b>Sendungen</b><span>Status und Fortschritt, nächstes Paket auf Knopfdruck</span></li>
 	<li class="erp"><b>Auswertung</b><span>gesendet, Fehler, abgemeldet, Bestellungen und Umsatz je Sendung</span></li>
 </ol>
 <p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ok">Ergebnis</span></p>
 </figure>
 <!-- /schaubild:vers-newsletter -->
 
-<p>Der Newsletter geht an alle, die sich im Shop angemeldet und die Anmeldung per Link bestätigt haben (Double-Opt-in). Du brauchst kein Zusatz-Plugin wie WP Mail SMTP: Das ERP sendet über seinen eigenen Mailserver-Zugang.</p>
+<p>Der Newsletter geht an alle, die sich im Shop angemeldet und die Anmeldung per Link bestätigt haben (Double-Opt-in). Du brauchst kein Zusatz-Plugin wie WP Mail SMTP: Das ERP sendet über seinen eigenen Mailserver-Zugang. Der Bereich <strong>Newsletter</strong> hat fünf Seiten: <strong>Sendungen</strong>, <strong>Neue Sendung</strong>, <strong>Empfänger</strong>, <strong>Auswertung</strong> und <strong>Einstellungen</strong>.</p>
 
 <h3>Einmal einrichten: Einstellungen</h3>
 <ol class="schritte">
-	<li>Öffne <strong>Verkauf → Newsletter → Einstellungen</strong>.</li>
+	<li>Öffne <strong>Newsletter → Einstellungen</strong>.</li>
 	<li>Trage <strong>Absendername</strong> und <strong>Absenderadresse</strong> ein. Die Adresse soll zur Domain deines Mailservers gehören.</li>
 	<li>Trage bei <strong>Rücklaufadresse</strong> die Adresse ein, an die Fehlermeldungen unzustellbarer Mails gehen (zum Beispiel <code>bounces@lindenweg16.de</code>).</li>
 	<li>Schreibe in die <strong>Fußzeile</strong> Name und Anschrift wie im Impressum.</li>
@@ -3162,20 +3162,22 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h3>Eine Sendung schreiben und senden</h3>
 <ol class="schritte">
-	<li>Öffne den Reiter <strong>Neue Sendung</strong>.</li>
+	<li>Öffne <strong>Newsletter → Neue Sendung</strong>.</li>
 	<li>Wähle das <strong>Segment</strong>: alle Abonnenten, nur Händler (Adresse steht bei den B2B-Kontakten) oder nur Endkunden. Die Zahl dahinter zeigt, wie viele Empfänger es sind.</li>
-	<li>Schreibe <strong>Betreff</strong> und <strong>Text</strong>. Eine Leerzeile beginnt einen neuen Absatz.</li>
+	<li>Schreibe <strong>Betreff</strong> und <strong>Text</strong>. Eine Leerzeile beginnt einen neuen Absatz. Rechts siehst du die Vorschau der fertigen Mail.</li>
 	<li>Klicke <strong>Entwurf speichern</strong>, damit nichts verloren geht.</li>
 	<li>Trage deine Adresse ein und klicke <strong>Testmail senden</strong>. Prüfe Text, Links und Fußzeile.</li>
 	<li>Klicke <strong>Speichern und Versand starten</strong> und bestätige die Rückfrage.</li>
 </ol>
-<p>Der Versand läuft in <strong>Paketen</strong>: Standard sind 20 Mails alle 5 Minuten. Du kannst die Seite schließen. Willst du sofort das nächste Paket, klicke in der Liste <strong>Nächstes Paket jetzt senden</strong>. Die Paketgröße änderst du in den Einstellungen.</p>
+<p>Die Mail erscheint im gleichen Design wie alle anderen Mails des Shops, mit Kopf, Farben und Fuß. Darunter stehen der Abmeldelink und deine Fußzeile aus den Einstellungen.</p>
+<p>Der Versand läuft in <strong>Paketen</strong>: Standard sind 20 Mails alle 5 Minuten. Du kannst die Seite schließen. Auf der Seite <strong>Sendungen</strong> siehst du Status und Fortschritt. Willst du sofort das nächste Paket, klicke dort <strong>Nächstes Paket jetzt senden</strong>. Die Paketgröße änderst du in den Einstellungen.</p>
 
-<h3>Abmeldung und Einwilligung</h3>
-<p>Jede Mail enthält unten einen persönlichen <strong>Abmeldelink</strong> und den Kopfzeilen-Hinweis, den Mailprogramme als Abmelde-Knopf zeigen. Wer sich abmeldet, bekommt nichts mehr; auch nicht aus einer Sendung, die gerade läuft. Den Nachweis der Einwilligung bildet das Datum der Bestätigung beim Double-Opt-in. Das ERP speichert keine IP-Adresse.</p>
+<h3>Empfänger, Abmeldung und Einwilligung</h3>
+<p>Die Seite <strong>Empfänger</strong> listet alle Abonnenten mit Segment und dem Datum der Bestätigung. Dieses Datum ist der Nachweis der Einwilligung. Du kannst die Liste suchen, als CSV herunterladen und eine Adresse von Hand abmelden. Eine IP-Adresse speichert das ERP nicht.</p>
+<p>Jede Mail enthält unten einen persönlichen <strong>Abmeldelink</strong> und den Kopfzeilen-Hinweis, den Mailprogramme als Abmelde-Knopf zeigen. Wer sich abmeldet, bekommt nichts mehr; auch nicht aus einer Sendung, die gerade läuft.</p>
 
 <h3>Auswertung und Umsatz</h3>
-<p>Die Liste zeigt je Sendung: gesendet, Fehler, seither abgemeldet, Bestellungen und Umsatz. Links auf deine Website bekommen automatisch die Angaben <code>utm_source=newsletter</code>, <code>utm_medium=email</code> und eine eigene <code>utm_campaign</code> je Sendung. Der Umsatz zählt bezahlte Bestellungen, bei denen WooCommerce diese Kampagne als Herkunft gespeichert hat, nach Erstattungen. Öffnungen und Klicks werden bewusst nicht verfolgt.</p>
+<p>Die Seite <strong>Auswertung</strong> zeigt je Sendung: gesendet, Fehler, seither abgemeldet, Bestellungen, Umsatz und Umsatz je 100 Mails. Links auf deine Website bekommen automatisch die Angaben <code>utm_source=newsletter</code>, <code>utm_medium=email</code> und eine eigene <code>utm_campaign</code> je Sendung. Der Umsatz zählt bezahlte Bestellungen, bei denen WooCommerce diese Kampagne als Herkunft gespeichert hat, nach Erstattungen. Öffnungen und Klicks werden bewusst nicht verfolgt.</p>
 <p>Die Liste der Empfänger je Sendung löscht das ERP 90 Tage nach dem Ende der Sendung.</p>
 
 <h2 id="vers-plaetze"><span class="nr">B.19</span> Lagerplätze, Etiketten und Scannen</h2>
@@ -6563,7 +6565,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.137.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.138.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

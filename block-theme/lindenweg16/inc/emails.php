@@ -756,6 +756,11 @@ function lindenweg16_email_erp_html( $html, string $text, string $subject = '', 
 		return $html;
 	}
 
+	// Fertiges HTML (Newsletter): kommt schon als HTML und wird nur ins Layout gesetzt.
+	if ( is_array( $context ) && ! empty( $context['html_body'] ) ) {
+		return lindenweg16_email_wrap( $subject, (string) $context['html_body'] );
+	}
+
 	// Persönliche Mail aus der Mailbox: Text, darunter Signatur, darunter das Zitat.
 	if ( is_array( $context ) && ! empty( $context['personal'] ) ) {
 		$body = lindenweg16_email_text_to_html( $text )
