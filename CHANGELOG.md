@@ -10,6 +10,7 @@ und im Abschnitt „Umsetzungsstand“ der README.
 ## [0.140.1] – 2026-12-16
 
 ### Geändert: Produktionsworkflow
+- Montageaufträge zeigen ihre automatisch erzeugte Materialliste direkt beim Auftrag; Entnahmen lassen sich dort abhaken.
 - Werkstatt zeigt anstehende und laufende Platten mit Druckfortschritt. Die Detailplanung öffnet sich über „Planung“.
 - Kundenbedarfe zeigen die zugehörigen Bestellnummern. Die Mengen ergeben sich aus dem bestehenden Bedarfsplan; sie reservieren keinen Bestand pro Auftrag.
 
