@@ -2972,6 +2972,68 @@
 	}
 
 	function viewWorkflow() {
+		var plan = can('fertigung.workflow.plan');
+		var view = 'werkstatt';
+		var data = null;
+		var demand = null;
+		pageHead('Produktion', 'Die nächsten Schritte für deine Werkstatt.', null);
+		var tabs = h('div', { class: 'label-area', style: 'margin-bottom:16px' });
+		var body = h('div');
+		el.view.appendChild(tabs);
+		el.view.appendChild(body);
+
+		function select(name) {
+			view = name;
+			paint();
+		}
+		function paint() {
+			tabs.textContent = '';
+			[['werkstatt', 'Werkstatt'], ['auftraege', 'Kundenaufträge'], ['planung', 'Planung']].forEach(function (item) {
+				if (item[0] !== 'werkstatt' && !plan) { return; }
+				tabs.appendChild(h('button', { type: 'button', class: 'btn' + (view === item[0] ? ' primary' : ''), 'aria-pressed': view === item[0] ? 'true' : 'false', onclick: function () { select(item[0]); } }, item[1]));
+			});
+			body.textContent = '';
+			if (!data) { paintSkeleton(body); return; }
+			if (view === 'planung') {
+				el.view.textContent = '';
+				viewWorkflowPlanning();
+				return;
+			}
+			if (view === 'auftraege') {
+				body.appendChild(h('h3', null, 'Kundenaufträge mit Fertigungsbedarf'));
+				body.appendChild(h('p', { class: 'muted small' }, 'Bedarf aus offenen Bestellungen. Mengen werden zusammengefasst; der Bestand ist nicht je Auftrag reserviert.'));
+				if (!demand) { body.appendChild(h('p', { class: 'muted' }, 'Bedarf wird geladen …')); return; }
+				var cards = demand.cards.filter(function (c) { return c.order_count > 0; });
+				if (!cards.length) { body.appendChild(h('p', { class: 'muted' }, 'Kein offener Druckbedarf aus Bestellungen.')); }
+				cards.forEach(function (c) {
+					body.appendChild(h('div', { class: 'row-card' },
+						h('div', { class: 'row-main' }, h('b', null, c.name), h('small', { class: 'muted' }, qty(c.qty) + ' Stück Druckbedarf · ' + c.order_count + (c.order_count === 1 ? ' Bestellung' : ' Bestellungen') + ' · Lager ' + qty(c.stock))),
+						h('button', { class: 'btn', type: 'button', onclick: function () { el.view.textContent = ''; viewWorkflowPlanning(); } }, 'In Planung öffnen')));
+				});
+				return;
+			}
+			var cols = data.columns;
+			var pending = cols.zu_melden.concat(cols.freigegeben);
+			body.appendChild(h('h3', null, 'Jetzt in der Werkstatt'));
+			if (!pending.length && !cols.im_druck.length) { body.appendChild(h('p', { class: 'muted' }, 'Gerade wartet keine Platte.')); }
+			pending.forEach(function (run) { body.appendChild(runCard(run, load, plan)); });
+			cols.im_druck.forEach(function (run) { body.appendChild(runCard(run, load, plan)); });
+			if (data.assembly && UI.assemblyLane) {
+				var assembly = h('div');
+				body.appendChild(assembly);
+				UI.assemblyLane(assembly, { board: data.assembly, cards: [], plan: false, demandLoaded: false, reload: load });
+			}
+		}
+		function load() {
+			return api('workflow', { cache: true }).then(function (d) { data = d; S.wf = d; S.skew = d.now - Date.now() / 1000; paint(); }).catch(function (e) { body.textContent = ''; body.appendChild(h('div', { class: 'notice warn' }, e.message)); });
+		}
+		paint();
+		load();
+		if (plan) { api('workflow/bedarf').then(function (d) { demand = d; paint(); }).catch(function (e) { toast(e.message, true); }); }
+		timers.push(poll(load, 60000));
+	}
+
+	function viewWorkflowPlanning() {
 		var data = null;
 		var demand = null;
 		var selected = {};
@@ -2983,7 +3045,7 @@
 			actions.push(h('button', { class: 'btn', type: 'button', onclick: openSettings }, ico('cog'), 'Einstellungen'));
 			actions.push(h('button', { class: 'btn primary', type: 'button', onclick: function () { openPlan(demand, selected, load); } }, 'Plan freigeben ▸'));
 		}
-		pageHead('Workflow', 'Vom Bedarf zum Bestand. Jede Karte hat einen nächsten Schritt.', actions);
+		actions.unshift(h('button', { class: 'btn', type: 'button', onclick: function () { el.view.textContent = ''; viewWorkflow(); } }, '← Werkstatt'));\n\t\tpageHead('Planung', 'Bedarf und Platten planen.', actions);
 
 		var alertBox = h('div');
 		var steps = h('ol', { class: 'steps' });
