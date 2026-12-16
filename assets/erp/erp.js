@@ -2957,7 +2957,7 @@
 			),
 			h('div', { class: 'muted', style: 'font-size:13px;margin-top:3px' }, line),
 			run.status === 'ruesten' || run.status === 'druckt' ? h('div', { class: 'muted small', style: 'margin-top:2px' }, itemsLine(run)) : null,
-			progress !== null ? h('div', { class: 'bar', role: 'progressbar', 'aria-valuenow': progress, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': 'Fortschritt Platte ' + run.id, style: 'margin-top:9px;height:9px' }, h('i', { style: 'width:' + progress + '%' })) : null,
+			progress !== null ? h('div', null, h('div', { class: 'bar', role: 'progressbar', 'aria-valuenow': progress, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': 'Fortschritt Platte ' + run.id, style: 'margin-top:9px;height:9px' }, h('i', { style: 'width:' + progress + '%' })), h('small', { class: 'muted' }, progress + ' % · ' + (live && live.progress !== null ? 'vom Drucker' : 'nach Zeit geschätzt'))) : null,
 			chips.length ? h('div', { class: 'chips' }, chips.map(function (c) { return h('span', { class: 'chip' }, c); })) : null,
 			h('div', { style: 'display:flex;gap:8px;margin-top:11px;flex-wrap:wrap' },
 				primary,
@@ -3007,7 +3007,7 @@
 				if (!cards.length) { body.appendChild(h('p', { class: 'muted' }, 'Kein offener Druckbedarf aus Bestellungen.')); }
 				cards.forEach(function (c) {
 					body.appendChild(h('div', { class: 'row-card' },
-						h('div', { class: 'row-main' }, h('b', null, c.name), h('small', { class: 'muted' }, qty(c.qty) + ' Stück Druckbedarf · ' + c.order_count + (c.order_count === 1 ? ' Bestellung' : ' Bestellungen') + ' · Lager ' + qty(c.stock))),
+						h('div', { class: 'row-main' }, h('b', null, c.name), h('small', { class: 'muted' }, qty(c.qty) + ' Stück Druckbedarf · ' + c.order_count + (c.order_count === 1 ? ' Bestellung' : ' Bestellungen') + ' · Lager ' + qty(c.stock) + (c.order_labels.length ? ' · ' + c.order_labels.join(', ') : ''))),
 						h('button', { class: 'btn', type: 'button', onclick: function () { el.view.textContent = ''; viewWorkflowPlanning(); } }, 'In Planung öffnen')));
 				});
 				return;
