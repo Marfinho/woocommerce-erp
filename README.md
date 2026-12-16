@@ -237,8 +237,7 @@ und die Papierformulare ab.
   die Kette gabelte sich, und die Prüfung meldete „mögliche Manipulation" –
   ein selbst verursachter Fehlalarm, der genauso aussieht wie der echte
   Fall. Beide Schritte hängen jetzt an einem Sperrschlüssel der Datenbank;
-  bekommt man ihn nicht, wird trotzdem geschrieben, denn ein fehlender
-  Protokolleintrag wäre schlimmer als ein prüfbarer Bruch. Die Prüfung
+  bei einem Sperrfehler wird der neue Eintrag abgelehnt und ein Fehler im Betriebsprotokoll erfasst. Die Prüfung
   trennt zudem *Kettenglied* von *Inhalt* und rechnet gegen den
   gespeicherten Vorgänger: Ein veränderter Satz erzeugt eine Meldung an
   seiner Zeile statt zehntausend Folgemeldungen, in denen er untergeht.
