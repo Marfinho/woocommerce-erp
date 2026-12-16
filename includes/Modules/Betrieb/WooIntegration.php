@@ -153,7 +153,11 @@ class WooIntegration {
 			$zurueck = Db::transaction(
 				static function () use ( $order, $order_id, $reason ) {
 					$count = 0;
-					foreach ( StockRepository::active_by_ref( 'wc_order', (int) $order_id ) as $movement ) {
+					$movements = StockRepository::active_by_ref( 'wc_order', (int) $order_id );
+					if ( ! is_array( $movements ) ) {
+						throw new \RuntimeException( 'Lagerbewegungen konnten nicht gelesen werden.' );
+					}
+					foreach ( $movements as $movement ) {
 						$result = StockRepository::void( (int) $movement['id'], $reason );
 						if ( ! $result['success'] ) {
 							throw new \RuntimeException( $result['message'] );
