@@ -68,11 +68,16 @@ class Purchase {
 	}
 
 	/**
-	 * Ist noch Ware unterwegs?
+	 * Noch ausstehende Bestellmenge, unabhängig vom Status.
 	 *
 	 * @param array $purchase Bestellung.
-	 * @return bool
+	 * @return float
 	 */
+	public static function remaining( array $purchase ) {
+		return max( 0.0, round( (float) $purchase['qty'] - (float) ( $purchase['received_qty'] ?? 0 ), 3 ) );
+	}
+
+	/** Ob noch Ware aus der Bestellung erwartet wird. */
 	public static function is_open( array $purchase ) {
 		return in_array( (string) $purchase['status'], self::OPEN_STATES, true );
 	}
@@ -161,7 +166,7 @@ class Purchase {
 				continue;
 			}
 
-			$summe += (float) $purchase['qty'];
+			$summe += self::remaining( $purchase );
 		}
 
 		return $summe;

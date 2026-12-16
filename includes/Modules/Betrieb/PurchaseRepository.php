@@ -13,6 +13,9 @@ namespace Lindenweg16\Modules\Betrieb;
 
 defined( 'ABSPATH' ) || exit;
 
+use Lindenweg16\Core\Db;
+use Lindenweg16\Core\Lock;
+
 /**
  * Datenzugriff für Nachbestellungen.
  */
@@ -114,7 +117,7 @@ class PurchaseRepository {
 	}
 
 	/**
-	 * Wareneingang buchen: Bestand erhöhen, Bestellung schliessen.
+	 * Wareneingang buchen und einen offenen Rest weiterführen.
 	 *
 	 * Die tatsächlich gelieferte Menge kann von der bestellten abweichen –
 	 * gebucht wird, was ankam, nicht was bestellt war.
@@ -126,6 +129,25 @@ class PurchaseRepository {
 	 * @return array {success, message}
 	 */
 	public static function receive( $id, $qty, $datum = '', array $extra = array() ) {
+		$lock = 'purchase_' . (int) $id;
+		if ( ! Lock::acquire( $lock ) ) {
+			return array( 'success' => false, 'message' => __( 'Diese Bestellung wird gerade bearbeitet.', 'lindenweg16' ) );
+		}
+
+		try {
+			return Db::transaction(
+				static function () use ( $id, $qty, $datum, $extra ) {
+					return self::receive_locked( $id, $qty, $datum, $extra );
+				}
+			);
+		} catch ( \RuntimeException $e ) {
+			return array( 'success' => false, 'message' => __( 'Wareneingang konnte nicht vollständig gespeichert werden. Bitte erneut versuchen.', 'lindenweg16' ) );
+		} finally {
+			Lock::release( $lock );
+		}
+	}
+
+	protected static function receive_locked( $id, $qty, $datum, array $extra ) {
 		global $wpdb;
 
 		$purchase = self::find( $id );
@@ -141,11 +163,19 @@ class PurchaseRepository {
 			);
 		}
 
-		$qty = (float) str_replace( ',', '.', (string) $qty );
-
-		if ( $qty <= 0 ) {
-			$qty = (float) $purchase['qty'];
+		$received = (float) $purchase['received_qty'];
+		if ( isset( $extra['expected_received'] ) && abs( $received - (float) $extra['expected_received'] ) >= 0.0005 ) {
+			return array( 'success' => false, 'message' => __( 'Inzwischen wurde bereits ein Wareneingang gebucht. Bitte die Bestellung neu laden.', 'lindenweg16' ) );
 		}
+
+		$raw = str_replace( ',', '.', trim( (string) $qty ) );
+		$qty = (float) $raw;
+		if ( ! preg_match( '/^\d+(?:\.\d{1,3})?$/D', $raw ) || $qty <= 0 || $received + $qty > 9999999 ) {
+			return array( 'success' => false, 'message' => __( 'Bitte eine gelieferte Menge größer als null eingeben.', 'lindenweg16' ) );
+		}
+		$total = round( $received + $qty, 3 );
+		$rest  = Purchase::remaining( array_merge( $purchase, array( 'received_qty' => $total ) ) );
+		$close = 0.0 === $rest || ! empty( $extra['close_remainder'] );
 
 		$datum = preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $datum ) ? $datum : gmdate( 'Y-m-d' );
 
@@ -155,7 +185,7 @@ class PurchaseRepository {
 		if ( 'filament' === $purchase['item_type'] ) {
 			$lot = FilamentRepository::validate(
 				array(
-					'lot_code'     => isset( $extra['lot_code'] ) && '' !== trim( (string) $extra['lot_code'] ) ? $extra['lot_code'] : 'B' . (int) $id . '-' . str_replace( '-', '', $datum ),
+					'lot_code'     => isset( $extra['lot_code'] ) && '' !== trim( (string) $extra['lot_code'] ) ? $extra['lot_code'] : 'B' . (int) $id . '-' . str_replace( '-', '', $datum ) . '-' . (int) round( $received * 1000 ),
 					'received_on'  => $datum,
 					'material'     => isset( $extra['material'] ) && '' !== trim( (string) $extra['material'] ) ? $extra['material'] : 'PETG',
 					'color'        => (string) $purchase['item_ref'],
@@ -171,9 +201,9 @@ class PurchaseRepository {
 		}
 
 		$data = array(
-			'status'       => 'geliefert',
+			'status'       => $close ? 'geliefert' : 'bestellt',
 			'received_on'  => $datum,
-			'received_qty' => $qty,
+			'received_qty' => $total,
 			'updated_at'   => current_time( 'mysql', true ),
 		);
 
@@ -184,9 +214,11 @@ class PurchaseRepository {
 		BetriebAudit::record( 'update', 'purchases', (int) $id, $purchase, $data, __( 'Wareneingang gebucht.', 'lindenweg16' ) );
 
 		if ( $lot ) {
-			FilamentRepository::insert( $lot['data'] );
+			if ( ! FilamentRepository::insert( $lot['data'] ) ) {
+				throw new \RuntimeException( 'Filamentcharge fehlt.' );
+			}
 		} elseif ( 'article' === $purchase['item_type'] ) {
-			StockRepository::book(
+			$movement = StockRepository::book(
 				array(
 					'article_id'    => (int) $purchase['item_id'],
 					'qty'           => $qty,
@@ -196,8 +228,15 @@ class PurchaseRepository {
 					'note'          => __( 'Wareneingang zur Bestellung', 'lindenweg16' ) . ' #' . (int) $id,
 				)
 			);
-		} else {
-			self::add_stock( $purchase['item_type'], (int) $purchase['item_id'], $qty );
+			if ( ! $movement ) {
+				throw new \RuntimeException( 'Lagerbewegung fehlt.' );
+			}
+		} elseif ( ! self::add_stock( $purchase['item_type'], (int) $purchase['item_id'], $qty ) ) {
+			throw new \RuntimeException( 'Bestand konnte nicht erhöht werden.' );
+		}
+
+		if ( $rest > 0 ) {
+			return array( 'success' => true, 'message' => sprintf( $close ? __( 'Wareneingang gebucht. Restmenge %s geschlossen.', 'lindenweg16' ) : __( 'Wareneingang gebucht. Restmenge %s bleibt offen.', 'lindenweg16' ), number_format_i18n( $rest, 3 ) ) );
 		}
 
 		return array(
@@ -255,7 +294,7 @@ class PurchaseRepository {
 			? $wpdb->prefix . 'lw16_supplies'
 			: $wpdb->prefix . 'lw16_components';
 
-		$wpdb->query(
+		return $wpdb->query(
 			$wpdb->prepare(
 				"UPDATE {$table} SET stock_qty = stock_qty + %f WHERE id = %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				(float) $qty,

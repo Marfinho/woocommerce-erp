@@ -197,7 +197,7 @@ class Tasks {
 					'title' => self::count_text( $n, __( '%d Bestellung kommissionieren', 'lindenweg16' ), __( '%d Bestellungen kommissionieren', 'lindenweg16' ) ),
 					'sub'   => __( 'Ware holen und scannen', 'lindenweg16' ),
 					'cta'   => __( 'Zum Kommissionieren', 'lindenweg16' ),
-					'href'  => '#/seite/versand',
+					'href'  => '#/seite/versand/pick',
 				);
 			}
 
@@ -209,7 +209,7 @@ class Tasks {
 					'title' => self::count_text( $n, __( '%d Paket packen und versenden', 'lindenweg16' ), __( '%d Pakete packen und versenden', 'lindenweg16' ) ),
 					'sub'   => __( 'Packen, Label, Versendet', 'lindenweg16' ),
 					'cta'   => __( 'Zum Versand', 'lindenweg16' ),
-					'href'  => '#/seite/versand',
+					'href'  => '#/seite/versand/packen',
 				);
 			}
 		}

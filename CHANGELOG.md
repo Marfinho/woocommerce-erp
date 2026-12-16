@@ -7,6 +7,14 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.139.1] – 2026-12-16
+
+### Geändert: Arbeitsabläufe in Werkstatt und Versand
+- Der ERP-Start prüft die angemeldete Person. Eingaben der Ist-Meldung bleiben beim Warten erhalten. Die Freigabe des Druckbetts steht vor der nächsten Platte am selben Drucker.
+- Montageaufträge können mit ausdrücklich gemeldeten 0 Gutteilen enden.
+- Teilwareneingänge buchen nur die gelieferte Menge. Der Rest bleibt in der Beschaffung offen, bis er geliefert oder geschlossen wird.
+- Der Packtisch bestätigt die Packliste vor dem Versand. Die Aufgaben unter Heute öffnen die passenden Versandspalten.
+
 ## [0.139.0] – 2026-12-16
 
 ### Behoben: Lagerstornos und Newsletter-Versand

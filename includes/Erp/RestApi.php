@@ -42,7 +42,7 @@ class RestApi {
 			array(
 				'methods'             => 'GET',
 				'callback'            => array( $this, 'bootstrap' ),
-				'permission_callback' => array( LiveViewer::class, 'can_open' ),
+				'permission_callback' => static function () { return LiveViewer::can_open(); },
 			)
 		);
 
@@ -133,6 +133,16 @@ class RestApi {
 			array(
 				'methods'             => 'GET',
 				'callback'            => array( $this, 'versand_order' ),
+				'permission_callback' => $this->needs( array( 'verkauf.versand' ) ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_V1,
+			'/erp/versand/(?P<id>\d+)/gepackt',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( $this, 'versand_gepackt' ),
 				'permission_callback' => $this->needs( array( 'verkauf.versand' ) ),
 			)
 		);
@@ -682,6 +692,12 @@ class RestApi {
 	 * @param WP_REST_Request $request Anfrage.
 	 * @return WP_REST_Response
 	 */
+	public function versand_gepackt( WP_REST_Request $request ) {
+		$result = Screens::mark_packed( (int) $request['id'], rest_sanitize_boolean( $request->get_param( 'reopen' ) ) );
+
+		return new WP_REST_Response( $result, $result['ok'] ? 200 : 422 );
+	}
+
 	public function versand_versendet( WP_REST_Request $request ) {
 		$result = Screens::mark_shipped( (int) $request['id'] );
 
@@ -1070,7 +1086,9 @@ class RestApi {
 			(int) $request['id'],
 			(string) $request->get_param( 'qty' ),
 			array(
-				'material' => sanitize_text_field( (string) $request->get_param( 'material' ) ),
+				'material'          => sanitize_text_field( (string) $request->get_param( 'material' ) ),
+				'expected_received' => $request->get_param( 'expected_received' ),
+				'close_remainder'   => rest_sanitize_boolean( $request->get_param( 'close_remainder' ) ),
 			)
 		);
 

@@ -415,9 +415,9 @@ class Assembly {
 				$r = WorkOrderRepository::pause( (int) $id );
 				break;
 			case 'fertig':
-				$qty = isset( $params['qty_done'] ) ? (float) str_replace( ',', '.', (string) $params['qty_done'] ) : 0.0;
+				$qty = isset( $params['qty_done'] ) ? \Lindenweg16\Erp\Pages\Lager::parse_qty( $params['qty_done'] ) : null;
 
-				if ( $qty < 0 || $qty > self::MAX_QTY ) {
+				if ( null === $qty || $qty < 0 || $qty > self::MAX_QTY ) {
 					return self::result( false, __( 'Bitte die fertige Stückzahl als Zahl eintragen, zum Beispiel 12.', 'lindenweg16' ), (int) $id, 422 );
 				}
 

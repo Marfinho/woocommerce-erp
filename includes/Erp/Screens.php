@@ -382,7 +382,8 @@ class Screens {
 		$row   = $rows ? $rows[0] : null;
 		$done  = 'completed' === $order->get_status();
 		$picked = OrderPicking::STATUS === $order->get_status();
-		$stage = $done ? 'done' : ( $picked ? ( $label ? 'send' : 'pack' ) : 'pick' );
+		$packed = $picked && (bool) $order->get_meta( '_lw16_erp_packed_at' );
+		$stage = $done ? 'done' : ( $picked ? ( $packed ? 'send' : 'pack' ) : 'pick' );
 
 		$entry = array(
 			'id'        => $id,
@@ -608,6 +609,28 @@ class Screens {
 	 * @param int $order_id Bestellung.
 	 * @return array {ok, message}
 	 */
+	public static function mark_packed( $order_id, $reopen = false ) {
+		$order = function_exists( 'wc_get_order' ) ? wc_get_order( (int) $order_id ) : null;
+		if ( ! $order || OrderPicking::STATUS !== $order->get_status() ) {
+			return array( 'ok' => false, 'message' => __( 'Bitte zuerst kommissionieren.', 'lindenweg16' ) );
+		}
+
+		if ( $reopen ) {
+			$order->delete_meta_data( '_lw16_erp_packed_at' );
+			$order->save_meta_data();
+			$order->add_order_note( __( 'Packliste zur erneuten Prüfung geöffnet.', 'lindenweg16' ) );
+			return array( 'ok' => true, 'message' => __( 'Packliste wieder geöffnet.', 'lindenweg16' ) );
+		}
+
+		if ( ! $order->get_meta( '_lw16_erp_packed_at' ) ) {
+			$order->update_meta_data( '_lw16_erp_packed_at', current_time( 'mysql', true ) );
+			$order->save_meta_data();
+			$order->add_order_note( __( 'Packliste geprüft und Paket als gepackt bestätigt.', 'lindenweg16' ) );
+		}
+
+		return array( 'ok' => true, 'message' => __( 'Gepackt. Das Paket kann jetzt als versendet gemeldet werden.', 'lindenweg16' ) );
+	}
+
 	public static function mark_shipped( $order_id ) {
 		$order = function_exists( 'wc_get_order' ) ? wc_get_order( (int) $order_id ) : null;
 
@@ -625,6 +648,10 @@ class Screens {
 
 		if ( OrderPicking::STATUS !== $order->get_status() ) {
 			return array( 'ok' => false, 'message' => __( 'Diese Bestellung ist nicht versandbereit (Status: ', 'lindenweg16' ) . wc_get_order_status_name( $order->get_status() ) . ').' );
+		}
+
+		if ( ! $order->get_meta( '_lw16_erp_packed_at' ) ) {
+			return array( 'ok' => false, 'message' => __( 'Bitte zuerst die Packliste prüfen und „Gepackt“ bestätigen.', 'lindenweg16' ) );
 		}
 
 		// Der Lagerabgang ist beim Kommissionieren gebucht; die Marke verhindert eine zweite Buchung.
@@ -658,7 +685,7 @@ class Screens {
 	 *
 	 * Labels: Stufe „Zu packen“ mit Vorschlag (DHL eingerichtet) und einem
 	 * Gewicht über 0 – ohne Gewicht entsteht kein gültiges Label.
-	 * Versendet: Stufe „Label da – zu versenden“.
+	 * Versendet: Stufe „Gepackt – zu versenden“.
 	 *
 	 * @param array  $entries Karten aus ship_entry().
 	 * @param string $art     labels oder versendet.
@@ -790,7 +817,7 @@ class Screens {
 	}
 
 	/**
-	 * Alle Karten „Label da – zu versenden“ als versendet melden.
+	 * Alle Karten „Gepackt – zu versenden“ als versendet melden.
 	 *
 	 * Je Bestellung derselbe Weg wie der Einzelknopf (Lagerabgang,
 	 * Status, Versandmail).
@@ -802,7 +829,7 @@ class Screens {
 		$wahl = self::stapel_auswahl( $data['orders'], 'versendet' );
 
 		if ( ! $wahl['ids'] ) {
-			return array( 'ok' => false, 'message' => __( 'Keine Bestellung mit Label wartet auf den Versand.', 'lindenweg16' ) );
+			return array( 'ok' => false, 'message' => __( 'Keine gepackte Bestellung wartet auf den Versand.', 'lindenweg16' ) );
 		}
 
 		$nummern = array();
@@ -1042,6 +1069,7 @@ class Screens {
 			return array( 'ok' => false, 'message' => __( 'Der Lagerabgang konnte nicht zurückgebucht werden. Bitte erneut versuchen.', 'lindenweg16' ) );
 		}
 
+		$order->delete_meta_data( '_lw16_erp_packed_at' );
 		OrderPicking::save_scans( $order, array() );
 		$order->delete_meta_data( OrderInserts::META_CHECKED );
 		$order->save();

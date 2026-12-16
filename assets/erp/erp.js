@@ -811,7 +811,7 @@
 			if (f.item.id === 'workflow') { return viewWorkflow(); }
 			if (f.item.id === 'druckfarm') { return viewFarm(f.item); }
 			if (f.item.id === 'auftraege') { return viewOrders(f.item); }
-			if (f.item.id === 'versand') { return viewShipping(f.item); }
+			if (f.item.id === 'versand') { return viewShipping(f.item, route().sub); }
 			if (f.item.id === 'einkauf') { return viewProcurement(); }
 			if (f.item.id === 'material') { return viewMaterial(f.item); }
 			if (f.item.id === 'artikel') { return viewProducts(f.item); }
@@ -1974,9 +1974,9 @@
 		}, 'Stornieren');
 	}
 
-	var SHIP_COLS = [['pick', 'Zu kommissionieren'], ['pack', 'Zu packen'], ['send', 'Label da – zu versenden'], ['done', 'Heute versendet']];
+	var SHIP_COLS = [['pick', 'Zu kommissionieren'], ['pack', 'Zu packen'], ['send', 'Gepackt – zu versenden'], ['done', 'Heute versendet']];
 
-	// Stapel: alle Labels der Spalte „Zu packen“ bzw. alle Karten „Label da“ als versendet – je Bestellung derselbe Weg wie der Einzelknopf.
+	// Stapel: Labels in „Zu packen“ bzw. alle Karten „Gepackt“ als versendet – je Bestellung derselbe Weg wie der Einzelknopf.
 	function shipBatchButton(stage, list, d, reload) {
 		var n, text, ask, path;
 		if (stage === 'pack') {
@@ -2008,7 +2008,7 @@
 		}, text);
 	}
 
-	function viewShipping(item) {
+	function viewShipping(item, focus) {
 		var beilBtn = h('button', { class: 'btn', type: 'button', onclick: function () { if (UI.beilagenEditor) { UI.beilagenEditor(UI, load); } } }, 'Beileger');
 		var priceBtn = can('finanzen.kosten') ? h('button', { class: 'btn', type: 'button', onclick: function () { if (UI.versandpreise) { UI.versandpreise(UI, load); } } }, 'Versandpreise') : null;
 		var testBtn = h('button', { class: 'btn', type: 'button', onclick: function (e) {
@@ -2034,12 +2034,13 @@
 			} else if (o.stage === 'pack') {
 				var form = shipLabelForm(o, d.dhl, d.label, load);
 				if (form) { actions.appendChild(form); }
-				actions.appendChild(shipManualNumber(o, load));
-				actions.appendChild(h('button', { class: 'btn primary', type: 'button', 'data-tour': 'versand-fertig', onclick: function (e) { shipDone(o, d, load, e.target); } }, 'Versendet ✓'));
+				if (o.label) { actions.appendChild(shipLabels(o, d.label, load)); }
+				actions.appendChild(h('a', { class: 'btn primary', href: '#/bestellung/' + o.id }, 'Packliste öffnen'));
 			} else if (o.stage === 'send') {
 				actions.appendChild(h('button', { class: 'btn primary', type: 'button', 'data-tour': 'versand-fertig', onclick: function (e) { shipDone(o, d, load, e.target); } }, 'Versendet ✓'));
 				actions.appendChild(shipLabels(o, d.label, load));
-				var more = shipLabelForm(o, d.dhl, d.label, load, true);
+				var more = shipLabelForm(o, d.dhl, d.label, load, !!o.label);
+				if (!o.label) { actions.appendChild(shipManualNumber(o, load)); }
 				if (more) { actions.appendChild(more); }
 			}
 
@@ -2061,7 +2062,8 @@
 			if (d.dhl.sandbox) { box.appendChild(h('div', { class: 'notice warn', style: 'margin-bottom:12px' }, 'DHL-Sandbox aktiv: Die Labels sehen echt aus, sind aber keine gültige Frankierung.')); }
 
 			var board = h('div', { class: 'board ship-board', 'data-tour': 'versand-board' });
-			SHIP_COLS.forEach(function (c) {
+			if (focus) { box.appendChild(h('a', { class: 'btn', href: '#/seite/versand' }, 'Alle Versandschritte')); }
+			SHIP_COLS.filter(function (c) { return focus === 'pick' ? c[0] === 'pick' : (focus === 'packen' ? c[0] === 'pack' || c[0] === 'send' : true); }).forEach(function (c) {
 				var list = d.orders.filter(function (o) { return o.stage === c[0]; });
 				var col = h('section', { class: 'col' }, h('h3', null, c[1], ' ', h('span', { class: 'count' }, String(list.length))));
 				var batch = shipBatchButton(c[0], list, d, load);
@@ -2118,12 +2120,32 @@
 				o.note ? h('div', { class: 'notice', style: 'margin-top:10px' }, 'Kundenhinweis: ' + o.note) : null
 			));
 
-			var list = h('div', { class: 'card' }, h('h3', null, 'Packliste'));
-			if (o.stage === 'pick') { box.appendChild(pickPanel(o, load)); } else o.items.forEach(function (it, i) {
-				var cb = h('input', { type: 'checkbox', id: 'pk-' + i, style: 'width:22px;height:22px' });
-				list.appendChild(h('label', { class: 'chk', for: 'pk-' + i, style: 'display:flex;gap:12px;align-items:center;padding:10px 0;font-size:17px' }, cb, h('b', null, it.qty + '×'), ' ' + it.name, it.sku ? h('small', { class: 'muted' }, ' ' + it.sku) : null));
-			});
-			if (o.stage !== 'pick') { box.appendChild(list); }
+			if (o.stage === 'pick') {
+				box.appendChild(pickPanel(o, load));
+			} else if (o.stage === 'pack') {
+				var list = h('div', { class: 'card' }, h('h3', null, 'Packliste'));
+				o.items.forEach(function (it, i) {
+					var cb = h('input', { type: 'checkbox', id: 'pk-' + i });
+					list.appendChild(h('label', { class: 'chk', for: 'pk-' + i, style: 'display:flex;gap:12px;padding:10px 0' },
+						cb, h('b', null, it.qty + '×'), it.name, it.sku ? h('small', { class: 'muted' }, it.sku) : null));
+				});
+				var confirmPacked = h('button', { class: 'btn primary', type: 'button', disabled: o.items.length > 0, onclick: function () {
+					confirmPacked.disabled = true;
+					api('versand/' + o.id + '/gepackt', { method: 'POST' }).then(function (r) { toast(r.message); load(); })
+						.catch(function (error) { confirmPacked.disabled = false; toast(error.message, true); });
+				} }, 'Gepackt bestätigen');
+				list.addEventListener('change', function () { confirmPacked.disabled = !!list.querySelector('input:not(:checked)'); });
+				list.appendChild(confirmPacked);
+				box.appendChild(list);
+			} else if (o.stage === 'send') {
+				box.appendChild(h('div', { class: 'notice' }, 'Packliste geprüft · Paket gepackt'));
+				box.appendChild(h('button', { class: 'btn', type: 'button', onclick: function (e) {
+					var button = e.currentTarget;
+					button.disabled = true;
+					api('versand/' + o.id + '/gepackt', { method: 'POST', body: { reopen: true } }).then(function (r) { toast(r.message); load(); })
+						.catch(function (error) { button.disabled = false; toast(error.message, true); });
+				} }, 'Packliste erneut prüfen'));
+			}
 
 			var act = h('div', { class: 'card ship-actions' });
 			if (o.stage === 'pick') {
@@ -2131,18 +2153,19 @@
 			} else if (o.stage === 'pack') {
 				var form = shipLabelForm(o, o.dhl, o.can_label, load);
 				if (form) { act.appendChild(form); }
+				if (o.label) { act.appendChild(shipLabels(o, o.can_label, load)); }
 				act.appendChild(shipManualNumber(o, load));
-				act.appendChild(h('button', { class: 'bigbtn go', type: 'button', 'data-tour': 'versand-fertig', onclick: function (e) { shipDone(o, null, function () { load(); }, e.target); } }, 'Versendet ✓'));
 			} else if (o.stage === 'send') {
 				act.appendChild(shipLabels(o, o.can_label, load));
-				var more2 = shipLabelForm(o, o.dhl, o.can_label, load, true);
+				var more2 = shipLabelForm(o, o.dhl, o.can_label, load, !!o.label);
+				if (!o.label) { act.appendChild(shipManualNumber(o, load)); }
 				if (more2) { act.appendChild(more2); }
 				act.appendChild(h('button', { class: 'bigbtn go', type: 'button', 'data-tour': 'versand-fertig', onclick: function (e) { shipDone(o, null, function () { load(); }, e.target); } }, 'Versendet ✓'));
 			} else {
 				act.appendChild(h('div', { class: 'notice' }, 'Versendet.'));
 			}
 			if (act) {
-				if (o.stage === 'pack') {
+				if (o.stage === 'pack' || o.stage === 'send') {
 					act.appendChild(h('button', { class: 'btn', type: 'button', onclick: function (e) {
 						if (!window.confirm('Kommissionieren zurücknehmen? Der Lagerabgang wird zurückgebucht.')) { return; }
 						e.target.disabled = true;
@@ -2202,7 +2225,8 @@
 
 	// Wareneingang zu einer offenen Bestellung.
 	function receiveForm(p, reload) {
-		var qtyIn = h('input', { class: 'field', type: 'text', inputmode: 'decimal', value: num(p.qty), 'aria-label': 'Gelieferte Menge in ' + p.unit, style: 'max-width:90px' });
+		var qtyIn = h('input', { class: 'field', type: 'text', inputmode: 'decimal', value: num(p.remaining), 'aria-label': 'Gelieferte Menge in ' + p.unit, style: 'max-width:90px' });
+		var close = h('input', { type: 'checkbox' });
 		var mat = p.type === 'filament' ? h('select', { class: 'field', 'aria-label': 'Material' }, ['PETG', 'PLA', 'ASA', 'ABS', 'TPU'].map(function (m) { return h('option', { value: m }, m); })) : null;
 
 		return h('form', {
@@ -2210,11 +2234,11 @@
 				e.preventDefault();
 				var btn = e.target.querySelector('button[type=submit]');
 				btn.disabled = true;
-				api('einkauf/' + p.id + '/eingang', { method: 'POST', body: { qty: qtyIn.value, material: mat ? mat.value : '' } })
+				api('einkauf/' + p.id + '/eingang', { method: 'POST', body: { qty: qtyIn.value, material: mat ? mat.value : '', expected_received: p.received || 0, close_remainder: close.checked } })
 					.then(function (r) { toast(r.message); reload(); })
 					.catch(function (er) { btn.disabled = false; toast(er.message, true); });
 			}
-		}, qtyIn, h('small', null, p.unit), mat, h('button', { class: 'btn primary', type: 'submit' }, 'Eingegangen ✓'));
+		}, qtyIn, h('small', null, p.unit + ' · offen: ' + num(p.remaining)), mat, h('label', null, close, ' Ausstehenden Rest schließen'), h('button', { class: 'btn primary', type: 'submit' }, 'Eingegangen ✓'));
 	}
 
 	function viewProcurement() {
@@ -3177,7 +3201,8 @@
 		var run = null;
 		var reasons = [];
 		var canPlan = false;
-		var report = null;
+		var reportPending = false;
+		var reportDraft = null;
 
 		function reloadFromServer() {
 			return api('runs/' + id, { cache: true }).then(function (r) {
@@ -3270,16 +3295,16 @@
 				box.appendChild(timeCard([['Rüstzeit', clock(setupSeconds(run, nowTs(), run.print)), setupNote(run)], ['Druckzeit', clock(nowTs() - run.print), 'läuft' + (run.print_src === 'drucker' ? ' · Zeit vom Drucker' : '')]]));
 				box.appendChild(setupEditButton());
 				if (run.file) { box.appendChild(h('a', { class: 'btn wide', href: run.file.url, style: 'margin-bottom:12px' }, ico('download'), '3MF herunterladen')); }
-				box.appendChild(h('div', { class: 'run-foot' }, bigButton('Druck fertig ▶', function () { act('druckende'); }), h('button', { class: 'btn wide', type: 'button', onclick: function () { report = true; run.status = 'zu_melden'; paint(); } }, 'Direkt Ist-Menge melden')));
+				box.appendChild(h('div', { class: 'run-foot' }, bigButton('Druck fertig ▶', function () { act('druckende'); }), h('button', { class: 'btn wide', type: 'button', onclick: function () { run.status = 'zu_melden'; paint(); } }, 'Direkt Ist-Menge melden')));
 			} else if (run.status === 'zu_melden') {
 				box.appendChild(timeCard([['Rüstzeit', clock(setupSeconds(run, nowTs(), run.print || run.print_end || nowTs())), setupNote(run)], ['Druckzeit', clock((run.print_end || nowTs()) - (run.print || nowTs())), (run.print_failed ? 'Druck fehlgeschlagen' : 'beendet') + (run.print_src === 'drucker' ? ' · Zeit vom Drucker' : '')]]));
 				box.appendChild(setupEditButton());
-				box.appendChild(reportForm());
+				reportDraft = reportDraft || reportForm();
+				box.appendChild(reportDraft);
 			} else if (run.status === 'erledigt') {
-				box.appendChild(doneCard());
 				// Nach dem Einlagern direkt weiterarbeiten: Die Platte kann hier
 				// freigegeben werden, ohne zurück zur Druckerübersicht zu springen.
-				if (run.bed && !run.bed.clear) {
+				if (!reportPending && run.bed && !run.bed.clear) {
 					var clearDoneBtn = h('button', { class: 'btn primary', type: 'button', onclick: function () {
 						clearDoneBtn.disabled = true;
 						api('runs/' + id + '/platte-frei', { method: 'POST' }).then(function (r) {
@@ -3294,6 +3319,7 @@
 						clearDoneBtn
 					));
 				}
+				box.appendChild(doneCard());
 			} else {
 				box.appendChild(h('div', { class: 'notice warn' }, 'Diese Platte wurde abgebrochen.'));
 			}
@@ -3439,7 +3465,7 @@
 				if (short && !reason.value) { toast('Bitte die Fehlerursache wählen.', true); return; }
 				submit.disabled = true;
 				runAct(id, 'melden', { items: items, lots: lotPick, rolls: rollPick, bins: binPick, note: noteField.value, failure_reason: short ? reason.value : 'keine' }).then(function (r) {
-					if (r && r.queued) { localAdvance(run, 'melden'); run.items = run.items.map(function (i) { return Object.assign({}, i, { ok: ok[i.article_id + '|' + i.color], scrap: i.qty - ok[i.article_id + '|' + i.color] }); }); toast('Offline vorgemerkt – wird gebucht, sobald die Verbindung zurück ist.'); paint(); return; }
+					if (r && r.queued) { reportPending = true; localAdvance(run, 'melden'); run.items = run.items.map(function (i) { return Object.assign({}, i, { ok: ok[i.article_id + '|' + i.color], scrap: i.qty - ok[i.article_id + '|' + i.color] }); }); toast('Offline vorgemerkt – wird gebucht, sobald die Verbindung zurück ist.'); paint(); return; }
 					run = r.run; run.fetched = Math.floor(Date.now() / 1000); run.summary = r.summary; paint();
 				}).catch(function (er) { submit.disabled = false; toast(er.message, true); });
 			});
@@ -3500,7 +3526,7 @@
 			}));
 			var times = h('div', { class: 'muted small' }, 'Rüsten ' + clock(setupSeconds(run, run.print || run.setup || 0, run.print || run.setup || 0)) + ' · Druck ' + clock((run.print_end || 0) - (run.print || 0)));
 
-			wrap.appendChild(h('div', { class: 'okmark' }, ico('check'), h('div', null, h('b', null, 'Platte ' + run.id + ' erledigt'), h('div', { class: 'muted' }, 'Im Lager eingebucht'))));
+			wrap.appendChild(h('div', { class: 'okmark' }, ico('check'), h('div', null, h('b', null, 'Platte ' + run.id + ' erledigt'), h('div', { class: 'muted' }, reportPending ? 'Offline vorgemerkt – Buchung steht noch aus' : 'Im Lager eingebucht'))));
 			wrap.appendChild(rows);
 			if (run.summary && run.summary.material && run.summary.material.length) {
 				wrap.appendChild(h('div', { class: 'card summary' }, run.summary.material.map(function (m) {
@@ -3509,10 +3535,11 @@
 			}
 			wrap.appendChild(times);
 
+			if (reportPending || (run.bed && !run.bed.clear)) { return wrap; }
 			var next = h('div', { style: 'margin-top:14px' });
 			wrap.appendChild(next);
 			api('workflow', { cache: true }).then(function (d) {
-				var n = d.columns.freigegeben.filter(function (r) { return r.id !== run.id; })[0];
+				var n = d.columns.freigegeben.filter(function (r) { return run.printer_key && r.id !== run.id && r.printer_key === run.printer_key; })[0];
 				if (!n) { return; }
 				next.appendChild(h('div', { class: 'card dark' }, h('div', { class: 'eyebrow' }, 'Dein Nächstes'), h('div', { class: 'big-title' }, 'Platte ' + n.id), h('div', null, itemsLine(n))));
 				next.appendChild(h('a', { class: 'bigbtn', href: '#/platte/' + n.id, style: 'text-decoration:none;display:block;text-align:center;margin-top:12px' }, 'Platte ' + n.id + ' vorbereiten ▶'));
@@ -3523,7 +3550,15 @@
 		reloadFromServer();
 		timers.push(poll(function () {
 			if (!run) { return; }
-			if (run.status === 'ruesten' || run.status === 'druckt') { reloadFromServer(); } else if (run.status === 'zu_melden' && report) { /* Eingabe nicht überschreiben */ } else { paint(); }
+			if (reportPending && navigator.onLine) {
+				api('runs/' + id).then(function (r) {
+					if (!r.run || r.run.status !== 'erledigt') { return; }
+					reportPending = false;
+					run = r.run;
+					run.fetched = Math.floor(Date.now() / 1000);
+					paint();
+				}).catch(function () {});
+			} else if (run.status === 'ruesten' || run.status === 'druckt') { reloadFromServer(); } else if (run.status === 'zu_melden') { /* Eingabe nicht überschreiben */ } else { paint(); }
 		}, 60000));
 	}
 

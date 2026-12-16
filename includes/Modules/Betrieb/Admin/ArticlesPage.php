@@ -535,7 +535,8 @@ class ArticlesPage {
 			$result = PurchaseRepository::receive(
 				$id,
 				isset( $input['received_qty'] ) ? $input['received_qty'] : 0,
-				isset( $input['received_on'] ) ? $input['received_on'] : ''
+				isset( $input['received_on'] ) ? $input['received_on'] : '',
+				array( 'expected_received' => $input['expected_received'] ?? null, 'close_remainder' => ! empty( $input['close_remainder'] ) )
 			);
 		}
 
@@ -1603,8 +1604,10 @@ class ArticlesPage {
 			printf( '<input type="hidden" name="purchase_id" value="%d" />', (int) $purchase['id'] );
 			printf(
 				'<input type="text" name="received_qty" value="%s" size="5" /> ',
-				esc_attr( number_format( (float) $purchase['qty'], 0, '.', '' ) )
+				esc_attr( (string) Purchase::remaining( $purchase ) )
 			);
+			printf( '<input type="hidden" name="expected_received" value="%s" />', esc_attr( (string) (float) $purchase['received_qty'] ) );
+			echo '<label><input type="checkbox" name="close_remainder" value="1"> ' . esc_html__( 'Rest schließen', 'lindenweg16' ) . '</label> ';
 			printf( '<button class="button button-small">%s</button> ', esc_html__( 'eingegangen', 'lindenweg16' ) );
 			printf(
 				'<button class="button-link delete" name="cancel" value="1" onclick="return confirm(\'%s\')">%s</button>',
@@ -1616,7 +1619,7 @@ class ArticlesPage {
 		}
 
 		echo '</tbody></table>';
-		echo '<p class="description">' . esc_html__( 'Der Wareneingang erhöht den Bestand um die tatsächlich gelieferte Menge – nicht um die bestellte. Er lässt sich je Bestellung nur einmal buchen.', 'lindenweg16' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Der Wareneingang erhöht den Bestand um die tatsächlich gelieferte Menge – nicht um die bestellte. Eine Teillieferung lässt die Restmenge offen, außer du schließt sie ausdrücklich.', 'lindenweg16' ) . '</p>';
 	}
 
 	/**
