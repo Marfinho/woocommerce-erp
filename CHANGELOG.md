@@ -10,8 +10,8 @@ und im Abschnitt „Umsetzungsstand“ der README.
 ## [0.139.0] – 2026-12-16
 
 ### Behoben: Lagerstornos und Newsletter-Versand
-- Lagerbewegungen melden ein fehlgeschlagenes Gegenbuchungs-INSERT jetzt als Fehler. Eine Bestellung verliert ihre Buchungsmarke bei einem unvollständigen Storno nicht; bereits ausgeglichene Bewegungen werden bei einem erneuten Lauf ausgelassen.
-- Gleichzeitige Stornos derselben Lagerbewegung und gleichzeitige Newsletter-Pakete werden mit Datenbanksperren serialisiert.
+- Lagerbewegungen melden ein fehlgeschlagenes Gegenbuchungs-INSERT jetzt als Fehler. Die Rückbuchung einer WooCommerce-Bestellung läuft in einer Transaktion. Bei einem Fehler bleiben Buchungsmarke und Kommissionierstatus erhalten.
+- Gleichzeitige Lagerstornos derselben Bewegung werden über eine Zeilensperre serialisiert. Newsletter-Pakete verwenden eine benannte Datenbanksperre.
 - Hashketten brechen den Insert bei einer belegten Sperre ab, statt mit demselben Vorgänger weiterzuschreiben. Neue Hashes verwenden eine versionierte, eindeutige JSON-Kodierung; ältere Einträge bleiben mit Version 1 prüfbar.
 
 ### Geändert: Produktionsablauf nach dem Einlagern
