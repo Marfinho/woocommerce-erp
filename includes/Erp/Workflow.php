@@ -267,6 +267,7 @@ class Workflow {
 				'stock'      => $row['stock'],
 				'chips'      => array_values( array_unique( $chips ) ),
 				'order_count' => isset( $row['sources']['bestellung']['labels'] ) ? count( $row['sources']['bestellung']['labels'] ) : 0,
+				'order_labels' => isset( $row['sources']['bestellung']['labels'] ) ? array_values( $row['sources']['bestellung']['labels'] ) : array(),
 				'has_model'  => $revision && ! empty( $revision['model_file'] ) && 'modell' === $revision['model_kind'],
 			);
 		}
