@@ -189,7 +189,7 @@ class Installer {
 	 * DB_VERSION 74: Hashketten-Tabellen erhalten hash_version; neue Einträge
 	 * nutzen eine eindeutige JSON-Kodierung, bestehende Ketten bleiben Version 1.
 	 */
-	const DB_VERSION = '74';
+	const DB_VERSION = '75';
 
 	/**
 	 * Aktivierungsroutine.

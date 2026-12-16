@@ -7,6 +7,14 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.140.0] – 2026-12-16
+
+### Geändert: Arbeitsliste, Auftragsakte und Klärfälle
+- Heute verlinkt auf konkrete Bestellungen und offene Klärfälle der eigenen Rolle.
+- Die Auftragsakte zeigt Ware, Bearbeitungsstand, erkennbare Fehlmengen und passende Druckplatten oder Einkäufe. Ein Bestandsvergleich reserviert noch keine Ware.
+- Klärfälle an Bestellungen, Platten und Einkäufen können übernommen, mit Lösung geschlossen und erneut geöffnet werden.
+- Versandansicht und Versandaktionen nutzen dieselben Regeln für Kommissionieren, Packen und Versand.
+
 ## [0.139.1] – 2026-12-16
 
 ### Geändert: Arbeitsabläufe in Werkstatt und Versand

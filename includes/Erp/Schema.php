@@ -29,6 +29,22 @@ class Schema {
 	public static function tables( $p, $charset_collate ) {
 		$t = array();
 
+		$t[] = "CREATE TABLE {$p}process_cases (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			kind VARCHAR(20) NOT NULL,
+			object_id BIGINT UNSIGNED NOT NULL,
+			reason VARCHAR(30) NOT NULL,
+			note TEXT NOT NULL,
+			status VARCHAR(20) NOT NULL DEFAULT 'offen',
+			owner_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+			created_by BIGINT UNSIGNED NOT NULL,
+			resolution TEXT NULL,
+			updated_at DATETIME NOT NULL,
+			PRIMARY KEY  (id),
+			KEY context (kind,object_id,id),
+			KEY attention (kind,owner_id,status,updated_at)
+		) {$charset_collate};";
+
 		$t[] = "CREATE TABLE {$p}runs (
 			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			batch VARCHAR(20) NOT NULL DEFAULT '',

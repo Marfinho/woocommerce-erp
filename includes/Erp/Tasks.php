@@ -39,6 +39,9 @@ class Tasks {
 	public static function ranks() {
 		return array(
 			'melden'    => 1,
+			'klaerfall' => 1.5,
+			'auftrag'   => 3.75,
+			'platte_raeumen' => 1.25,
 			'ruesten'   => 2,
 			'montage'   => 3,
 			'kommissionieren' => 4,
@@ -356,9 +359,44 @@ class Tasks {
 			);
 		}
 
+		if ( ! $everything ) {
+			$tasks = array_merge( $tasks, self::beds_waiting(), ProcessCases::tasks(), OrderProcess::tasks() );
+		}
 		self::$everything = false;
 
 		return self::sort( $tasks );
+	}
+
+	/**
+	 * Fertige Druckbetten, deren Räumung noch bestätigt werden muss.
+	 */
+	private static function beds_waiting() {
+		if ( ! Access::can( 'fertigung.workflow' ) ) {
+			return array();
+		}
+		$tasks = array();
+		$seen = array();
+		foreach ( RunRepository::done_today() as $run ) {
+			$key = (string) $run['bambu_printer'];
+			if ( '' === $key || isset( $seen[ $key ] ) ) {
+				continue;
+			}
+			$seen[ $key ] = true;
+			$printer = \Lindenweg16\Modules\Betrieb\Bambu\BambuPrinterRepository::find_by_printer_id( $key );
+			if ( ! $printer || ! \Lindenweg16\Modules\Betrieb\Bambu\BambuPrinterRepository::is_online( $printer )
+				|| \Lindenweg16\Modules\Betrieb\Bambu\BambuPrinterRepository::bed_is_clear( $printer )
+				|| 'finish' !== strtolower( (string) $printer->status ) ) {
+				continue;
+			}
+			$tasks[] = array(
+				'kind' => 'platte_raeumen',
+				'title' => 'Druckbett räumen · ' . $printer->name,
+				'sub' => 'Druck beendet. Das Druckbett ist noch nicht freigegeben.',
+				'cta' => 'Platte öffnen',
+				'href' => '#/platte/' . (int) $run['id'],
+			);
+		}
+		return $tasks;
 	}
 
 	/**

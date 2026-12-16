@@ -380,10 +380,7 @@ class Screens {
 		$label = DhlLabelRepository::for_order( $id );
 		$rows  = DhlTracking::rows_for_order( $id );
 		$row   = $rows ? $rows[0] : null;
-		$done  = 'completed' === $order->get_status();
-		$picked = OrderPicking::STATUS === $order->get_status();
-		$packed = $picked && (bool) $order->get_meta( '_lw16_erp_packed_at' );
-		$stage = $done ? 'done' : ( $picked ? ( $packed ? 'send' : 'pack' ) : 'pick' );
+		$stage = OrderProcess::stage( $order );
 
 		$entry = array(
 			'id'        => $id,
@@ -611,19 +608,19 @@ class Screens {
 	 */
 	public static function mark_packed( $order_id, $reopen = false ) {
 		$order = function_exists( 'wc_get_order' ) ? wc_get_order( (int) $order_id ) : null;
-		if ( ! $order || OrderPicking::STATUS !== $order->get_status() ) {
+		if ( ! $order || ! in_array( OrderProcess::stage( $order ), array( ProcessState::CAN_PACK, ProcessState::CAN_SHIP ), true ) ) {
 			return array( 'ok' => false, 'message' => __( 'Bitte zuerst kommissionieren.', 'lindenweg16' ) );
 		}
 
 		if ( $reopen ) {
-			$order->delete_meta_data( '_lw16_erp_packed_at' );
+			$order->delete_meta_data( OrderProcess::PACKED );
 			$order->save_meta_data();
 			$order->add_order_note( __( 'Packliste zur erneuten Prüfung geöffnet.', 'lindenweg16' ) );
 			return array( 'ok' => true, 'message' => __( 'Packliste wieder geöffnet.', 'lindenweg16' ) );
 		}
 
-		if ( ! $order->get_meta( '_lw16_erp_packed_at' ) ) {
-			$order->update_meta_data( '_lw16_erp_packed_at', current_time( 'mysql', true ) );
+		if ( ! $order->get_meta( OrderProcess::PACKED ) ) {
+			$order->update_meta_data( OrderProcess::PACKED, current_time( 'mysql', true ) );
 			$order->save_meta_data();
 			$order->add_order_note( __( 'Packliste geprüft und Paket als gepackt bestätigt.', 'lindenweg16' ) );
 		}
@@ -638,19 +635,20 @@ class Screens {
 			return array( 'ok' => false, 'message' => __( 'Bestellung nicht gefunden.', 'lindenweg16' ) );
 		}
 
-		if ( 'completed' === $order->get_status() ) {
+		$stage = OrderProcess::stage( $order );
+		if ( 'done' === $stage ) {
 			return array( 'ok' => true, 'message' => __( 'Schon als versendet gemeldet.', 'lindenweg16' ) );
 		}
 
-		if ( in_array( $order->get_status(), array( 'processing', 'on-hold' ), true ) ) {
+		if ( ProcessState::CAN_PICK === $stage ) {
 			return array( 'ok' => false, 'message' => __( 'Diese Bestellung ist noch nicht kommissioniert. Erst die Ware scannen und „Kommissioniert“ melden.', 'lindenweg16' ) );
 		}
 
-		if ( OrderPicking::STATUS !== $order->get_status() ) {
+		if ( 'blocked' === $stage ) {
 			return array( 'ok' => false, 'message' => __( 'Diese Bestellung ist nicht versandbereit (Status: ', 'lindenweg16' ) . wc_get_order_status_name( $order->get_status() ) . ').' );
 		}
 
-		if ( ! $order->get_meta( '_lw16_erp_packed_at' ) ) {
+		if ( ProcessState::CAN_SHIP !== $stage ) {
 			return array( 'ok' => false, 'message' => __( 'Bitte zuerst die Packliste prüfen und „Gepackt“ bestätigen.', 'lindenweg16' ) );
 		}
 
@@ -1069,7 +1067,7 @@ class Screens {
 			return array( 'ok' => false, 'message' => __( 'Der Lagerabgang konnte nicht zurückgebucht werden. Bitte erneut versuchen.', 'lindenweg16' ) );
 		}
 
-		$order->delete_meta_data( '_lw16_erp_packed_at' );
+		$order->delete_meta_data( OrderProcess::PACKED );
 		OrderPicking::save_scans( $order, array() );
 		$order->delete_meta_data( OrderInserts::META_CHECKED );
 		$order->save();
