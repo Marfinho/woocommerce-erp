@@ -127,18 +127,18 @@ class WooIntegration {
 	 */
 	public function reverse_stock( $order_id, $force = false ) {
 		if ( ! StockOwnership::is_active() || ( true !== $force && ! (int) Settings::get( 'betrieb_storno_lager', 1 ) ) || ! function_exists( 'wc_get_order' ) ) {
-			return;
+			return true;
 		}
 
 		if ( ! Lock::acquire( 'wc_stock_' . (int) $order_id, 10 ) ) {
-			return;
+			return false;
 		}
 
 		try {
 			$order = wc_get_order( (int) $order_id );
 
 			if ( ! $order || ! $order->get_meta( self::META_BOOKED ) ) {
-				return;
+				return (bool) $order;
 			}
 
 			$reason = sprintf(
@@ -150,17 +150,28 @@ class WooIntegration {
 			if ( true === $force ) {
 				$reason = __( 'Kommissionieren zurückgenommen', 'lindenweg16' );
 			}
-			$zurueck = 0;
+			$zurueck = Db::transaction(
+				static function () use ( $order, $order_id, $reason ) {
+					$count = 0;
+					$movements = StockRepository::active_by_ref( 'wc_order', (int) $order_id );
+					if ( ! is_array( $movements ) ) {
+						throw new \RuntimeException( 'Lagerbewegungen konnten nicht gelesen werden.' );
+					}
+					foreach ( $movements as $movement ) {
+						$result = StockRepository::void( (int) $movement['id'], $reason );
+						if ( ! $result['success'] ) {
+							throw new \RuntimeException( $result['message'] );
+						}
+						++$count;
+					}
+					$order->delete_meta_data( self::META_BOOKED );
+					$order->save_meta_data();
 
-			foreach ( StockRepository::by_ref( 'wc_order', (int) $order_id ) as $movement ) {
-				$result = StockRepository::void( (int) $movement['id'], $reason );
-				if ( $result['success'] ) {
-					$zurueck++;
+					return $count;
 				}
-			}
+			);
 
-			Log::attention( 'lager', 'Bestellung #' . (int) $order_id . ' storniert: ' . $zurueck . ' Lagerbewegung(en) zurückgebucht', array( 'order_id' => (int) $order_id ) );
-			$order->delete_meta_data( self::META_BOOKED );
+			Log::attention( 'lager', 'Lagerabgänge zurückgebucht.', array( 'order_id' => (int) $order_id, 'anzahl' => $zurueck ) );
 			$order->add_order_note(
 				sprintf(
 					/* translators: %d: Anzahl Bewegungen. */
@@ -168,7 +179,10 @@ class WooIntegration {
 					$zurueck
 				)
 			);
-			$order->save();
+			return true;
+		} catch ( \Throwable $e ) {
+			Log::critical( 'lager', 'Lagerstorno nicht abgeschlossen: ' . $e->getMessage(), array( 'order_id' => (int) $order_id ) );
+			return false;
 		} finally {
 			Lock::release( 'wc_stock_' . (int) $order_id );
 		}

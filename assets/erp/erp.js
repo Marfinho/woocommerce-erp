@@ -3277,6 +3277,23 @@
 				box.appendChild(reportForm());
 			} else if (run.status === 'erledigt') {
 				box.appendChild(doneCard());
+				// Nach dem Einlagern direkt weiterarbeiten: Die Platte kann hier
+				// freigegeben werden, ohne zurück zur Druckerübersicht zu springen.
+				if (run.bed && !run.bed.clear) {
+					var clearDoneBtn = h('button', { class: 'btn primary', type: 'button', onclick: function () {
+						clearDoneBtn.disabled = true;
+						api('runs/' + id + '/platte-frei', { method: 'POST' }).then(function (r) {
+							toast(r.message);
+							if (r.run) { run = r.run; run.fetched = Math.floor(Date.now() / 1000); }
+							paint();
+						}).catch(function (e) { clearDoneBtn.disabled = false; toast(e.message, true); });
+					} }, 'Platte ist leer geräumt – freigeben');
+					box.appendChild(h('div', { class: 'card' },
+						h('b', null, 'Nächster Schritt am Drucker'),
+						h('div', { class: 'muted small', style: 'margin:4px 0 8px' }, 'Nach dem Abnehmen der Teile kannst du die Platte hier freigeben. Danach kann die Warteschlange den nächsten Druck starten.'),
+						clearDoneBtn
+					));
+				}
 			} else {
 				box.appendChild(h('div', { class: 'notice warn' }, 'Diese Platte wurde abgebrochen.'));
 			}

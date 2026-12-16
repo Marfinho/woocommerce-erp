@@ -185,8 +185,11 @@ class Installer {
 	 * DB_VERSION 73: kasse_positionen um zahlungsart (bar/karte); kasse_tage um umsatz_karte
 	 * (NULL = Tag vor der Zahlungsart) und karte_bank_tx_id (Gutschrift im Bankabgleich);
 	 * bank_transactions um gebuehr_beleg_id (Eigenbeleg für die Kartengebühr).
+	 *
+	 * DB_VERSION 74: Hashketten-Tabellen erhalten hash_version; neue Einträge
+	 * nutzen eine eindeutige JSON-Kodierung, bestehende Ketten bleiben Version 1.
 	 */
-	const DB_VERSION = '73';
+	const DB_VERSION = '74';
 
 	/**
 	 * Aktivierungsroutine.
@@ -480,6 +483,7 @@ class Installer {
 			storniert TINYINT(1) NOT NULL DEFAULT 0,
 			storno_von_id BIGINT UNSIGNED NULL,
 			storno_grund TEXT NULL,
+			hash_version SMALLINT UNSIGNED NOT NULL DEFAULT 1,
 			hash VARCHAR(64) NOT NULL DEFAULT '',
 			vorheriger_hash VARCHAR(64) NOT NULL DEFAULT '',
 			erstellt_am DATETIME NOT NULL,
@@ -506,6 +510,7 @@ class Installer {
 			storniert TINYINT(1) NOT NULL DEFAULT 0,
 			storno_von_id BIGINT UNSIGNED NULL,
 			storno_grund TEXT NULL,
+			hash_version SMALLINT UNSIGNED NOT NULL DEFAULT 1,
 			hash VARCHAR(64) NOT NULL DEFAULT '',
 			vorheriger_hash VARCHAR(64) NOT NULL DEFAULT '',
 			erstellt_am DATETIME NOT NULL,
@@ -715,6 +720,7 @@ class Installer {
 			payload_before_json LONGTEXT NULL,
 			payload_after_json LONGTEXT NULL,
 			grund VARCHAR(255) NULL,
+			hash_version SMALLINT UNSIGNED NOT NULL DEFAULT 1,
 			hash VARCHAR(64) NOT NULL DEFAULT '',
 			vorheriger_hash VARCHAR(64) NOT NULL DEFAULT '',
 			erstellt_am DATETIME NOT NULL,
@@ -785,6 +791,7 @@ class Installer {
 			referenz_id BIGINT UNSIGNED NULL,
 			storniert TINYINT(1) NOT NULL DEFAULT 0,
 			storno_von_id BIGINT UNSIGNED NULL,
+			hash_version SMALLINT UNSIGNED NOT NULL DEFAULT 1,
 			hash VARCHAR(64) NOT NULL DEFAULT '',
 			vorheriger_hash VARCHAR(64) NOT NULL DEFAULT '',
 			erstellt_von BIGINT UNSIGNED NULL,
@@ -809,6 +816,7 @@ class Installer {
 			xml_inhalt LONGTEXT NULL,
 			status VARCHAR(20) NOT NULL DEFAULT 'empfangen',
 			beleg_id BIGINT UNSIGNED NULL,
+			hash_version SMALLINT UNSIGNED NOT NULL DEFAULT 1,
 			hash VARCHAR(64) NOT NULL DEFAULT '',
 			vorheriger_hash VARCHAR(64) NOT NULL DEFAULT '',
 			erstellt_am DATETIME NOT NULL,
@@ -832,6 +840,7 @@ class Installer {
 			beleg_id BIGINT UNSIGNED NULL,
 			storniert TINYINT(1) NOT NULL DEFAULT 0,
 			storno_von_id BIGINT UNSIGNED NULL,
+			hash_version SMALLINT UNSIGNED NOT NULL DEFAULT 1,
 			hash VARCHAR(64) NOT NULL DEFAULT '',
 			vorheriger_hash VARCHAR(64) NOT NULL DEFAULT '',
 			erstellt_am DATETIME NOT NULL,

@@ -285,6 +285,7 @@ class StockRepository {
 	public static function void( $id, $reason ) {
 		global $wpdb;
 
+		$id     = (int) $id;
 		$reason = trim( (string) $reason );
 		if ( '' === $reason ) {
 			return array(
@@ -293,34 +294,45 @@ class StockRepository {
 			);
 		}
 
-		$table    = self::table();
-		$original = $wpdb->get_row(
-			$wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", (int) $id ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			ARRAY_A
-		);
+		// Die Zeile bleibt bis zum Commit der äußeren Transaktion gesperrt.
+		return Db::transaction(
+			static function () use ( $wpdb, $id, $reason ) {
+				$table    = self::table();
+				$original = $wpdb->get_row(
+					$wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d FOR UPDATE", $id ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					ARRAY_A
+				);
 
-		if ( ! $original ) {
-			return array(
-				'success' => false,
-				'message' => __( 'Bewegung nicht gefunden.', 'lindenweg16' ),
-			);
-		}
+				if ( ! $original ) {
+					return array(
+						'success' => false,
+						'message' => __( 'Bewegung nicht gefunden.', 'lindenweg16' ),
+					);
+				}
 
-		$already = (int) $wpdb->get_var(
-			$wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE reverses_id = %d", (int) $id ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		);
-		if ( $already ) {
-			return array(
-				'success' => false,
-				'message' => __( 'Diese Bewegung wurde bereits storniert.', 'lindenweg16' ),
-			);
-		}
+				$already = (int) $wpdb->get_var(
+					$wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE reverses_id = %d", $id ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				);
+				if ( $already ) {
+					return array(
+						'success' => false,
+						'message' => __( 'Diese Bewegung wurde bereits storniert.', 'lindenweg16' ),
+					);
+				}
 
-		self::book( StockLedger::reversal( $original, $reason ) );
+				$reversal_id = self::book( StockLedger::reversal( $original, $reason ) );
+				if ( ! $reversal_id ) {
+					return array(
+						'success' => false,
+						'message' => __( 'Die Gegenbuchung konnte nicht gespeichert werden. Der Ursprung bleibt unverändert.', 'lindenweg16' ),
+					);
+				}
 
-		return array(
-			'success' => true,
-			'message' => __( 'Storno gebucht.', 'lindenweg16' ),
+				return array(
+					'success' => true,
+					'message' => __( 'Storno gebucht.', 'lindenweg16' ),
+				);
+			}
 		);
 	}
 

@@ -73,7 +73,7 @@ class HashChain {
 	 * @param string $previous_hash Hash des Vorgänger-Datensatzes (leer = erster Eintrag).
 	 * @return string SHA-256-Hash.
 	 */
-	public static function compute( $table_key, array $data, $previous_hash = '' ) {
+	public static function compute( $table_key, array $data, $previous_hash = '', $version = 1 ) {
 		$fields = isset( self::HASH_FIELDS[ $table_key ] ) ? self::HASH_FIELDS[ $table_key ] : array();
 		$parts  = array( $table_key );
 		foreach ( $fields as $field ) {
@@ -81,7 +81,15 @@ class HashChain {
 			$parts[] = in_array( $field, self::AMOUNT_FIELDS, true ) ? self::amount_text( $value ) : (string) $value;
 		}
 		$parts[] = $previous_hash ? $previous_hash : 'GENESIS';
-		return hash( 'sha256', implode( '|', $parts ) );
+
+		// Version 1 bleibt für bereits gespeicherte Ketten prüfbar. Version 2
+		// kodiert jedes Feld als JSON-Array und kann daher keine Trennzeichen-
+		// Mehrdeutigkeit in Textfeldern haben.
+		$input = 1 === (int) $version
+			? implode( '|', $parts )
+			: (string) json_encode( $parts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR );
+
+		return hash( 'sha256', $input );
 	}
 
 	/**
@@ -95,10 +103,11 @@ class HashChain {
 		global $wpdb;
 		$table_full = $wpdb->prefix . 'lw16_' . $table_key;
 		$prev       = self::get_last_hash( $table_full );
-		$hash       = self::compute( $table_key, $data, $prev );
+		$hash       = self::compute( $table_key, $data, $prev, 2 );
 		return array(
 			'hash'             => $hash,
 			'vorheriger_hash'  => $prev,
+			'hash_version'     => 2,
 		);
 	}
 
@@ -114,9 +123,8 @@ class HashChain {
 	 * Er sieht genauso aus wie der echte Fall.
 	 *
 	 * Deshalb hält ein benannter Sperrschlüssel der Datenbank die beiden
-	 * Schritte zusammen. Bekommen wir ihn nicht, wird trotzdem geschrieben –
-	 * ein fehlender Protokolleintrag wäre schlimmer als ein prüfbarer
-	 * Bruch.
+	 * Schritte zusammen. Ohne Sperre wird der Eintrag abgelehnt und
+	 * der Betriebsfehler protokolliert.
 	 *
 	 * @param string $table_key Kurzname (z. B. 'belege').
 	 * @param array  $data      Datensatz ohne hash/vorheriger_hash.
@@ -129,20 +137,30 @@ class HashChain {
 		$table_full = $wpdb->prefix . 'lw16_' . $table_key;
 		$gesperrt   = Lock::acquire( 'chain_' . $table_key );
 
+		if ( ! $gesperrt ) {
+			// Ein Buchungseintrag ohne intakte Vorgängerkette ist nicht sicherer
+			// als eine sichtbare Fehlermeldung. Der Aufrufer erhält 0 und die
+			// Betriebsprotokollierung zeichnet den Sperrfehler zusätzlich auf.
+			Log::critical( 'buchhaltung', 'Eintrag in die Hashkette wegen belegter Sperre abgebrochen.', array( 'tabelle' => $table_key ) );
+			return 0;
+		}
+
 		try {
 			$prev = self::get_last_hash( $table_full );
 
-			$data['hash']            = self::compute( $table_key, $data, $prev );
-			$data['vorheriger_hash'] = $prev;
+			$data['hash_version']     = 2;
+			$data['hash']             = self::compute( $table_key, $data, $prev, 2 );
+			$data['vorheriger_hash']  = $prev;
 
-			$ok = false !== $wpdb->insert( $table_full, array_merge( $data, $extra ) );
+			$ok = false !== $wpdb->insert( $table_full, array_merge( $extra, $data ) );
+			$id = $ok ? (int) $wpdb->insert_id : 0;
 
 			if ( $ok && 'audit_log' === $table_key ) {
 				// Das Ereignisprotokoll hört mit, damit jede protokollierte Änderung dort erscheint.
 				do_action( 'lw16_audit_written', $data );
 			}
 
-			return $ok ? (int) $wpdb->insert_id : 0;
+			return $id;
 		} finally {
 			if ( $gesperrt ) {
 				Lock::release( 'chain_' . $table_key );
@@ -248,7 +266,8 @@ class HashChain {
 				);
 			}
 
-			if ( $stored_hash !== self::compute( $key, $row, $stored_prev ) ) {
+			$version = isset( $row['hash_version'] ) ? (int) $row['hash_version'] : 1;
+			if ( ! in_array( $version, array( 1, 2 ), true ) || $stored_hash !== self::compute( $key, $row, $stored_prev, $version ) ) {
 				$errors[] = array(
 					'id'    => isset( $row['id'] ) ? (int) $row['id'] : 0,
 					'error' => 'Hash ungültig – Inhalt verändert',

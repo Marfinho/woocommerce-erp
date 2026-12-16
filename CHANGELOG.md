@@ -7,6 +7,16 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Frühere Versionen sind hier nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.139.0] – 2026-12-16
+
+### Behoben: Lagerstornos und Newsletter-Versand
+- Lagerbewegungen melden ein fehlgeschlagenes Gegenbuchungs-INSERT jetzt als Fehler. Die Rückbuchung einer WooCommerce-Bestellung läuft in einer Transaktion. Bei einem Fehler bleiben Buchungsmarke und Kommissionierstatus erhalten.
+- Gleichzeitige Lagerstornos derselben Bewegung werden über eine Zeilensperre serialisiert. Newsletter-Pakete verwenden eine benannte Datenbanksperre.
+- Hashketten brechen den Insert bei einer belegten Sperre ab, statt mit demselben Vorgänger weiterzuschreiben. Neue Hashes verwenden eine versionierte, eindeutige JSON-Kodierung; ältere Einträge bleiben mit Version 1 prüfbar.
+
+### Geändert: Produktionsablauf nach dem Einlagern
+- Nach „Melden und einlagern“ lässt sich eine nicht freigegebene Bambu-Platte direkt auf derselben Plattenseite freigeben. Die Navigation zurück zur Druckerübersicht entfällt.
+
 ## [0.138.0] – 2026-12-15
 
 ### Geändert: Newsletter ist ein eigener Bereich im ERP
