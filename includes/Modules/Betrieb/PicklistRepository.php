@@ -489,29 +489,33 @@ class PicklistRepository {
 		}
 
 		$qty = (float) $qty;
-		if ( $qty <= 0 ) {
-			$qty = (float) $item['qty_required'] - (float) $item['qty_picked'];
-		}
+		$items_table = self::items_table();
+		$lists_table = self::table();
 
-		if ( $qty <= 0 ) {
+		// Entnahmen können gleichzeitig von mehreren Geräten kommen. Die Prüfung
+		// und Änderung müssen deshalb in derselben Datenbankanweisung erfolgen.
+		$changed = $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$items_table} SET qty_picked = CASE WHEN %f <= 0 THEN qty_required ELSE qty_picked + %f END, picked_at = %s, picked_by = %d WHERE id = %d AND qty_picked < qty_required AND ( %f <= 0 OR qty_picked + %f <= qty_required ) AND EXISTS ( SELECT 1 FROM {$lists_table} WHERE id = picklist_id AND status = 'offen' )", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$qty,
+				$qty,
+				current_time( 'mysql', true ),
+				get_current_user_id(),
+				(int) $item_id,
+				$qty,
+				$qty
+			)
+		);
+		if ( 1 !== $changed ) {
+			$current = self::find_item( $item_id );
 			return array(
 				'success' => false,
-				'message' => __( 'Diese Position ist bereits vollständig entnommen.', 'lindenweg16' ),
-				'done'    => true,
+				'message' => __( 'Die Position wurde inzwischen geändert, ist geschlossen oder die Menge ist zu groß. Bitte die Liste neu laden.', 'lindenweg16' ),
+				'done'    => $current && (float) $current['qty_picked'] >= (float) $current['qty_required'],
 			);
 		}
-
-		$picked = (float) $item['qty_picked'] + $qty;
-
-		$wpdb->update(
-			self::items_table(),
-			array(
-				'qty_picked' => $picked,
-				'picked_at'  => current_time( 'mysql', true ),
-				'picked_by'  => get_current_user_id(),
-			),
-			array( 'id' => (int) $item_id )
-		);
+		$current = self::find_item( $item_id );
+		$picked = $current ? (float) $current['qty_picked'] : 0;
 
 		self::hub_beruehren( (int) $item['picklist_id'] );
 		self::maybe_finish( (int) $item['picklist_id'] );
