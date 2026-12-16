@@ -9,6 +9,8 @@ namespace Lindenweg16\Modules\Newsletter;
 
 defined( 'ABSPATH' ) || exit;
 
+use Lindenweg16\Core\Lock;
+
 /**
  * Arbeitet die Warteschlange ab.
  */
@@ -25,21 +27,22 @@ class Sender {
 		global $wpdb;
 		$res = array( 'gesendet' => 0, 'fehler' => 0, 'offen' => 0, 'meldung' => '' );
 
-		if ( get_transient( self::LOCK ) ) {
+		// Transients sind kein atomarer Lock: zwei Ticks könnten gleichzeitig
+		// dieselben offenen Empfänger laden. GET_LOCK serialisiert Cron und
+		// manuelles „Paket senden“ auf derselben WordPress-Datenbank.
+		if ( ! Lock::acquire( self::LOCK, 0 ) ) {
 			$res['meldung'] = __( 'Ein Paket wird gerade gesendet.', 'lindenweg16' );
 			return $res;
 		}
 
-		$t    = Store::sends_table();
-		$send = $wpdb->get_row( "SELECT * FROM {$t} WHERE status = 'laeuft' ORDER BY id LIMIT 1" ); // phpcs:ignore WordPress.DB
-		if ( ! $send ) {
-			Store::cleanup();
-			return $res;
-		}
-
-		set_transient( self::LOCK, 1, 4 * MINUTE_IN_SECONDS );
-
 		try {
+			$t    = Store::sends_table();
+			$send = $wpdb->get_row( "SELECT * FROM {$t} WHERE status = 'laeuft' ORDER BY id LIMIT 1" ); // phpcs:ignore WordPress.DB
+			if ( ! $send ) {
+				Store::cleanup();
+				return $res;
+			}
+
 			$batch  = Rules::clamp_batch( Config::get( 'batch' ) );
 			$emails = Store::next_open( $send->id, $batch );
 			$subs   = Store::subscribers();
@@ -59,7 +62,7 @@ class Sender {
 					Mailer::send( $m, $email, $send->betreff, Render::html( $send, $email ), Render::unsubscribe_url( $email ) );
 					Store::mark( $send->id, $email, 'gesendet' );
 					++$res['gesendet'];
-				} catch ( \Throwable $e ) {
+				} catch ( \\Throwable $e ) {
 					Store::mark( $send->id, $email, 'fehler', $e->getMessage() );
 					++$res['fehler'];
 					$res['meldung'] = $e->getMessage();
@@ -75,10 +78,9 @@ class Sender {
 			}
 
 			$res['offen'] = Store::recount( $send->id );
+			return $res;
 		} finally {
-			delete_transient( self::LOCK );
+			Lock::release( self::LOCK );
 		}
-
-		return $res;
 	}
 }
