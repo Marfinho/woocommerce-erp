@@ -127,18 +127,18 @@ class WooIntegration {
 	 */
 	public function reverse_stock( $order_id, $force = false ) {
 		if ( ! StockOwnership::is_active() || ( true !== $force && ! (int) Settings::get( 'betrieb_storno_lager', 1 ) ) || ! function_exists( 'wc_get_order' ) ) {
-			return;
+			return true;
 		}
 
 		if ( ! Lock::acquire( 'wc_stock_' . (int) $order_id, 10 ) ) {
-			return;
+			return false;
 		}
 
 		try {
 			$order = wc_get_order( (int) $order_id );
 
 			if ( ! $order || ! $order->get_meta( self::META_BOOKED ) ) {
-				return;
+				return (bool) $order;
 			}
 
 			$reason = sprintf(
@@ -150,29 +150,24 @@ class WooIntegration {
 			if ( true === $force ) {
 				$reason = __( 'Kommissionieren zurückgenommen', 'lindenweg16' );
 			}
-			$zurueck        = 0;
-			$fehlgeschlagen = 0;
+			$zurueck = Db::transaction(
+				static function () use ( $order, $order_id, $reason ) {
+					$count = 0;
+					foreach ( StockRepository::active_by_ref( 'wc_order', (int) $order_id ) as $movement ) {
+						$result = StockRepository::void( (int) $movement['id'], $reason );
+						if ( ! $result['success'] ) {
+							throw new \RuntimeException( $result['message'] );
+						}
+						++$count;
+					}
+					$order->delete_meta_data( self::META_BOOKED );
+					$order->save_meta_data();
 
-			// Bereits ausgeglichene Bewegungen auslassen, damit ein abgebrochener
-			// Stornolauf ohne Doppelbuchungen fortgesetzt werden kann.
-			foreach ( StockRepository::active_by_ref( 'wc_order', (int) $order_id ) as $movement ) {
-				$result = StockRepository::void( (int) $movement['id'], $reason );
-				if ( $result['success'] ) {
-					$zurueck++;
-				} else {
-					$fehlgeschlagen++;
+					return $count;
 				}
-			}
+			);
 
-			if ( $fehlgeschlagen ) {
-				Log::critical( 'lager', 'Lagerstorno einer Bestellung unvollständig; Buchungsmarke bleibt für einen erneuten Versuch erhalten.', array( 'order_id' => (int) $order_id, 'fehlgeschlagen' => $fehlgeschlagen ) );
-				$order->add_order_note( __( 'Betrieb: Lagerstorno unvollständig. Die Buchungsmarke bleibt erhalten; bitte die Bestellung erneut prüfen.', 'lindenweg16' ) );
-				$order->save();
-				return;
-			}
-
-			Log::attention( 'lager', 'Bestellung #' . (int) $order_id . ' storniert: ' . $zurueck . ' Lagerbewegung(en) zurückgebucht', array( 'order_id' => (int) $order_id ) );
-			$order->delete_meta_data( self::META_BOOKED );
+			Log::attention( 'lager', 'Lagerabgänge zurückgebucht.', array( 'order_id' => (int) $order_id, 'anzahl' => $zurueck ) );
 			$order->add_order_note(
 				sprintf(
 					/* translators: %d: Anzahl Bewegungen. */
@@ -180,7 +175,10 @@ class WooIntegration {
 					$zurueck
 				)
 			);
-			$order->save();
+			return true;
+		} catch ( \Throwable $e ) {
+			Log::critical( 'lager', 'Lagerstorno nicht abgeschlossen: ' . $e->getMessage(), array( 'order_id' => (int) $order_id ) );
+			return false;
 		} finally {
 			Lock::release( 'wc_stock_' . (int) $order_id );
 		}
