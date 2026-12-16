@@ -4,6 +4,8 @@
 
     python3 docs/anleitung.py sync    # Nummern, Inhaltsverzeichnis, Stand und Schaubilder neu schreiben
     python3 docs/anleitung.py check   # prüfen (das tut das CI); Exitcode 1 bei Fehlern
+    python3 docs/anleitung.py liste   # Kapitel mit Nummer, Kennung und Zeilen (statt die Datei zu lesen)
+    python3 docs/anleitung.py zeige A.14   # nur dieses Kapitel ausgeben (Nummer oder Kennung)
 
 Was `sync` erzeugt – und deshalb nicht von Hand gepflegt wird:
   * die Kapitelnummern (A.1, A.2 …) in den Überschriften,
@@ -334,6 +336,23 @@ def main(argv):
         kap = len(list(nummern(html)))
         print('%d Kapitel, %d Schaubilder, %d Fehler.' % (kap, len(schaubilder.S), len(fehler)))
         return 1 if fehler else 0
+    if befehl in ('liste', 'zeige'):
+        kap = list(nummern(html))
+        for i, k in enumerate(kap):
+            k['bis'] = kap[i + 1]['start'] if i + 1 < len(kap) else len(html)
+            k['z1'] = html.count('\n', 0, k['start']) + 1
+            k['z2'] = html.count('\n', 0, k['bis'])
+        if befehl == 'liste':
+            for k in kap:
+                print('%-6s %-28s Z. %d-%d  %s' % (k['neu'], k['id'], k['z1'], k['z2'], text(k['titel'])))
+            return 0
+        ziel = argv[2] if len(argv) > 2 else ''
+        for k in kap:
+            if ziel in (k['neu'], k['id']):
+                print('# Zeilen %d-%d\n' % (k['z1'], k['z2']) + html[k['start']:k['bis']])
+                return 0
+        print('Kapitel %r nicht gefunden; `liste` zeigt alle.' % ziel)
+        return 1
     print(__doc__)
     return 2
 
