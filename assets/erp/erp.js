@@ -3045,7 +3045,8 @@
 			actions.push(h('button', { class: 'btn', type: 'button', onclick: openSettings }, ico('cog'), 'Einstellungen'));
 			actions.push(h('button', { class: 'btn primary', type: 'button', onclick: function () { openPlan(demand, selected, load); } }, 'Plan freigeben ▸'));
 		}
-		actions.unshift(h('button', { class: 'btn', type: 'button', onclick: function () { el.view.textContent = ''; viewWorkflow(); } }, '← Werkstatt'));\n\t\tpageHead('Planung', 'Bedarf und Platten planen.', actions);
+		actions.unshift(h('button', { class: 'btn', type: 'button', onclick: function () { el.view.textContent = ''; viewWorkflow(); } }, '← Werkstatt'));
+		pageHead('Planung', 'Bedarf und Platten planen.', actions);
 
 		var alertBox = h('div');
 		var steps = h('ol', { class: 'steps' });
