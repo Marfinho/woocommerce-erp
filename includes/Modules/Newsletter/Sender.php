@@ -62,7 +62,7 @@ class Sender {
 					Mailer::send( $m, $email, $send->betreff, Render::html( $send, $email ), Render::unsubscribe_url( $email ) );
 					Store::mark( $send->id, $email, 'gesendet' );
 					++$res['gesendet'];
-				} catch ( \\Throwable $e ) {
+				} catch ( \Throwable $e ) {
 					Store::mark( $send->id, $email, 'fehler', $e->getMessage() );
 					++$res['fehler'];
 					$res['meldung'] = $e->getMessage();
