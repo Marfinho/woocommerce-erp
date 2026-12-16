@@ -185,8 +185,11 @@ class Installer {
 	 * DB_VERSION 73: kasse_positionen um zahlungsart (bar/karte); kasse_tage um umsatz_karte
 	 * (NULL = Tag vor der Zahlungsart) und karte_bank_tx_id (Gutschrift im Bankabgleich);
 	 * bank_transactions um gebuehr_beleg_id (Eigenbeleg für die Kartengebühr).
+	 *
+	 * DB_VERSION 74: Hashketten-Tabellen erhalten hash_version; neue Einträge
+	 * nutzen eine eindeutige JSON-Kodierung, bestehende Ketten bleiben Version 1.
 	 */
-	const DB_VERSION = '73';
+	const DB_VERSION = '74';
 
 	/**
 	 * Aktivierungsroutine.
