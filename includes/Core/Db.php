@@ -45,12 +45,16 @@ class Db {
 			}
 		}
 
-		$wpdb->query( 'START TRANSACTION' );
+		if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
+			throw new \RuntimeException( 'Datenbanktransaktion konnte nicht gestartet werden.' );
+		}
 		self::$depth = 1;
 
 		try {
 			$result = $fn();
-			$wpdb->query( 'COMMIT' );
+			if ( false === $wpdb->query( 'COMMIT' ) ) {
+				throw new \RuntimeException( 'Datenbanktransaktion konnte nicht bestätigt werden.' );
+			}
 
 			return $result;
 		} catch ( \Throwable $e ) {
