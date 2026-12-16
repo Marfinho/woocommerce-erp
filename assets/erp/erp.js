@@ -2116,13 +2116,13 @@
 				box.appendChild(parts);
 				if (order.assessed) {
 					var shortages = h('div', { class: 'card' }, h('h3', null, 'Bestandslage'),
-						h('p', { class: 'muted small' }, 'Vergleich mit dem aktuellen Lagerbestand. Ware für diesen Auftrag ist damit noch nicht reserviert.'));
+						h('p', { class: 'muted small' }, 'Rechnerische Verteilung nach Bestellnummer. Ändern sich Bestand oder Aufträge, wird sie neu berechnet.'));
 					order.shortages.forEach(function (item) {
 						var row = h('div', null, h('p', null, qty(item.missing) + ' × ' + item.name + ' fehlen' + (item.color ? ' · ' + item.color : '')));
 						item.links.forEach(function (link) { row.appendChild(h('a', { class: 'btn', href: link.href }, link.title)); });
 						shortages.appendChild(row);
 					});
-					order.available.forEach(function (item) { shortages.appendChild(h('p', { class: 'muted' }, qty(item.qty) + ' × ' + item.name + ' laut Lager vorhanden' + (item.color ? ' · ' + item.color : ''))); });
+					order.available.forEach(function (item) { shortages.appendChild(h('p', { class: 'muted' }, qty(item.qty) + ' × ' + item.name + ' rechnerisch zugeordnet' + (item.color ? ' · ' + item.color : ''))); });
 					order.unmapped.forEach(function (name) { shortages.appendChild(h('p', { class: 'muted' }, 'Zuordnung prüfen: ' + name)); });
 					if (!order.shortages.length && !order.unmapped.length) { shortages.appendChild(h('p', null, 'Für diese Bestellung ist aktuell kein Fehlbestand erkennbar.')); }
 					box.appendChild(shortages);
