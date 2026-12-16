@@ -168,7 +168,7 @@
 					picking.textContent = '';
 					var list = lists.filter(function (l) { return l.code === o.picklist; })[0];
 					if (!list) {
-						picking.appendChild(h('div', { class: 'notice' }, 'Materialliste abgeschlossen.'));
+						picking.appendChild(h('div', { class: o.picklist_status === 'erledigt' ? 'notice' : 'notice warn' }, o.picklist_status === 'erledigt' ? 'Materialliste abgeschlossen.' : 'Materialliste nicht verfügbar. Bitte Verbindung und Rechte prüfen.'));
 						return;
 					}
 					list.items.forEach(function (item) {
