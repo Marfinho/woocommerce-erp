@@ -58,9 +58,10 @@ class StockRepository {
 	 * Eine Bewegung buchen.
 	 *
 	 * @param array $data Bewegungsdaten.
+	 * @param bool  $validated_order_sale Auftragsabgang wurde in derselben Transaktion vollständig geprüft.
 	 * @return int Neue ID oder 0.
 	 */
-	public static function book( array $data ) {
+	public static function book( array $data, $validated_order_sale = false ) {
 		global $wpdb;
 
 		$row = array(
@@ -91,7 +92,19 @@ class StockRepository {
 
 		// Bewegung und Summe gehören zusammen: Fällt eines aus, gilt keins.
 		$id = (int) Db::transaction(
-			function () use ( $wpdb, $row ) {
+			function () use ( $wpdb, $row, $validated_order_sale ) {
+				if ( StockOwnership::is_active() && function_exists( 'wc_get_orders' ) ) {
+					$previous = OrderAllocation::lock();
+					if ( $row['qty'] < 0 && 'lager' === $row['location'] && ! $validated_order_sale ) {
+						$state = OrderAllocation::state_locked( $previous );
+						$held = OrderAllocation::other_holds( $state, $row['article_id'], $row['color'], 0 );
+						$stock = StockRepository::balances( $row['article_id'], true );
+						$on_hand = $stock[ $row['article_id'] ][ $row['color'] ]['lager'] ?? 0;
+						if ( $held > 0 && $on_hand + $row['qty'] < $held - 0.0005 ) {
+							return 0;
+						}
+					}
+				}
 				if ( false === $wpdb->insert( self::table(), $row ) ) {
 					Log::error( 'lager', 'Bewegung konnte nicht geschrieben werden: ' . $wpdb->last_error, array( 'article_id' => $row['article_id'], 'qty' => $row['qty'] ) );
 
@@ -169,7 +182,7 @@ class StockRepository {
 
 		$table = self::balance_table();
 
-		$wpdb->query(
+		$changed = $wpdb->query(
 			$wpdb->prepare(
 				"INSERT INTO {$table} (article_id, color, location, qty) VALUES (%d, %s, %s, %f) ON DUPLICATE KEY UPDATE qty = qty + VALUES(qty)", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				(int) $row['article_id'],
@@ -178,6 +191,9 @@ class StockRepository {
 				(float) $row['qty']
 			)
 		);
+		if ( false === $changed ) {
+			throw new \RuntimeException( 'Lagerbestand konnte nicht aktualisiert werden.' );
+		}
 	}
 
 	/**
@@ -188,13 +204,25 @@ class StockRepository {
 	 * @return int Anzahl Zeilen.
 	 */
 	public static function rebuild_balances() {
+		return Db::transaction( static function () {
+			if ( StockOwnership::is_active() && function_exists( 'wc_get_orders' ) ) {
+				OrderAllocation::lock();
+			}
+			return self::rebuild_balances_locked();
+		} );
+	}
+
+	private static function rebuild_balances_locked() {
 		global $wpdb;
 
 		$balance = self::balance_table();
 		$moves   = self::table();
 
-		$wpdb->query( "DELETE FROM {$balance}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$wpdb->query( "INSERT INTO {$balance} (article_id, color, location, qty) SELECT article_id, COALESCE(color, ''), location, SUM(qty) FROM {$moves} GROUP BY article_id, COALESCE(color, ''), location" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$deleted = $wpdb->query( "DELETE FROM {$balance}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$added = $wpdb->query( "INSERT INTO {$balance} (article_id, color, location, qty) SELECT article_id, COALESCE(color, ''), location, SUM(qty) FROM {$moves} GROUP BY article_id, COALESCE(color, ''), location" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		if ( false === $deleted || false === $added ) {
+			throw new \RuntimeException( 'Bestand konnte nicht aus dem Lagerjournal aufgebaut werden.' );
+		}
 
 		update_option( self::BALANCE_READY, 1, false );
 
@@ -210,7 +238,7 @@ class StockRepository {
 	 * @param int $article_id Optional auf einen Artikel begrenzen.
 	 * @return array article_id => color => location => Menge.
 	 */
-	public static function balances( $article_id = 0 ) {
+	public static function balances( $article_id = 0, $locking = false ) {
 		global $wpdb;
 
 		if ( ! get_option( self::BALANCE_READY ) ) {
@@ -218,10 +246,11 @@ class StockRepository {
 		}
 
 		$table = self::balance_table();
+		$lock_sql = $locking ? ' FOR UPDATE' : '';
 
 		$rows = $article_id
-			? $wpdb->get_results( $wpdb->prepare( "SELECT article_id, color, location, qty FROM {$table} WHERE article_id = %d", (int) $article_id ), ARRAY_A ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			: $wpdb->get_results( "SELECT article_id, color, location, qty FROM {$table}", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			? $wpdb->get_results( $wpdb->prepare( "SELECT article_id, color, location, qty FROM {$table} WHERE article_id = %d{$lock_sql}", (int) $article_id ), ARRAY_A ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			: $wpdb->get_results( "SELECT article_id, color, location, qty FROM {$table}{$lock_sql}", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		return StockLedger::from_rows( (array) $rows );
 	}
@@ -297,6 +326,9 @@ class StockRepository {
 		// Die Zeile bleibt bis zum Commit der äußeren Transaktion gesperrt.
 		return Db::transaction(
 			static function () use ( $wpdb, $id, $reason ) {
+				if ( StockOwnership::is_active() && function_exists( 'wc_get_orders' ) ) {
+					OrderAllocation::lock();
+				}
 				$table    = self::table();
 				$original = $wpdb->get_row(
 					$wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d FOR UPDATE", $id ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared

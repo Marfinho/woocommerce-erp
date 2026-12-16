@@ -40,6 +40,7 @@ class WooIntegration {
 		// wenn jemand im Shop ohne Kommissionieren abschließt (die Marke verhindert Doppelbuchung).
 		add_action( 'woocommerce_order_status_' . OrderPicking::STATUS, array( $this, 'book_stock' ), 30, 1 );
 		add_action( 'woocommerce_order_status_completed', array( $this, 'book_stock' ), 30, 1 );
+		add_action( 'woocommerce_order_status_changed', array( $this, 'refresh_reservations' ), 40, 0 );
 		( new OrderPicking() )->register();
 		add_action( 'woocommerce_order_status_cancelled', array( $this, 'reverse_stock' ), 30, 1 );
 		add_action( 'woocommerce_order_status_refunded', array( $this, 'reverse_stock' ), 30, 1 );
@@ -63,6 +64,14 @@ class WooIntegration {
 		OrderOpsRepository::ensure_for_order( (int) $order_id );
 	}
 
+	public function refresh_reservations() {
+		try {
+			OrderAllocation::refresh();
+		} catch ( \Throwable $e ) {
+			Log::error( 'lager', 'Reservierungen konnten nicht aktualisiert werden: ' . $e->getMessage() );
+		}
+	}
+
 	/**
 	 * Lagerabgänge beim Abschluss buchen.
 	 *
@@ -70,11 +79,11 @@ class WooIntegration {
 	 */
 	public function book_stock( $order_id ) {
 		if ( ! StockOwnership::is_active() ) {
-			return;
+			return true;
 		}
 
 		if ( ! function_exists( 'wc_get_order' ) ) {
-			return;
+			return false;
 		}
 
 		// Erst die Sperre, dann die Prüfung. „Gebucht?" zu fragen und danach
@@ -84,7 +93,7 @@ class WooIntegration {
 		// Bestand ab. Bekommen wir die Sperre nicht, bucht gerade ein
 		// anderer Lauf – dann ist Nichtstun genau richtig.
 		if ( ! Lock::acquire( 'wc_stock_' . (int) $order_id, 10 ) ) {
-			return;
+			return false;
 		}
 
 		try {
@@ -95,6 +104,7 @@ class WooIntegration {
 					$this->book_stock_locked( (int) $order_id );
 				}
 			);
+			return true;
 		} catch ( \Throwable $e ) {
 			// Die Bestellabwicklung darf daran nicht scheitern - aber es muss auffallen.
 			Log::error( 'lager', 'Lagerbuchung einer Bestellung fehlgeschlagen: ' . $e->getMessage(), array( 'order_id' => (int) $order_id ) );
@@ -104,6 +114,7 @@ class WooIntegration {
 				$order->add_order_note( __( 'Betrieb: Lagerbuchung fehlgeschlagen und zurückgerollt - bitte den Status erneut auf „abgeschlossen" setzen oder die Bestellung im Lager prüfen.', 'lindenweg16' ) );
 				$order->save();
 			}
+			return false;
 		} finally {
 			Lock::release( 'wc_stock_' . (int) $order_id );
 		}
@@ -194,12 +205,14 @@ class WooIntegration {
 	 * @param int $order_id Bestellung.
 	 */
 	protected function book_stock_locked( $order_id ) {
+		$previous = OrderAllocation::lock();
+
 		// Frisch laden: Die Prüfung muss den Stand nach der Sperre sehen,
 		// nicht den davor zwischengespeicherten.
 		$order = wc_get_order( $order_id );
 
-		if ( ! $order ) {
-			return;
+		if ( ! $order || ! in_array( $order->get_status(), array( 'processing', 'on-hold', OrderPicking::STATUS, 'completed' ), true ) ) {
+			throw new \RuntimeException( 'Bestellung ist nicht mehr für einen Lagerabgang offen.' );
 		}
 
 		// Doppelbuchung verhindern – HPOS-kompatibel über Order-Meta.
@@ -242,6 +255,29 @@ class WooIntegration {
 
 		$open = StockLedger::unbooked( StockRepository::active_by_ref( 'wc_order', (int) $order_id ), $lines );
 
+		$state = OrderAllocation::state_locked( $previous, $order );
+		$assigned = $state[ $order_id ] ?? array();
+		$balances = StockRepository::balances( 0, true );
+		$required = array();
+		foreach ( $lines as $i => $line ) {
+			if ( $open[ $i ] <= 0 ) {
+				continue;
+			}
+			$id = (int) $line['article_id'];
+			$color = $line['color'];
+			$required[ $id ][ $color ] = ( $required[ $id ][ $color ] ?? 0 ) + $open[ $i ];
+		}
+		foreach ( $required as $id => $colors ) {
+			foreach ( $colors as $color => $qty ) {
+				$held = (float) ( $assigned[ $id ][ $color ]['assigned'] ?? 0 );
+				$on_hand = (float) ( $balances[ $id ][ $color ]['lager'] ?? 0 );
+				$other = OrderAllocation::other_holds( $state, $id, $color, $order_id );
+				if ( min( $held, $on_hand - $other ) + 0.0005 < $qty ) {
+					throw new \RuntimeException( 'Bestand fehlt oder ist nicht eindeutig zugeordnet (Artikel ' . $id . ', ' . $color . ').' );
+				}
+			}
+		}
+
 		foreach ( $lines as $i => $line ) {
 			$article_id = $line['article_id'];
 			$qty        = $open[ $i ];
@@ -265,7 +301,8 @@ class WooIntegration {
 					'ref_type'      => 'wc_order',
 					'ref_id'        => (int) $order_id,
 					'note'          => self::line_note( $line, $ctx ),
-				)
+				),
+				true
 			);
 
 			if ( ! $id ) {
@@ -311,6 +348,7 @@ class WooIntegration {
 			);
 		}
 		$order->save();
+		OrderAllocation::state_locked( OrderAllocation::lock(), null, $order_id );
 	}
 
 	/**
@@ -366,6 +404,8 @@ class WooIntegration {
 			$batch = wc_get_orders(
 				array(
 					'status' => array( 'processing', 'on-hold' ),
+					'orderby' => 'ID',
+					'order'   => 'ASC',
 					'limit'  => 200,
 					'paged'  => $page,
 					'return' => 'objects',
@@ -374,7 +414,7 @@ class WooIntegration {
 
 			$orders = array_merge( $orders, (array) $batch );
 			$page++;
-		} while ( count( (array) $batch ) >= 200 && $page <= 50 );
+		} while ( count( (array) $batch ) >= 200 );
 
 		$lines = array();
 
@@ -417,6 +457,7 @@ class WooIntegration {
 					'qty'         => (float) $line['qty'],
 					'wc_order_id' => (int) $order->get_id(),
 					'set_id'      => (int) $line['set_id'],
+					'exact'       => ! empty( $line['exact'] ),
 				);
 			}
 		}

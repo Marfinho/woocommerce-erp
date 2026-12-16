@@ -129,6 +129,16 @@ class RestApi {
 
 		register_rest_route(
 			self::NAMESPACE_V1,
+			'/erp/versand/lagergang',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( $this, 'versand_lagergang' ),
+				'permission_callback' => $this->needs( array( 'verkauf.versand' ) ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_V1,
 			'/erp/versand/(?P<id>\d+)',
 			array(
 				'methods'             => 'GET',
@@ -710,8 +720,13 @@ class RestApi {
 	 * @param WP_REST_Request $request Anfrage.
 	 * @return WP_REST_Response
 	 */
+	public function versand_lagergang( WP_REST_Request $request ) {
+		$ids = array_slice( wp_parse_id_list( (string) $request->get_param( 'orders' ) ), 0, 30 );
+		return rest_ensure_response( Screens::picking_route( $ids ) );
+	}
+
 	public function versand_scan( WP_REST_Request $request ) {
-		$result = Screens::scan_item( (int) $request['id'], sanitize_text_field( (string) $request->get_param( 'code' ) ), (int) $request->get_param( 'item_id' ) );
+		$result = Screens::scan_item( (int) $request['id'], sanitize_text_field( (string) $request->get_param( 'code' ) ), (int) $request->get_param( 'item_id' ), (int) $request->get_param( 'target' ) );
 
 		return new WP_REST_Response( $result, $result['ok'] ? 200 : 422 );
 	}

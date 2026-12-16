@@ -19,6 +19,13 @@ use Lindenweg16\Modules\Betrieb\Admin\BambuPrintersPage;
 use Lindenweg16\Modules\Betrieb\Admin\ShippingPage;
 use Lindenweg16\Modules\Betrieb\Bambu\BambuJobRepository;
 use Lindenweg16\Modules\Betrieb\Bambu\BambuPrinterRepository;
+use Lindenweg16\Core\Lock;
+use Lindenweg16\Modules\Betrieb\BinRepository;
+use Lindenweg16\Modules\Betrieb\ColorRegistry;
+use Lindenweg16\Modules\Betrieb\OrderAllocation;
+use Lindenweg16\Modules\Betrieb\OrderLines;
+use Lindenweg16\Modules\Betrieb\StockRepository;
+use Lindenweg16\Modules\Betrieb\WooIntegration;
 use Lindenweg16\Modules\Betrieb\ContactRepository;
 use Lindenweg16\Modules\Betrieb\Dhl\DhlClient;
 use Lindenweg16\Modules\Betrieb\Dhl\DhlLabelRepository;
@@ -473,6 +480,77 @@ class Screens {
 	}
 
 	/**
+	 * Scanpositionen für mehrere Bestellungen in einem Lagergang.
+	 * Mehrteilige Sets bleiben in der Auftragsansicht, wo sie zusammen geprüft werden.
+	 */
+	public static function picking_route( array $ids ) {
+		if ( ! function_exists( 'wc_get_orders' ) || ! $ids ) {
+			return array( 'rows' => array(), 'orders' => array() );
+		}
+		$hold = OrderAllocation::refresh();
+		$managed = \Lindenweg16\Modules\Betrieb\StockOwnership::is_active();
+		$ctx = OrderLines::context();
+		$bins = array_column( BinRepository::all( true ), 'code', 'id' );
+		$bin_stock = BinRepository::balances( StockRepository::all() );
+		$locations = array();
+		foreach ( $bin_stock as $bin_id => $articles ) {
+			if ( ! isset( $bins[ $bin_id ] ) ) {
+				continue;
+			}
+			foreach ( $articles as $article => $colors ) {
+				foreach ( $colors as $color => $qty ) {
+					if ( $qty > ( $locations[ $article ][ $color ]['qty'] ?? 0 ) ) {
+						$locations[ $article ][ $color ] = array( 'qty' => $qty, 'code' => $bins[ $bin_id ] );
+					}
+				}
+			}
+		}
+		$rows = array();
+		$orders = array();
+		foreach ( wc_get_orders( array( 'include' => $ids, 'limit' => count( $ids ), 'status' => array( 'processing', 'on-hold' ) ) ) as $order ) {
+			$id = (int) $order->get_id();
+			$orders[ $id ] = array( 'id' => $id, 'number' => $order->get_order_number(), 'remaining' => 0, 'individual' => false, 'short' => false );
+			foreach ( $hold[ $id ] ?? array() as $colors ) {
+				foreach ( $colors as $line ) {
+					if ( $line['missing'] > 0.0005 ) {
+						$orders[ $id ]['short'] = true;
+					}
+				}
+			}
+			if ( $orders[ $id ]['short'] ) {
+				continue;
+			}
+			$items = $order->get_items();
+			foreach ( OrderPicking::lines( $order ) as $line ) {
+				if ( $line['scanned'] >= $line['qty'] ) {
+					continue;
+				}
+				$orders[ $id ]['remaining']++;
+				$mapped = OrderLines::for_item( $items[ $line['id'] ], $ctx );
+				$part = reset( $mapped );
+				if ( count( $mapped ) > 1 || ( $part && ( empty( $part['exact'] ) || abs( (float) $part['qty'] - $line['qty'] ) > 0.0005 || ColorRegistry::UNRESOLVED === $part['color'] ) ) ) {
+					$orders[ $id ]['individual'] = true;
+					continue;
+				}
+				if ( $managed && $part && empty( $hold[ $id ][ $part['article_id'] ][ $part['color'] ] ) ) {
+					$orders[ $id ]['individual'] = true;
+					continue;
+				}
+				$rows[] = $line + array(
+					'order_id' => $id,
+					'order_number' => $order->get_order_number(),
+					'bin' => $part ? ( $locations[ $part['article_id'] ][ $part['color'] ]['code'] ?? '' ) : '',
+					'color' => $part['color'] ?? '',
+				);
+			}
+		}
+		usort( $rows, static function ( $a, $b ) {
+			return ( ( '' === $a['bin'] ) <=> ( '' === $b['bin'] ) ) ?: strnatcasecmp( $a['bin'], $b['bin'] ) ?: ( $a['order_id'] <=> $b['order_id'] );
+		} );
+		return array( 'rows' => $rows, 'orders' => array_values( $orders ) );
+	}
+
+	/**
 	 * Eine Bestellung für die Packseite: Karte, Anschrift, Positionen.
 	 *
 	 * @param int $order_id Bestellung.
@@ -653,7 +731,9 @@ class Screens {
 		}
 
 		// Der Lagerabgang ist beim Kommissionieren gebucht; die Marke verhindert eine zweite Buchung.
-		( new \Lindenweg16\Modules\Betrieb\WooIntegration() )->book_stock( (int) $order_id );
+		if ( ! ( new WooIntegration() )->book_stock( (int) $order_id ) ) {
+			return array( 'ok' => false, 'message' => __( 'Der Lagerabgang konnte nicht gebucht werden. Prüfe Reservierung, Bestand und Artikelzuordnung.', 'lindenweg16' ) );
+		}
 
 		$order->update_status( 'completed', __( 'Versendet über das ERP.', 'lindenweg16' ) );
 
@@ -946,7 +1026,19 @@ class Screens {
 	 * @param int    $item_id  Positions-ID zum Abhaken einer Position ohne Code.
 	 * @return array {ok, result, message, items, picked}
 	 */
-	public static function scan_item( $order_id, $code, $item_id = 0 ) {
+	public static function scan_item( $order_id, $code, $item_id = 0, $target = 0 ) {
+		$key = 'wc_stock_' . (int) $order_id;
+		if ( ! Lock::acquire( $key, 5 ) ) {
+			return array( 'ok' => false, 'message' => __( 'Die Bestellung ist gerade in Bearbeitung. Bitte erneut versuchen.', 'lindenweg16' ) );
+		}
+		try {
+			return self::scan_item_locked( $order_id, $code, $item_id, $target );
+		} finally {
+			Lock::release( $key );
+		}
+	}
+
+	private static function scan_item_locked( $order_id, $code, $item_id, $target ) {
 		$order = function_exists( 'wc_get_order' ) ? wc_get_order( (int) $order_id ) : null;
 
 		if ( ! $order ) {
@@ -966,7 +1058,10 @@ class Screens {
 			$msg    = $res['ok'] ? __( 'Abgehakt.', 'lindenweg16' ) : __( 'Diese Position hat einen Code und muss gescannt werden.', 'lindenweg16' );
 			$scans  = $res['scans'];
 		} else {
-			$res    = OrderPicking::apply_scan( $lines, $scans, $code );
+			$targets = $target ? array_filter( $lines, static function ( $line ) use ( $target ) {
+				return (int) $line['id'] === (int) $target;
+			} ) : $lines;
+			$res    = OrderPicking::apply_scan( $targets, $scans, $code );
 			$result = $res['result'];
 			$scans  = $res['scans'];
 			$msg    = array(

@@ -2009,6 +2009,68 @@
 		}, text);
 	}
 
+	function viewPickingRoute(host, ids, close) {
+		var path = 'versand/lagergang?orders=' + ids.join(',');
+		var panel = h('div', { class: 'card', style: 'margin-bottom:14px' });
+		host.prepend(panel);
+
+		function refresh() {
+			return api(path).then(paint).catch(function (e) {
+				panel.textContent = '';
+				panel.appendChild(h('button', { class: 'btn', type: 'button', onclick: refresh }, 'Erneut laden'));
+				panel.appendChild(h('button', { class: 'btn', type: 'button', onclick: close }, 'Zum Versand'));
+				panel.appendChild(h('p', { class: 'notice warn' }, e.message));
+			});
+		}
+
+		function paint(route) {
+			panel.textContent = '';
+			panel.appendChild(h('button', { class: 'btn', type: 'button', onclick: close }, 'Zum Versand'));
+			panel.appendChild(h('h3', null, 'Gemeinsamer Lagergang'));
+			var current = route.rows[0];
+			if (current) {
+				var input = h('input', { class: 'field scan-input', autocomplete: 'off', placeholder: 'Artikel scannen', 'aria-label': 'Artikel scannen' });
+				var button = h('button', { class: 'btn primary', type: 'submit' }, current.codes.length ? 'Scan bestätigen' : 'Entnahme bestätigen');
+				var message = h('p', { role: 'status' });
+				panel.appendChild(h('p', { class: 'muted' }, 'Ware je Bestellung in einen eigenen Behälter legen.'));
+				panel.appendChild(h('p', null, h('b', null, current.bin || 'Lagerplatz prüfen'), ' · ' + current.name + (current.color ? ' · ' + current.color : '') + ' · Bestellung #' + current.order_number + ' · ' + current.scanned + ' / ' + current.qty));
+				panel.appendChild(h('form', { class: 'scan-form', onsubmit: function (e) {
+					e.preventDefault();
+					if (button.disabled || (current.codes.length && !input.value.trim())) { return; }
+					button.disabled = true;
+					var body = current.codes.length ? { code: input.value, target: current.id } : { item_id: current.id };
+					api('versand/' + current.order_id + '/scan', { method: 'POST', body: body })
+						.then(function (r) {
+							if (r.result !== 'ok') { throw new Error(r.message); }
+							return refresh();
+						}).catch(function (error) {
+							message.textContent = error.message;
+							button.disabled = false;
+							if (current.codes.length) { input.select(); }
+						});
+				} }, current.codes.length ? input : null, button));
+				panel.appendChild(message);
+				if (route.rows.length > 1) {
+					var rest = h('details', null, h('summary', null, (route.rows.length - 1) + ' weitere Positionen'));
+					route.rows.slice(1).forEach(function (row) {
+						rest.appendChild(h('p', null, (row.bin || 'Lagerplatz prüfen') + ' · ' + row.name + (row.color ? ' · ' + row.color : '') + ' · #' + row.order_number + ' · ' + (row.qty - row.scanned) + ' offen'));
+					});
+					panel.appendChild(rest);
+				}
+				if (current.codes.length) { input.focus(); }
+			} else {
+				panel.appendChild(h('p', null, 'Keine weiteren Positionen für diesen Lagergang.'));
+			}
+			route.orders.forEach(function (order) {
+				var text = order.short ? 'Fehlbestand klären' : (order.remaining ? (order.individual ? 'Im Auftrag weiter prüfen' : '') : 'Beileger prüfen und abschließen');
+				if (!text) { return; }
+				panel.appendChild(h('p', null, h('a', { class: 'btn', href: (order.short ? '#/prozess/order/' : '#/bestellung/') + order.id }, '#' + order.number + ' · ' + text)));
+			});
+		}
+
+		refresh();
+	}
+
 	function viewShipping(item, focus) {
 		var beilBtn = h('button', { class: 'btn', type: 'button', onclick: function () { if (UI.beilagenEditor) { UI.beilagenEditor(UI, load); } } }, 'Beileger');
 		var priceBtn = can('finanzen.kosten') ? h('button', { class: 'btn', type: 'button', onclick: function () { if (UI.versandpreise) { UI.versandpreise(UI, load); } } }, 'Versandpreise') : null;
@@ -2027,10 +2089,21 @@
 			return api('versand').then(paint).catch(function (e) { box.textContent = ''; box.appendChild(h('div', { class: 'notice warn' }, e.message)); });
 		}
 
+		var selected = new Set();
+
 		function card(o, d) {
 			var actions = h('div', { class: 'ship-actions' });
 
 			if (o.stage === 'pick') {
+				var select = h('input', { type: 'checkbox', checked: selected.has(o.id) ? 'checked' : null, onchange: function (e) {
+					if (e.target.checked && selected.size >= 30) {
+						e.target.checked = false;
+						toast('Pro Lagergang sind bis zu 30 Bestellungen möglich.', true);
+						return;
+					}
+					if (e.target.checked) { selected.add(o.id); } else { selected.delete(o.id); }
+				} });
+				actions.appendChild(h('label', null, select, ' Für Lagergang'));
 				actions.appendChild(h('a', { class: 'btn primary', href: '#/bestellung/' + o.id, 'data-tour': 'versand-kommissionieren' }, 'Kommissionieren ▶'));
 			} else if (o.stage === 'pack') {
 				var form = shipLabelForm(o, d.dhl, d.label, load);
@@ -2067,6 +2140,14 @@
 			SHIP_COLS.filter(function (c) { return focus === 'pick' ? c[0] === 'pick' : (focus === 'packen' ? c[0] === 'pack' || c[0] === 'send' : true); }).forEach(function (c) {
 				var list = d.orders.filter(function (o) { return o.stage === c[0]; });
 				var col = h('section', { class: 'col' }, h('h3', null, c[1], ' ', h('span', { class: 'count' }, String(list.length))));
+				if (c[0] === 'pick' && list.length) {
+					col.appendChild(h('button', { class: 'btn primary', type: 'button', onclick: function () {
+						var ids = list.filter(function (order) { return selected.has(order.id); }).map(function (order) { return order.id; });
+						if (!ids.length) { toast('Wähle die Bestellungen für den Lagergang aus.', true); return; }
+						box.textContent = '';
+						viewPickingRoute(box, ids, load);
+					} }, 'Lagergang starten'));
+				}
 				var batch = shipBatchButton(c[0], list, d, load);
 				if (batch) { col.appendChild(batch); }
 				if (!list.length) { col.appendChild(h('div', { class: 'muted', style: 'padding:8px 2px' }, c[0] === 'done' ? 'Noch nichts versendet.' : 'Nichts offen.')); }
@@ -2116,13 +2197,13 @@
 				box.appendChild(parts);
 				if (order.assessed) {
 					var shortages = h('div', { class: 'card' }, h('h3', null, 'Bestandslage'),
-						h('p', { class: 'muted small' }, 'Rechnerische Verteilung nach Bestellnummer. Ändern sich Bestand oder Aufträge, wird sie neu berechnet.'));
+						h('p', { class: 'muted small' }, 'Reservierte Mengen bleiben diesem Auftrag zugeordnet. Neue Ware deckt offene Mengen nach Bestellreihenfolge.'));
 					order.shortages.forEach(function (item) {
 						var row = h('div', null, h('p', null, qty(item.missing) + ' × ' + item.name + ' fehlen' + (item.color ? ' · ' + item.color : '')));
 						item.links.forEach(function (link) { row.appendChild(h('a', { class: 'btn', href: link.href }, link.title)); });
 						shortages.appendChild(row);
 					});
-					order.available.forEach(function (item) { shortages.appendChild(h('p', { class: 'muted' }, qty(item.qty) + ' × ' + item.name + ' rechnerisch zugeordnet' + (item.color ? ' · ' + item.color : ''))); });
+					order.available.forEach(function (item) { shortages.appendChild(h('p', { class: 'muted' }, qty(item.qty) + ' × ' + item.name + ' reserviert' + (item.color ? ' · ' + item.color : ''))); });
 					order.unmapped.forEach(function (name) { shortages.appendChild(h('p', { class: 'muted' }, 'Zuordnung prüfen: ' + name)); });
 					if (!order.shortages.length && !order.unmapped.length) { shortages.appendChild(h('p', null, 'Für diese Bestellung ist aktuell kein Fehlbestand erkennbar.')); }
 					box.appendChild(shortages);

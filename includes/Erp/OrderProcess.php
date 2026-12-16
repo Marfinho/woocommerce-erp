@@ -10,12 +10,10 @@ namespace Lindenweg16\Erp;
 use Lindenweg16\Modules\Betrieb\ColorRegistry;
 use Lindenweg16\Modules\Betrieb\OrderLines;
 use Lindenweg16\Modules\Betrieb\OrderAllocation;
-use Lindenweg16\Modules\Betrieb\WooIntegration;
 use Lindenweg16\Modules\Betrieb\OrderPicking;
 use Lindenweg16\Modules\Betrieb\Purchase;
 use Lindenweg16\Modules\Betrieb\PurchaseRepository;
 use Lindenweg16\Modules\Betrieb\StockOwnership;
-use Lindenweg16\Modules\Betrieb\StockRepository;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -91,7 +89,7 @@ class OrderProcess {
 					$needed[ $id ][ $color ] = ( $needed[ $id ][ $color ] ?? 0 ) + (float) $line['qty'];
 				}
 			}
-			$allocations = OrderAllocation::calculate( WooIntegration::open_order_lines(), StockRepository::balances() );
+			$allocations = OrderAllocation::refresh();
 			$mine = $allocations[ (int) $order->get_id() ] ?? array();
 			$runs = Access::can( 'fertigung.workflow' ) ? RunRepository::active() : array();
 			foreach ( $needed as $id => $colors ) {
