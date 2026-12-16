@@ -3290,7 +3290,7 @@
 					} }, 'Platte ist leer geräumt – freigeben');
 					box.appendChild(h('div', { class: 'card' },
 						h('b', null, 'Nächster Schritt am Drucker'),
-						h('div', { class: 'muted small', style: 'margin:4px 0 8px' }, 'Nach dem Abnehmen der Teile kannst du die Platte hier freigeben. Ein wartender Druck startet danach automatisch.'),
+						h('div', { class: 'muted small', style: 'margin:4px 0 8px' }, 'Nach dem Abnehmen der Teile kannst du die Platte hier freigeben. Danach kann die Warteschlange den nächsten Druck starten.'),
 						clearDoneBtn
 					));
 				}
