@@ -115,6 +115,7 @@ class Procurement {
 			'ordered_on'  => $p['ordered_on'],
 			'expected_on' => (string) $p['expected_on'],
 			'late'        => 'bestellt' === $p['status'] ? self::late_days( (string) $p['expected_on'], $today ) : 0,
+			'remaining'   => \Lindenweg16\Modules\Betrieb\Purchase::remaining( $p ),
 			'received_on' => (string) $p['received_on'],
 			'received'    => null === $p['received_qty'] ? null : (float) $p['received_qty'],
 		);

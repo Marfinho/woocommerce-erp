@@ -164,14 +164,14 @@
 			box.appendChild(h('div', { class: 'timegrid' }, h('div', { class: 'card time' }, h('div', { class: 'eyebrow' }, 'Arbeitszeit'), clockEl, h('div', { class: 'muted small' }, o.running ? 'läuft' : 'angehalten'))));
 			if (o.running) { ui.tick(function () { clockEl.textContent = seconds(elapsed()); }, 1000); }
 
-			var qty = h('input', { class: 'field', type: 'number', min: '0', step: '1', inputmode: 'numeric', value: String(o.qty), 'aria-label': 'Fertige Stückzahl', style: 'width:110px;text-align:center' });
+			var qty = h('input', { class: 'field', type: 'number', min: '0', step: '1', inputmode: 'numeric', value: '', placeholder: 'Gutmenge', 'aria-label': 'Fertige Stückzahl', style: 'width:110px;text-align:center' });
 			var ready = !o.parts.some(function (p) { return p.state !== 'da'; });
 
 			box.appendChild(h('div', { class: 'run-foot' },
 				h('button', { class: 'bigbtn', type: 'button', onclick: function () { act(o.running ? 'pause' : 'start'); } }, o.running ? 'Pause ▮▮' : (o.elapsed ? 'Weiter ▶' : 'Montage starten ▶')),
 				h('div', { class: 'card', style: 'display:flex;gap:10px;align-items:center;justify-content:space-between' },
 					h('div', null, h('b', null, 'Fertig melden'), h('div', { class: 'muted small' }, ready ? 'Material geht ab, die Stücke kommen ins Lager.' : 'Achtung: Im Lager fehlen Teile, die Buchung kann scheitern.')),
-					h('div', { style: 'display:flex;gap:8px;align-items:center' }, qty, h('button', { class: 'btn primary', type: 'button', onclick: function () { act('fertig', { qty_done: qty.value }); } }, 'Fertig ✓')))));
+					h('div', { style: 'display:flex;gap:8px;align-items:center' }, qty, h('button', { class: 'btn', type: 'button', onclick: function () { qty.value = String(o.qty); } }, 'Sollmenge übernehmen'), h('button', { class: 'btn primary', type: 'button', onclick: function () { if (!qty.value.trim()) { ui.toast('Bitte die Gutmenge eingeben (auch 0 ist möglich).', true); return; } act('fertig', { qty_done: qty.value }); } }, 'Fertig ✓')))));
 
 			if (canPlan) {
 				box.appendChild(h('div', { class: 'run-more' }, h('button', { class: 'btn', type: 'button', style: 'color:var(--error)', onclick: function () { if (window.confirm('Montage abbrechen? Es wird nichts gebucht.')) { act('abbrechen'); } } }, 'Abbrechen')));

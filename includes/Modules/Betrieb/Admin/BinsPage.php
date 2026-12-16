@@ -495,7 +495,7 @@ class BinsPage {
 
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- durch check_admin_referer abgedeckt.
 		$id     = isset( $_POST['work_order_id'] ) ? (int) $_POST['work_order_id'] : 0;
-		$qty    = isset( $_POST['qty_done'] ) ? (float) str_replace( ',', '.', wp_unslash( $_POST['qty_done'] ) ) : 0;
+		$qty    = isset( $_POST['qty_done'] ) ? wp_unslash( $_POST['qty_done'] ) : null;
 		$cancel = ! empty( $_POST['cancel'] );
 		$reason = isset( $_POST['reason'] ) ? sanitize_text_field( wp_unslash( $_POST['reason'] ) ) : '';
 		// phpcs:enable WordPress.Security.NonceVerification.Missing

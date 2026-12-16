@@ -840,6 +840,7 @@ class Workflow {
 			'primary'     => $primary,
 			'live'        => $live,
 			'bed'         => $bed,
+			'printer_key' => $bambu ? 'bambu:' . (string) $bambu->printer_id : ( ! empty( $run['printer_id'] ) ? 'device:' . (int) $run['printer_id'] : '' ),
 			'queue'       => $queue,
 			'file'        => $file,
 			'failure'     => (string) $run['failure_reason'],

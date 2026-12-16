@@ -220,4 +220,13 @@ class BetriebPurchaseTest extends TestCase {
 		$this->assertSame( Purchase::STATES, array_keys( Purchase::state_labels() ) );
 		$this->assertSame( Purchase::TYPES, array_keys( Purchase::type_labels() ) );
 	}
+
+	public function test_teilwareneingang_reduziert_nur_die_offene_menge() {
+		$purchase = array( 'item_type' => 'component', 'item_id' => 7, 'qty' => 10, 'received_qty' => 6, 'status' => 'bestellt' );
+
+		$this->assertSame( 4.0, Purchase::remaining( $purchase ) );
+		$this->assertSame( 4.0, Purchase::incoming( array( $purchase ), 'component', 7 ) );
+		$purchase['status'] = 'geliefert';
+		$this->assertSame( 0.0, Purchase::incoming( array( $purchase ), 'component', 7 ) );
+	}
 }

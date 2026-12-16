@@ -68,7 +68,7 @@ class ErpProcurementTest extends TestCase {
 		$this->assertStringContainsString( 'FilamentRepository::insert', $src );
 		$this->assertStringContainsString( "'movement_type' => 'wareneingang'", $src );
 		// Charge vor dem Schließen prüfen: sonst wäre die Bestellung zu, die Rolle aber nicht da.
-		$this->assertLessThan( strpos( $src, "'status'       => 'geliefert'" ), strpos( $src, 'FilamentRepository::validate' ) );
+		$this->assertLessThan( strpos( $src, "'status'       => \$close ? 'geliefert' : 'bestellt'" ), strpos( $src, 'FilamentRepository::validate' ) );
 	}
 
 	public function test_wareneingang_per_scan_nur_fuer_teile_mit_bestellung() {

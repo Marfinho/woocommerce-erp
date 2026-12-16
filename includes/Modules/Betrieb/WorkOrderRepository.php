@@ -573,43 +573,46 @@ class WorkOrderRepository {
 			);
 		}
 
-		$qty = (float) $qty;
-		if ( $qty <= 0 ) {
-			$qty = (float) $order['qty_planned'];
+		$qty = is_scalar( $qty ) ? str_replace( ',', '.', trim( (string) $qty ) ) : '';
+		if ( ! preg_match( '/^\d+(?:\.\d{1,3})?$/D', $qty ) || (float) $qty > 9999999 ) {
+			return array( 'success' => false, 'message' => __( 'Bitte eine gültige Gutmenge eingeben.', 'lindenweg16' ) );
 		}
+		$qty = (float) $qty;
 
 		$article_id = (int) $order['article_id'];
 
-		// Zugang des gefertigten Artikels.
-		StockRepository::book(
-			array(
-				'article_id'    => $article_id,
-				'color'         => (string) $order['color'],
-				'qty'           => $qty,
-				'movement_type' => 'produktion',
-				'location'      => 'lager',
-				'ref_type'      => 'work_order',
-				'ref_id'        => (int) $id,
-				'note'          => sprintf(
-					/* translators: %s: Auftragscode. */
-					__( 'Fertigungsauftrag %s', 'lindenweg16' ),
-					$order['code']
-				),
-			)
-		);
+		if ( $qty > 0 ) {
+			// Zugang des gefertigten Artikels.
+			StockRepository::book(
+				array(
+					'article_id'    => $article_id,
+					'color'         => (string) $order['color'],
+					'qty'           => $qty,
+					'movement_type' => 'produktion',
+					'location'      => 'lager',
+					'ref_type'      => 'work_order',
+					'ref_id'        => (int) $id,
+					'note'          => sprintf(
+						/* translators: %s: Auftragscode. */
+						__( 'Fertigungsauftrag %s', 'lindenweg16' ),
+						$order['code']
+					),
+				)
+			);
 
-		// Abgang der direkten Stückliste. Nur die erste Ebene – tiefer
-		// liegende Teile haben sich bei ihrem eigenen Auftrag abgebucht.
-		$direct = BomRepository::for_article( $article_id );
+			// Abgang der direkten Stückliste. Nur die erste Ebene – tiefer
+			// liegende Teile haben sich bei ihrem eigenen Auftrag abgebucht.
+			$direct = BomRepository::for_article( $article_id );
 
-		ComponentConsumption::consume_for_production( $article_id, $qty, 'work_order', (int) $id );
+			ComponentConsumption::consume_for_production( $article_id, $qty, 'work_order', (int) $id );
 
-		ComponentConsumption::book_assemblies(
-			ComponentConsumption::assemblies_at_production( $direct, $qty ),
-			(string) $order['color'],
-			'work_order',
-			(int) $id
-		);
+			ComponentConsumption::book_assemblies(
+				ComponentConsumption::assemblies_at_production( $direct, $qty ),
+				(string) $order['color'],
+				'work_order',
+				(int) $id
+			);
+		}
 
 		$now = current_time( 'mysql', true );
 
@@ -637,6 +640,10 @@ class WorkOrderRepository {
 			number_format_i18n( $qty, 0 ),
 			$order['code']
 		);
+
+		if ( 0.0 === $qty ) {
+			$message = __( 'Mit 0 Gutteilen abgeschlossen. Die Arbeitszeit wurde erfasst.', 'lindenweg16' );
+		}
 
 		$je_stueck = self::minutes_per_piece( $seconds, $qty );
 

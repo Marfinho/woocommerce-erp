@@ -100,7 +100,7 @@ class ErpLiveTest extends TestCase {
 		$this->assertStringContainsString( 'const SESSION = YEAR_IN_SECONDS', $src );
 		$this->assertStringContainsString( 'LiveViewer::register()', $this->read( 'includes/Erp/Shell.php' ) );
 		$this->assertStringContainsString( "array( LiveViewer::class, 'can_open' )", $this->read( 'includes/Erp/Pages/Live.php' ) );
-		$this->assertStringContainsString( "array( LiveViewer::class, 'can_open' )", $this->read( 'includes/Erp/RestApi.php' ) );
+		$this->assertStringContainsString( "static function () { return LiveViewer::can_open(); }", $this->read( 'includes/Erp/RestApi.php' ) );
 	}
 
 	public function test_anmeldung_haelt_mindestens_14_tage() {
