@@ -11,6 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 use Lindenweg16\Core\Db;
 use Lindenweg16\Core\Log;
+use Lindenweg16\Core\Lock;
 
 /**
  * Zugriff auf das Bewegungskonto.
@@ -285,6 +286,7 @@ class StockRepository {
 	public static function void( $id, $reason ) {
 		global $wpdb;
 
+		$id     = (int) $id;
 		$reason = trim( (string) $reason );
 		if ( '' === $reason ) {
 			return array(
@@ -293,35 +295,55 @@ class StockRepository {
 			);
 		}
 
-		$table    = self::table();
-		$original = $wpdb->get_row(
-			$wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", (int) $id ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			ARRAY_A
-		);
-
-		if ( ! $original ) {
+		// Prüfung und Gegenbuchung müssen zusammenlaufen: Zwei gleichzeitige
+		// Stornos dürfen nicht beide denselben Ursprung ausgleichen.
+		$lock = 'stock_void_' . $id;
+		if ( ! Lock::acquire( $lock, 0 ) ) {
 			return array(
 				'success' => false,
-				'message' => __( 'Bewegung nicht gefunden.', 'lindenweg16' ),
+				'message' => __( 'Diese Bewegung wird gerade bearbeitet. Bitte gleich erneut versuchen.', 'lindenweg16' ),
 			);
 		}
 
-		$already = (int) $wpdb->get_var(
-			$wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE reverses_id = %d", (int) $id ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		);
-		if ( $already ) {
-			return array(
-				'success' => false,
-				'message' => __( 'Diese Bewegung wurde bereits storniert.', 'lindenweg16' ),
+		try {
+			$table    = self::table();
+			$original = $wpdb->get_row(
+				$wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				ARRAY_A
 			);
+
+			if ( ! $original ) {
+				return array(
+					'success' => false,
+					'message' => __( 'Bewegung nicht gefunden.', 'lindenweg16' ),
+				);
+			}
+
+			$already = (int) $wpdb->get_var(
+				$wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE reverses_id = %d", $id ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			);
+			if ( $already ) {
+				return array(
+					'success' => false,
+					'message' => __( 'Diese Bewegung wurde bereits storniert.', 'lindenweg16' ),
+				);
+			}
+
+			$reversal_id = self::book( StockLedger::reversal( $original, $reason ) );
+			if ( ! $reversal_id ) {
+				return array(
+					'success' => false,
+					'message' => __( 'Die Gegenbuchung konnte nicht gespeichert werden. Der Ursprung bleibt unverändert.', 'lindenweg16' ),
+				);
+			}
+
+			return array(
+				'success' => true,
+				'message' => __( 'Storno gebucht.', 'lindenweg16' ),
+			);
+		} finally {
+			Lock::release( $lock );
 		}
-
-		self::book( StockLedger::reversal( $original, $reason ) );
-
-		return array(
-			'success' => true,
-			'message' => __( 'Storno gebucht.', 'lindenweg16' ),
-		);
 	}
 
 	/**
