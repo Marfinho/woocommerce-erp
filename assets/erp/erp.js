@@ -653,6 +653,7 @@
 			return viewArea(areaOf(r.id));
 		}
 		if (r.name === 'seite') { return viewPage(r.id); }
+		if (r.name === 'prozess' && /^(order|run|purchase)$/.test(r.id) && /^\d+$/.test(r.sub)) { return viewProcess(r.id, r.sub); }
 		if (UI.routes[r.name]) { return UI.routes[r.name](r, UI); }
 		if (r.name === 'platte') { return viewRun(parseInt(r.id, 10) || 0); }
 		if (r.name === 'drucker') { return viewPrinterFile(r.id); }
@@ -2078,6 +2079,104 @@
 		load();
 	}
 
+	function viewProcess(kind, id) {
+		setHead('Vorgang', 'Arbeitsablauf');
+		var box = h('div');
+		var path = 'prozess/' + kind + '/' + id;
+		var labels = { pick: 'Zu kommissionieren', pack: 'Zu packen', send: 'Gepackt', done: 'Versendet', blocked: 'Zurzeit gesperrt' };
+		var cases = { offen: 'Offen', in_arbeit: 'In Arbeit', erledigt: 'Erledigt' };
+		el.view.appendChild(box);
+
+		function submit(button, data, message) {
+			button.disabled = true;
+			api(path, { method: 'POST', body: data }).then(function () { toast(message); load(); })
+				.catch(function (error) { button.disabled = false; toast(error.message, true); });
+		}
+
+		function load() {
+			api(path).then(paint).catch(function (error) {
+				box.textContent = '';
+				box.appendChild(h('div', { class: 'notice warn' }, error.message));
+			});
+		}
+
+		function paint(data) {
+			box.textContent = '';
+			setHead(data.context.title, 'Arbeitsablauf');
+			var next = data.order && data.order.action ? data.order.action : 'Zum Vorgang';
+			if (data.order && data.order.shortages.length) { next = 'Bestellung prüfen'; }
+			box.appendChild(h('div', { class: 'card' }, h('h2', null, data.context.title),
+				data.order ? h('p', { class: 'muted' }, labels[data.order.stage]) : null,
+				h('a', { class: 'btn primary', href: data.context.href }, next)));
+
+			if (data.order) {
+				var order = data.order;
+				var parts = h('div', { class: 'card' }, h('h3', null, 'Bestellte Positionen'));
+				order.items.forEach(function (item) { parts.appendChild(h('p', null, qty(item.qty) + ' × ' + item.name)); });
+				box.appendChild(parts);
+				if (order.assessed) {
+					var shortages = h('div', { class: 'card' }, h('h3', null, 'Bestandslage'),
+						h('p', { class: 'muted small' }, 'Vergleich mit dem aktuellen Lagerbestand. Ware für diesen Auftrag ist damit noch nicht reserviert.'));
+					order.shortages.forEach(function (item) {
+						var row = h('div', null, h('p', null, qty(item.missing) + ' × ' + item.name + ' fehlen' + (item.color ? ' · ' + item.color : '')));
+						item.links.forEach(function (link) { row.appendChild(h('a', { class: 'btn', href: link.href }, link.title)); });
+						shortages.appendChild(row);
+					});
+					order.available.forEach(function (item) { shortages.appendChild(h('p', { class: 'muted' }, qty(item.qty) + ' × ' + item.name + ' laut Lager vorhanden' + (item.color ? ' · ' + item.color : ''))); });
+					order.unmapped.forEach(function (name) { shortages.appendChild(h('p', { class: 'muted' }, 'Zuordnung prüfen: ' + name)); });
+					if (!order.shortages.length && !order.unmapped.length) { shortages.appendChild(h('p', null, 'Für diese Bestellung ist aktuell kein Fehlbestand erkennbar.')); }
+					box.appendChild(shortages);
+				} else if (order.stage === 'pick') {
+					box.appendChild(h('p', { class: 'muted' }, 'Der ERP-Bestand ist für diese Bestellung nicht als Grundlage eingerichtet.'));
+				}
+			}
+			if (data.purchase) {
+				box.appendChild(h('div', { class: 'card' }, h('h3', null, 'Lieferstand'),
+					h('p', null, 'Bestellt ' + qty(data.purchase.qty) + ' · Eingegangen ' + qty(data.purchase.received) + ' · Offen ' + qty(data.purchase.remaining)),
+					data.purchase.expected ? h('p', { class: 'muted' }, 'Erwartet: ' + data.purchase.expected) : null));
+			}
+
+			var panel = h('div', { class: 'card' }, h('h3', null, 'Klärfälle'));
+			if (!data.cases.length) { panel.appendChild(h('p', { class: 'muted' }, 'Zu diesem Vorgang gibt es noch keinen Klärfall.')); }
+			data.cases.forEach(function (entry) {
+				var row = h('div', { class: 'row-card' },
+					h('b', null, data.reasons[entry.reason] || entry.reason),
+					h('p', { class: 'muted small' }, (cases[entry.status] || entry.status) + ' · ' + (entry.owner || 'Ohne Zuständigkeit')),
+					h('p', null, entry.note),
+					entry.resolution ? h('p', null, 'Lösung: ' + entry.resolution) : null);
+				if (entry.editable) {
+					if (entry.status === 'erledigt') {
+						row.appendChild(h('button', { type: 'button', class: 'btn', onclick: function (e) {
+							submit(e.currentTarget, { action: 'reopen', case_id: entry.id }, 'Klärfall wieder geöffnet');
+						} }, 'Wieder öffnen'));
+					} else {
+						if (entry.status === 'offen') {
+							row.appendChild(h('button', { type: 'button', class: 'btn', onclick: function (e) {
+								submit(e.currentTarget, { action: 'claim', case_id: entry.id }, 'Klärfall übernommen');
+							} }, 'Übernehmen'));
+						}
+						var resolution = h('input', { class: 'field', maxlength: 1500, 'aria-label': 'Lösung', placeholder: 'Was wurde geklärt?' });
+						row.appendChild(h('div', { class: 'label-area' }, resolution, h('button', { type: 'button', class: 'btn', onclick: function (e) {
+							if (!resolution.value.trim()) { toast('Bitte die Lösung festhalten.', true); return; }
+							submit(e.currentTarget, { action: 'resolve', case_id: entry.id, note: resolution.value }, 'Klärfall erledigt');
+						} }, 'Erledigen')));
+					}
+				}
+				panel.appendChild(row);
+			});
+			var reason = h('select', { class: 'field', 'aria-label': 'Grund des Klärfalls' }, Object.keys(data.reasons).map(function (key) {
+				return h('option', { value: key }, data.reasons[key]);
+			}));
+			var note = h('textarea', { class: 'field', maxlength: 1500, 'aria-label': 'Was muss geklärt werden?', placeholder: 'Was muss geklärt werden?' });
+			panel.appendChild(h('div', { class: 'label-area' }, reason, note, h('button', { type: 'button', class: 'btn primary', onclick: function (e) {
+				if (!note.value.trim()) { toast('Bitte kurz beschreiben, was fehlt.', true); return; }
+				submit(e.currentTarget, { action: 'add', reason: reason.value, note: note.value }, 'Klärfall angelegt');
+			} }, 'Klärfall anlegen')));
+			box.appendChild(panel);
+		}
+		load();
+	}
+
 	function viewShipOrder(id) {
 		setHead('Bestellung', 'Verkauf');
 		var sf = findItem('versand');
@@ -2162,7 +2261,7 @@
 				if (more2) { act.appendChild(more2); }
 				act.appendChild(h('button', { class: 'bigbtn go', type: 'button', 'data-tour': 'versand-fertig', onclick: function (e) { shipDone(o, null, function () { load(); }, e.target); } }, 'Versendet ✓'));
 			} else {
-				act.appendChild(h('div', { class: 'notice' }, 'Versendet.'));
+				act.appendChild(h('div', { class: 'notice' }, o.stage === 'done' ? 'Versendet.' : 'Diese Bestellung ist zurzeit nicht versandbereit.'));
 			}
 			if (act) {
 				if (o.stage === 'pack' || o.stage === 'send') {
@@ -2195,7 +2294,7 @@
 					}))));
 			}
 
-			box.appendChild(h('a', { class: 'btn', href: '#/seite/versand' }, '← Zurück zum Versand'));
+			box.appendChild(h('div', { class: 'label-area' }, h('a', { class: 'btn', href: '#/prozess/order/' + id }, 'Auftragsakte und Klärfälle'), h('a', { class: 'btn', href: '#/seite/versand' }, '← Zurück zum Versand')));
 		}
 
 		load();
@@ -2268,7 +2367,7 @@
 					h('small', null, num(p.qty) + ' ' + p.unit + (p.supplier ? ' · ' + p.supplier : '') + ' · bestellt ' + p.ordered_on),
 					p.expected_on ? h('small', { class: p.late ? 'tag later' : 'muted' }, p.late ? p.late + ' Tage überfällig (erwartet ' + p.expected_on + ')' : 'erwartet ' + p.expected_on) : null
 				),
-				receiveForm(p, load)
+				h('div', null, receiveForm(p, load), h('a', { class: 'btn', href: '#/prozess/purchase/' + p.id }, 'Lieferstand und Klärfälle'))
 			);
 		}
 
@@ -3323,6 +3422,8 @@
 			} else {
 				box.appendChild(h('div', { class: 'notice warn' }, 'Diese Platte wurde abgebrochen.'));
 			}
+
+			box.appendChild(h('a', { class: 'btn', href: '#/prozess/run/' + id }, 'Klärfälle zur Platte'));
 
 			if (canPlan && (run.status === 'freigegeben' || run.status === 'ruesten' || run.status === 'druckt' || run.status === 'zu_melden')) {
 				box.appendChild(h('div', { class: 'run-more' },
