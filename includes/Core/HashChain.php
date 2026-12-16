@@ -87,7 +87,7 @@ class HashChain {
 		// Mehrdeutigkeit in Textfeldern haben.
 		$input = 1 === (int) $version
 			? implode( '|', $parts )
-			: (string) json_encode( $parts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+			: (string) json_encode( $parts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR );
 
 		return hash( 'sha256', $input );
 	}
@@ -123,9 +123,8 @@ class HashChain {
 	 * Er sieht genauso aus wie der echte Fall.
 	 *
 	 * Deshalb hält ein benannter Sperrschlüssel der Datenbank die beiden
-	 * Schritte zusammen. Bekommen wir ihn nicht, wird trotzdem geschrieben –
-	 * ein fehlender Protokolleintrag wäre schlimmer als ein prüfbarer
-	 * Bruch.
+	 * Schritte zusammen. Ohne Sperre wird der Eintrag abgelehnt und
+	 * der Betriebsfehler protokolliert.
 	 *
 	 * @param string $table_key Kurzname (z. B. 'belege').
 	 * @param array  $data      Datensatz ohne hash/vorheriger_hash.
@@ -153,14 +152,15 @@ class HashChain {
 			$data['hash']             = self::compute( $table_key, $data, $prev, 2 );
 			$data['vorheriger_hash']  = $prev;
 
-			$ok = false !== $wpdb->insert( $table_full, array_merge( $data, $extra ) );
+			$ok = false !== $wpdb->insert( $table_full, array_merge( $extra, $data ) );
+			$id = $ok ? (int) $wpdb->insert_id : 0;
 
 			if ( $ok && 'audit_log' === $table_key ) {
 				// Das Ereignisprotokoll hört mit, damit jede protokollierte Änderung dort erscheint.
 				do_action( 'lw16_audit_written', $data );
 			}
 
-			return $ok ? (int) $wpdb->insert_id : 0;
+			return $id;
 		} finally {
 			if ( $gesperrt ) {
 				Lock::release( 'chain_' . $table_key );
