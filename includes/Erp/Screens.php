@@ -1038,7 +1038,9 @@ class Screens {
 			return array( 'ok' => false, 'message' => __( 'Zu dieser Bestellung gibt es ein Label. Erst das Label stornieren, dann zurücknehmen.', 'lindenweg16' ) );
 		}
 
-		( new \Lindenweg16\Modules\Betrieb\WooIntegration() )->reverse_stock( (int) $order_id, true );
+		if ( ! ( new \Lindenweg16\Modules\Betrieb\WooIntegration() )->reverse_stock( (int) $order_id, true ) ) {
+			return array( 'ok' => false, 'message' => __( 'Der Lagerabgang konnte nicht zurückgebucht werden. Bitte erneut versuchen.', 'lindenweg16' ) );
+		}
 
 		OrderPicking::save_scans( $order, array() );
 		$order->delete_meta_data( OrderInserts::META_CHECKED );
