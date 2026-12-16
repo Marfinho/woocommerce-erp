@@ -150,13 +150,25 @@ class WooIntegration {
 			if ( true === $force ) {
 				$reason = __( 'Kommissionieren zurückgenommen', 'lindenweg16' );
 			}
-			$zurueck = 0;
+			$zurueck        = 0;
+			$fehlgeschlagen = 0;
 
-			foreach ( StockRepository::by_ref( 'wc_order', (int) $order_id ) as $movement ) {
+			// Bereits ausgeglichene Bewegungen auslassen, damit ein abgebrochener
+			// Stornolauf ohne Doppelbuchungen fortgesetzt werden kann.
+			foreach ( StockRepository::active_by_ref( 'wc_order', (int) $order_id ) as $movement ) {
 				$result = StockRepository::void( (int) $movement['id'], $reason );
 				if ( $result['success'] ) {
 					$zurueck++;
+				} else {
+					$fehlgeschlagen++;
 				}
+			}
+
+			if ( $fehlgeschlagen ) {
+				Log::critical( 'lager', 'Lagerstorno einer Bestellung unvollständig; Buchungsmarke bleibt für einen erneuten Versuch erhalten.', array( 'order_id' => (int) $order_id, 'fehlgeschlagen' => $fehlgeschlagen ) );
+				$order->add_order_note( __( 'Betrieb: Lagerstorno unvollständig. Die Buchungsmarke bleibt erhalten; bitte die Bestellung erneut prüfen.', 'lindenweg16' ) );
+				$order->save();
+				return;
 			}
 
 			Log::attention( 'lager', 'Bestellung #' . (int) $order_id . ' storniert: ' . $zurueck . ' Lagerbewegung(en) zurückgebucht', array( 'order_id' => (int) $order_id ) );
