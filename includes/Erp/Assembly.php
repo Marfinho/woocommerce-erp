@@ -360,6 +360,7 @@ class Assembly {
 
 			$view['parts']    = $parts;
 			$view['picklist'] = $list ? (string) $list['code'] : '';
+			$view['picklist_status'] = $list ? (string) $list['status'] : '';
 			$view['seconds']  = (int) $order['seconds_worked'];
 		}
 

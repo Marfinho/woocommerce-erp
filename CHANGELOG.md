@@ -7,6 +7,13 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.140.1] – 2026-12-16
+
+### Geändert: Produktionsworkflow
+- Montageaufträge zeigen ihre automatisch erzeugte Materialliste direkt beim Auftrag; Entnahmen lassen sich dort abhaken.
+- Werkstatt zeigt anstehende und laufende Platten mit Druckfortschritt. Die Detailplanung öffnet sich über „Planung“.
+- Kundenbedarfe zeigen die zugehörigen Bestellnummern. Die Mengen ergeben sich aus dem bestehenden Bedarfsplan; sie reservieren keinen Bestand pro Auftrag.
+
 ## [0.140.0] – 2026-12-16
 
 ### Geändert: Arbeitsliste, Auftragsakte und Klärfälle

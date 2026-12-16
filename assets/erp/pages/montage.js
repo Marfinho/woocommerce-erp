@@ -44,7 +44,7 @@
 		var go = h('button', { class: 'btn primary', type: 'submit' }, 'Montage anlegen');
 		var err = h('div', { 'aria-live': 'polite' });
 		var form = h('form', { class: 'sheet-body' },
-			h('p', { class: 'muted', style: 'margin-top:0' }, card.sku + ' ' + card.name + ': Beim Anlegen entsteht die Materialliste samt Pickliste. Gebucht wird erst beim Fertigmelden.'),
+			h('p', { class: 'muted', style: 'margin-top:0' }, card.sku + ' ' + card.name + ': Das Material steht direkt am Montageauftrag. Gebucht wird erst beim Fertigmelden.'),
 			partRows(card.parts),
 			h('div', { style: 'display:flex;gap:10px;align-items:center;margin-top:12px' }, h('label', null, 'Stück'), qty, go),
 			err);
@@ -155,10 +155,45 @@
 				return;
 			}
 
-			box.appendChild(h('div', { class: 'card' },
-				h('div', { class: 'stepcard' }, h('div', { class: 'stepno' }, '1'), h('div', null, h('b', null, 'Material holen'), h('div', { class: 'muted small' }, 'Gebucht wird erst beim Fertigmelden.'))),
-				partRows(o.parts),
-				o.picklist ? h('a', { class: 'btn', href: '#/seite/picken', style: 'margin-top:10px' }, 'Pickliste ' + o.picklist + ' öffnen') : null));
+			var material = h('div', { class: 'card' },
+				h('div', { class: 'stepcard' }, h('div', { class: 'stepno' }, '1'), h('div', null, h('b', null, 'Material holen'), h('div', { class: 'muted small' }, 'Die Entnahme wird beim Fertigmelden gebucht.'))));
+			box.appendChild(material);
+			if (!o.picklist) {
+				material.appendChild(partRows(o.parts));
+			} else {
+				var picking = h('div', { class: 'muted small' }, 'Materialliste wird geladen …');
+				material.appendChild(picking);
+				ui.api('picklisten', { root: true, cache: true }).then(function (lists) {
+					if (!picking.isConnected) { return; }
+					picking.textContent = '';
+					var list = lists.filter(function (l) { return l.code === o.picklist; })[0];
+					if (!list) {
+						picking.appendChild(h('div', { class: o.picklist_status === 'erledigt' ? 'notice' : 'notice warn' }, o.picklist_status === 'erledigt' ? 'Materialliste abgeschlossen.' : 'Materialliste nicht verfügbar. Bitte Verbindung und Rechte prüfen.'));
+						return;
+					}
+					list.items.forEach(function (item) {
+						var row = h('div', { class: 'row-card' },
+							h('div', { class: 'row-main' }, h('b', null, item.name),
+								h('small', { class: 'muted' }, (item.bin ? 'Platz ' + item.bin + ' · ' : '') + UI.qty(item.qty_picked) + ' / ' + UI.qty(item.qty_required) + (item.color ? ' · ' + item.color : ''))));
+						if (item.done) {
+							row.appendChild(h('span', { class: 'muted' }, 'Bereit ✓'));
+						} else {
+							var button = h('button', { type: 'button', class: 'btn', onclick: function () {
+								button.disabled = true;
+								ui.api('picklisten/position', { root: true, method: 'POST', body: { item_id: item.id, qty: 0 } }).then(function () {
+									ui.toast('Material bereit');
+									load();
+								}).catch(function (error) { button.disabled = false; ui.toast(error.message, true); });
+							} }, 'Entnommen');
+							row.appendChild(button);
+						}
+						picking.appendChild(row);
+					});
+				}).catch(function (error) {
+					picking.textContent = '';
+					picking.appendChild(h('div', { class: 'notice warn' }, error.message));
+				});
+			}
 
 			var clockEl = h('div', { class: 'tnum' }, seconds(elapsed()));
 			box.appendChild(h('div', { class: 'timegrid' }, h('div', { class: 'card time' }, h('div', { class: 'eyebrow' }, 'Arbeitszeit'), clockEl, h('div', { class: 'muted small' }, o.running ? 'läuft' : 'angehalten'))));
