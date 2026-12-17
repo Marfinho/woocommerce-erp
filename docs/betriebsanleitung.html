@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.138.0">
+<meta name="anleitung-stand" content="0.141.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.138.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.141.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.138.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.141.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -6220,6 +6220,10 @@ svg.sv{display:block;width:100%;height:auto}
 <!-- /schaubild:adm-automatisch -->
 
 
+<h3>Mystery-Rabatt für Warenkorb-Erinnerungen</h3>
+<p>Die Erinnerung kündigt den Mystery-Rabatt an. Wenn der Kunde den Mail-Link öffnet, zeigt WooCommerce im Warenkorb den zufällig gewählten Rabatt von 5 bis 10 Prozent an und wendet ihn an. Pro Warenkorb ist eine Aktivierung möglich. Änderungen der Artikelmenge ändern den Prozentsatz nicht. Auf einem anderen Gerät bestätigt der Kunde zuerst die Wiederherstellung. Ein dort bereits gefüllter Warenkorb bleibt erhalten.</p>
+<p>Unter <span class="weg">Einstellungen → Plugin → E-Mail-Vorlagen</span> kannst du Betreff und Text der Erinnerungen anpassen. Mit <code>{shop_url}</code> legst du fest, wo der Rückkehrlink erscheint.</p>
+
 <p>Diese Dinge passieren ohne Zutun über den Action Scheduler, den WooCommerce mitbringt:</p>
 
 <div class="tabelle">
@@ -6567,7 +6571,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.138.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.141.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·
