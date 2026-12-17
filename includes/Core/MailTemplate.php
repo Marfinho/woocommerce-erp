@@ -189,6 +189,15 @@ class MailTemplate {
 			$body = $tpl['text'];
 		}
 
+		if ( ! empty( $context['cart_mystery_url'] ) ) {
+			$mystery = __( 'Dein Mystery-Rabatt wartet im Warenkorb.', 'lindenweg16' );
+			if ( false !== strpos( $body, '{shop_url}' ) ) {
+				$body = $mystery . "\n\n" . $body;
+			} else {
+				$body .= "\n\n" . $mystery . "\n{shop_url}";
+			}
+		}
+
 		$subject = strtr( $subject, $placeholders );
 		$body    = strtr( $body, $placeholders );
 
