@@ -82,10 +82,12 @@ class Privacy {
 				'table'  => 'lw16_cart_tracking',
 				'by'     => 'email',
 				'fields' => array(
-					'email'         => __( 'E-Mail', 'lindenweg16' ),
-					'cart_snapshot' => __( 'Inhalt', 'lindenweg16' ),
-					'erstellt_am'   => __( 'Erfasst am', 'lindenweg16' ),
-					'erinnert_am'   => __( 'Erinnert am', 'lindenweg16' ),
+					'email'           => __( 'E-Mail', 'lindenweg16' ),
+					'cart_snapshot'   => __( 'Inhalt', 'lindenweg16' ),
+					'cart_payload'    => __( 'Warenkorbdetails zur Wiederherstellung', 'lindenweg16' ),
+					'mystery_percent' => __( 'Mystery-Rabatt in Prozent', 'lindenweg16' ),
+					'erstellt_am'     => __( 'Erfasst am', 'lindenweg16' ),
+					'erinnert_am'     => __( 'Erinnert am', 'lindenweg16' ),
 				),
 			),
 			'tickets'       => array(
