@@ -34,6 +34,7 @@ use Lindenweg16\Modules\Betrieb\Nesting\MeshOutline;
 use Lindenweg16\Modules\Betrieb\Nesting\PlateJobRepository;
 use Lindenweg16\Modules\Betrieb\Nesting\PlateService;
 use Lindenweg16\Modules\Betrieb\Nesting\Polygon;
+use Lindenweg16\Modules\Betrieb\Nesting\PrintTilt;
 use Lindenweg16\Modules\Betrieb\Nesting\ProcessSettings;
 use Lindenweg16\Modules\Betrieb\Nesting\Silhouette;
 use Lindenweg16\Modules\Betrieb\Nesting\SlicingProfileRepository;
@@ -1004,27 +1005,31 @@ class BambuDruck {
 		foreach ( $items as $item ) {
 			$article_id = isset( $item['article_id'] ) ? (int) $item['article_id'] : 0;
 
-			if ( ! array_key_exists( $article_id, $hulls ) ) {
-				$hulls[ $article_id ] = array();
+			$tilt       = PrintTilt::from_item( $item ) ?? array( 0, 0 );
+			$original   = array( 0, 0 ) === $tilt;
+			$shape_key  = $original ? $article_id : $article_id . ':' . implode( ',', $tilt );
+
+			if ( ! array_key_exists( $shape_key, $hulls ) ) {
+				$hulls[ $shape_key ] = array();
 				$revision             = RevisionRepository::active_for_article( $article_id );
 				$path                 = $revision && ! empty( $revision['model_file'] ) ? ModelFile::safe_path( $revision['model_file'] ) : '';
 
 				// Das echte Schattenbild (mit Einbuchtungen), wie der Packer es sieht.
-				$sil = '' !== $path ? Silhouette::for_file( $path ) : null;
+				$sil = '' !== $path ? Silhouette::for_file( $path, $tilt ) : null;
 
 				if ( $sil ) {
-					$hulls[ $article_id ]  = $sil['hull'];
-					$shapes[ $article_id ] = Silhouette::path_d( $sil );
-				} else {
+					$hulls[ $shape_key ]  = $sil['hull'];
+					$shapes[ $shape_key ] = Silhouette::path_d( $sil );
+				} elseif ( $original ) {
 					$hull                 = '' !== $path ? MeshOutline::xy_hull_from_file( $path ) : null;
-					$hulls[ $article_id ] = is_array( $hull ) ? $hull : array();
+					$hulls[ $shape_key ] = is_array( $hull ) ? $hull : array();
 				}
 			}
 
 			$x   = isset( $item['x'] ) ? (float) $item['x'] : 0.0;
 			$y   = isset( $item['y'] ) ? (float) $item['y'] : 0.0;
 			$deg = isset( $item['rotation_deg'] ) ? (float) $item['rotation_deg'] : 0.0;
-			$pts = self::outline( $hulls[ $article_id ], $x, $y, $deg );
+			$pts = self::outline( $hulls[ $shape_key ], $x, $y, $deg );
 
 			if ( ! $pts ) {
 				++$missing;
@@ -1036,9 +1041,9 @@ class BambuDruck {
 			$tx = $x;
 			$ty = $y;
 
-			if ( isset( $shapes[ $article_id ] ) && count( $hulls[ $article_id ] ) >= 3 ) {
-				$box     = Polygon::bounding_box( $hulls[ $article_id ] );
-				$rotated = Polygon::bounding_box( Polygon::rotate( Polygon::translate( $hulls[ $article_id ], -$box['minx'], -$box['miny'] ), $deg ) );
+			if ( isset( $shapes[ $shape_key ] ) && count( $hulls[ $shape_key ] ) >= 3 ) {
+				$box     = Polygon::bounding_box( $hulls[ $shape_key ] );
+				$rotated = Polygon::bounding_box( Polygon::rotate( Polygon::translate( $hulls[ $shape_key ], -$box['minx'], -$box['miny'] ), $deg ) );
 				$tx      = $x - $rotated['minx'];
 				$ty      = $y - $rotated['miny'];
 			}
@@ -1046,7 +1051,8 @@ class BambuDruck {
 			$article = isset( $articles[ $article_id ] ) ? $articles[ $article_id ] : null;
 			$out[]   = array(
 				'article_id' => $article_id,
-				'label'      => $article ? $article['sku'] : '#' . $article_id,
+				'shape_key'  => (string) $shape_key,
+				'label'      => ( $article ? $article['sku'] : '#' . $article_id ) . ( $original ? '' : sprintf( ' · X %d°, Y %d°', $tilt[0], $tilt[1] ) ),
 				'x'          => $x,
 				'y'          => $y,
 				'rotation'   => $deg,

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.138.0">
+<meta name="anleitung-stand" content="0.141.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.138.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.141.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.138.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.141.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -821,6 +821,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<li>Klick oben rechts auf <strong>Plan freigeben ▸</strong>. (Den Knopf siehst du nur mit dem Recht <em>Workflow: Plan freigeben</em>.) Du kannst vorher auf den Karten <strong>In Plan aufnehmen</strong> klicken, dann ist die Auswahl schon getroffen.</li>
 	<li>Im Fenster stehen die Artikel mit einer Menge. Setz Haken bei dem, was gebaut werden soll, und ändere die Menge, wenn du weniger oder mehr willst.</li>
 	<li>Wähle den <strong>Drucker</strong>. Sein Druckbett bestimmt, wie viele Teile auf eine Platte passen.</li>
+	<li>Wenn ein Teil auf einer anderen Seite aufliegen soll, öffne in seiner Zeile <strong>Teil kippen</strong>. Gib ganze Grad von −180 bis 180 ein, zum Beispiel 90° um X für eine Vierteldrehung. Das ERP kippt zuerst um X und dann um Y und setzt den tiefsten Punkt auf das Druckbett. Die Einstellung gilt für alle Exemplare der Zeile in diesem Plan.</li>
 	<li>Klick auf <strong>Platten berechnen</strong>. Das ERP ordnet die Teile anhand ihrer echten Umrisse auf dem Bett an und erzeugt die Platten.</li>
 </ol>
 
@@ -6567,7 +6568,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.138.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.141.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

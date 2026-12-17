@@ -20,6 +20,7 @@ use Lindenweg16\Modules\Betrieb\Nesting\PlateComposer;
 use Lindenweg16\Modules\Betrieb\Nesting\Polygon;
 use Lindenweg16\Modules\Betrieb\Nesting\PrinterBedExclusion;
 use Lindenweg16\Modules\Betrieb\Nesting\Sat;
+use Lindenweg16\Modules\Betrieb\Nesting\Silhouette;
 
 /**
  * Prüft die reine Geometrie der Plattenanordnung.
@@ -864,6 +865,49 @@ class NestingTest extends TestCase {
 		// auswertbare Geometrie liefern (Rundfahrt-Test).
 		$hull = MeshOutline::xy_hull_from_xml( $xml );
 		$this->assertEqualsWithDelta( 600.0, Polygon::area( $hull ), 0.001 );
+	}
+
+	public function test_kippung_aendert_umriss_und_setzt_teil_auf_das_druckbett() {
+		$dir    = $this->fixture_dir();
+		$out    = $dir . '/gekippt.3mf';
+		$xml    = str_replace(
+			'</triangles>',
+			'<triangle v1="0" v2="1" v3="5"/><triangle v1="0" v2="5" v3="4"/></triangles>',
+			$this->cuboid_xml( 30, 20 )
+		);
+		$source = $this->zip_3mf( array( '3D/3dmodel.model' => $xml ) );
+
+		$flat = Silhouette::for_file( $source );
+		$tilt = Silhouette::for_file( $source, array( -90, 0 ) );
+		$this->assertEqualsWithDelta( 600, Polygon::area( $flat['hull'] ), 0.001 );
+		$this->assertEqualsWithDelta( 300, Polygon::area( $tilt['hull'] ), 0.001 );
+
+		$result = PlateComposer::compose(
+			array(
+				array( 'source_path' => $source, 'x' => 5, 'y' => 10, 'rotation_deg' => 90, 'tilt' => array( -90, 0 ) ),
+				array( 'source_path' => $source, 'x' => 35, 'y' => 10, 'rotation_deg' => 0 ),
+			),
+			$out
+		);
+		$this->assertTrue( $result['ok'], $result['error'] );
+
+		$zip = new \ZipArchive();
+		$this->assertTrue( $zip->open( $out ) );
+		$doc = new \DOMDocument();
+		$doc->loadXML( $zip->getFromName( '3D/3dmodel.model' ) );
+		$zip->close();
+
+		$vertices = array();
+		foreach ( $doc->getElementsByTagName( 'vertex' ) as $vertex ) {
+			$vertices[] = array( (float) $vertex->getAttribute( 'x' ), (float) $vertex->getAttribute( 'y' ), (float) $vertex->getAttribute( 'z' ) );
+		}
+		$items = $doc->getElementsByTagName( 'item' );
+		$placed = MeshOutline::apply_transform( $vertices, $items->item( 0 )->getAttribute( 'transform' ) );
+		$this->assertSame( array( 5.0, 10.0, 0.0 ), array_map( static fn( $axis ) => min( array_column( $placed, $axis ) ), array( 0, 1, 2 ) ) );
+		$this->assertSame( array( 15.0, 40.0, 20.0 ), array_map( static fn( $axis ) => max( array_column( $placed, $axis ) ), array( 0, 1, 2 ) ) );
+
+		$unchanged = MeshOutline::apply_transform( $vertices, $items->item( 1 )->getAttribute( 'transform' ) );
+		$this->assertSame( 10.0, max( array_column( $unchanged, 2 ) ) );
 	}
 
 	/**

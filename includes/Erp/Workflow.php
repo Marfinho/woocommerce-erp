@@ -37,6 +37,7 @@ use Lindenweg16\Modules\Betrieb\LabelSheet;
 use Lindenweg16\Modules\Betrieb\MachineRate;
 use Lindenweg16\Modules\Betrieb\Nesting\PlateJobRepository;
 use Lindenweg16\Modules\Betrieb\Nesting\PlateService;
+use Lindenweg16\Modules\Betrieb\Nesting\PrintTilt;
 use Lindenweg16\Modules\Betrieb\Nesting\SlicingJobRepository;
 use Lindenweg16\Modules\Betrieb\Nesting\SlicingService;
 use Lindenweg16\Modules\Betrieb\PrintJobRepository;
@@ -331,7 +332,7 @@ class Workflow {
 	 * Die Dateien entstehen sofort, bleiben aber „entworfen“: Wer die
 	 * Vorschau verwirft, hat nichts angerichtet.
 	 *
-	 * @param array  $items       Liste {article_id, qty}.
+	 * @param array  $items       Liste {article_id, qty, tilt_x?, tilt_y?}.
 	 * @param string $bambu_id    Bambu-Drucker.
 	 * @return array {ok, plates, warnings, error}
 	 */
@@ -339,12 +340,22 @@ class Workflow {
 		$clean = array();
 
 		foreach ( $items as $item ) {
-			$article_id = isset( $item['article_id'] ) ? (int) $item['article_id'] : 0;
-			$qty        = isset( $item['qty'] ) ? (int) $item['qty'] : 0;
-
-			if ( $article_id && $qty > 0 ) {
-				$clean[] = array( 'article_id' => $article_id, 'qty' => $qty );
+			if ( ! is_array( $item ) ) {
+				continue;
 			}
+			$article_id = isset( $item['article_id'] ) && is_scalar( $item['article_id'] ) ? (int) $item['article_id'] : 0;
+			$qty        = isset( $item['qty'] ) && is_scalar( $item['qty'] ) ? (int) $item['qty'] : 0;
+
+			if ( $article_id <= 0 || $qty <= 0 ) {
+				continue;
+			}
+
+			$tilt = PrintTilt::from_item( $item );
+			if ( null === $tilt ) {
+				return array( 'ok' => false, 'plates' => array(), 'warnings' => array(), 'error' => __( 'Bitte für X und Y ganze Kippwinkel von −180 bis 180 Grad eingeben.', 'lindenweg16' ) );
+			}
+
+			$clean[] = array( 'article_id' => $article_id, 'qty' => $qty, 'tilt_x' => $tilt[0], 'tilt_y' => $tilt[1] );
 		}
 
 		if ( ! $clean ) {
