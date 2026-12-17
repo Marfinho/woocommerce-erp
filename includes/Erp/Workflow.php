@@ -35,9 +35,11 @@ use Lindenweg16\Modules\Betrieb\FilamentRepository;
 use Lindenweg16\Modules\Betrieb\LabelPdf;
 use Lindenweg16\Modules\Betrieb\LabelSheet;
 use Lindenweg16\Modules\Betrieb\MachineRate;
+use Lindenweg16\Modules\Betrieb\ModelFile;
 use Lindenweg16\Modules\Betrieb\Nesting\PlateJobRepository;
 use Lindenweg16\Modules\Betrieb\Nesting\PlateService;
 use Lindenweg16\Modules\Betrieb\Nesting\PrintTilt;
+use Lindenweg16\Modules\Betrieb\Nesting\Silhouette;
 use Lindenweg16\Modules\Betrieb\Nesting\SlicingJobRepository;
 use Lindenweg16\Modules\Betrieb\Nesting\SlicingService;
 use Lindenweg16\Modules\Betrieb\PrintJobRepository;
@@ -327,6 +329,22 @@ class Workflow {
 	}
 
 	/**
+	 * Dasselbe Mesh wie für den Umriss und die Plattenanordnung.
+	 *
+	 * @param int $article_id Artikel.
+	 * @return array|null Eckpunkte und Dreiecke oder null.
+	 */
+	public static function print_mesh( $article_id ) {
+		$revision = RevisionRepository::active_for_article( $article_id );
+		if ( ! $revision || 'modell' !== $revision['model_kind'] || empty( $revision['model_file'] ) ) {
+			return null;
+		}
+
+		$mesh = Silhouette::mesh_of_file( ModelFile::safe_path( $revision['model_file'] ) );
+		return $mesh ? array( 'vertices' => $mesh[0], 'triangles' => $mesh[1] ) : null;
+	}
+
+	/**
 	 * Aus ausgewählten Bedarfszeilen Platten anordnen (noch ohne Freigabe).
 	 *
 	 * Die Dateien entstehen sofort, bleiben aber „entworfen“: Wer die
@@ -352,7 +370,7 @@ class Workflow {
 
 			$tilt = PrintTilt::from_item( $item );
 			if ( null === $tilt ) {
-				return array( 'ok' => false, 'plates' => array(), 'warnings' => array(), 'error' => __( 'Bitte für X und Y ganze Kippwinkel von −180 bis 180 Grad eingeben.', 'lindenweg16' ) );
+				return array( 'ok' => false, 'plates' => array(), 'warnings' => array(), 'error' => __( 'Bitte für X und Y Kippwinkel von −180 bis 180 Grad eingeben.', 'lindenweg16' ) );
 			}
 
 			$clean[] = array( 'article_id' => $article_id, 'qty' => $qty, 'tilt_x' => $tilt[0], 'tilt_y' => $tilt[1] );

@@ -10,19 +10,20 @@ namespace Lindenweg16\Modules\Betrieb\Nesting;
 final class PrintTilt {
 
 	/**
-	 * Ganze Grad von -180 bis 180. Ältere Positionen haben keine Kippwinkel.
+	 * Grad von -180 bis 180. Ältere Positionen haben keine Kippwinkel.
 	 *
 	 * @param array $item Position aus der Planung oder einer gespeicherten Platte.
-	 * @return int[]|null Winkel um X und Y, oder null bei ungültiger Eingabe.
+	 * @return float[]|null Winkel um X und Y, oder null bei ungültiger Eingabe.
 	 */
 	public static function from_item( array $item ) {
 		$angles = array();
 		foreach ( array( 'tilt_x', 'tilt_y' ) as $axis ) {
 			$value = $item[ $axis ] ?? 0;
-			if ( ! is_numeric( $value ) || $value < -180 || $value > 180 || (float) $value !== (float) (int) $value ) {
+			if ( ! is_numeric( $value ) || ! is_finite( (float) $value ) || $value < -180 || $value > 180 ) {
 				return null;
 			}
-			$angles[] = (int) $value;
+			$angle    = round( (float) $value, 6 );
+			$angles[] = 0.0 === $angle ? 0 : $angle;
 		}
 		return $angles;
 	}
@@ -30,7 +31,7 @@ final class PrintTilt {
 	/**
 	 * Rotationsmatrix im 3MF-Format. Die optionale Z-Drehung folgt X und Y.
 	 *
-	 * @param int[] $tilt Kippwinkel in Grad.
+	 * @param float[] $tilt Kippwinkel in Grad.
 	 * @param float $yaw  Drehung auf dem Bett in Grad.
 	 * @return float[] Matrix ohne Translation.
 	 */
@@ -55,13 +56,13 @@ final class PrintTilt {
 	 * Eckpunkte für den Umriss und die Berechnung des Auflagepunkts kippen.
 	 *
 	 * @param array $vertices Eckpunkte des Modells.
-	 * @param int[] $tilt     Kippwinkel in Grad.
+	 * @param float[] $tilt     Kippwinkel in Grad.
 	 * @return array Eckpunkte in der Druckorientierung.
 	 */
 	public static function vertices( array $vertices, array $tilt ) {
 		return array( 0, 0 ) === $tilt ? $vertices : MeshOutline::apply_transform(
 			$vertices,
-			implode( ' ', self::rotation( $tilt ) ) . ' 0 0 0'
+			implode( ' ', array_map( static fn( $v ) => sprintf( '%.12F', $v ), self::rotation( $tilt ) ) ) . ' 0 0 0'
 		);
 	}
 }

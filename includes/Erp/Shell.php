@@ -348,6 +348,7 @@ class Shell {
 			'rest'     => esc_url_raw( rest_url( 'lw16/v1/erp/' ) ),
 			'api'      => esc_url_raw( rest_url( 'lw16/v1/' ) ),
 			'jsqr'     => $this->asset_url( 'assets/vendor/jsqr/jsQR.js' ),
+			'three'    => $this->asset_url( 'assets/vendor/three/three.module.min.js' ),
 			'sw'       => self::url() . 'sw.js',
 			'swScope'  => (string) wp_parse_url( self::url(), PHP_URL_PATH ),
 			'erpPath'  => (string) wp_parse_url( self::url(), PHP_URL_PATH ),

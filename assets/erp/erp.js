@@ -3236,7 +3236,7 @@
 			var num = h('input', { class: 'field', type: 'number', min: '1', step: '1', value: String(pick.qty), 'aria-label': 'Menge ' + c.name, style: 'width:90px', oninput: function (e) { pick.qty = parseInt(e.target.value, 10) || 0; } });
 			function tiltField(axis) {
 				var label = axis.toUpperCase() + ' (°)';
-				var field = h('input', { class: 'field', type: 'number', min: '-180', max: '180', step: '1', required: true, value: '0', 'aria-label': 'Kippwinkel ' + axis.toUpperCase() + ' für ' + c.name });
+				var field = h('input', { class: 'field', type: 'number', min: '-180', max: '180', step: 'any', required: true, value: '0', 'aria-label': 'Kippwinkel ' + axis.toUpperCase() + ' für ' + c.name });
 				pick['tilt_' + axis] = field;
 				return h('label', null, label, field);
 			}
@@ -3246,6 +3246,13 @@
 				num,
 				c.has_model ? h('details', { class: 'plan-tilt' },
 					h('summary', null, 'Teil kippen'),
+					h('button', { class: 'btn', type: 'button', style: 'margin-top:8px', onclick: function () {
+						UI.choosePrintFace(c, function (tilt) {
+							pick.tilt_x.value = String(Number(tilt.x.toFixed(6)));
+							pick.tilt_y.value = String(Number(tilt.y.toFixed(6)));
+							clearPreview();
+						});
+					} }, 'Auflagefläche im 3D-Modell wählen'),
 					h('div', { class: 'plan-tilt-fields' }, tiltField('x'), tiltField('y')),
 					h('small', { class: 'muted' }, 'Erst um X kippen, dann um Y. Mit X und Y auf 0° bleibt die bisherige Lage.')
 				) : null

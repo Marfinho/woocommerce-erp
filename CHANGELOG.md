@@ -10,7 +10,7 @@ und im Abschnitt „Umsetzungsstand“ der README.
 ## [0.141.0] – 2026-12-17
 
 ### Neu: Druckteile in der Planung kippen
-- Im Dialog „Plan freigeben“ lässt sich je Artikelzeile die Drucklage um X und Y ändern. Die Plattenvorschau und die erzeugte 3MF verwenden die gekippte Form.
+- Im Dialog „Plan freigeben“ lässt sich je Artikelzeile die Auflagefläche im 3D-Modell anklicken oder die Drucklage über X- und Y-Winkel eingeben. Die Plattenvorschau und die erzeugte 3MF verwenden die gekippte Form.
 
 ## [0.140.1] – 2026-12-16
 

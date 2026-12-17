@@ -1052,7 +1052,7 @@ class BambuDruck {
 			$out[]   = array(
 				'article_id' => $article_id,
 				'shape_key'  => (string) $shape_key,
-				'label'      => ( $article ? $article['sku'] : '#' . $article_id ) . ( $original ? '' : sprintf( ' · X %d°, Y %d°', $tilt[0], $tilt[1] ) ),
+				'label'      => ( $article ? $article['sku'] : '#' . $article_id ) . ( $original ? '' : sprintf( ' · X %s°, Y %s°', round( $tilt[0], 2 ), round( $tilt[1], 2 ) ) ),
 				'x'          => $x,
 				'y'          => $y,
 				'rotation'   => $deg,

@@ -241,7 +241,7 @@ class PlateComposer {
 				$tx -= $bounds['min_x'] * cos( $rad ) - $bounds['min_y'] * sin( $rad );
 				$ty -= $bounds['min_x'] * sin( $rad ) + $bounds['min_y'] * cos( $rad );
 				$matrix = array_merge( PrintTilt::rotation( $tilt, $rotation ), array( $tx, $ty, $tz ) );
-				$transform = implode( ' ', array_map( array( self::class, 'format_number' ), $matrix ) );
+				$transform = implode( ' ', array_map( static fn( $value ) => self::format_number( $value, 10 ), $matrix ) );
 			}
 			$item->setAttribute( 'transform', $transform );
 			$build->appendChild( $item );
@@ -799,13 +799,14 @@ class PlateComposer {
 	}
 
 	/**
-	 * Zahl fürs 3MF-XML formatieren – bis zu 6 Nachkommastellen, ohne
+	 * Zahl fürs 3MF-XML mit vorgegebener Genauigkeit formatieren, ohne
 	 * unnötige Nullen (siehe transform_matrix()).
 	 *
-	 * @param float $n Zahl.
+	 * @param float $n         Zahl.
+	 * @param int   $precision Nachkommastellen.
 	 * @return string
 	 */
-	protected static function format_number( $n ) {
-		return rtrim( rtrim( sprintf( '%.6F', $n ), '0' ), '.' );
+	protected static function format_number( $n, $precision = 6 ) {
+		return rtrim( rtrim( sprintf( '%.*F', $precision, $n ), '0' ), '.' );
 	}
 }

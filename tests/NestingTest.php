@@ -19,6 +19,7 @@ use Lindenweg16\Modules\Betrieb\Nesting\MeshOutline;
 use Lindenweg16\Modules\Betrieb\Nesting\PlateComposer;
 use Lindenweg16\Modules\Betrieb\Nesting\Polygon;
 use Lindenweg16\Modules\Betrieb\Nesting\PrinterBedExclusion;
+use Lindenweg16\Modules\Betrieb\Nesting\PrintTilt;
 use Lindenweg16\Modules\Betrieb\Nesting\Sat;
 use Lindenweg16\Modules\Betrieb\Nesting\Silhouette;
 
@@ -908,6 +909,20 @@ class NestingTest extends TestCase {
 
 		$unchanged = MeshOutline::apply_transform( $vertices, $items->item( 1 )->getAttribute( 'transform' ) );
 		$this->assertSame( 10.0, max( array_column( $unchanged, 2 ) ) );
+	}
+
+	public function test_auflageflaeche_erhaelt_gebrochene_kippwinkel() {
+		$x = 36.869898;
+		$y = 23.578178;
+		$tilt = PrintTilt::from_item( array( 'tilt_x' => $x, 'tilt_y' => $y ) );
+		$this->assertSame( array( $x, $y ), $tilt );
+
+		// Äußere Normale einer schrägen Fläche. Nach dem Kippen zeigt sie nach unten.
+		$normal = array( 0.4, -0.6 * sqrt( 0.84 ), -0.8 * sqrt( 0.84 ) );
+		list( $rotated ) = PrintTilt::vertices( array( $normal ), $tilt );
+		$this->assertEqualsWithDelta( 0.0, $rotated[0], 0.000001 );
+		$this->assertEqualsWithDelta( 0.0, $rotated[1], 0.000001 );
+		$this->assertEqualsWithDelta( -1.0, $rotated[2], 0.000001 );
 	}
 
 	/**

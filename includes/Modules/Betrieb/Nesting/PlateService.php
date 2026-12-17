@@ -135,7 +135,7 @@ class PlateService {
 			// innerhalb der 3MF aus (Production Extension, siehe MeshOutline).
 			$tilt = PrintTilt::from_item( $item );
 			if ( null === $tilt ) {
-				$leer['error'] = __( 'Ungültiger Kippwinkel. Erlaubt sind ganze Grad von −180 bis 180.', 'lindenweg16' );
+				$leer['error'] = __( 'Ungültiger Kippwinkel. Erlaubt sind Winkel von −180 bis 180.', 'lindenweg16' );
 				return $leer;
 			}
 			$sil = Silhouette::for_file( $path, $tilt );
@@ -154,7 +154,7 @@ class PlateService {
 				continue;
 			}
 
-			$sil['sig'] = md5( $path . '|' . count( $sil['hull'] ) . '|' . json_encode( $sil['runs'] ) );
+			$sil['sig'] = md5( $path . '|' . implode( ',', $tilt ) . '|' . count( $sil['hull'] ) . '|' . json_encode( $sil['runs'] ) );
 			$hull       = $sil['hull'];
 
 			for ( $i = 0; $i < $qty; $i++ ) {

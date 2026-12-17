@@ -369,7 +369,7 @@ class Silhouette {
 	 * @param string $zip_path Pfad der 3MF.
 	 * @return array|null [vertices, triangles] oder null.
 	 */
-	protected static function mesh_of_file( $zip_path ) {
+	public static function mesh_of_file( $zip_path ) {
 		if ( ! class_exists( '\ZipArchive' ) || ! is_file( $zip_path ) ) {
 			return null;
 		}
