@@ -351,9 +351,10 @@
 		var legend = [];
 
 		d.items.forEach(function (it) {
-			if (!(it.article_id in colors)) { colors[it.article_id] = next % PALETTE.length; next++; legend.push([colors[it.article_id], it.label]); }
-			var c = PALETTE[colors[it.article_id]];
-			var shape = d.shapes && d.shapes[it.article_id];
+			var key = it.shape_key || it.article_id;
+			if (!(key in colors)) { colors[key] = next % PALETTE.length; next++; legend.push([colors[key], it.label]); }
+			var c = PALETTE[colors[key]];
+			var shape = d.shapes && d.shapes[key];
 			if (shape && it.tx !== undefined) {
 				// Echter Umriss mit Einbuchtungen: gedreht um die Ecke, dann auf die Platte gesetzt; y spiegeln.
 				var rad = (it.rotation || 0) * Math.PI / 180;

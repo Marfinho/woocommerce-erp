@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.142.0] – 2026-12-17
+
+### Neu: Druckteile in der Planung kippen
+- Im Dialog „Plan freigeben“ lässt sich je Artikelzeile die Auflagefläche im 3D-Modell anklicken oder die Drucklage über X- und Y-Winkel eingeben. Die Plattenvorschau und die erzeugte 3MF verwenden die gekippte Form.
+
 ## [0.141.0] – 2026-12-17
 
 ### Neu: Mystery-Rabatt für Warenkorb-Erinnerungen

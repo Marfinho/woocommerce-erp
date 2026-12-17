@@ -47,14 +47,16 @@ class Silhouette {
 	 * Änderungszeit.
 	 *
 	 * @param string $zip_path Absoluter Pfad der 3MF.
+	 * @param int[]  $tilt     Kippwinkel um X und Y.
 	 * @return array|null Silhouette oder null, wenn keine Dreiecke lesbar sind.
 	 */
-	public static function for_file( $zip_path ) {
+	public static function for_file( $zip_path, array $tilt = array( 0, 0 ) ) {
 		if ( ! is_file( $zip_path ) ) {
 			return null;
 		}
 
-		$key = 'lw16_sil_' . md5( $zip_path . '|' . filesize( $zip_path ) . '|' . filemtime( $zip_path ) . '|' . self::FINE_MM );
+		$orientation = array( 0, 0 ) === $tilt ? '' : '|' . implode( ',', $tilt );
+		$key = 'lw16_sil_' . md5( $zip_path . '|' . filesize( $zip_path ) . '|' . filemtime( $zip_path ) . '|' . self::FINE_MM . $orientation );
 
 		if ( function_exists( 'get_transient' ) ) {
 			$cached = get_transient( $key );
@@ -64,7 +66,7 @@ class Silhouette {
 			}
 		}
 
-		$sil = self::from_file( $zip_path );
+		$sil = self::from_file( $zip_path, $tilt );
 
 		if ( $sil && function_exists( 'set_transient' ) ) {
 			set_transient( $key, $sil, 30 * 86400 );
@@ -77,16 +79,17 @@ class Silhouette {
 	 * Silhouette einer 3MF-Datei berechnen (ohne Zwischenspeicher).
 	 *
 	 * @param string $zip_path Absoluter Pfad der 3MF.
+	 * @param int[]  $tilt     Kippwinkel um X und Y.
 	 * @return array|null
 	 */
-	public static function from_file( $zip_path ) {
+	public static function from_file( $zip_path, array $tilt = array( 0, 0 ) ) {
 		$mesh = self::mesh_of_file( $zip_path );
 
 		if ( ! $mesh ) {
 			return null;
 		}
 
-		return self::from_mesh( $mesh[0], $mesh[1] );
+		return self::from_mesh( PrintTilt::vertices( $mesh[0], $tilt ), $mesh[1] );
 	}
 
 	/**
@@ -366,7 +369,7 @@ class Silhouette {
 	 * @param string $zip_path Pfad der 3MF.
 	 * @return array|null [vertices, triangles] oder null.
 	 */
-	protected static function mesh_of_file( $zip_path ) {
+	public static function mesh_of_file( $zip_path ) {
 		if ( ! class_exists( '\ZipArchive' ) || ! is_file( $zip_path ) ) {
 			return null;
 		}

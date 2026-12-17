@@ -38,7 +38,7 @@ class PlateService {
 	 *
 	 * @param string $bambu_printer_id Stabiler Schlüssel des Bambu-Druckers
 	 *                                  (bestimmt das Druckbettmass).
-	 * @param array  $items            Liste {article_id, qty}.
+	 * @param array  $items            Liste {article_id, qty, tilt_x?, tilt_y?}.
 	 * @param float  $margin_mm        Sicherheitsabstand (mm).
 	 * @return array {ok, plate_ids, warnings, error}
 	 */
@@ -84,7 +84,7 @@ class PlateService {
 		$expanded = array();
 		$warnings = array();
 
-		foreach ( $items as $item ) {
+		foreach ( $items as $row_index => $item ) {
 			$article_id = isset( $item['article_id'] ) ? (int) $item['article_id'] : 0;
 			$qty        = isset( $item['qty'] ) ? max( 0, (int) $item['qty'] ) : 0;
 
@@ -133,9 +133,14 @@ class PlateService {
 			// xy_hull_from_file() statt xy_hull_from_xml(): manche Bambu-Studio-
 			// Exporte lagern die Geometrie eines Objekts in eine eigene Datei
 			// innerhalb der 3MF aus (Production Extension, siehe MeshOutline).
-			$sil = Silhouette::for_file( $path );
+			$tilt = PrintTilt::from_item( $item );
+			if ( null === $tilt ) {
+				$leer['error'] = __( 'Ungültiger Kippwinkel. Erlaubt sind Winkel von −180 bis 180.', 'lindenweg16' );
+				return $leer;
+			}
+			$sil = Silhouette::for_file( $path, $tilt );
 
-			if ( ! $sil ) {
+			if ( ! $sil && array( 0, 0 ) === $tilt ) {
 				$hull = MeshOutline::xy_hull_from_file( $path );
 				$sil  = $hull && count( $hull ) >= 3 ? Silhouette::from_hull( $hull ) : null;
 			}
@@ -149,16 +154,17 @@ class PlateService {
 				continue;
 			}
 
-			$sil['sig'] = md5( $path . '|' . count( $sil['hull'] ) . '|' . json_encode( $sil['runs'] ) );
+			$sil['sig'] = md5( $path . '|' . implode( ',', $tilt ) . '|' . count( $sil['hull'] ) . '|' . json_encode( $sil['runs'] ) );
 			$hull       = $sil['hull'];
 
 			for ( $i = 0; $i < $qty; $i++ ) {
 				$expanded[] = array(
-					'key'         => $article_id . '#' . $i,
+					'key'         => $article_id . '#' . $row_index . '#' . $i,
 					'hull'        => $hull,
 					'sil'         => $sil,
 					'article_id'  => $article_id,
 					'source_path' => $path,
+					'tilt'        => $tilt,
 				);
 			}
 		}
@@ -202,6 +208,7 @@ class PlateService {
 					'y'            => $placement['y'],
 					'rotation_deg' => $placement['rotation_deg'],
 					'article_id'   => $part['article_id'],
+					'tilt'         => $part['tilt'],
 				);
 			}
 
@@ -246,6 +253,8 @@ class PlateService {
 									'x'            => $p['x'],
 									'y'            => $p['y'],
 									'rotation_deg' => $p['rotation_deg'],
+									'tilt_x'       => $p['tilt'][0],
+									'tilt_y'       => $p['tilt'][1],
 								);
 							},
 							$placements
@@ -289,8 +298,8 @@ class PlateService {
 	 * @return array {bins, errors}
 	 */
 	public static function arrange( array $expanded, $width_mm, $height_mm, $margin_mm, array $exclusion_zones ) {
-		// Nur Drehungen um die senkrechte Achse; ein Teil wird nie gekippt, seine
-		// Auflagefläche bleibt, wie in der Projektdatei vorgegeben. Wer gar keine
+		// Der Packer dreht nur um Z. Der Umriss enthält bereits die gewählte
+		// Kippung und damit einen anderen Auflagepunkt. Wer gar keine
 		// Drehung will, gibt array( 0 ) zurück.
 		$rotations = function_exists( 'apply_filters' ) ? (array) apply_filters( 'lw16_plate_rotations', RasterPacker::DEFAULT_ROTATIONS ) : RasterPacker::DEFAULT_ROTATIONS;
 		$rotations = $rotations ? array_values( $rotations ) : RasterPacker::DEFAULT_ROTATIONS;

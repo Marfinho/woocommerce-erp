@@ -3231,31 +3231,70 @@
 
 		var list = h('div', { class: 'pick-list' });
 		cards.forEach(function (c) {
-			var cb = h('input', { type: 'checkbox', id: 'pl-' + c.article_id, checked: picks[c.article_id].on, disabled: !c.has_model, onchange: function (e) { picks[c.article_id].on = e.target.checked; } });
-			var num = h('input', { class: 'field', type: 'number', min: '1', step: '1', value: String(picks[c.article_id].qty), 'aria-label': 'Menge ' + c.name, style: 'width:90px', oninput: function (e) { picks[c.article_id].qty = parseInt(e.target.value, 10) || 0; } });
-			list.appendChild(h('div', { class: 'pick-line' },
+			var pick = picks[c.article_id];
+			var cb = h('input', { type: 'checkbox', id: 'pl-' + c.article_id, checked: pick.on, disabled: !c.has_model, onchange: function (e) { pick.on = e.target.checked; } });
+			var num = h('input', { class: 'field', type: 'number', min: '1', step: '1', value: String(pick.qty), 'aria-label': 'Menge ' + c.name, style: 'width:90px', oninput: function (e) { pick.qty = parseInt(e.target.value, 10) || 0; } });
+			function tiltField(axis) {
+				var label = axis.toUpperCase() + ' (°)';
+				var field = h('input', { class: 'field', type: 'number', min: '-180', max: '180', step: 'any', required: true, value: '0', 'aria-label': 'Kippwinkel ' + axis.toUpperCase() + ' für ' + c.name });
+				pick['tilt_' + axis] = field;
+				return h('label', null, label, field);
+			}
+			list.appendChild(h('div', { class: 'pick-line plan-pick' },
 				cb,
 				h('label', { for: 'pl-' + c.article_id }, h('b', null, c.name), h('small', { class: 'muted' }, ' ' + c.sku + (c.has_model ? '' : ' · keine 3MF hinterlegt'))),
-				num
+				num,
+				c.has_model ? h('details', { class: 'plan-tilt' },
+					h('summary', null, 'Teil kippen'),
+					h('button', { class: 'btn', type: 'button', style: 'margin-top:8px', onclick: function () {
+						UI.choosePrintFace(c, function (tilt) {
+							pick.tilt_x.value = String(Number(tilt.x.toFixed(6)));
+							pick.tilt_y.value = String(Number(tilt.y.toFixed(6)));
+							clearPreview();
+						});
+					} }, 'Auflagefläche im 3D-Modell wählen'),
+					h('div', { class: 'plan-tilt-fields' }, tiltField('x'), tiltField('y')),
+					h('small', { class: 'muted' }, 'Erst um X kippen, dann um Y. Mit X und Y auf 0° bleibt die bisherige Lage.')
+				) : null
 			));
 		});
 
 		var printers = (S.wf && S.wf.printers) || [];
 		var printerSel = h('select', { class: 'field', id: 'pl-printer', 'aria-label': 'Drucker' }, printers.map(function (p) { return h('option', { value: p.id }, p.name + (p.online ? '' : ' (offline)')); }));
 		var out = h('div', { 'aria-live': 'polite', style: 'margin-top:14px' });
+		var revision = 0;
+		function clearPreview() {
+			revision++;
+			out.textContent = '';
+		}
+		list.addEventListener('input', clearPreview);
+		printerSel.addEventListener('change', clearPreview);
 
 		var previewBtn = h('button', { class: 'btn primary', type: 'button' }, 'Platten berechnen');
 		previewBtn.addEventListener('click', function () {
-			var items = cards.filter(function (c) { return picks[c.article_id].on && picks[c.article_id].qty > 0; }).map(function (c) { return { article_id: c.article_id, qty: picks[c.article_id].qty }; });
+			var items = [];
+			for (var i = 0; i < cards.length; i++) {
+				var c = cards[i], pick = picks[c.article_id];
+				if (!pick.on || !c.has_model || pick.qty <= 0) { continue; }
+				var invalid = !pick.tilt_x.validity.valid ? pick.tilt_x : (!pick.tilt_y.validity.valid ? pick.tilt_y : null);
+				if (invalid) {
+					invalid.closest('details').open = true;
+					invalid.reportValidity();
+					return;
+				}
+				items.push({ article_id: c.article_id, qty: pick.qty, tilt_x: pick.tilt_x.valueAsNumber, tilt_y: pick.tilt_y.valueAsNumber });
+			}
 			if (!items.length) { toast('Bitte mindestens eine Position wählen.', true); return; }
 			if (!printerSel.value) { toast('Kein Bambu-Drucker angelegt.', true); return; }
+			var requestedRevision = revision;
 			previewBtn.disabled = true;
 			out.textContent = 'Platten werden angeordnet …';
 			api('workflow/vorschau', { method: 'POST', body: { items: items, printer: printerSel.value } }).then(function (r) {
 				previewBtn.disabled = false;
-				showPreview(out, r, d, reload);
+				if (requestedRevision === revision) { showPreview(out, r, d, reload); }
 			}).catch(function (e) {
 				previewBtn.disabled = false;
+				if (requestedRevision !== revision) { return; }
 				out.textContent = '';
 				out.appendChild(h('div', { class: 'notice warn' }, e.message));
 			});

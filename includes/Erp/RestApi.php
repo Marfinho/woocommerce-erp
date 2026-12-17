@@ -463,6 +463,16 @@ class RestApi {
 
 		register_rest_route(
 			self::NAMESPACE_V1,
+			'/erp/workflow/modell/(?P<id>\d+)',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( $this, 'workflow_mesh' ),
+				'permission_callback' => array( $this, 'can_plan' ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_V1,
 			'/erp/workflow/vorschau',
 			array(
 				'methods'             => 'POST',
@@ -1192,6 +1202,20 @@ class RestApi {
 	 */
 	public function workflow_demand() {
 		return new WP_REST_Response( Workflow::demand() );
+	}
+
+	/**
+	 * Geometrie der aktiven Projekt-3MF für die Auswahl der Auflagefläche.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response
+	 */
+	public function workflow_mesh( WP_REST_Request $request ) {
+		$mesh = Workflow::print_mesh( (int) $request['id'] );
+
+		return $mesh
+			? new WP_REST_Response( $mesh )
+			: new WP_REST_Response( array( 'message' => __( 'Für diesen Artikel ist keine lesbare Projekt-3MF hinterlegt.', 'lindenweg16' ) ), 404 );
 	}
 
 	/**

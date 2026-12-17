@@ -102,7 +102,7 @@ class PlateComposer {
 	/**
 	 * Mehrere Quell-3MF zu einer gemeinsamen Projekt-3MF zusammensetzen.
 	 *
-	 * @param array  $placements  Liste {source_path, x, y, rotation_deg}.
+	 * @param array  $placements  Liste {source_path, x, y, rotation_deg, tilt?}.
 	 *                             source_path = absoluter Pfad der Quell-3MF
 	 *                             (eine Datei darf mehrfach vorkommen, für
 	 *                             mehrere Kopien desselben Bauteils).
@@ -181,13 +181,12 @@ class PlateComposer {
 
 		$next_id = self::max_resource_id( $doc ) + 1;
 
-		// path => neu vergebene Objekt-ID bzw. eigener Nullpunkt-Versatz
-		// (siehe Klassendoku) im zusammengesetzten Dokument.
+		// Objekte nach Quelle teilen. Umrisse und Auflagepunkte hängen auch von der Kippung ab.
 		$object_id_by_path               = array();
-		$bounds_by_path                  = array();
+		$objects_by_path                 = array( $base_path => $base_object );
 		$object_id_by_path[ $base_path ] = $base_object->getAttribute( 'id' );
 		$instances                       = array();
-		$bounds_by_path[ $base_path ]    = self::mesh_bounds_min( $base_object );
+		$bounds_by_orientation           = array();
 		$rotated_min                     = array();
 
 		foreach ( $placements as $placement ) {
@@ -202,13 +201,18 @@ class PlateComposer {
 				}
 
 				$object_id_by_path[ $path ] = $imported['object_id'];
-				$bounds_by_path[ $path ]    = $imported['bounds'];
+				$objects_by_path[ $path ]   = $imported['object'];
 				$next_id                    = $imported['object_id'] + 1;
 			}
 
-			$bounds   = $bounds_by_path[ $path ];
-			$rotation = isset( $placement['rotation_deg'] ) ? $placement['rotation_deg'] : 0;
-			$rot_key  = $path . '|' . $rotation;
+			$tilt        = $placement['tilt'] ?? array( 0, 0 );
+			$orientation = $path . '|' . implode( ',', $tilt );
+			if ( ! isset( $bounds_by_orientation[ $orientation ] ) ) {
+				$bounds_by_orientation[ $orientation ] = self::mesh_bounds_min( $objects_by_path[ $path ], $tilt );
+			}
+			$bounds   = $bounds_by_orientation[ $orientation ];
+			$rotation = $placement['rotation_deg'] ?? 0;
+			$rot_key  = $orientation . '|' . $rotation;
 
 			if ( ! isset( $rotated_min[ $rot_key ] ) ) {
 				$rotated_min[ $rot_key ] = self::rotated_min( isset( $bounds['points'] ) ? $bounds['points'] : array(), $bounds['min_x'], $bounds['min_y'], $rotation );
@@ -225,17 +229,21 @@ class PlateComposer {
 
 			$item = $doc->createElementNS( $doc->documentElement->namespaceURI ?: null, 'item' );
 			$item->setAttribute( 'objectid', $object_id_by_path[ $path ] );
-			$item->setAttribute(
-				'transform',
-				self::transform_matrix(
-					$rotation,
-					$placement['x'] - $rotated_min[ $rot_key ][0],
-					$placement['y'] - $rotated_min[ $rot_key ][1],
-					-$bounds['min_z'],
-					$bounds['min_x'],
-					$bounds['min_y']
-				)
-			);
+			$tx = $placement['x'] - $rotated_min[ $rot_key ][0];
+			$ty = $placement['y'] - $rotated_min[ $rot_key ][1];
+			$tz = -$bounds['min_z'];
+			if ( array( 0, 0 ) === $tilt ) {
+				$transform = self::transform_matrix( $rotation, $tx, $ty, $tz, $bounds['min_x'], $bounds['min_y'] );
+			} else {
+				// Die Rotation um den Nullpunkt muss der Berechnung des
+				// Umrisses entsprechen. Danach die Unterkante aufs Bett setzen.
+				$rad = deg2rad( $rotation );
+				$tx -= $bounds['min_x'] * cos( $rad ) - $bounds['min_y'] * sin( $rad );
+				$ty -= $bounds['min_x'] * sin( $rad ) + $bounds['min_y'] * cos( $rad );
+				$matrix = array_merge( PrintTilt::rotation( $tilt, $rotation ), array( $tx, $ty, $tz ) );
+				$transform = implode( ' ', array_map( static fn( $value ) => self::format_number( $value, 10 ), $matrix ) );
+			}
+			$item->setAttribute( 'transform', $transform );
 			$build->appendChild( $item );
 		}
 
@@ -487,25 +495,23 @@ class PlateComposer {
 	 * @param \DOMElement  $resources Ziel-<resources>.
 	 * @param string       $path      Quelldatei.
 	 * @param int          $new_id    Zu vergebende ID.
-	 * @return array {ok, object_id, bounds, error}
+	 * @return array {ok, object_id, object, error}
 	 */
 	protected static function import_object( \DOMDocument $doc, \DOMElement $resources, $path, $new_id ) {
-		$nichts = array( 'min_x' => 0.0, 'min_y' => 0.0, 'min_z' => 0.0 );
-
 		if ( ! class_exists( '\ZipArchive' ) ) {
-			return array( 'ok' => false, 'object_id' => 0, 'bounds' => $nichts, 'error' => __( 'PHP-Erweiterung ZipArchive fehlt.', 'lindenweg16' ) );
+			return array( 'ok' => false, 'object_id' => 0, 'error' => __( 'PHP-Erweiterung ZipArchive fehlt.', 'lindenweg16' ) );
 		}
 
 		$zip = new \ZipArchive();
 		if ( true !== $zip->open( $path ) ) {
-			return array( 'ok' => false, 'object_id' => 0, 'bounds' => $nichts, 'error' => __( 'Quell-3MF konnte nicht geöffnet werden.', 'lindenweg16' ) );
+			return array( 'ok' => false, 'object_id' => 0, 'error' => __( 'Quell-3MF konnte nicht geöffnet werden.', 'lindenweg16' ) );
 		}
 
 		$xml = $zip->getFromName( ThreeMf::MODEL_PATH );
 
 		if ( ! is_string( $xml ) ) {
 			$zip->close();
-			return array( 'ok' => false, 'object_id' => 0, 'bounds' => $nichts, 'error' => __( 'Quell-3MF enthält kein 3dmodel.model.', 'lindenweg16' ) );
+			return array( 'ok' => false, 'object_id' => 0, 'error' => __( 'Quell-3MF enthält kein 3dmodel.model.', 'lindenweg16' ) );
 		}
 
 		$source_doc = new \DOMDocument();
@@ -519,7 +525,7 @@ class PlateComposer {
 
 		if ( ! $object ) {
 			$zip->close();
-			return array( 'ok' => false, 'object_id' => 0, 'bounds' => $nichts, 'error' => __( 'Quell-3MF enthält kein Bauteil.', 'lindenweg16' ) );
+			return array( 'ok' => false, 'object_id' => 0, 'error' => __( 'Quell-3MF enthält kein Bauteil.', 'lindenweg16' ) );
 		}
 
 		if ( self::has_components( $object ) ) {
@@ -535,7 +541,6 @@ class PlateComposer {
 				return array(
 					'ok'        => false,
 					'object_id' => 0,
-					'bounds'    => $nichts,
 					'error'     => __( 'Eine der Projektdateien ist eine Unterbaugruppe ohne auflösbare Geometrie (verweist per <components> auf ein Objekt, das nicht gefunden wurde oder selbst wieder nur verschachtelt ist) – das unterstützt die Plattenanordnung nicht.', 'lindenweg16' ),
 				);
 			}
@@ -547,12 +552,10 @@ class PlateComposer {
 
 		$zip->close();
 
-		$bounds = self::mesh_bounds_min( $imported );
-
 		$imported->setAttribute( 'id', (string) $new_id );
 		$resources->appendChild( $imported );
 
-		return array( 'ok' => true, 'object_id' => $new_id, 'bounds' => $bounds, 'error' => '' );
+		return array( 'ok' => true, 'object_id' => $new_id, 'object' => $imported, 'error' => '' );
 	}
 
 	/**
@@ -565,7 +568,7 @@ class PlateComposer {
 	 * @param \DOMElement $object <object> mit eigenem <mesh>.
 	 * @return array {min_x, min_y, min_z}
 	 */
-	protected static function mesh_bounds_min( \DOMElement $object ) {
+	protected static function mesh_bounds_min( \DOMElement $object, array $tilt ) {
 		$nullpunkt = array(
 			'min_x' => 0.0,
 			'min_y' => 0.0,
@@ -584,6 +587,7 @@ class PlateComposer {
 			return $nullpunkt;
 		}
 
+		$vertices = PrintTilt::vertices( $vertices, $tilt );
 		$min    = $vertices[0];
 		$points = array();
 		foreach ( $vertices as $v ) {
@@ -795,13 +799,14 @@ class PlateComposer {
 	}
 
 	/**
-	 * Zahl fürs 3MF-XML formatieren – bis zu 6 Nachkommastellen, ohne
+	 * Zahl fürs 3MF-XML mit vorgegebener Genauigkeit formatieren, ohne
 	 * unnötige Nullen (siehe transform_matrix()).
 	 *
-	 * @param float $n Zahl.
+	 * @param float $n         Zahl.
+	 * @param int   $precision Nachkommastellen.
 	 * @return string
 	 */
-	protected static function format_number( $n ) {
-		return rtrim( rtrim( sprintf( '%.6F', $n ), '0' ), '.' );
+	protected static function format_number( $n, $precision = 6 ) {
+		return rtrim( rtrim( sprintf( '%.*F', $precision, $n ), '0' ), '.' );
 	}
 }
