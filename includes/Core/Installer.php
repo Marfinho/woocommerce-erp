@@ -188,8 +188,10 @@ class Installer {
 	 *
 	 * DB_VERSION 74: Hashketten-Tabellen erhalten hash_version; neue Einträge
 	 * nutzen eine eindeutige JSON-Kodierung, bestehende Ketten bleiben Version 1.
+	 *
+	 * DB_VERSION 76: cart_tracking speichert Wiederherstellungsdaten und Mystery-Rabatt je Warenkorb.
 	 */
-	const DB_VERSION = '75';
+	const DB_VERSION = '76';
 
 	/**
 	 * Aktivierungsroutine.
@@ -639,11 +641,16 @@ class Installer {
 			email VARCHAR(191) NOT NULL,
 			user_id BIGINT UNSIGNED NULL,
 			cart_snapshot LONGTEXT NULL,
+			cart_key CHAR(36) NULL,
+			cart_payload LONGTEXT NULL,
+			mystery_percent TINYINT UNSIGNED NULL,
+			mystery_claimed TINYINT(1) NOT NULL DEFAULT 0,
 			erstellt_am DATETIME NOT NULL,
 			erinnert_am DATETIME NULL,
 			zweite_erinnerung_am DATETIME NULL,
 			umgewandelt TINYINT(1) NOT NULL DEFAULT 0,
 			PRIMARY KEY  (id),
+			UNIQUE KEY cart_key (cart_key),
 			KEY email (email),
 			KEY user_id (user_id),
 			KEY umgewandelt (umgewandelt)

@@ -19,6 +19,12 @@ use Lindenweg16\Core\MailTemplate;
  */
 class CartTracking {
 
+	const CART_KEY = 'lw16_recovery_cart_key';
+	const GRANT    = 'lw16_mystery_grant';
+	const COUPON   = 'lw16-mystery-rabatt';
+
+	private $restoring = false;
+
 	/**
 	 * Hooks registrieren.
 	 */
@@ -27,6 +33,11 @@ class CartTracking {
 		add_action( 'woocommerce_cart_updated', array( $this, 'capture' ) );
 		// E-Mail-Eingabe im Checkout erfassen.
 		add_action( 'woocommerce_checkout_update_order_review', array( $this, 'capture_from_checkout' ) );
+		add_action( 'woocommerce_cart_emptied', array( $this, 'forget_cart' ) );
+		add_action( 'woocommerce_cart_item_removed', array( $this, 'forget_empty_cart' ) );
+		add_action( 'template_redirect', array( $this, 'recover_cart' ), 9 );
+		add_filter( 'woocommerce_get_shop_coupon_data', array( $this, 'mystery_coupon' ), 10, 2 );
+		add_filter( 'woocommerce_coupon_message', array( $this, 'mystery_coupon_message' ), 10, 3 );
 		// Umwandlung bei Bestellung markieren.
 		add_action( 'woocommerce_checkout_order_processed', array( $this, 'mark_converted' ), 10, 1 );
 		// Die Block-Kasse löst den klassischen Haken nicht aus.
@@ -68,7 +79,7 @@ class CartTracking {
 	 * Warenkorb erfassen/aktualisieren – nur mit bekannter E-Mail.
 	 */
 	public function capture() {
-		if ( is_admin() || ! function_exists( 'WC' ) || ! WC()->cart ) {
+		if ( $this->restoring || is_admin() || ! function_exists( 'WC' ) || ! WC()->cart ) {
 			return;
 		}
 		if ( WC()->cart->is_empty() ) {
@@ -107,14 +118,14 @@ class CartTracking {
 	}
 
 	/**
-	 * Snapshot speichern (ein offener Datensatz je E-Mail).
+	 * Snapshot speichern (ein Datensatz je Warenkorb).
 	 *
 	 * @param string $email Kunden-E-Mail.
 	 */
 	protected function store( $email ) {
 		global $wpdb;
 
-		if ( ! self::table_exists() ) {
+		if ( ! WC()->session || ! self::table_exists() ) {
 			return;
 		}
 
@@ -123,6 +134,7 @@ class CartTracking {
 		$show_errors = $wpdb->hide_errors();
 
 		$snapshot = array();
+		$payload  = array();
 		foreach ( WC()->cart->get_cart() as $item ) {
 			$snapshot[] = array(
 				'product_id'   => $item['product_id'],
@@ -130,14 +142,26 @@ class CartTracking {
 				'name'         => isset( $item['data'] ) ? $item['data']->get_name() : '',
 				'qty'          => $item['quantity'],
 			);
+			// Produktobjekte und berechnete Beträge baut WooCommerce neu auf.
+			$payload[] = array_diff_key( $item, array_flip( array( 'data', 'key', 'data_hash', 'line_total', 'line_tax', 'line_subtotal', 'line_subtotal_tax', 'line_tax_data' ) ) );
 		}
 
-		$existing = $wpdb->get_row( $wpdb->prepare( 'SELECT id, cart_snapshot, erinnert_am FROM ' . self::table() . ' WHERE email = %s AND umgewandelt = 0 ORDER BY id DESC LIMIT 1', $email ) ); // phpcs:ignore
+		$cart_key = WC()->session->get( self::CART_KEY );
+		if ( ! $cart_key ) {
+			$cart_key = wp_generate_uuid4();
+			WC()->session->set( self::CART_KEY, $cart_key );
+		}
 
-		// Unveränderter Warenkorb, der schon erinnert wurde: nichts tun. Sonst
-		// setzt jeder Seitenaufruf den Timer zurück und die Erinnerung geht
-		// immer wieder neu raus.
-		if ( $existing && ! empty( $existing->erinnert_am ) && (string) $existing->cart_snapshot === wp_json_encode( $snapshot ) ) {
+		$cart_snapshot = wp_json_encode( $snapshot );
+		$cart_payload  = wp_json_encode( $payload );
+		$existing      = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE cart_key = %s', $cart_key ) ); // phpcs:ignore
+		if ( ! $existing ) {
+			// Übernimmt einen vorhandenen Snapshot beim nächsten Besuch des Kunden.
+			$existing = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE email = %s AND cart_key IS NULL AND umgewandelt = 0 AND cart_snapshot = %s ORDER BY id DESC LIMIT 1', $email, $cart_snapshot ) ); // phpcs:ignore
+		}
+
+		// Ein eingelöster Rabatt bleibt bei Änderungen am selben Warenkorb bestehen.
+		if ( $existing && ( $existing->umgewandelt || $existing->mystery_claimed || ( $existing->erinnert_am && $existing->email === $email && $existing->cart_payload === $cart_payload ) ) ) {
 			if ( $show_errors ) {
 				$wpdb->show_errors();
 			}
@@ -147,24 +171,214 @@ class CartTracking {
 		$data = array(
 			'email'         => $email,
 			'user_id'       => get_current_user_id() ?: null,
-			'cart_snapshot' => wp_json_encode( $snapshot ),
+			'cart_snapshot' => $cart_snapshot,
+			'cart_key'      => $cart_key,
+			'cart_payload'  => $cart_payload ?: null,
 			'erstellt_am'   => current_time( 'mysql' ),
 		);
 
 		if ( $existing ) {
 			// Aktualisieren und Erinnerungs-Timer zurücksetzen.
+			$where = array( 'id' => $existing->id, 'cart_key' => $existing->cart_key, 'umgewandelt' => 0, 'mystery_claimed' => 0 );
 			$wpdb->update(
 				self::table(),
 				array_merge( $data, array( 'erinnert_am' => null, 'zweite_erinnerung_am' => null ) ),
-				array( 'id' => $existing->id )
+				$where
 			);
 		} else {
-			$wpdb->insert( self::table(), $data, array( '%s', '%d', '%s', '%s' ) );
+			$wpdb->insert( self::table(), $data, array( '%s', '%d', '%s', '%s', '%s', '%s' ) );
 		}
 
 		if ( $show_errors ) {
 			$wpdb->show_errors();
 		}
+	}
+
+	/**
+	 * Das Entfernen der letzten Position beginnt einen neuen Warenkorb.
+	 */
+	public function forget_empty_cart() {
+		if ( WC()->cart->is_empty() ) {
+			$this->forget_cart();
+		}
+	}
+
+	public function forget_cart() {
+		if ( $this->restoring || ! WC()->session ) {
+			return;
+		}
+
+		$cart_key = WC()->session->get( self::CART_KEY );
+		if ( $cart_key && self::table_exists() ) {
+			global $wpdb;
+			$wpdb->delete( self::table(), array( 'cart_key' => $cart_key, 'umgewandelt' => 0, 'mystery_claimed' => 0 ) );
+		}
+		WC()->session->set( self::CART_KEY, null );
+		WC()->session->set( self::GRANT, null );
+		if ( WC()->cart->has_discount( self::COUPON ) ) {
+			WC()->cart->remove_coupon( self::COUPON );
+		}
+	}
+
+	private function recovery_signature( $row ) {
+		return hash_hmac( 'sha256', $row->cart_key . '|' . strtolower( $row->email ), wp_salt( 'auth' ) );
+	}
+
+	/**
+	 * Der virtuelle Gutschein ist nur in der WooCommerce-Sitzung des
+	 * aktivierten Warenkorbs gültig.
+	 */
+	public function mystery_coupon( $data, $code ) {
+		if ( self::COUPON !== $code || ! WC()->session ) {
+			return $data;
+		}
+
+		$grant = WC()->session->get( self::GRANT );
+		if ( ! $grant || $grant['cart'] !== WC()->session->get( self::CART_KEY ) ) {
+			return $data;
+		}
+
+		return array( 'discount_type' => 'percent', 'amount' => $grant['percent'] );
+	}
+
+	public function mystery_coupon_message( $message, $message_code, $coupon ) {
+		if ( \WC_Coupon::WC_COUPON_SUCCESS !== $message_code || self::COUPON !== $coupon->get_code() || ! $coupon->get_virtual() ) {
+			return $message;
+		}
+
+		/* translators: %d is the percentage discount. */
+		return sprintf( __( 'Dein Mystery-Rabatt beträgt %d %% und wurde angewendet.', 'lindenweg16' ), $coupon->get_amount() );
+	}
+
+	/**
+	 * Öffnet den verlinkten Warenkorb und aktiviert den Gutschein einmalig.
+	 */
+	public function recover_cart() {
+		$method = $_SERVER['REQUEST_METHOD'] ?? '';
+		if ( ! in_array( $method, array( 'GET', 'POST' ), true ) || ! isset( $_GET['lw16_cart'], $_GET['lw16_key'] ) || ! is_cart() || ! WC()->cart || ! WC()->session ) {
+			return;
+		}
+
+		nocache_headers();
+		header( 'Referrer-Policy: no-referrer' );
+		$cart_key  = is_string( $_GET['lw16_cart'] ) ? wp_unslash( $_GET['lw16_cart'] ) : '';
+		$signature = is_string( $_GET['lw16_key'] ) ? wp_unslash( $_GET['lw16_key'] ) : '';
+		$cart_url  = wc_get_cart_url();
+		if ( ! wp_is_uuid( $cart_key, 4 ) || ! preg_match( '/^[a-f0-9]{64}$/D', $signature ) || ! self::table_exists() ) {
+			wp_safe_redirect( $cart_url );
+			exit;
+		}
+
+		global $wpdb;
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE cart_key = %s AND umgewandelt = 0', $cart_key ) ); // phpcs:ignore
+		if ( ! $row || ! hash_equals( $this->recovery_signature( $row ), $signature ) ) {
+			wp_safe_redirect( $cart_url );
+			exit;
+		}
+
+		$same_cart = WC()->session->get( self::CART_KEY ) === $cart_key && ! WC()->cart->is_empty();
+		$grant     = WC()->session->get( self::GRANT );
+		if ( $row->mystery_claimed && $same_cart && ( $grant['cart'] ?? '' ) === $cart_key ) {
+			wp_safe_redirect( $cart_url );
+			exit;
+		}
+
+		$account_matches = $row->user_id ? (int) $row->user_id === get_current_user_id() : 0 === strcasecmp( $row->email, $this->current_email() );
+		if ( $row->mystery_claimed || ! wc_coupons_enabled() || ( ! $same_cart && is_user_logged_in() && ! $account_matches ) ) {
+			wc_add_notice( __( 'Dieser Mystery-Rabatt ist für Deinen Warenkorb nicht verfügbar.', 'lindenweg16' ), 'notice' );
+		} elseif ( ! $same_cart && ! WC()->cart->is_empty() ) {
+			wc_add_notice( __( 'Der Mystery-Rabatt gehört zu Deinem früheren Warenkorb. Dein aktueller Warenkorb ist noch gefüllt.', 'lindenweg16' ), 'notice' );
+		} else {
+			// Auf einem neuen Gerät verbrauchen Link-Vorschauen den Rabatt nicht.
+			if ( ! $same_cart && 'POST' !== $method ) {
+				$url = add_query_arg( array( 'lw16_cart' => $cart_key, 'lw16_key' => $signature ), $cart_url );
+				wp_die(
+					'<form method="post" action="' . esc_url( $url ) . '"><button type="submit">' . esc_html__( 'Warenkorb öffnen und Mystery-Rabatt entdecken', 'lindenweg16' ) . '</button></form>',
+					esc_html__( 'Dein Mystery-Rabatt', 'lindenweg16' ),
+					array( 'response' => 200 )
+				);
+			}
+
+			$this->activate_mystery( $row, $same_cart );
+		}
+
+		wp_safe_redirect( $cart_url, 303 );
+		exit;
+	}
+
+	private function activate_mystery( $row, $same_cart ) {
+		global $wpdb;
+		$cart    = WC()->cart;
+		$session = WC()->session;
+
+		$this->restoring = true;
+		try {
+			if ( ! $same_cart && ! $this->restore_items( $row ) ) {
+				wc_add_notice( __( 'Dein früherer Warenkorb konnte nicht wiederhergestellt werden.', 'lindenweg16' ), 'notice' );
+				return;
+			}
+
+			// Nur ein Aufruf kann den Rabatt reservieren. Der erste Wert bleibt
+			// auch bei einem erneuten Versuch nach einem Gutscheinfehler erhalten.
+			$percent = $row->mystery_percent ? (int) $row->mystery_percent : random_int( 5, 10 );
+			$claimed = $wpdb->query( $wpdb->prepare( 'UPDATE ' . self::table() . ' SET mystery_percent = COALESCE(mystery_percent, %d), mystery_claimed = 1 WHERE id = %d AND email = %s AND umgewandelt = 0 AND mystery_claimed = 0', $percent, $row->id, $row->email ) ); // phpcs:ignore
+			if ( 1 !== $claimed ) {
+				if ( ! $same_cart ) {
+					$cart->empty_cart( false );
+				}
+				return;
+			}
+
+			$percent = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT mystery_percent FROM ' . self::table() . ' WHERE id = %d', $row->id ) ); // phpcs:ignore
+			$old_key = $session->get( self::CART_KEY );
+			$session->set( self::CART_KEY, $row->cart_key );
+			$session->set( self::GRANT, array( 'cart' => $row->cart_key, 'percent' => $percent ) );
+			if ( $percent < 5 || $percent > 10 || ! $cart->apply_coupon( self::COUPON ) ) {
+				$session->set( self::CART_KEY, $old_key );
+				$session->set( self::GRANT, null );
+				$wpdb->update( self::table(), array( 'mystery_claimed' => 0 ), array( 'id' => $row->id ) );
+				if ( ! $same_cart ) {
+					$cart->empty_cart( false );
+				}
+				return;
+			}
+
+			$wpdb->update( self::table(), array( 'cart_payload' => null ), array( 'id' => $row->id ) );
+			$session->set_customer_session_cookie( true );
+			$cart->calculate_totals();
+		} finally {
+			$this->restoring = false;
+		}
+	}
+
+	private function restore_items( $row ) {
+		$items = json_decode( (string) $row->cart_payload, true );
+		if ( empty( $items ) || ! is_array( $items ) ) {
+			return false;
+		}
+
+		foreach ( $items as $item ) {
+			$product_id = (int) $item['product_id'];
+			$quantity   = $item['quantity'];
+			$variation  = (int) $item['variation_id'];
+			$attributes = $item['variation'];
+			$data       = array_diff_key( $item, array_flip( array( 'product_id', 'quantity', 'variation_id', 'variation' ) ) );
+			// Bereits verarbeitete Angaben wie eine personalisierte Gutschein-Nachricht wiederverwenden.
+			$restore_data = static function ( $current ) use ( $data ) {
+				return array_replace( $current, $data );
+			};
+			add_filter( 'woocommerce_add_cart_item_data', $restore_data, PHP_INT_MAX );
+			try {
+				$added = WC()->cart->add_to_cart( $product_id, $quantity, $variation, wp_slash( $attributes ), $data );
+			} finally {
+				remove_filter( 'woocommerce_add_cart_item_data', $restore_data, PHP_INT_MAX );
+			}
+			if ( ! $added ) {
+				WC()->cart->empty_cart( false );
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**
@@ -206,7 +420,8 @@ class CartTracking {
 			return;
 		}
 		global $wpdb;
-		$wpdb->query( $wpdb->prepare( 'UPDATE ' . self::table() . ' SET umgewandelt = 1 WHERE email = %s AND umgewandelt = 0', $email ) ); // phpcs:ignore
+		$cart_key = WC()->session ? WC()->session->get( self::CART_KEY, '' ) : '';
+		$wpdb->query( $wpdb->prepare( 'UPDATE ' . self::table() . ' SET umgewandelt = 1, cart_payload = NULL WHERE umgewandelt = 0 AND (cart_key = %s OR (cart_key IS NULL AND email = %s))', $cart_key, $email ) ); // phpcs:ignore
 	}
 
 	/**
@@ -224,10 +439,10 @@ class CartTracking {
 
 		// Erste Erinnerung.
 		$grenze1 = gmdate( 'Y-m-d H:i:s', $jetzt - $erste_frist * HOUR_IN_SECONDS );
-		$rows    = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE umgewandelt = 0 AND erinnert_am IS NULL AND erstellt_am <= %s LIMIT 50', $grenze1 ) ); // phpcs:ignore
+		$rows    = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE umgewandelt = 0 AND mystery_claimed = 0 AND erinnert_am IS NULL AND erstellt_am <= %s LIMIT 50', $grenze1 ) ); // phpcs:ignore
 		foreach ( $rows as $row ) {
 			if ( $this->has_ordered_since( $row ) ) {
-				$wpdb->update( self::table(), array( 'umgewandelt' => 1 ), array( 'id' => $row->id ) );
+				$wpdb->update( self::table(), array( 'umgewandelt' => 1, 'cart_payload' => null ), array( 'id' => $row->id ) );
 				continue;
 			}
 			$this->send_mail( $row, 1 );
@@ -237,10 +452,10 @@ class CartTracking {
 		// Zweite Erinnerung.
 		if ( $zweite_frist > 0 ) {
 			$grenze2 = gmdate( 'Y-m-d H:i:s', $jetzt - $zweite_frist * HOUR_IN_SECONDS );
-			$rows2   = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE umgewandelt = 0 AND erinnert_am IS NOT NULL AND zweite_erinnerung_am IS NULL AND erstellt_am <= %s LIMIT 50', $grenze2 ) ); // phpcs:ignore
+			$rows2   = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE umgewandelt = 0 AND mystery_claimed = 0 AND erinnert_am IS NOT NULL AND zweite_erinnerung_am IS NULL AND erstellt_am <= %s LIMIT 50', $grenze2 ) ); // phpcs:ignore
 			foreach ( $rows2 as $row ) {
 				if ( $this->has_ordered_since( $row ) ) {
-					$wpdb->update( self::table(), array( 'umgewandelt' => 1 ), array( 'id' => $row->id ) );
+					$wpdb->update( self::table(), array( 'umgewandelt' => 1, 'cart_payload' => null ), array( 'id' => $row->id ) );
 					continue;
 				}
 				$this->send_mail( $row, 2 );
@@ -289,15 +504,20 @@ class CartTracking {
 			$artikel[] = self::item_details( $it );
 		}
 		$template_key = 1 === $stufe ? 'cart_erinnerung_1' : 'cart_erinnerung_2';
+		$recovery_url = empty( $row->cart_key ) || ! wc_coupons_enabled() ? '' : add_query_arg(
+			array( 'lw16_cart' => $row->cart_key, 'lw16_key' => $this->recovery_signature( $row ) ),
+			wc_get_cart_url()
+		);
 		MailTemplate::send(
 			$row->email,
 			$template_key,
 			array(
 				'{artikelliste}' => $liste,
-				'{shop_url}'     => wc_get_cart_url(),
+				'{shop_url}'     => $recovery_url ?: wc_get_cart_url(),
 			),
 			array(),
 			array(
+				'cart_mystery_url' => $recovery_url,
 				'items' => array(
 					'text' => $liste,
 					'list' => $artikel,
