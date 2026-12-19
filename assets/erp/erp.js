@@ -3124,7 +3124,13 @@
 		var actions = [];
 		if (plan) {
 			actions.push(h('button', { class: 'btn', type: 'button', onclick: openSettings }, ico('cog'), 'Einstellungen'));
-			actions.push(h('button', { class: 'btn primary', type: 'button', onclick: function () { openPlan(demand, selected, load); } }, 'Plan freigeben ▸'));
+			actions.push(h('button', { class: 'btn primary', type: 'button', onclick: function (e) {
+				var button = e.currentTarget;
+				button.disabled = true;
+				api('workflow/bedarf').then(function (latest) {
+					if (button.isConnected) { openPlan(latest, selected, load); }
+				}).catch(function (err) { toast(err.message, true); }).finally(function () { button.disabled = false; });
+			} }, 'Plan freigeben ▸'));
 		}
 		actions.unshift(h('button', { class: 'btn', type: 'button', onclick: function () { el.view.textContent = ''; viewWorkflow(); } }, '← Werkstatt'));
 		pageHead('Planung', 'Bedarf und Platten planen.', actions);
@@ -3229,6 +3235,16 @@
 		var chosen = Object.keys(selected).length ? selected : null;
 		cards.forEach(function (c) { picks[c.article_id] = { on: chosen ? !!chosen[c.article_id] : c.has_model, qty: chosen && chosen[c.article_id] ? chosen[c.article_id] : c.qty }; });
 
+		function readTilt(pick) {
+			var invalid = !pick.tilt_x.validity.valid ? pick.tilt_x : (!pick.tilt_y.validity.valid ? pick.tilt_y : null);
+			if (invalid) {
+				invalid.closest('details').open = true;
+				invalid.reportValidity();
+				return null;
+			}
+			return { tilt_x: pick.tilt_x.valueAsNumber, tilt_y: pick.tilt_y.valueAsNumber };
+		}
+
 		var list = h('div', { class: 'pick-list' });
 		cards.forEach(function (c) {
 			var pick = picks[c.article_id];
@@ -3236,25 +3252,45 @@
 			var num = h('input', { class: 'field', type: 'number', min: '1', step: '1', value: String(pick.qty), 'aria-label': 'Menge ' + c.name, style: 'width:90px', oninput: function (e) { pick.qty = parseInt(e.target.value, 10) || 0; } });
 			function tiltField(axis) {
 				var label = axis.toUpperCase() + ' (°)';
-				var field = h('input', { class: 'field', type: 'number', min: '-180', max: '180', step: 'any', required: true, value: '0', 'aria-label': 'Kippwinkel ' + axis.toUpperCase() + ' für ' + c.name });
+				var field = h('input', { class: 'field', type: 'number', min: '-180', max: '180', step: 'any', required: true, value: String(c.print_tilt ? c.print_tilt['tilt_' + axis] : 0), 'aria-label': 'Kippwinkel ' + axis.toUpperCase() + ' für ' + c.name });
 				pick['tilt_' + axis] = field;
 				return h('label', null, label, field);
 			}
+			var note = h('small', { class: 'muted', role: 'status' }, c.print_tilt ? 'Gespeicherte Orientierung geladen.' : '');
+			function saveTilt(angles) {
+				return api('workflow/modell/' + c.article_id + '/orientierung', {
+					method: 'POST',
+					body: Object.assign({ model_key: c.model_key }, angles)
+				}).then(function (saved) {
+					pick.tilt_x.value = String(saved.tilt_x);
+					pick.tilt_y.value = String(saved.tilt_y);
+					note.textContent = 'Druckorientierung gespeichert.';
+					clearPreview();
+				});
+			}
+			var choose = h('button', { class: 'btn', type: 'button', style: 'margin-top:8px', onclick: function () {
+				UI.choosePrintFace(c, function (tilt) {
+					return saveTilt({ tilt_x: tilt.x, tilt_y: tilt.y });
+				});
+			} }, 'Auflagefläche im 3D-Modell wählen');
+			var save = h('button', { class: 'btn', type: 'button', onclick: function () {
+				var angles = readTilt(pick);
+				if (!angles) { return; }
+				[save, choose, pick.tilt_x, pick.tilt_y].forEach(function (control) { control.disabled = true; });
+				saveTilt(angles).catch(function (err) { note.textContent = err.message; }).finally(function () {
+					[save, choose, pick.tilt_x, pick.tilt_y].forEach(function (control) { control.disabled = false; });
+				});
+			} }, 'Kippwinkel speichern');
 			list.appendChild(h('div', { class: 'pick-line plan-pick' },
 				cb,
 				h('label', { for: 'pl-' + c.article_id }, h('b', null, c.name), h('small', { class: 'muted' }, ' ' + c.sku + (c.has_model ? '' : ' · keine 3MF hinterlegt'))),
 				num,
 				c.has_model ? h('details', { class: 'plan-tilt' },
 					h('summary', null, 'Teil kippen'),
-					h('button', { class: 'btn', type: 'button', style: 'margin-top:8px', onclick: function () {
-						UI.choosePrintFace(c, function (tilt) {
-							pick.tilt_x.value = String(Number(tilt.x.toFixed(6)));
-							pick.tilt_y.value = String(Number(tilt.y.toFixed(6)));
-							clearPreview();
-						});
-					} }, 'Auflagefläche im 3D-Modell wählen'),
+					choose,
 					h('div', { class: 'plan-tilt-fields' }, tiltField('x'), tiltField('y')),
-					h('small', { class: 'muted' }, 'Erst um X kippen, dann um Y. Mit X und Y auf 0° bleibt die bisherige Lage.')
+					h('div', { class: 'label-area' }, save, note),
+					h('small', { class: 'muted' }, 'Erst um X kippen, dann um Y. X und Y auf 0° stellt die ursprüngliche Drucklage wieder her.')
 				) : null
 			));
 		});
@@ -3276,13 +3312,9 @@
 			for (var i = 0; i < cards.length; i++) {
 				var c = cards[i], pick = picks[c.article_id];
 				if (!pick.on || !c.has_model || pick.qty <= 0) { continue; }
-				var invalid = !pick.tilt_x.validity.valid ? pick.tilt_x : (!pick.tilt_y.validity.valid ? pick.tilt_y : null);
-				if (invalid) {
-					invalid.closest('details').open = true;
-					invalid.reportValidity();
-					return;
-				}
-				items.push({ article_id: c.article_id, qty: pick.qty, tilt_x: pick.tilt_x.valueAsNumber, tilt_y: pick.tilt_y.valueAsNumber });
+				var angles = readTilt(pick);
+				if (!angles) { return; }
+				items.push(Object.assign({ article_id: c.article_id, qty: pick.qty, model_key: c.model_key }, angles));
 			}
 			if (!items.length) { toast('Bitte mindestens eine Position wählen.', true); return; }
 			if (!printerSel.value) { toast('Kein Bambu-Drucker angelegt.', true); return; }

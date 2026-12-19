@@ -67,6 +67,14 @@ class ProcessSettings {
 			'top_shell_layers'      => array( 'type' => 'int', 'label' => __( 'Deckschichten oben', 'lindenweg16' ), 'min' => 0, 'max' => 30 ),
 			'bottom_shell_layers'   => array( 'type' => 'int', 'label' => __( 'Bodenschichten unten', 'lindenweg16' ), 'min' => 0, 'max' => 30 ),
 			'layer_height'          => array( 'type' => 'float', 'label' => __( 'Schichthöhe', 'lindenweg16' ), 'unit' => 'mm', 'min' => 0.05, 'max' => 0.35 ),
+			'zaa_enabled'           => array(
+				'type'    => 'enum',
+				'label'   => __( 'Z-Contouring', 'lindenweg16' ),
+				'options' => array(
+					'0' => __( 'Aus', 'lindenweg16' ),
+					'1' => __( 'An', 'lindenweg16' ),
+				),
+			),
 			'enable_support'        => array(
 				'type'    => 'enum',
 				'label'   => __( 'Stützen', 'lindenweg16' ),

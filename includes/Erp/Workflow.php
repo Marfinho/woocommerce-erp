@@ -262,6 +262,8 @@ class Workflow {
 
 			$revision = RevisionRepository::active_for_article( (int) $row['article_id'] );
 
+			$model_key = PrintTilt::model_key( $revision );
+
 			$cards[] = array(
 				'article_id' => (int) $row['article_id'],
 				'sku'        => $row['sku'],
@@ -271,7 +273,9 @@ class Workflow {
 				'chips'      => array_values( array_unique( $chips ) ),
 				'order_count' => isset( $row['sources']['bestellung']['labels'] ) ? count( $row['sources']['bestellung']['labels'] ) : 0,
 				'order_labels' => isset( $row['sources']['bestellung']['labels'] ) ? array_values( $row['sources']['bestellung']['labels'] ) : array(),
-				'has_model'  => $revision && ! empty( $revision['model_file'] ) && 'modell' === $revision['model_kind'],
+				'has_model'  => '' !== $model_key,
+				'model_key'  => $model_key,
+				'print_tilt' => isset( $revision['print_tilt_x'], $revision['print_tilt_y'] ) ? PrintTilt::saved_angles( $revision ) : null,
 			);
 		}
 
@@ -336,12 +340,13 @@ class Workflow {
 	 */
 	public static function print_mesh( $article_id ) {
 		$revision = RevisionRepository::active_for_article( $article_id );
-		if ( ! $revision || 'modell' !== $revision['model_kind'] || empty( $revision['model_file'] ) ) {
+		$model_key = PrintTilt::model_key( $revision );
+		if ( '' === $model_key ) {
 			return null;
 		}
 
 		$mesh = Silhouette::mesh_of_file( ModelFile::safe_path( $revision['model_file'] ) );
-		return $mesh ? array( 'vertices' => $mesh[0], 'triangles' => $mesh[1] ) : null;
+		return $mesh ? array( 'vertices' => $mesh[0], 'triangles' => $mesh[1], 'model_key' => $model_key ) : null;
 	}
 
 	/**
@@ -350,7 +355,7 @@ class Workflow {
 	 * Die Dateien entstehen sofort, bleiben aber „entworfen“: Wer die
 	 * Vorschau verwirft, hat nichts angerichtet.
 	 *
-	 * @param array  $items       Liste {article_id, qty, tilt_x?, tilt_y?}.
+	 * @param array  $items       Liste {article_id, qty, tilt_x?, tilt_y?, model_key?}.
 	 * @param string $bambu_id    Bambu-Drucker.
 	 * @return array {ok, plates, warnings, error}
 	 */
@@ -373,7 +378,14 @@ class Workflow {
 				return array( 'ok' => false, 'plates' => array(), 'warnings' => array(), 'error' => __( 'Bitte für X und Y Kippwinkel von −180 bis 180 Grad eingeben.', 'lindenweg16' ) );
 			}
 
-			$clean[] = array( 'article_id' => $article_id, 'qty' => $qty, 'tilt_x' => $tilt[0], 'tilt_y' => $tilt[1] );
+			$row = array( 'article_id' => $article_id, 'qty' => $qty );
+			if ( isset( $item['tilt_x'] ) || isset( $item['tilt_y'] ) ) {
+				$row += array( 'tilt_x' => $tilt[0], 'tilt_y' => $tilt[1] );
+			}
+			if ( isset( $item['model_key'] ) ) {
+				$row['model_key'] = $item['model_key'];
+			}
+			$clean[] = $row;
 		}
 
 		if ( ! $clean ) {

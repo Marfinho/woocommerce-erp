@@ -201,6 +201,8 @@ class Schema {
 			model_sha1 CHAR(40) NULL,
 			model_bytes BIGINT UNSIGNED NOT NULL DEFAULT 0,
 			model_uploaded_at DATETIME NULL,
+			print_tilt_x DECIMAL(9,6) NULL,
+			print_tilt_y DECIMAL(9,6) NULL,
 			parts_per_plate SMALLINT UNSIGNED NOT NULL DEFAULT 1,
 			print_time_plate_h DECIMAL(8,3) NOT NULL DEFAULT 0,
 			weight_g DECIMAL(10,3) NOT NULL DEFAULT 0,

@@ -7,6 +7,14 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.143.0] – 2026-12-19
+
+### Neu: Druckorientierung speichern
+- Die gewählte Auflagefläche oder die von Hand eingestellten Kippwinkel lassen sich für die Projekt-3MF der aktiven Artikelrevision speichern. Neue Druckpläne laden diese Orientierung automatisch.
+
+### Neu: Z-Contouring pro Slicing-Profil
+- In den Slicer-Einstellungen lässt sich Z-Contouring für OrcaSlicer ein- oder ausschalten. Ohne ERP-Vorgabe gilt das hinterlegte Prozessprofil.
+
 ## [0.142.0] – 2026-12-17
 
 ### Neu: Druckteile in der Planung kippen
