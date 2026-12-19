@@ -7,6 +7,16 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.145.0] – 2026-12-19
+
+### Neu: Auftragsablauf mit einer Zustandsregel (Etappe 1a)
+- **Snapshot beim Eingang:** Die aufgelösten Zeilen eines Auftrags (Artikel, Farbe, Menge, Herkunft Set/Einzeln, Stand der Stücklisten) liegen in `lw16_order_lines`. Reservierung, Pickliste, Bedarf und Versandgewicht lesen nur noch diese Zeilen; Altaufträge werden beim ersten Zugriff nachgezogen.
+- **Reservierung in eigener Tabelle** (`lw16_order_reservations`, bisher JSON in einer Option; wird beim ersten Zugriff übernommen). Vorrang: bezahlt vor unbezahlt, dann nach Eingang, dazu „Vorziehen“ je Auftrag. Unbezahlte Vorkasse gibt nach 7 Tagen frei (Filter `lw16_erp_vorkasse_tage`) und der Auftrag geht auf „Klären“. Die Auftragsakte zeigt je Artikel und Farbe physisch / reserviert / frei.
+- **`OrderFlow::state()`** ist die einzige Zustandsregel; Heute, Versandliste, Akte und Stapel nutzen sie. Heute beginnt mit den Arbeitslisten „Aufträge“ und „Produktion“ (nächster Schritt, Zuständigkeit, Blockade, Termin), alle offenen Aufträge ohne Stichprobe.
+- **Übernehmen** (Person, Zeitpunkt) und **Pickliste** mit Soll/gepickt/Rest in der Auftragsakte. **Kein Picken vor Vollständigkeit.**
+- **Montage/Prüfung vor Versand:** Merkmal je Artikel; ohne Pflege gelten Konfigurator-Haken als montagepflichtig, je Auftrag abschaltbar.
+- Etikettendruck bleibt unverändert. Datenbank 79 (`order_lines`, `order_reservations`, `order_flow`, zwei Artikelspalten).
+
 ## [0.144.0] – 2026-12-19
 
 ### Behoben: Mengenfehler im Bedarf

@@ -1,0 +1,150 @@
+<?php
+/**
+ * Arbeitslisten und Aktionen am Auftrag (Übernehmen, Pickliste, Vorziehen, Montage).
+ *
+ * @package Lindenweg16
+ */
+
+namespace Lindenweg16\Erp\Pages;
+
+defined( 'ABSPATH' ) || exit;
+
+use Lindenweg16\Erp\Access;
+use Lindenweg16\Erp\OrderFlow;
+use Lindenweg16\Erp\OrderFlowService;
+use Lindenweg16\Erp\RestApi;
+use WP_REST_Request;
+use WP_REST_Response;
+
+/**
+ * Routen.
+ */
+class Auftrag {
+
+	/**
+	 * Routen anmelden.
+	 *
+	 * @param RestApi $api Schnittstelle.
+	 */
+	public static function register( RestApi $api ) {
+		$versand = $api->needs( array( 'verkauf.versand' ) );
+		$ns      = RestApi::NAMESPACE_V1;
+
+		register_rest_route( $ns, '/erp/arbeitslisten', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'listen' ), 'permission_callback' => array( $api, 'can_use' ) ) );
+		register_rest_route( $ns, '/erp/auftrag/(?P<id>\d+)/pickliste', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'pickliste' ), 'permission_callback' => $versand ) );
+
+		foreach ( array( 'uebernehmen', 'freigeben', 'vorziehen', 'montage' ) as $aktion ) {
+			register_rest_route( $ns, '/erp/auftrag/(?P<id>\d+)/' . $aktion, array( 'methods' => 'POST', 'callback' => array( __CLASS__, $aktion ), 'permission_callback' => $versand ) );
+		}
+	}
+
+	/**
+	 * Beide Arbeitslisten: Aufträge und Produktion, ohne Stichprobe.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public static function listen() {
+		$out = array( 'auftraege' => null, 'produktion' => null, 'zustaende' => array() );
+
+		foreach ( OrderFlow::meta() as $key => $meta ) {
+			$out['zustaende'][ $key ] = $meta['label'];
+		}
+
+		if ( Access::can( 'verkauf.versand' ) ) {
+			$out['auftraege'] = OrderFlowService::worklist_orders();
+		}
+
+		if ( Access::can( 'fertigung.workflow' ) ) {
+			$out['produktion'] = OrderFlowService::worklist_production();
+		}
+
+		$resp = new WP_REST_Response( $out );
+		$resp->header( 'Cache-Control', 'no-store' );
+
+		return $resp;
+	}
+
+	/**
+	 * Auftrag laden.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return \WC_Order|\WP_Error
+	 */
+	protected static function order( WP_REST_Request $request ) {
+		$order = function_exists( 'wc_get_order' ) ? wc_get_order( (int) $request['id'] ) : null;
+
+		return $order ? $order : new \WP_Error( 'lw16_auftrag_fehlt', __( 'Auftrag nicht gefunden.', 'lindenweg16' ), array( 'status' => 404 ) );
+	}
+
+	/**
+	 * Antwort aus {ok, message}.
+	 *
+	 * @param array $res Ergebnis.
+	 * @return WP_REST_Response|\WP_Error
+	 */
+	protected static function answer( array $res ) {
+		return $res['ok'] ? rest_ensure_response( $res ) : new \WP_Error( 'lw16_auftrag_konflikt', $res['message'], array( 'status' => 409 ) );
+	}
+
+	/**
+	 * Pickliste mit Soll, gepickt und Rest.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response|\WP_Error
+	 */
+	public static function pickliste( WP_REST_Request $request ) {
+		$order = self::order( $request );
+
+		return is_wp_error( $order ) ? $order : rest_ensure_response( array( 'zeilen' => OrderFlowService::pickliste( $order ) ) );
+	}
+
+	/**
+	 * Übernehmen.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response|\WP_Error
+	 */
+	public static function uebernehmen( WP_REST_Request $request ) {
+		$order = self::order( $request );
+
+		return is_wp_error( $order ) ? $order : self::answer( OrderFlowService::claim( $order, get_current_user_id() ) );
+	}
+
+	/**
+	 * Übernahme zurückgeben.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response|\WP_Error
+	 */
+	public static function freigeben( WP_REST_Request $request ) {
+		$order = self::order( $request );
+
+		return is_wp_error( $order ) ? $order : self::answer( OrderFlowService::release( $order, get_current_user_id() ) );
+	}
+
+	/**
+	 * Vorziehen / einreihen.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response|\WP_Error
+	 */
+	public static function vorziehen( WP_REST_Request $request ) {
+		$order = self::order( $request );
+		$p     = (array) $request->get_json_params();
+
+		return is_wp_error( $order ) ? $order : self::answer( OrderFlowService::pull( $order, ! empty( $p['an'] ) ) );
+	}
+
+	/**
+	 * Montage/Prüfung.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response|\WP_Error
+	 */
+	public static function montage( WP_REST_Request $request ) {
+		$order = self::order( $request );
+		$p     = (array) $request->get_json_params();
+
+		return is_wp_error( $order ) ? $order : self::answer( OrderFlowService::montage( $order, sanitize_key( (string) ( $p['aktion'] ?? 'erledigt' ) ), get_current_user_id() ) );
+	}
+}

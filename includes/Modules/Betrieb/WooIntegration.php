@@ -32,9 +32,18 @@ class WooIntegration {
 	const META_BOOKED = '_lw16_betrieb_stock_booked';
 
 	/**
+	 * Vorgezogene Aufträge, während open_order_lines() läuft.
+	 *
+	 * @var int[]|null
+	 */
+	protected static $pulled = null;
+
+	/**
 	 * Hooks registrieren.
 	 */
 	public function register() {
+		add_action( 'woocommerce_order_status_processing', array( $this, 'capture_snapshot' ), 5, 1 );
+		add_action( 'woocommerce_order_status_on-hold', array( $this, 'capture_snapshot' ), 5, 1 );
 		add_action( 'woocommerce_order_status_processing', array( $this, 'ensure_record' ), 20, 1 );
 		// Der Lagerabgang passiert beim Kommissionieren; „abgeschlossen“ bucht nur nach,
 		// wenn jemand im Shop ohne Kommissionieren abschließt (die Marke verhindert Doppelbuchung).
@@ -241,15 +250,13 @@ class WooIntegration {
 
 		$unclear = 0;
 
-		foreach ( $order->get_items() as $item ) {
-			// Kein Betrieb-Artikel: keine Zeile, das Lager-Modul ist zuständig.
-			// Ein Set mit wählbaren Modulen ergibt eine Zeile je Modul.
-			foreach ( OrderLines::for_item( $item, $ctx ) as $line ) {
-				$lines[] = $line;
+		// Aus dem Snapshot beim Eingang: Ein Set mit wählbaren Modulen ergibt
+		// eine Zeile je Modul, ein Nicht-Betrieb-Artikel keine.
+		foreach ( OrderLineRepository::lines_for_order( $order, $ctx ) as $line ) {
+			$lines[] = $line;
 
-				if ( empty( $line['exact'] ) ) {
-					$unclear++;
-				}
+			if ( empty( $line['exact'] ) ) {
+				$unclear++;
 			}
 		}
 
@@ -423,15 +430,23 @@ class WooIntegration {
 		// mehrere hundert Abfragen für eine einzige Pickliste. Die Variante
 		// entscheidet den Artikel, ein Set mit wählbaren Modulen reserviert
 		// und pickt seine Module.
-		$ctx = OrderLines::context();
+		$ctx          = OrderLines::context();
+		self::$pulled = OrderFlowRepository::pulled_ids();
 
 		foreach ( (array) $orders as $order ) {
 			if ( $order->get_meta( self::META_BOOKED ) ) {
 				continue;
 			}
 
-			$lines = array_merge( $lines, self::order_lines( $order, $ctx ) );
+			foreach ( self::order_lines( $order, $ctx ) as $line ) {
+				// Abgelaufene unbezahlte Vorkasse hält keine Ware mehr und steht nicht auf der Pickliste.
+				if ( empty( $line['expired'] ) ) {
+					$lines[] = $line;
+				}
+			}
 		}
+
+		self::$pulled = null;
 
 		return $lines;
 	}
@@ -447,22 +462,64 @@ class WooIntegration {
 	 * @return array Zeilen mit article_id, color, qty, wc_order_id, set_id.
 	 */
 	public static function order_lines( $order, array $ctx ) {
-		$lines = array();
+		// Aus dem Snapshot beim Eingang, nicht aus dem heutigen Katalog.
+		$lines = OrderSnapshot::order_lines( (int) $order->get_id(), self::snapshot_rows( $order, $ctx ) );
 
-		foreach ( $order->get_items() as $item ) {
-			foreach ( OrderLines::for_item( $item, $ctx ) as $line ) {
-				$lines[] = array(
-					'article_id'  => (int) $line['article_id'],
-					'color'       => $line['color'],
-					'qty'         => (float) $line['qty'],
-					'wc_order_id' => (int) $order->get_id(),
-					'set_id'      => (int) $line['set_id'],
-					'exact'       => ! empty( $line['exact'] ),
-				);
-			}
+		return self::mark_priority( $lines, $order, in_array( (int) $order->get_id(), null !== self::$pulled ? self::$pulled : OrderFlowRepository::pulled_ids(), true ) );
+	}
+
+	/**
+	 * Zeilen mit den Angaben für die Rangfolge versehen (E6).
+	 *
+	 * @param array     $lines  Zeilen.
+	 * @param \WC_Order $order  Bestellung.
+	 * @param bool      $pulled Ob der Auftrag vorgezogen ist.
+	 * @return array
+	 */
+	protected static function mark_priority( array $lines, $order, $pulled ) {
+		$status  = (string) $order->get_status();
+		$created = $order->get_date_created() ? $order->get_date_created()->getTimestamp() : 0;
+		$expired = OrderAllocation::vorkasse_abgelaufen( $status, $created, time(), OrderAllocation::vorkasse_tage() );
+
+		foreach ( $lines as $i => $line ) {
+			$lines[ $i ]['paid']    = 'on-hold' !== $status;
+			$lines[ $i ]['pull']    = $pulled;
+			$lines[ $i ]['expired'] = $expired;
 		}
 
 		return $lines;
+	}
+
+	/**
+	 * Datensätze des Snapshots; Altaufträge werden beim ersten Zugriff nachgezogen.
+	 *
+	 * @param \WC_Order $order Bestellung.
+	 * @param array|null $ctx   Kontext.
+	 * @return array
+	 */
+	public static function snapshot_rows( $order, $ctx = null ) {
+		$rows = OrderLineRepository::rows( (int) $order->get_id() );
+
+		return $rows ? $rows : OrderLineRepository::capture( $order, $ctx );
+	}
+
+	/**
+	 * Snapshot beim Eingang schreiben (nur wenn es noch keinen gibt).
+	 *
+	 * @param int $order_id Bestellung.
+	 */
+	public function capture_snapshot( $order_id ) {
+		$order = function_exists( 'wc_get_order' ) ? wc_get_order( (int) $order_id ) : null;
+
+		if ( ! $order || OrderLineRepository::rows( (int) $order_id ) ) {
+			return;
+		}
+
+		try {
+			OrderLineRepository::capture( $order );
+		} catch ( \Throwable $e ) {
+			Log::error( 'lager', 'Auftragszeilen konnten nicht festgehalten werden: ' . $e->getMessage() );
+		}
 	}
 
 	/**

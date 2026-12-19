@@ -1185,6 +1185,20 @@ class ArticlesPage {
 		);
 		$this->select( __( 'Status', 'lindenweg16' ), 'status', $status, $edit ? $edit['status'] : 'entwicklung' );
 		$this->checkbox( __( 'Im Shop verkäuflich', 'lindenweg16' ), 'sellable', $edit ? $edit['sellable'] : 1, __( 'Abstandshalter und Wandanker sind eigene Artikel, aber nicht verkäuflich.', 'lindenweg16' ) );
+		$this->select(
+			__( 'Montage vor Versand', 'lindenweg16' ),
+			'assembly_before_ship',
+			array( '' => __( 'Nicht gepflegt (Konfigurator-Haken gelten als montagepflichtig)', 'lindenweg16' ), '1' => __( 'Ja, braucht Montage', 'lindenweg16' ), '0' => __( 'Nein', 'lindenweg16' ) ),
+			$edit && null !== $edit['assembly_before_ship'] ? (string) (int) $edit['assembly_before_ship'] : '',
+			__( 'Steht der Auftrag nach dem Picken auf „Montage / Prüfung“, bis jemand sie bestätigt.', 'lindenweg16' )
+		);
+		$this->select(
+			__( 'Prüfung vor Versand', 'lindenweg16' ),
+			'check_before_ship',
+			array( '' => __( 'Nicht gepflegt (keine Prüfung)', 'lindenweg16' ), '1' => __( 'Ja, wird geprüft', 'lindenweg16' ), '0' => __( 'Nein', 'lindenweg16' ) ),
+			$edit && null !== $edit['check_before_ship'] ? (string) (int) $edit['check_before_ship'] : '',
+			''
+		);
 		$this->checkbox( __( 'Rabattfähig', 'lindenweg16' ), 'discountable', $edit ? $edit['discountable'] : 1, __( 'Personalisierte Artikel sind von der Händlerstaffel ausgenommen.', 'lindenweg16' ) );
 		$this->field(
 			__( 'VK brutto (€)', 'lindenweg16' ),

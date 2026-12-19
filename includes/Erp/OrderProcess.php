@@ -9,6 +9,7 @@ namespace Lindenweg16\Erp;
 
 use Lindenweg16\Modules\Betrieb\ColorRegistry;
 use Lindenweg16\Modules\Betrieb\OrderLines;
+use Lindenweg16\Modules\Betrieb\OrderLineRepository;
 use Lindenweg16\Modules\Betrieb\OrderAllocation;
 use Lindenweg16\Modules\Betrieb\OrderPicking;
 use Lindenweg16\Modules\Betrieb\Purchase;
@@ -21,8 +22,51 @@ class OrderProcess {
 
 	const PACKED = '_lw16_erp_packed_at';
 
+	/**
+	 * Vorab geladene Zustände (Liste mit vielen Aufträgen), Auftrag => Zustand.
+	 *
+	 * @var array
+	 */
+	protected static $primed = array();
+
+	/**
+	 * Zustände vieler Aufträge in einem Rutsch laden, damit stage() je Auftrag keine Abfragen macht.
+	 *
+	 * @param \WC_Order[] $orders Aufträge.
+	 */
+	public static function prime( array $orders ) {
+		foreach ( OrderFlowService::load( $orders ) as $id => $row ) {
+			self::$primed[ (int) $id ] = $row['state'];
+		}
+	}
+
+	/**
+	 * Geladene Zustände verwerfen.
+	 */
+	public static function unprime() {
+		self::$primed = array();
+	}
+
+	/**
+	 * Zustand nach der einen Regel (OrderFlow::state()).
+	 *
+	 * @param \WC_Order $order Auftrag.
+	 * @return string
+	 */
+	public static function state( $order ) {
+		$id = (int) $order->get_id();
+
+		return isset( self::$primed[ $id ] ) ? self::$primed[ $id ] : OrderFlowService::one( $order )['state'];
+	}
+
+	/**
+	 * Grobe Stufe (pick/pack/send/done/blocked) für Ansichten, die sie noch brauchen.
+	 *
+	 * @param \WC_Order $order Auftrag.
+	 * @return string
+	 */
 	public static function stage( $order ) {
-		return ProcessState::shipping( $order->get_status(), OrderPicking::STATUS, (bool) $order->get_meta( self::PACKED ) );
+		return OrderFlow::legacy_stage( self::state( $order ) );
 	}
 
 	public static function action( $stage ) {
@@ -42,36 +86,28 @@ class OrderProcess {
 		if ( ! Access::can( 'verkauf.versand' ) || ! function_exists( 'wc_get_orders' ) ) {
 			return array();
 		}
-		// Alle offenen Aufträge, älteste zuerst, seitenweise gelesen: Die
-		// Reihenfolge und die Gesamtzahl hängen nicht an einer Stichprobe.
-		// Nur die Anzeige ist auf ANZEIGE Karten begrenzt.
+		// Alle offenen Aufträge über die eine Zustandsregel; die Zahl hängt
+		// nicht an einer Stichprobe. Nur die Anzeige ist auf ANZEIGE Karten begrenzt.
 		$tasks = array();
 		$total = 0;
-		$page  = 1;
-		do {
-			$batch = wc_get_orders( array(
-				'status' => array( OrderPicking::STATUS, 'processing', 'on-hold' ),
-				'limit' => 100, 'paged' => $page, 'orderby' => 'date', 'order' => 'ASC',
-			) );
-			foreach ( (array) $batch as $order ) {
-				$stage = self::stage( $order );
-				$action = self::action( $stage );
-				if ( ! $action ) {
-					continue;
-				}
-				++$total;
-				if ( count( $tasks ) >= self::ANZEIGE ) {
-					continue;
-				}
-				$date = $order->get_date_created();
-				$tasks[] = array(
-					'kind' => 'auftrag', 'title' => 'Bestellung #' . $order->get_order_number(),
-					'sub' => $action . ( $date ? ' · Eingang ' . wp_date( 'd.m.', $date->getTimestamp() ) : '' ),
-					'cta' => 'Auftragsakte öffnen', 'href' => '#/prozess/order/' . $order->get_id(),
-				);
+		$human = array(
+			OrderFlow::PICKBEREIT, OrderFlow::IN_KOMMISSIONIERUNG, OrderFlow::MONTAGE, OrderFlow::VERSANDBEREIT,
+			OrderFlow::LABEL_FEHLER, OrderFlow::LABEL_UNKLAR, OrderFlow::WARTET_UEBERGABE,
+		);
+		foreach ( OrderFlowService::worklist_orders()['rows'] as $row ) {
+			if ( ! in_array( $row['state'], $human, true ) ) {
+				continue;
 			}
-			++$page;
-		} while ( count( (array) $batch ) >= 100 && $page <= 100 );
+			++$total;
+			if ( count( $tasks ) >= self::ANZEIGE ) {
+				continue;
+			}
+			$tasks[] = array(
+				'kind' => 'auftrag', 'title' => 'Bestellung #' . $row['number'],
+				'sub' => $row['schritt'] . ( $row['termin'] ? ' · Eingang ' . $row['termin'] : '' ),
+				'cta' => 'Auftragsakte öffnen', 'href' => $row['href'],
+			);
+		}
 
 		if ( $total > count( $tasks ) ) {
 			$tasks[] = array(
@@ -93,32 +129,43 @@ class OrderProcess {
 		$shortages = array();
 		$available = array();
 		if ( self::can_assess( $stage ) ) {
-			$ctx = OrderLines::context();
+			$ctx = OrderLines::cached_context();
 			$needed = array();
 			$unmapped = array();
-			foreach ( $order->get_items() as $item ) {
-				$lines = OrderLines::for_item( $item, $ctx );
-				if ( ! $lines ) {
-					$unmapped[] = $item->get_name();
+			// Aus dem Snapshot beim Eingang, nicht aus dem heutigen Katalog.
+			$seen = array();
+			foreach ( OrderLineRepository::lines_for_order( $order, $ctx ) as $line ) {
+				$seen[ (int) $line['item_id'] ] = true;
+				if ( empty( $line['exact'] ) || ColorRegistry::UNRESOLVED === $line['color'] ) {
+					$unmapped[] = (string) ( $order->get_item( (int) $line['item_id'] ) ? $order->get_item( (int) $line['item_id'] )->get_name() : '#' . $line['item_id'] );
+					continue;
 				}
-				foreach ( $lines as $line ) {
-					if ( empty( $line['exact'] ) || ColorRegistry::UNRESOLVED === $line['color'] ) {
-						$unmapped[] = $item->get_name();
-						continue;
-					}
-					$id = (int) $line['article_id'];
-					$color = (string) $line['color'];
-					$needed[ $id ][ $color ] = ( $needed[ $id ][ $color ] ?? 0 ) + (float) $line['qty'];
+				$id = (int) $line['article_id'];
+				$color = (string) $line['color'];
+				$needed[ $id ][ $color ] = ( $needed[ $id ][ $color ] ?? 0 ) + (float) $line['qty'];
+			}
+			foreach ( $order->get_items() as $item_id => $item ) {
+				if ( empty( $seen[ (int) $item_id ] ) ) {
+					$unmapped[] = $item->get_name();
 				}
 			}
 			$allocations = OrderAllocation::refresh();
 			$mine = $allocations[ (int) $order->get_id() ] ?? array();
+			$balances = \Lindenweg16\Modules\Betrieb\StockRepository::balances( 0, true );
+			$figures = static function ( $id, $color ) use ( $balances, $allocations ) {
+				$physical = (float) ( $balances[ $id ][ $color ]['lager'] ?? 0 );
+				$reserved = 0.0;
+				foreach ( $allocations as $articles ) {
+					$reserved += (float) ( $articles[ $id ][ $color ]['assigned'] ?? 0 );
+				}
+				return array( 'physical' => round( $physical, 3 ), 'reserved' => round( $reserved, 3 ), 'free' => round( $physical - $reserved, 3 ) );
+			};
 			$runs = Access::can( 'fertigung.workflow' ) ? RunRepository::active() : array();
 			foreach ( $needed as $id => $colors ) {
 				foreach ( $colors as $color => $qty ) {
 					$stock = (float) ( $mine[ $id ][ $color ]['assigned'] ?? 0 );
 					if ( $stock >= $qty ) {
-						$available[] = array( 'name' => $ctx['articles'][ $id ]['name'] ?? ( '#' . $id ), 'color' => $color, 'qty' => $qty );
+						$available[] = array( 'name' => $ctx['articles'][ $id ]['name'] ?? ( '#' . $id ), 'color' => $color, 'qty' => $qty ) + $figures( $id, $color );
 						continue;
 					}
 					$links = array();
@@ -140,11 +187,21 @@ class OrderProcess {
 					$shortages[] = array(
 						'name' => $ctx['articles'][ $id ]['name'] ?? ( '#' . $id ),
 						'color' => $color, 'missing' => round( $qty - $stock, 3 ), 'links' => array_slice( $links, 0, 8 ),
-					);
+					) + $figures( $id, $color );
 				}
 			}
 		}
+		$info = OrderFlowService::one( $order );
+		$meta = OrderFlow::meta();
+		$flow = $info['flow'];
+		$user = (int) $flow['assigned_to'] ? get_userdata( (int) $flow['assigned_to'] ) : null;
+		$state = $info['state'];
 		return array(
+			'state' => $state, 'state_label' => $meta[ $state ]['label'] ?? '', 'next_step' => $meta[ $state ]['schritt'] ?? '',
+			'assigned_to' => $user ? $user->display_name : '', 'assigned_me' => (int) $flow['assigned_to'] === get_current_user_id(),
+			'assigned_at' => ! empty( $flow['assigned_at'] ) ? get_date_from_gmt( $flow['assigned_at'], 'd.m.Y H:i' ) : '',
+			'can_claim' => OrderFlow::PICKBEREIT === $state, 'pull' => ! empty( $flow['vorziehen'] ), 'montage_off' => ! empty( $flow['montage_aus'] ),
+			'pickliste' => in_array( $state, array( OrderFlow::PICKBEREIT, OrderFlow::IN_KOMMISSIONIERUNG ), true ) ? OrderFlowService::pickliste( $order ) : array(),
 			'stage' => $stage, 'action' => $shortages ? 'Fehlbestand klären' : self::action( $stage ),
 			'items' => $items, 'available' => $available, 'shortages' => $shortages, 'unmapped' => array_values( array_unique( $unmapped ?? array() ) ),
 			'assessed' => self::can_assess( $stage ),

@@ -680,6 +680,46 @@
 		var ordersCard = h('div', { class: 'card' }, h('h3', null, 'Letzte Bestellungen'), h('p', { class: 'muted' }, 'Wird geladen …'));
 		var calCard = can('fertigung.kalender') ? h('div', { class: 'card' }) : null;
 
+		// Arbeitslisten zuerst, Statistiken darunter. Alle offenen Aufträge, keine Stichprobe.
+		var worklists = h('div', { class: 'grid cards worklists', 'data-tour': 'arbeitslisten' });
+		el.view.appendChild(worklists);
+
+		function listCard(title, data, cols, rowFn) {
+			var card = h('div', { class: 'card' }, h('h3', null, title + ' (' + data.total + ')'));
+			if (!data.rows.length) { card.appendChild(h('p', { class: 'muted' }, 'Nichts offen.')); return card; }
+			var head = h('tr');
+			cols.forEach(function (c) { head.appendChild(h('th', null, c)); });
+			var body = h('tbody');
+			data.rows.forEach(function (r) { body.appendChild(rowFn(r)); });
+			card.appendChild(h('table', { class: 'tbl' }, h('thead', null, head), body));
+			return card;
+		}
+
+		function paintWorklists(d) {
+			worklists.textContent = '';
+			if (d.auftraege) {
+				var a = d.auftraege;
+				worklists.appendChild(listCard('Aufträge', a, ['Auftrag', 'Nächster Schritt', 'Zuständig', 'Blockade', 'Termin'], function (r) {
+					return h('tr', { class: r.ueberfaellig ? 'late' : '' },
+						h('td', null, h('a', { href: r.href }, '#' + r.number), r.vorgezogen ? ' ↑' : ''),
+						h('td', null, r.schritt || r.label),
+						h('td', null, r.wer),
+						h('td', null, r.blockade),
+						h('td', null, r.termin + (r.ueberfaellig ? ' · überfällig' : '')));
+				}));
+			}
+			if (d.produktion) {
+				worklists.appendChild(listCard('Produktion', d.produktion, ['Job', 'Nächster Schritt', 'Zuständig', 'Blockade', 'Termin'], function (r) {
+					return h('tr', null,
+						h('td', null, h('a', { href: r.href }, r.job)),
+						h('td', null, r.schritt || r.label),
+						h('td', null, r.wer),
+						h('td', null, r.blockade),
+						h('td', null, r.termin));
+				}));
+			}
+		}
+
 		el.view.appendChild(h('div', { class: 'today' },
 			h('div', { class: 'today-main' }, next, list,
 				h('a', { class: 'muted', href: '#/ueberblick', style: 'display:inline-block;margin-top:10px' }, 'Alle offenen Punkte im Überblick (Mahnungen, Angebote, Reklamationen …) →')),
@@ -730,6 +770,7 @@
 
 		function load() {
 			return Promise.all([
+				api('arbeitslisten').then(paintWorklists).catch(function () { worklists.textContent = ''; }),
 				api('aufgaben').then(paintTasks).catch(function (e) { next.textContent = ''; next.appendChild(h('div', { class: 'notice warn' }, e.message)); }),
 				api('dashboard').then(paint)
 			]);
@@ -2200,8 +2241,51 @@
 			var next = data.order && data.order.action ? data.order.action : 'Zum Vorgang';
 			if (data.order && data.order.shortages.length) { next = 'Bestellung prüfen'; }
 			box.appendChild(h('div', { class: 'card' }, h('h2', null, data.context.title),
-				data.order ? h('p', { class: 'muted' }, labels[data.order.stage]) : null,
+				data.order ? h('p', { class: 'muted' }, (data.order.state_label || labels[data.order.stage]) + (data.order.assigned_to ? ' · ' + data.order.assigned_to + (data.order.assigned_at ? ' seit ' + data.order.assigned_at : '') : '')) : null,
+				data.order && data.order.next_step ? h('p', null, 'Nächster Schritt: ' + data.order.next_step) : null,
 				h('a', { class: 'btn primary', href: data.context.href }, next)));
+
+			if (data.order) {
+				var o = data.order;
+				var act = function (verb, body, message) {
+					return function (e) {
+						e.currentTarget.disabled = true;
+						api('auftrag/' + id + '/' + verb, { method: 'POST', body: body || {} })
+							.then(function () { toast(message); load(); })
+							.catch(function (error) { e.currentTarget.disabled = false; toast(error.message, true); });
+					};
+				};
+				var flowCard = h('div', { class: 'card' }, h('h3', null, 'Ablauf'));
+				if (o.can_claim) {
+					flowCard.appendChild(h('button', { type: 'button', class: 'btn primary', onclick: act('uebernehmen', {}, 'Auftrag übernommen') }, 'Übernehmen'));
+				}
+				if (o.assigned_to && (o.assigned_me || can('verkauf.versand'))) {
+					flowCard.appendChild(h('button', { type: 'button', class: 'btn', onclick: act('freigeben', {}, 'Zurückgegeben') }, 'Zurückgeben'));
+				}
+				if (o.state === 'montage') {
+					flowCard.appendChild(h('p', null, 'Montage und Prüfung vor dem Versand.'));
+					flowCard.appendChild(h('button', { type: 'button', class: 'btn primary', onclick: act('montage', { aktion: 'erledigt' }, 'Montage bestätigt') }, 'Montage/Prüfung erledigt'));
+					flowCard.appendChild(h('button', { type: 'button', class: 'btn', onclick: act('montage', { aktion: 'abschalten' }, 'Für diesen Auftrag abgeschaltet') }, 'Für diesen Auftrag abschalten'));
+				}
+				if (o.montage_off) {
+					flowCard.appendChild(h('button', { type: 'button', class: 'btn', onclick: act('montage', { aktion: 'einschalten' }, 'Montage wieder verlangt') }, 'Montage wieder verlangen'));
+				}
+				if (['wartet_teile', 'neu', 'pickbereit', 'wartet_zahlung'].indexOf(o.state) >= 0) {
+					flowCard.appendChild(h('button', { type: 'button', class: 'btn', onclick: act('vorziehen', { an: !o.pull }, o.pull ? 'Wieder eingereiht' : 'Vorgezogen') }, o.pull ? 'Nicht mehr vorziehen' : 'Vorziehen'));
+				}
+				box.appendChild(flowCard);
+
+				if (o.pickliste && o.pickliste.length) {
+					var pl = h('div', { class: 'card' }, h('h3', null, 'Pickliste'),
+						h('p', { class: 'muted small' }, 'Soll, gepickt und Rest je Position. Gescannt wird im Versand oder am Handy.'));
+					var tb = h('tbody');
+					o.pickliste.forEach(function (z) {
+						tb.appendChild(h('tr', null, h('td', null, z.name), h('td', null, 'Soll ' + z.soll), h('td', null, 'gepickt ' + z.gepickt), h('td', null, z.fertig ? 'fertig' : 'Rest ' + z.rest)));
+					});
+					pl.appendChild(h('table', { class: 'tbl' }, tb));
+					box.appendChild(pl);
+				}
+			}
 
 			if (data.order) {
 				var order = data.order;
@@ -2212,11 +2296,11 @@
 					var shortages = h('div', { class: 'card' }, h('h3', null, 'Bestandslage'),
 						h('p', { class: 'muted small' }, 'Reservierte Mengen bleiben diesem Auftrag zugeordnet. Neue Ware deckt offene Mengen nach Bestellreihenfolge.'));
 					order.shortages.forEach(function (item) {
-						var row = h('div', null, h('p', null, qty(item.missing) + ' × ' + item.name + ' fehlen' + (item.color ? ' · ' + item.color : '')));
+						var row = h('div', null, h('p', null, qty(item.missing) + ' × ' + item.name + ' fehlen' + (item.color ? ' · ' + item.color : '') + ' · physisch ' + qty(item.physical) + ' / reserviert ' + qty(item.reserved) + ' / frei ' + qty(item.free)));
 						item.links.forEach(function (link) { row.appendChild(h('a', { class: 'btn', href: link.href }, link.title)); });
 						shortages.appendChild(row);
 					});
-					order.available.forEach(function (item) { shortages.appendChild(h('p', { class: 'muted' }, qty(item.qty) + ' × ' + item.name + ' reserviert' + (item.color ? ' · ' + item.color : ''))); });
+					order.available.forEach(function (item) { shortages.appendChild(h('p', { class: 'muted' }, qty(item.qty) + ' × ' + item.name + ' reserviert' + (item.color ? ' · ' + item.color : '') + ' · physisch ' + qty(item.physical) + ' / reserviert ' + qty(item.reserved) + ' / frei ' + qty(item.free))); });
 					order.unmapped.forEach(function (name) { shortages.appendChild(h('p', { class: 'muted' }, 'Zuordnung prüfen: ' + name)); });
 					if (!order.shortages.length && !order.unmapped.length) { shortages.appendChild(h('p', null, 'Für diese Bestellung ist aktuell kein Fehlbestand erkennbar.')); }
 					box.appendChild(shortages);

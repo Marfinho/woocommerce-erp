@@ -139,6 +139,9 @@ class Installer {
 	 * DB_VERSION 59: Tabelle article_images (Fotos je Artikel für die Galerie der Shop-Variante, siehe
 	 * Modules\Betrieb\ArticleImages); articles um shop_short und shop_description (Texte der Shop-Variante).
 	 *
+	 * DB_VERSION 79: Auftragsablauf (Etappe 1): order_lines (eingefrorene Zeilen je Auftrag), order_reservations
+	 * (Reservierung je Auftrag/Artikel/Farbe mit Vorrang) und order_flow (Übernahme, Versandwahl, Versandmeldung).
+	 *
 	 * DB_VERSION 78: shipping_labels um status (erzeugt/angefragt/unklar), status_info und ref_key (eindeutiger
 	 * Schlüssel Auftrag-Paketnummer, zugleich DHL-Referenz), siehe Modules\Betrieb\Dhl\DhlIdempotenz.
 	 *
@@ -195,7 +198,7 @@ class Installer {
 	 * DB_VERSION 76: cart_tracking speichert Wiederherstellungsdaten und Mystery-Rabatt je Warenkorb.
 	 * DB_VERSION 77: article_revisions speichert die Kippwinkel der Projekt-3MF.
 	 */
-	const DB_VERSION = '78';
+	const DB_VERSION = '79';
 
 	/**
 	 * Aktivierungsroutine.
@@ -641,6 +644,59 @@ class Installer {
 			KEY order_id (order_id),
 			KEY shipment_no (shipment_no),
 			KEY storniert (storniert)
+		) {$charset_collate};";
+
+		// --- Auftragsablauf (Etappe 1) -------------------------------------
+		$tables[] = "CREATE TABLE {$p}order_lines (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			order_id BIGINT UNSIGNED NOT NULL,
+			line_no INT UNSIGNED NOT NULL,
+			item_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+			article_id BIGINT UNSIGNED NOT NULL,
+			color VARCHAR(60) NOT NULL DEFAULT '',
+			qty DECIMAL(12,3) NOT NULL DEFAULT 0,
+			set_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+			exact TINYINT(1) NOT NULL DEFAULT 1,
+			source VARCHAR(10) NOT NULL DEFAULT 'einzeln',
+			bom_stand VARCHAR(20) NOT NULL DEFAULT '',
+			data LONGTEXT NULL,
+			created_at DATETIME NOT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY order_line (order_id, line_no),
+			KEY article_color (article_id, color)
+		) {$charset_collate};";
+
+		$tables[] = "CREATE TABLE {$p}order_reservations (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			order_id BIGINT UNSIGNED NOT NULL,
+			article_id BIGINT UNSIGNED NOT NULL,
+			color VARCHAR(60) NOT NULL DEFAULT '',
+			qty_needed DECIMAL(12,3) NOT NULL DEFAULT 0,
+			qty_reserved DECIMAL(12,3) NOT NULL DEFAULT 0,
+			updated_at DATETIME NOT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY order_article_color (order_id, article_id, color),
+			KEY article_color (article_id, color)
+		) {$charset_collate};";
+
+		$tables[] = "CREATE TABLE {$p}order_flow (
+			order_id BIGINT UNSIGNED NOT NULL,
+			assigned_to BIGINT UNSIGNED NULL,
+			assigned_at DATETIME NULL,
+			vorziehen TINYINT(1) NOT NULL DEFAULT 0,
+			montage_aus TINYINT(1) NOT NULL DEFAULT 0,
+			montage_am DATETIME NULL,
+			montage_von BIGINT UNSIGNED NULL,
+			versandart VARCHAR(20) NOT NULL DEFAULT '',
+			karton VARCHAR(60) NOT NULL DEFAULT '',
+			gewicht_g INT UNSIGNED NOT NULL DEFAULT 0,
+			shipped_at DATETIME NULL,
+			shipped_by BIGINT UNSIGNED NULL,
+			tracking VARCHAR(80) NOT NULL DEFAULT '',
+			label_fehler VARCHAR(255) NOT NULL DEFAULT '',
+			klaeren VARCHAR(255) NOT NULL DEFAULT '',
+			PRIMARY KEY  (order_id),
+			KEY assigned_to (assigned_to)
 		) {$charset_collate};";
 
 		// --- Modul 6: Kundenbindung ---------------------------------------
