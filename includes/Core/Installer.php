@@ -265,6 +265,17 @@ class Installer {
 			// unbekannt – die Adressen liefen dann dauerhaft auf 404.
 			update_option( 'lw16_flush_rewrite', 1 );
 		}
+
+		// Altaufträge aus der JSON-Zeit: Reservierung einmal sauber nachrechnen, sonst
+		// stünden teil- oder unreservierte Altaufträge fälschlich auf „pickbereit“.
+		if ( '1' !== (string) get_option( 'lw16_alloc_nachgezogen', '' ) && function_exists( 'wc_get_orders' ) ) {
+			try {
+				\Lindenweg16\Modules\Betrieb\OrderAllocation::refresh();
+				update_option( 'lw16_alloc_nachgezogen', '1' );
+			} catch ( \Throwable $e ) {
+				\Lindenweg16\Core\Log::error( 'lager', 'Reservierung nach dem Update nicht nachgerechnet: ' . $e->getMessage() );
+			}
+		}
 	}
 
 	/**

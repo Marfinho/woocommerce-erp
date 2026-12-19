@@ -7,6 +7,21 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.146.0] – 2026-12-19
+
+### Neu: Versand aus der Auftragsakte (Etappe 1b)
+- **Versand vorbereiten:** Versandart (Standard je Land in den Einstellungen), Karton (aus der Kartonliste, automatisch nach Inhalt) und Gewicht (Artikel + Karton) vorbelegt und änderbar; Label und Ablage über den gesicherten Weg. DHL-Ablehnung setzt *Label-Fehler*, unklare Antwort *Label unklar*. Kartonmaße gehen an die DHL.
+- **Mit DHL abgleichen** für unklare Labels (Abfrage nach der Referenz; ohne eindeutige Antwort bleibt der manuelle Weg „Freigeben“).
+- **Als versendet markieren:** Person, Zeitpunkt, Tracking; Abschluss, Rechnung, Tracking-Mail wie bisher. Ein Label allein schließt nichts ab.
+- Etikettendruck und Druck-Warteschlange unverändert.
+
+### Behoben (Review von 1a)
+- Bestehende Reservierungen werden auf den tatsächlichen Bestand gekappt, nachrangige Aufträge verlieren zuerst.
+- Gesunkener Bedarf und stornierte Aufträge verlassen die Reservierungstabelle (immer speichern).
+- Snapshot wird atomar geschrieben; fehlgeschlagener Eintrag hinterlässt keinen Teil-Snapshot.
+- Geänderte Positionen vor dem Picken erneuern Snapshot und Reservierung, danach `klären`.
+- Altaufträge aus der JSON-Zeit werden einmal nachgerechnet.
+
 ## [0.145.0] – 2026-12-19
 
 ### Neu: Auftragsablauf mit einer Zustandsregel (Etappe 1a)

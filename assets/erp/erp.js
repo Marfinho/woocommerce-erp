@@ -2267,6 +2267,39 @@
 					flowCard.appendChild(h('button', { type: 'button', class: 'btn primary', onclick: act('montage', { aktion: 'erledigt' }, 'Montage bestätigt') }, 'Montage/Prüfung erledigt'));
 					flowCard.appendChild(h('button', { type: 'button', class: 'btn', onclick: act('montage', { aktion: 'abschalten' }, 'Für diesen Auftrag abgeschaltet') }, 'Für diesen Auftrag abschalten'));
 				}
+				if (o.label_fehler && o.state === 'label_fehler') {
+					flowCard.appendChild(h('div', { class: 'notice warn' }, 'DHL: ' + o.label_fehler));
+				}
+				if (o.versand && (o.state === 'versandbereit' || o.state === 'label_fehler')) {
+					var vs = o.versand;
+					var selArt = h('select', null);
+					Object.keys(vs.produkte).forEach(function (k) { selArt.appendChild(h('option', { value: k, selected: k === vs.versandart }, vs.produkte[k])); });
+					var selKarton = h('select', null, h('option', { value: '' }, 'ohne Karton'));
+					vs.kartons.forEach(function (k) { selKarton.appendChild(h('option', { value: k, selected: k === vs.karton }, k)); });
+					var gew = h('input', { type: 'number', min: '1', value: String(vs.gewicht_g) });
+					flowCard.appendChild(h('p', { class: 'muted small' }, 'Versandart, Karton und Gewicht sind vorbelegt und änderbar.'));
+					flowCard.appendChild(h('label', null, 'Versandart ', selArt));
+					flowCard.appendChild(h('label', null, ' Karton ', selKarton));
+					flowCard.appendChild(h('label', null, ' Gewicht (g) ', gew));
+					flowCard.appendChild(h('button', { type: 'button', class: 'btn primary', onclick: function (e) {
+						e.currentTarget.disabled = true;
+						api('auftrag/' + id + '/versand-vorbereiten', { method: 'POST', body: { versandart: selArt.value, karton: selKarton.value, gewicht_g: parseInt(gew.value, 10) || 0 } })
+							.then(function (r) { toast(r.message); load(); })
+							.catch(function (error) { toast(error.message, true); load(); });
+					} }, 'Versand vorbereiten (Label erzeugen)'));
+				}
+				if (o.state === 'label_unklar') {
+					flowCard.appendChild(h('p', null, 'Die Antwort der DHL fehlte. Neues Label ist gesperrt, bis abgeglichen ist.'));
+					flowCard.appendChild(h('button', { type: 'button', class: 'btn primary', onclick: function (e) {
+						e.currentTarget.disabled = true;
+						api('auftrag/' + id + '/abgleichen', { method: 'POST', body: {} })
+							.then(function (r) { toast(r.message); load(); })
+							.catch(function (error) { toast(error.message, true); load(); });
+					} }, 'Mit DHL abgleichen'));
+				}
+				if (o.state === 'wartet_uebergabe') {
+					flowCard.appendChild(h('button', { type: 'button', class: 'btn primary', onclick: act('versendet', {}, 'Als versendet markiert') }, 'Als versendet markieren'));
+				}
 				if (o.montage_off) {
 					flowCard.appendChild(h('button', { type: 'button', class: 'btn', onclick: act('montage', { aktion: 'einschalten' }, 'Montage wieder verlangt') }, 'Montage wieder verlangen'));
 				}

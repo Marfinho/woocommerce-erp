@@ -422,6 +422,15 @@ sb('vers-auftragsablauf', 'Ein Auftrag, ein Zustand: vom Eingang bis zur Überna
    erp('Versandbereit', 'weiter mit „Versand vorbereiten“'),
    hinweis='Kein Picken vor Vollständigkeit: erst wenn alles reserviert ist, wird der Auftrag pickbereit.')
 
+sb('vers-versand-vorbereiten', 'Versand vorbereiten, abgleichen und als versendet markieren',
+   du('Versand vorbereiten', 'Versandart, Karton, Gewicht sind vorbelegt und änderbar'),
+   erp('Label erzeugen und ablegen', 'gesichert gegen Doppelklick'),
+   warn('Label-Fehler oder unklar', 'Fehler: Daten korrigieren · unklar: mit DHL abgleichen'),
+   du('Etikett kleben', 'der Auftrag wartet auf Übergabe'),
+   du('Als versendet markieren', 'Person und Zeitpunkt werden festgehalten'),
+   erp('Schließt ab', 'Lagerabgang · Rechnung · Tracking-Mail'),
+   hinweis='Ein Label allein schließt nichts ab: erst „Als versendet markieren“.')
+
 sb('vers-versandmonitor', 'Versandmonitor: was ist mit den Paketen?',
    erp('Label erzeugt', 'steht in der Liste „Erzeugte Labels“'),
    ext('DHL', 'Sendungsverfolgung'),

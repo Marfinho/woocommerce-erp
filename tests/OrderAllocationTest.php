@@ -82,4 +82,16 @@ class OrderAllocationTest extends TestCase {
 		$this->assertFalse( OrderAllocation::vorkasse_abgelaufen( 'processing', $now - 30 * 86400, $now, 7 ) );
 		$this->assertFalse( OrderAllocation::vorkasse_abgelaufen( 'on-hold', $now - 30 * 86400, $now, 0 ), '0 = nie' );
 	}
+
+	public function test_zusagen_werden_auf_gesunkenen_bestand_gekappt() {
+		$lines = array(
+			array( 'wc_order_id' => 10, 'article_id' => 7, 'color' => 'schwarz', 'qty' => 2 ),
+			array( 'wc_order_id' => 20, 'article_id' => 7, 'color' => 'schwarz', 'qty' => 2 ),
+		);
+		$balances = array( 7 => array( 'schwarz' => array( 'lager' => 3 ) ) );
+		$holds = array( 10 => array( 7 => array( 'schwarz' => 2 ) ), 20 => array( 7 => array( 'schwarz' => 2 ) ) );
+		$result = OrderAllocation::calculate( $lines, $balances, $holds );
+		$this->assertEquals( 2, $result[10][7]['schwarz']['assigned'] );
+		$this->assertEquals( 1, $result[20][7]['schwarz']['assigned'], 'nachrangig verliert zuerst' );
+	}
 }

@@ -12,6 +12,7 @@ defined( 'ABSPATH' ) || exit;
 use Lindenweg16\Erp\Access;
 use Lindenweg16\Erp\OrderFlow;
 use Lindenweg16\Erp\OrderFlowService;
+use Lindenweg16\Erp\OrderShipService;
 use Lindenweg16\Erp\RestApi;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -32,6 +33,10 @@ class Auftrag {
 
 		register_rest_route( $ns, '/erp/arbeitslisten', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'listen' ), 'permission_callback' => array( $api, 'can_use' ) ) );
 		register_rest_route( $ns, '/erp/auftrag/(?P<id>\d+)/pickliste', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'pickliste' ), 'permission_callback' => $versand ) );
+
+		foreach ( array( 'versand-vorbereiten' => 'versand_vorbereiten', 'abgleichen' => 'abgleichen', 'versendet' => 'versendet' ) as $pfad => $methode ) {
+			register_rest_route( $ns, '/erp/auftrag/(?P<id>\d+)/' . $pfad, array( 'methods' => 'POST', 'callback' => array( __CLASS__, $methode ), 'permission_callback' => $versand ) );
+		}
 
 		foreach ( array( 'uebernehmen', 'freigeben', 'vorziehen', 'montage' ) as $aktion ) {
 			register_rest_route( $ns, '/erp/auftrag/(?P<id>\d+)/' . $aktion, array( 'methods' => 'POST', 'callback' => array( __CLASS__, $aktion ), 'permission_callback' => $versand ) );
@@ -146,5 +151,52 @@ class Auftrag {
 		$p     = (array) $request->get_json_params();
 
 		return is_wp_error( $order ) ? $order : self::answer( OrderFlowService::montage( $order, sanitize_key( (string) ( $p['aktion'] ?? 'erledigt' ) ), get_current_user_id() ) );
+	}
+
+	/**
+	 * Versand vorbereiten: Versandart, Karton, Gewicht, Label.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response|\WP_Error
+	 */
+	public static function versand_vorbereiten( WP_REST_Request $request ) {
+		$order = self::order( $request );
+		$p     = (array) $request->get_json_params();
+
+		return is_wp_error( $order ) ? $order : self::answer(
+			OrderShipService::vorbereiten(
+				$order,
+				array(
+					'versandart' => strtoupper( sanitize_text_field( (string) ( $p['versandart'] ?? '' ) ) ),
+					'karton'     => sanitize_text_field( (string) ( $p['karton'] ?? '' ) ),
+					'gewicht_g'  => (int) ( $p['gewicht_g'] ?? 0 ),
+				),
+				get_current_user_id()
+			)
+		);
+	}
+
+	/**
+	 * Unklares Label bei der DHL abgleichen.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response|\WP_Error
+	 */
+	public static function abgleichen( WP_REST_Request $request ) {
+		$order = self::order( $request );
+
+		return is_wp_error( $order ) ? $order : self::answer( OrderShipService::abgleichen( $order ) );
+	}
+
+	/**
+	 * Als versendet markieren.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response|\WP_Error
+	 */
+	public static function versendet( WP_REST_Request $request ) {
+		$order = self::order( $request );
+
+		return is_wp_error( $order ) ? $order : self::answer( OrderShipService::versendet( $order, get_current_user_id() ) );
 	}
 }

@@ -50,6 +50,7 @@ class WooIntegration {
 		add_action( 'woocommerce_order_status_' . OrderPicking::STATUS, array( $this, 'book_stock' ), 30, 1 );
 		add_action( 'woocommerce_order_status_completed', array( $this, 'book_stock' ), 30, 1 );
 		add_action( 'woocommerce_order_status_changed', array( $this, 'refresh_reservations' ), 40, 0 );
+		add_action( 'woocommerce_saved_order_items', array( $this, 'items_changed' ), 20, 1 );
 		( new OrderPicking() )->register();
 		add_action( 'woocommerce_order_status_cancelled', array( $this, 'reverse_stock' ), 30, 1 );
 		add_action( 'woocommerce_order_status_refunded', array( $this, 'reverse_stock' ), 30, 1 );
@@ -519,6 +520,32 @@ class WooIntegration {
 			OrderLineRepository::capture( $order );
 		} catch ( \Throwable $e ) {
 			Log::error( 'lager', 'Auftragszeilen konnten nicht festgehalten werden: ' . $e->getMessage() );
+		}
+	}
+
+	/**
+	 * Positionen einer offenen Bestellung geändert (E2): vor dem Picken Snapshot neu und neu reservieren,
+	 * danach den Inhaber fragen (`klaeren`).
+	 *
+	 * @param int $order_id Bestellung.
+	 */
+	public function items_changed( $order_id ) {
+		$order = function_exists( 'wc_get_order' ) ? wc_get_order( (int) $order_id ) : null;
+
+		if ( ! $order || ! in_array( $order->get_status(), array( 'processing', 'on-hold', 'kommissioniert' ), true ) || ! OrderLineRepository::rows( (int) $order_id ) ) {
+			return;
+		}
+
+		try {
+			if ( $order->get_meta( self::META_BOOKED ) || 'kommissioniert' === $order->get_status() ) {
+				\Lindenweg16\Modules\Betrieb\OrderFlowRepository::update( (int) $order_id, array( 'klaeren' => __( 'Positionen nach Pickbeginn geändert', 'lindenweg16' ) ) );
+				return;
+			}
+
+			OrderLineRepository::capture( $order );
+			OrderAllocation::refresh();
+		} catch ( \Throwable $e ) {
+			Log::error( 'lager', 'Geänderte Positionen nicht übernommen: ' . $e->getMessage() );
 		}
 	}
 
