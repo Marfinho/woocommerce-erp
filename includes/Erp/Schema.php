@@ -49,6 +49,7 @@ class Schema {
 			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			batch VARCHAR(20) NOT NULL DEFAULT '',
 			status VARCHAR(20) NOT NULL DEFAULT 'freigegeben',
+			origin VARCHAR(8) NOT NULL DEFAULT 'hand',
 			printer_id BIGINT UNSIGNED NULL,
 			bambu_printer VARCHAR(50) NULL,
 			plate_job_id BIGINT UNSIGNED NULL,

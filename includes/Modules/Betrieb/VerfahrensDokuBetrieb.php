@@ -107,7 +107,8 @@ class VerfahrensDokuBetrieb {
 
 			// Lagerort und Kommissionierung.
 			'storage_bins'      => __( 'Lagerplätze; der Platz hängt an der Bewegung, nicht als zweites Bestandsfeld', 'lindenweg16' ),
-			'stock_targets'     => __( 'Sollbestände je Artikel und Farbe', 'lindenweg16' ),
+			'stock_targets'     => __( 'Sollbestände und Mindestbestände je Artikel und Farbe', 'lindenweg16' ),
+			'supply_demand'     => __( 'Bedarfszeile je Artikel und Farbe (Auftrags- und Lagermenge, geplant, laufend, netto)', 'lindenweg16' ),
 			'picklists'         => __( 'Picklisten aus Bestellungen oder Fertigungsaufträgen', 'lindenweg16' ),
 			'picklist_items'    => __( 'Positionen einer Pickliste; das Abhaken bucht nicht, es hält den Ort fest', 'lindenweg16' ),
 

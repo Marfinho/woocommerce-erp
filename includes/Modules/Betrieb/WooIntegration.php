@@ -53,6 +53,7 @@ class WooIntegration {
 		add_action( 'woocommerce_saved_order_items', array( $this, 'items_changed' ), 20, 1 );
 		( new OrderPicking() )->register();
 		OrderIntake::register();
+		SupplyDemand::register();
 		add_action( 'woocommerce_order_status_cancelled', array( $this, 'reverse_stock' ), 30, 1 );
 		add_action( 'woocommerce_order_status_refunded', array( $this, 'reverse_stock' ), 30, 1 );
 

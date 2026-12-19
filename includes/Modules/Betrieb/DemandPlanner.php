@@ -140,7 +140,7 @@ class DemandPlanner {
 		$sources  = array();
 		$by_color = array();
 
-		$add = static function ( $article_id, $qty, $source, $label, $color = '' ) use ( &$gross, &$sources, &$by_color ) {
+		$add = static function ( $article_id, $qty, $source, $label, $color = '', $min = 0.0 ) use ( &$gross, &$sources, &$by_color ) {
 			$article_id = (int) $article_id;
 			$qty        = (float) $qty;
 
@@ -164,6 +164,12 @@ class DemandPlanner {
 					$by_color[ $article_id ][ $key ] = array( 'order' => 0.0, 'target' => 0.0 );
 				}
 				$by_color[ $article_id ][ $key ]['bestellung' === $source ? 'order' : 'target'] += $qty;
+
+				// Mindestbestand (optional): bei mehreren Angaben gilt die größte.
+				if ( 'sollbestand' === $source && (float) $min > 0 ) {
+					$prev = isset( $by_color[ $article_id ][ $key ]['min'] ) ? (float) $by_color[ $article_id ][ $key ]['min'] : 0.0;
+					$by_color[ $article_id ][ $key ]['min'] = max( $prev, (float) $min );
+				}
 			}
 
 			if ( ! isset( $sources[ $article_id ][ $source ] ) ) {
@@ -186,7 +192,8 @@ class DemandPlanner {
 				isset( $demand['qty'] ) ? $demand['qty'] : 0,
 				isset( $demand['source'] ) ? (string) $demand['source'] : 'bestellung',
 				isset( $demand['label'] ) ? (string) $demand['label'] : '',
-				isset( $demand['color'] ) ? (string) $demand['color'] : ''
+				isset( $demand['color'] ) ? (string) $demand['color'] : '',
+				isset( $demand['min'] ) ? (float) $demand['min'] : 0.0
 			);
 		}
 
@@ -352,7 +359,9 @@ class DemandPlanner {
 	 * Mengenformel je Artikel und Farbe (Konzept Auftragssteuerung 3.2).
 	 *
 	 * Auftragsbedarf = max(0, Aufträge − physisch)
-	 * Lagerbedarf    = max(0, Soll frei − max(0, physisch − Aufträge))
+	 * frei           = max(0, physisch − Aufträge)
+	 * Lagerbedarf    = max(0, Soll − frei), nur wenn frei < Mindestbestand
+	 *                  oder Auftragsbedarf > 0 (sonst 0)
 	 * Brutto         = Auftragsbedarf + Lagerbedarf
 	 * Netto          = max(0, Brutto − geplant − laufend)
 	 *
@@ -361,7 +370,11 @@ class DemandPlanner {
 	 * und Sollbestand übrig bleibt. Eingeplantes deckt zuerst den
 	 * Auftragsbedarf, dann den Lagerbedarf.
 	 *
-	 * @param array      $colors      Farbe => {order, target} (Sollbestand voll, nicht Lücke).
+	 * Fehlt der Mindestbestand (oder ist er 0), gilt er als gleich dem
+	 * Sollbestand – dann wird wie bisher bei jeder Lücke aufgefüllt.
+	 *
+	 * @param array      $colors      Farbe => {order, target, min?} (Sollbestand voll, nicht Lücke;
+	 *                                min = Mindestbestand, optional).
 	 * @param float      $gross       Summe aller Bedarfe des Artikels.
 	 * @param array|null $stock_color Farbe => physischer Bestand; null = nur Gesamtbestand.
 	 * @param float      $have        Gesamtbestand.
@@ -370,10 +383,11 @@ class DemandPlanner {
 	 */
 	public static function net_split( array $colors, $gross, $stock_color, $have, $in_work ) {
 		if ( null === $stock_color ) {
-			$sum = array( 'order' => 0.0, 'target' => 0.0 );
+			$sum = array( 'order' => 0.0, 'target' => 0.0, 'min' => 0.0 );
 			foreach ( $colors as $c ) {
 				$sum['order']  += $c['order'];
 				$sum['target'] += $c['target'];
+				$sum['min']    += self::min_of( $c );
 			}
 			$colors      = $colors ? array( '' => $sum ) : array();
 			$stock_color = array( '' => (float) $have );
@@ -387,8 +401,9 @@ class DemandPlanner {
 
 		foreach ( $colors as $color => $c ) {
 			$s = isset( $stock_color[ $color ] ) ? max( 0.0, (float) $stock_color[ $color ] ) : 0.0;
-			$a = max( 0.0, $c['order'] - $s );
-			$l = max( 0.0, $c['target'] - max( 0.0, $s - $c['order'] ) );
+			$a    = max( 0.0, $c['order'] - $s );
+			$frei = max( 0.0, $s - $c['order'] );
+			$l    = ( $frei < self::min_of( $c ) || $a > 0 ) ? max( 0.0, $c['target'] - $frei ) : 0.0;
 
 			$auftrag  += $a;
 			$lager    += $l;
@@ -426,6 +441,18 @@ class DemandPlanner {
 			'lager_net'   => $lager_n,
 			'colors'      => $detail,
 		);
+	}
+
+	/**
+	 * Wirksamer Mindestbestand einer Farbe: fehlt er oder ist er 0, gilt der
+	 * Sollbestand.
+	 *
+	 * @param array $c Farbe {order, target, min?}.
+	 * @return float
+	 */
+	protected static function min_of( array $c ) {
+		$min = isset( $c['min'] ) ? (float) $c['min'] : 0.0;
+		return $min > 0 ? $min : (float) $c['target'];
 	}
 
 	/**
@@ -514,6 +541,7 @@ class DemandPlanner {
 					'source'     => 'sollbestand',
 					'label'      => (string) $target['color'],
 					'color'      => (string) $target['color'],
+					'min'        => isset( $target['min_qty'] ) ? (float) $target['min_qty'] : 0.0,
 				);
 			}
 		}

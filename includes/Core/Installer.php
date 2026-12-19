@@ -139,6 +139,9 @@ class Installer {
 	 * DB_VERSION 59: Tabelle article_images (Fotos je Artikel für die Galerie der Shop-Variante, siehe
 	 * Modules\Betrieb\ArticleImages); articles um shop_short und shop_description (Texte der Shop-Variante).
 	 *
+	 * DB_VERSION 80: Nachproduktion (Etappe 3): stock_targets um min_qty (Mindestbestand), Tabelle supply_demand
+	 * (Bedarfszeile je Artikel/Farbe) und runs um origin (hand/auto).
+	 *
 	 * DB_VERSION 79: Auftragsablauf (Etappe 1): order_lines (eingefrorene Zeilen je Auftrag), order_reservations
 	 * (Reservierung je Auftrag/Artikel/Farbe mit Vorrang) und order_flow (Übernahme, Versandwahl, Versandmeldung).
 	 *
@@ -198,7 +201,7 @@ class Installer {
 	 * DB_VERSION 76: cart_tracking speichert Wiederherstellungsdaten und Mystery-Rabatt je Warenkorb.
 	 * DB_VERSION 77: article_revisions speichert die Kippwinkel der Projekt-3MF.
 	 */
-	const DB_VERSION = '79';
+	const DB_VERSION = '80';
 
 	/**
 	 * Aktivierungsroutine.

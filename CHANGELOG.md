@@ -7,6 +7,17 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.148.0] – 2026-12-19
+
+### Neu: Automatische Nachproduktion (Etappe 3)
+- **Mindestbestand** an jedem Sollbestand (Lager → Bestand → Soll). Lagerbedarf entsteht nur, wenn der freie Bestand darunter fällt oder ein Auftrag Teile braucht, und füllt dann bis zum Sollbestand auf. Leer/0 = Sollbestand wie bisher.
+- **Bedarfszeile je Artikel/Farbe** (`lw16_supply_demand`): Auftragsmenge, Lagermenge, brutto, geplant, laufend, netto; wird überschrieben statt ergänzt. Neuberechnung nach jeder Bestands- und Auftragsänderung (am Ende der Anfrage) und stündlich. Platten der Werkstatt, Bambu-Warteschlange und Bambu-Aufträge werden abgezogen: keine Doppelplanung.
+- **Druckstammdaten** in der Produktakte: kompatible Drucker, fehlende Angaben (Datei, Material, Profil, Teile je Platte, Drucker) und aktueller Bedarf.
+- **Automatisch planen:** Bei Netto > 0 werden Platten dynamisch angeordnet, freigegeben und zum Slicen eingereiht. Auftragsmenge und Lagermenge laufen bis auf die Platte; Platten „gibt Kunden frei“ kommen vor „füllt auf“. Einstellungen: Schalter (Standard an) und Obergrenze offener automatischer Platten (Standard 4).
+- **Arbeitsliste „Produktion“:** Inhalt, Priorität mit betroffenen Aufträgen, Zustand, nächster Schritt und Blockade je Platte; nicht planbare Artikel erscheinen mit ihrer Blockade.
+- Datenbank 80: `stock_targets.min_qty`, Tabelle `supply_demand`, `runs.origin`.
+- Etikettendruck, Druck-Warteschlange und Pi-Client unverändert.
+
 ## [0.147.0] – 2026-12-19
 
 ### Neu: Fehlteile, Fehlmengen, Zuteilung und Storno (Etappe 2)

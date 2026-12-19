@@ -268,6 +268,17 @@ class Catalog {
 
 		$wc = (int) $article['wc_product_id'];
 
+		// Druckstammdaten für die Nachproduktion: kompatible Drucker, Blockaden, aktueller Bedarf.
+		$druck = null;
+		if ( 'druck' === (string) $article['sourcing_type'] ) {
+			$master = \Lindenweg16\Modules\Betrieb\AutoPlanner::master_data( $id );
+			$druck  = array(
+				'printers' => array_column( $master['printers'], 'name' ),
+				'blockers' => array_column( $master['blockers'], 'text' ),
+				'demand'   => \Lindenweg16\Modules\Betrieb\SupplyDemand::for_article( $id ),
+			);
+		}
+
 		return array(
 			'id'       => $id,
 			'sku'      => (string) $article['sku'],
@@ -287,6 +298,7 @@ class Catalog {
 				'plate_h'  => (float) $revision['print_time_plate_h'],
 				'weight_g' => (float) $revision['weight_g'],
 			) : null,
+			'druck'    => $druck,
 			'calc'     => $calc,
 			'variance' => $variance,
 			'problems' => $problem,

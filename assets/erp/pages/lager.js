@@ -161,16 +161,18 @@
 
 		function targetDialog(d, r, done) {
 			var qty = textIn(r.soll === null ? '' : String(r.soll).replace('.', ','), 'Sollmenge', { inputmode: 'decimal', placeholder: 'z. B. 20' });
+			var minq = textIn(r.min ? String(r.min).replace('.', ',') : '', 'Mindestbestand', { inputmode: 'decimal', placeholder: 'leer = Soll' });
 			var err = h('div', { 'aria-live': 'polite' });
 			var save = h('button', { class: 'btn primary', type: 'submit' }, 'Soll speichern');
 			var remove = h('button', { class: 'btn', type: 'button' }, 'Soll entfernen');
 			var form = h('form', { class: 'lg-form' },
 				h('p', null, h('b', null, r.sku), ' ', r.name, ' · ', r.color_label),
-				row('Sollbestand', qty, 'Darunter meldet die Bedarfsplanung Bedarf. „Soll entfernen“ ist etwas anderes als Soll 0: Es meldet dann gar nicht mehr.'),
+				row('Sollbestand', qty, 'Bis hierhin füllt die Nachproduktion auf. „Soll entfernen“ ist etwas anderes als Soll 0: Es meldet dann gar nicht mehr.'),
+				row('Mindestbestand', minq, 'Erst wenn der freie Bestand darunter fällt (oder ein Auftrag Teile braucht), wird bis zum Soll aufgefüllt. Leer oder 0: schon unter dem Soll.'),
 				err, h('div', { class: 'lg-actions' }, save, r.soll === null ? null : remove));
 			var dialog = ui.dlg('Sollbestand', h('div', { class: 'sheet-body' }, form));
 			form.addEventListener('submit', submitter(dialog, err, save, function () {
-				return ui.api('lager/soll', { method: 'POST', body: { article_id: r.article_id, color: r.color, target_qty: qty.value } });
+				return ui.api('lager/soll', { method: 'POST', body: { article_id: r.article_id, color: r.color, target_qty: qty.value, min_qty: minq.value } });
 			}, done));
 			remove.addEventListener('click', submitter(dialog, err, remove, function () {
 				return ui.api('lager/soll', { method: 'POST', body: { article_id: r.article_id, color: r.color, remove: true } });
@@ -182,15 +184,17 @@
 			var art = articleSelect(d.articles, 0);
 			var color = select(d.colors.map(function (c) { return [c.slug, c.label]; }), d.colors[0] && d.colors[0].slug, 'Farbe');
 			var qty = textIn('', 'Sollmenge', { inputmode: 'decimal', placeholder: 'z. B. 20', required: '' });
+			var minq = textIn('', 'Mindestbestand', { inputmode: 'decimal', placeholder: 'leer = Soll' });
 			var err = h('div', { 'aria-live': 'polite' });
 			var save = h('button', { class: 'btn primary', type: 'submit' }, 'Soll speichern');
 			var form = h('form', { class: 'lg-form' },
 				row('Artikel', art.box), row('Farbe', color),
-				row('Sollbestand', qty, 'Darunter meldet die Bedarfsplanung Bedarf. Der Artikel erscheint danach im Lager, auch bei Bestand 0.'),
+				row('Sollbestand', qty, 'Bis hierhin füllt die Nachproduktion auf. Der Artikel erscheint danach im Lager, auch bei Bestand 0.'),
+				row('Mindestbestand', minq, 'Erst darunter wird aufgefüllt. Leer oder 0: schon unter dem Soll.'),
 				err, h('div', { class: 'lg-actions' }, save));
 			var dialog = ui.dlg('Soll festlegen', h('div', { class: 'sheet-body' }, form));
 			form.addEventListener('submit', submitter(dialog, err, save, function () {
-				return ui.api('lager/soll', { method: 'POST', body: { article_id: parseInt(art.sel.value, 10) || 0, color: color.value, target_qty: qty.value } });
+				return ui.api('lager/soll', { method: 'POST', body: { article_id: parseInt(art.sel.value, 10) || 0, color: color.value, target_qty: qty.value, min_qty: minq.value } });
 			}, done));
 		}
 
@@ -316,6 +320,8 @@
 				if (r.flags.unter_soll) { tags.appendChild(h('span', { class: 'tag later' }, 'unter Soll (' + num(r.diff) + ')')); }
 				if (r.flags.ohne_platz) { tags.appendChild(h('span', { class: 'tag later' }, num(r.unplaced) + ' ohne Platz')); }
 				if (r.flags.leer) { tags.appendChild(h('span', { class: 'tag' }, 'leer')); }
+				if (r.min) { tags.appendChild(h('span', { class: 'tag' }, 'Mindest ' + num(r.min))); }
+				if (r.nachproduktion > 0) { tags.appendChild(h('span', { class: 'tag now' }, 'Nachproduktion ' + num(r.nachproduktion))); }
 				if (r.soll !== null && !r.flags.unter_soll) { tags.appendChild(h('span', { class: 'tag now' }, 'Soll ' + num(r.soll) + ' erreicht')); }
 
 				var detail = [];
