@@ -925,6 +925,24 @@ class NestingTest extends TestCase {
 		$this->assertEqualsWithDelta( -1.0, $rotated[2], 0.000001 );
 	}
 
+	public function test_gespeicherte_druckorientierung_und_kennung_der_projektdatei() {
+		$revision = array( 'id' => 42, 'model_file' => 'alt.3mf', 'model_kind' => 'modell' );
+		$this->assertSame( array( 0, 0 ), PrintTilt::from_item( PrintTilt::saved_angles( $revision ) ) );
+
+		$revision['print_tilt_x'] = '-90.000000';
+		$revision['print_tilt_y'] = '12.125000';
+		$this->assertSame( array( -90.0, 12.125 ), PrintTilt::from_item( PrintTilt::saved_angles( $revision ) ) );
+
+		$original = PrintTilt::model_key( $revision );
+		$revision['print_tilt_y'] = '50.000000';
+		$this->assertSame( $original, PrintTilt::model_key( $revision ) );
+
+		$revision['model_file'] = 'neu.3mf';
+		$this->assertNotSame( $original, PrintTilt::model_key( $revision ) );
+		$revision['model_kind'] = 'druckdatei';
+		$this->assertSame( '', PrintTilt::model_key( $revision ) );
+	}
+
 	/**
 	 * Slicing-Ergebnisse der Quelldatei (G-Code, Prüfsumme, plate_1.json,
 	 * slice_info.config) dürfen nicht in die zusammengesetzte Platte

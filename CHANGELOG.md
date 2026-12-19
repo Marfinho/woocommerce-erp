@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.144.0] – 2026-12-18
+
+### Neu: Druckorientierung speichern
+- Die gewählte Auflagefläche oder die von Hand eingestellten Kippwinkel lassen sich für die Projekt-3MF der aktiven Artikelrevision speichern. Neue Druckpläne laden diese Orientierung automatisch.
+
 ## [0.142.0] – 2026-12-17
 
 ### Neu: Druckteile in der Planung kippen

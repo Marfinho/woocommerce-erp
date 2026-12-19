@@ -190,8 +190,9 @@ class Installer {
 	 * nutzen eine eindeutige JSON-Kodierung, bestehende Ketten bleiben Version 1.
 	 *
 	 * DB_VERSION 76: cart_tracking speichert Wiederherstellungsdaten und Mystery-Rabatt je Warenkorb.
+	 * DB_VERSION 77: article_revisions speichert die Kippwinkel der Projekt-3MF.
 	 */
-	const DB_VERSION = '76';
+	const DB_VERSION = '77';
 
 	/**
 	 * Aktivierungsroutine.

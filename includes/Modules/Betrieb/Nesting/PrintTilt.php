@@ -29,6 +29,33 @@ final class PrintTilt {
 	}
 
 	/**
+	 * Kennung der konkreten Projektdatei, auch wenn sie in derselben Revision ersetzt wird.
+	 *
+	 * @param array|null $revision Artikelrevision.
+	 * @return string Leer, wenn keine Projekt-3MF hinterlegt ist.
+	 */
+	public static function model_key( $revision ) {
+		if ( empty( $revision['model_file'] ) || 'modell' !== ( $revision['model_kind'] ?? '' ) ) {
+			return '';
+		}
+
+		return hash( 'sha256', $revision['id'] . '|' . $revision['model_file'] );
+	}
+
+	/**
+	 * Gespeicherte Ausrichtung. Ohne Vorgabe gilt die ursprüngliche Lage.
+	 *
+	 * @param array $revision Artikelrevision.
+	 * @return array{tilt_x:float,tilt_y:float}
+	 */
+	public static function saved_angles( array $revision ) {
+		return array(
+			'tilt_x' => (float) ( $revision['print_tilt_x'] ?? 0 ),
+			'tilt_y' => (float) ( $revision['print_tilt_y'] ?? 0 ),
+		);
+	}
+
+	/**
 	 * Rotationsmatrix im 3MF-Format. Die optionale Z-Drehung folgt X und Y.
 	 *
 	 * @param float[] $tilt Kippwinkel in Grad.

@@ -9,10 +9,19 @@
 		var viewport = h('div', { class: 'print-face-view' });
 		var note = h('p', { class: 'muted small', role: 'status' }, '3D-Modell wird geladen …');
 		var selected;
+		var saving = false;
 		var save = h('button', { type: 'button', class: 'btn primary', disabled: true, onclick: function () {
-			apply(selected);
-			dialog.close();
-		} }, 'Auflagefläche übernehmen');
+			saving = true;
+			save.disabled = true;
+			note.textContent = 'Auflagefläche wird gespeichert …';
+			apply(selected).then(function () {
+				if (dialog.open) { dialog.close(); }
+			}).catch(function (err) {
+				saving = false;
+				save.disabled = false;
+				note.textContent = err.message;
+			});
+		} }, 'Auflagefläche speichern');
 		var body = h('div', { class: 'sheet-body' },
 			h('p', { class: 'muted small' }, 'Ziehe, um das Modell zu drehen. Klicke oder tippe auf die Fläche, die auf dem Druckbett liegen soll.'),
 			viewport,
@@ -25,7 +34,12 @@
 
 		Promise.all([import(UI.config.three), UI.api('workflow/modell/' + article.article_id)]).then(function (parts) {
 			if (!dialog.open) { return; }
+			if (parts[1].model_key !== article.model_key) {
+				note.textContent = 'Die Projekt-3MF hat sich geändert. Öffne den Druckplan neu.';
+				return;
+			}
 			dispose = render(parts[0], parts[1], viewport, function (normal, touchesBed) {
+				if (saving) { return; }
 				if (!touchesBed) {
 					save.disabled = true;
 					note.textContent = 'Auf dieser Fläche kann das Teil nicht aufliegen. Ein anderer Teil des Modells ragt darunter.';

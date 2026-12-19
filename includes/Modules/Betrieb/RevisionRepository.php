@@ -320,6 +320,41 @@ class RevisionRepository {
 	}
 
 	/**
+	 * Kippwinkel nur speichern, solange dieselbe Projektdatei aktiv ist.
+	 *
+	 * @param array $revision Aktive Revision, die beim Öffnen geprüft wurde.
+	 * @param array $angles   Validierte Kippwinkel [x, y].
+	 * @return bool|null Erfolg, Datenbankfehler (false) oder geänderte Revision (null).
+	 */
+	public static function save_print_tilt( array $revision, array $angles ) {
+		global $wpdb;
+
+		$id    = (int) $revision['id'];
+		$data  = array( 'print_tilt_x' => $angles[0], 'print_tilt_y' => $angles[1] );
+		$where = array( 'id' => $id, 'is_active' => 1, 'model_file' => $revision['model_file'], 'model_kind' => 'modell' );
+		$saved = $wpdb->update( self::table(), $data, $where, array( '%f', '%f' ) );
+
+		if ( false === $saved ) {
+			return false;
+		}
+
+		if ( 0 === $saved ) {
+			// Ein wiederholtes Speichern derselben Werte ändert keine Zeile.
+			$current = self::find( $id );
+			if ( ! $current || (int) $current['is_active'] !== 1 || $current['model_file'] !== $revision['model_file'] || 'modell' !== $current['model_kind'] ) {
+				return null;
+			}
+
+			return isset( $current['print_tilt_x'], $current['print_tilt_y'] )
+				&& (float) $current['print_tilt_x'] === (float) $angles[0]
+				&& (float) $current['print_tilt_y'] === (float) $angles[1];
+		}
+
+		BetriebAudit::record( 'update', 'article_revisions', $id, $revision, $data, __( 'Druckorientierung gespeichert.', 'lindenweg16' ) );
+		return true;
+	}
+
+	/**
 	 * 3MF-Datei an eine Revision hängen. Eine bereits hinterlegte Datei wird
 	 * dabei ersetzt – je Revision gibt es genau eine Geometrie.
 	 *
@@ -346,6 +381,8 @@ class RevisionRepository {
 			'model_sha1'        => (string) $sha1,
 			'model_bytes'       => (int) $bytes,
 			'model_uploaded_at' => current_time( 'mysql', true ),
+			'print_tilt_x'      => null,
+			'print_tilt_y'      => null,
 			'updated_at'        => current_time( 'mysql', true ),
 		);
 
@@ -378,6 +415,8 @@ class RevisionRepository {
 			'model_sha1'        => null,
 			'model_bytes'       => 0,
 			'model_uploaded_at' => null,
+			'print_tilt_x'      => null,
+			'print_tilt_y'      => null,
 			'updated_at'        => current_time( 'mysql', true ),
 		);
 

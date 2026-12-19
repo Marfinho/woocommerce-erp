@@ -14,6 +14,8 @@ namespace Lindenweg16\Erp;
 defined( 'ABSPATH' ) || exit;
 
 use Lindenweg16\Core\AuditLog;
+use Lindenweg16\Modules\Betrieb\Nesting\PrintTilt;
+use Lindenweg16\Modules\Betrieb\RevisionRepository;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -467,6 +469,16 @@ class RestApi {
 			array(
 				'methods'             => 'GET',
 				'callback'            => array( $this, 'workflow_mesh' ),
+				'permission_callback' => array( $this, 'can_plan' ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_V1,
+			'/erp/workflow/modell/(?P<id>\d+)/orientierung',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( $this, 'workflow_save_orientation' ),
 				'permission_callback' => array( $this, 'can_plan' ),
 			)
 		);
@@ -1216,6 +1228,34 @@ class RestApi {
 		return $mesh
 			? new WP_REST_Response( $mesh )
 			: new WP_REST_Response( array( 'message' => __( 'Für diesen Artikel ist keine lesbare Projekt-3MF hinterlegt.', 'lindenweg16' ) ), 404 );
+	}
+
+	/**
+	 * Druckorientierung der aktiven Projektdatei speichern.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function workflow_save_orientation( WP_REST_Request $request ) {
+		$x      = $request->get_param( 'tilt_x' );
+		$y      = $request->get_param( 'tilt_y' );
+		$angles = PrintTilt::from_item( array( 'tilt_x' => $x, 'tilt_y' => $y ) );
+		if ( null === $x || null === $y || null === $angles ) {
+			return new WP_Error( 'lw16_tilt_invalid', __( 'Bitte für X und Y Kippwinkel von −180 bis 180 Grad eingeben.', 'lindenweg16' ), array( 'status' => 422 ) );
+		}
+
+		$revision = RevisionRepository::active_for_article( (int) $request['id'] );
+		$key      = PrintTilt::model_key( $revision );
+		$saved    = '' !== $key && $key === $request->get_param( 'model_key' ) ? RevisionRepository::save_print_tilt( $revision, $angles ) : null;
+
+		if ( null === $saved ) {
+			return new WP_Error( 'lw16_tilt_model_changed', __( 'Die Projekt-3MF hat sich geändert. Öffne den Druckplan neu.', 'lindenweg16' ), array( 'status' => 409 ) );
+		}
+		if ( ! $saved ) {
+			return new WP_Error( 'lw16_tilt_save_failed', __( 'Die Druckorientierung konnte nicht gespeichert werden. Bitte versuche es erneut.', 'lindenweg16' ), array( 'status' => 500 ) );
+		}
+
+		return new WP_REST_Response( array( 'tilt_x' => $angles[0], 'tilt_y' => $angles[1] ) );
 	}
 
 	/**

@@ -38,7 +38,7 @@ class PlateService {
 	 *
 	 * @param string $bambu_printer_id Stabiler Schlüssel des Bambu-Druckers
 	 *                                  (bestimmt das Druckbettmass).
-	 * @param array  $items            Liste {article_id, qty, tilt_x?, tilt_y?}.
+	 * @param array  $items            Liste {article_id, qty, tilt_x?, tilt_y?, model_key?}.
 	 * @param float  $margin_mm        Sicherheitsabstand (mm).
 	 * @return array {ok, plate_ids, warnings, error}
 	 */
@@ -96,6 +96,15 @@ class PlateService {
 			$revision = RevisionRepository::active_for_article( $article_id );
 			$label    = $article ? trim( $article['sku'] . ' – ' . $article['name'], ' –' ) : '#' . $article_id;
 
+			if ( isset( $item['model_key'] ) && $item['model_key'] !== PrintTilt::model_key( $revision ) ) {
+				$leer['error'] = sprintf(
+					/* translators: %s: Artikel. */
+					__( '%s: Die Projekt-3MF hat sich geändert. Öffne den Druckplan neu.', 'lindenweg16' ),
+					$label
+				);
+				return $leer;
+			}
+
 			if ( ! $revision || empty( $revision['model_file'] ) ) {
 				$warnings[] = sprintf(
 					/* translators: %s: Artikel (Nummer – Name). */
@@ -133,7 +142,8 @@ class PlateService {
 			// xy_hull_from_file() statt xy_hull_from_xml(): manche Bambu-Studio-
 			// Exporte lagern die Geometrie eines Objekts in eine eigene Datei
 			// innerhalb der 3MF aus (Production Extension, siehe MeshOutline).
-			$tilt = PrintTilt::from_item( $item );
+			$has_tilt = isset( $item['tilt_x'] ) || isset( $item['tilt_y'] );
+			$tilt     = PrintTilt::from_item( $has_tilt ? $item : PrintTilt::saved_angles( $revision ) );
 			if ( null === $tilt ) {
 				$leer['error'] = __( 'Ungültiger Kippwinkel. Erlaubt sind Winkel von −180 bis 180.', 'lindenweg16' );
 				return $leer;
