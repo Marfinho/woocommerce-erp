@@ -257,6 +257,49 @@ class Procurement {
 			);
 		}
 
+		// Zukaufartikel, die für Kundenaufträge fehlen (E13): Karte „Bestellen“ mit Bezug zum Auftrag.
+		// Der Liefertermin der Bestellung wird danach die erwartete Verfügbarkeit am Auftrag.
+		$refs = array();
+
+		foreach ( OrderFlowService::teilebedarf() as $order_id => $parts ) {
+			foreach ( $parts as $part ) {
+				$refs[ (int) $part['article_id'] ][ (int) $order_id ] = true;
+			}
+		}
+
+		foreach ( (array) $plan['articles'] as $row ) {
+			$aid = (int) $row['article_id'];
+
+			if ( 'bestellen' !== $row['action'] || $row['net'] <= 0.0005 || in_array( 'article:' . $aid . ':', $known, true ) ) {
+				continue;
+			}
+
+			$last  = PurchaseRepository::last_for( 'article', $aid, '' );
+			$nums  = array();
+
+			foreach ( array_keys( $refs[ $aid ] ?? array() ) as $order_id ) {
+				$wc     = function_exists( 'wc_get_order' ) ? wc_get_order( (int) $order_id ) : null;
+				$nums[] = '#' . ( $wc ? $wc->get_order_number() : (int) $order_id );
+			}
+
+			$order[] = array(
+				'type'      => 'article',
+				'kind'      => __( 'Zukauf – fehlt für Aufträge', 'lindenweg16' ),
+				'item_id'   => $aid,
+				'item_ref'  => '',
+				'label'     => trim( $row['sku'] . ' – ' . $row['name'], ' –' ),
+				'unit'      => self::unit( 'article' ),
+				'stock'     => (float) $row['stock'],
+				'coverage'  => null,
+				'threshold' => 0,
+				'qty'       => (float) ceil( $row['net'] ),
+				'bezug'     => $nums ? sprintf( /* translators: %s: Bestellnummern. */ __( 'für Auftrag %s', 'lindenweg16' ), implode( ', ', array_slice( $nums, 0, 5 ) ) ) : '',
+				'supplier'  => $last ? (string) $last['supplier'] : '',
+				'price'     => $last ? (float) $last['unit_price_net'] : 0.0,
+				'order_url' => '',
+			);
+		}
+
 		// Die dringendsten zuerst: kleinste Reichweite oben.
 		usort(
 			$order,

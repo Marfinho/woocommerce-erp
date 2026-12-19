@@ -422,6 +422,15 @@ sb('vers-auftragsablauf', 'Ein Auftrag, ein Zustand: vom Eingang bis zur Überna
    erp('Versandbereit', 'weiter mit „Versand vorbereiten“'),
    hinweis='Kein Picken vor Vollständigkeit: erst wenn alles reserviert ist, wird der Auftrag pickbereit.')
 
+sb('vers-fehlteile', 'Fehlteile und Fehlmengen: der Auftrag wartet, dann wird er von selbst pickbereit',
+   warn('Wartet auf Teile', 'Blockade zeigt Teil, Menge und erwartete Verfügbarkeit'),
+   erp('Ware trifft ein', 'Druck gezählt · Montage fertig · Lieferung gebucht'),
+   erp('Zuteilung nach Vorrang', 'vorgezogen, bezahlt, dann nach Eingang; der Rest bleibt im Lager'),
+   erp('Pickbereit', 'die Pickliste ist sofort da'),
+   du('Picken – findest du weniger?', 'Ist je Zeile eintragen, „Fehlmenge melden“'),
+   erp('Bestand korrigiert, neu verteilt', 'zurück auf pickbereit oder wartet auf Teile; Restbedarf an Planung und Einkauf'),
+   hinweis='Storno vor dem Picken gibt die Ware frei; nach dem Picken bleibt die Aufgabe „Zurücklegen“.')
+
 sb('vers-versand-vorbereiten', 'Versand vorbereiten, abgleichen und als versendet markieren',
    du('Versand vorbereiten', 'Versandart, Karton, Gewicht sind vorbelegt und änderbar'),
    erp('Label erzeugen und ablegen', 'gesichert gegen Doppelklick'),

@@ -84,6 +84,11 @@ class OrderFlow {
 			return self::VERSENDET;
 		}
 
+		// Storno nach dem Picken: bleibt als Klärfall („Zurücklegen“) offen, bis es erledigt ist.
+		if ( in_array( $f['status'], array( 'cancelled', 'refunded' ), true ) && '' !== (string) $f['klaeren'] ) {
+			return self::KLAEREN;
+		}
+
 		if ( ! in_array( $f['status'], array( 'processing', 'on-hold', 'kommissioniert' ), true ) ) {
 			return '';
 		}

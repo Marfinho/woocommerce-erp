@@ -131,6 +131,19 @@ class OrderFlowRepository {
 	}
 
 	/**
+	 * Aufträge mit offenem Klärfall.
+	 *
+	 * @return int[]
+	 */
+	public static function klaeren_ids() {
+		global $wpdb;
+
+		$table = self::table();
+
+		return array_map( 'intval', (array) $wpdb->get_col( "SELECT order_id FROM {$table} WHERE klaeren <> ''" ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
 	 * Datensätze mehrerer Aufträge in einer Abfrage.
 	 *
 	 * @param int[] $order_ids Aufträge.

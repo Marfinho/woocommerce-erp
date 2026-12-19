@@ -196,7 +196,23 @@ class OrderProcess {
 		$flow = $info['flow'];
 		$user = (int) $flow['assigned_to'] ? get_userdata( (int) $flow['assigned_to'] ) : null;
 		$state = $info['state'];
+		$teile = array();
+		if ( OrderFlow::WARTET_TEILE === $state ) {
+			$names = OrderLines::cached_context();
+			foreach ( OrderFlowService::teilebedarf()[ (int) $order->get_id() ] ?? array() as $m ) {
+				$teile[] = array(
+					'name'    => $names['articles'][ $m['article_id'] ]['name'] ?? ( '#' . $m['article_id'] ),
+					'color'   => $m['color'],
+					'missing' => $m['missing'],
+					'quelle'  => $m['quelle'],
+					'text'    => $m['text'],
+					'label'   => $m['label'],
+				);
+			}
+		}
 		return array(
+			'teile' => $teile, 'klaeren' => OrderFlow::KLAEREN === $state ? (string) $flow['klaeren'] : '',
+			'can_fehlmenge' => in_array( $state, array( OrderFlow::PICKBEREIT, OrderFlow::IN_KOMMISSIONIERUNG ), true ),
 			'state' => $state, 'state_label' => $meta[ $state ]['label'] ?? '', 'next_step' => $meta[ $state ]['schritt'] ?? '',
 			'assigned_to' => $user ? $user->display_name : '', 'assigned_me' => (int) $flow['assigned_to'] === get_current_user_id(),
 			'assigned_at' => ! empty( $flow['assigned_at'] ) ? get_date_from_gmt( $flow['assigned_at'], 'd.m.Y H:i' ) : '',
