@@ -84,6 +84,25 @@ class ProcessSettingsTest extends TestCase {
 		$this->assertSame( '15%', $other['sparse_infill_density'] );
 	}
 
+	public function test_z_contouring_wird_pro_profil_an_orca_uebergeben() {
+		$source = '{"type":"process","zaa_enabled":"1"}';
+		foreach ( array( '0', '1' ) as $value ) {
+			$clean = ProcessSettings::clean( array( 'zaa_enabled' => $value ) );
+			$this->assertSame( array( 'zaa_enabled' => $value ), $clean['values'] );
+			$this->assertSame( array(), $clean['errors'] );
+			ProcessSettings::save( 7, $clean['values'] );
+
+			$data = json_decode( ProcessOverrides::apply_to_profile( $source, 7 ), true );
+			$this->assertSame( $value, $data['zaa_enabled'] );
+		}
+
+		$inherit = ProcessSettings::clean( array( 'zaa_enabled' => '' ) );
+		$this->assertSame( array(), $inherit['values'] );
+		ProcessSettings::save( 7, $inherit['values'] );
+		$this->assertSame( '1', json_decode( ProcessOverrides::apply_to_profile( $source, 7 ), true )['zaa_enabled'] );
+		$this->assertCount( 1, ProcessSettings::clean( array( 'zaa_enabled' => '2' ) )['errors'] );
+	}
+
 	public function test_werte_aus_der_profildatei() {
 		$this->assertSame(
 			array( 'brim_type' => 'auto_brim', 'wall_loops' => '3' ),
