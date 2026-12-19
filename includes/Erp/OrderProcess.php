@@ -36,26 +36,48 @@ class OrderProcess {
 	/**
 	 * Konkrete Bestellungen statt einer zweiten Summenliste.
 	 */
+	const ANZEIGE = 8;
+
 	public static function tasks() {
 		if ( ! Access::can( 'verkauf.versand' ) || ! function_exists( 'wc_get_orders' ) ) {
 			return array();
 		}
-		$orders = wc_get_orders( array(
-			'status' => array( OrderPicking::STATUS, 'processing', 'on-hold' ),
-			'limit' => 8, 'orderby' => 'date', 'order' => 'ASC',
-		) );
+		// Alle offenen Aufträge, älteste zuerst, seitenweise gelesen: Die
+		// Reihenfolge und die Gesamtzahl hängen nicht an einer Stichprobe.
+		// Nur die Anzeige ist auf ANZEIGE Karten begrenzt.
 		$tasks = array();
-		foreach ( $orders as $order ) {
-			$stage = self::stage( $order );
-			$action = self::action( $stage );
-			if ( ! $action ) {
-				continue;
+		$total = 0;
+		$page  = 1;
+		do {
+			$batch = wc_get_orders( array(
+				'status' => array( OrderPicking::STATUS, 'processing', 'on-hold' ),
+				'limit' => 100, 'paged' => $page, 'orderby' => 'date', 'order' => 'ASC',
+			) );
+			foreach ( (array) $batch as $order ) {
+				$stage = self::stage( $order );
+				$action = self::action( $stage );
+				if ( ! $action ) {
+					continue;
+				}
+				++$total;
+				if ( count( $tasks ) >= self::ANZEIGE ) {
+					continue;
+				}
+				$date = $order->get_date_created();
+				$tasks[] = array(
+					'kind' => 'auftrag', 'title' => 'Bestellung #' . $order->get_order_number(),
+					'sub' => $action . ( $date ? ' · Eingang ' . wp_date( 'd.m.', $date->getTimestamp() ) : '' ),
+					'cta' => 'Auftragsakte öffnen', 'href' => '#/prozess/order/' . $order->get_id(),
+				);
 			}
-			$date = $order->get_date_created();
+			++$page;
+		} while ( count( (array) $batch ) >= 100 && $page <= 100 );
+
+		if ( $total > count( $tasks ) ) {
 			$tasks[] = array(
-				'kind' => 'auftrag', 'title' => 'Bestellung #' . $order->get_order_number(),
-				'sub' => $action . ( $date ? ' · Eingang ' . wp_date( 'd.m.', $date->getTimestamp() ) : '' ),
-				'cta' => 'Auftragsakte öffnen', 'href' => '#/prozess/order/' . $order->get_id(),
+				'kind' => 'auftrag', 'title' => ( $total - count( $tasks ) ) . ' weitere offene Bestellungen',
+				'sub' => 'Insgesamt ' . $total . ' offen, älteste zuerst oben',
+				'cta' => 'Zum Versand', 'href' => '#/seite/versand',
 			);
 		}
 		return $tasks;

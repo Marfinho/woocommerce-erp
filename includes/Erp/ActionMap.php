@@ -116,6 +116,7 @@ class ActionMap {
 			'lw16_betrieb_delivery_note'  => array( 'verkauf.orders' ),
 			'lw16_betrieb_dhl_label'      => array( 'verkauf.versand', 'verkauf.versand.etikett' ),
 			'lw16_betrieb_dhl_void'       => array( 'verkauf.versand' ),
+			'lw16_betrieb_dhl_release'    => array( 'verkauf.versand' ),
 			'lw16_betrieb_dhl_pdf'        => array( 'verkauf.versand' ),
 			'lw16_betrieb_dhl_test'       => array( 'verkauf.versand' ),
 			'lw16_betrieb_contact'        => array( 'verkauf.kontakte' ),

@@ -455,28 +455,106 @@ class Screens {
 	/**
 	 * Versand-Workflow: offene Bestellungen und heute Versendetes.
 	 *
-	 * @return array {orders, dhl}
+	 * Die Kennzahlen (`kpi`) zählen alle offenen Bestellungen per Abfrage,
+	 * nicht nur die angezeigte Seite. Angezeigt wird seitenweise, älteste
+	 * zuerst; die Seitenzahl steht in `paging`.
+	 *
+	 * @param int $page     Seite, ab 1.
+	 * @param int $per_page Einträge je Seite.
+	 * @return array {orders, dhl, kpi, paging}
 	 */
-	public static function shipping() {
+	public static function shipping( $page = 1, $per_page = 100 ) {
 		$dhl = self::dhl_info();
 
 		if ( ! function_exists( 'wc_get_orders' ) ) {
-			return array( 'orders' => array(), 'dhl' => $dhl );
+			return array( 'orders' => array(), 'dhl' => $dhl, 'kpi' => self::shipping_kpi( array( 'total' => 0, 'oldest' => 0, 'overdue' => 0 ) ), 'paging' => array( 'page' => 1, 'per_page' => (int) $per_page, 'total' => 0, 'pages' => 1 ) );
 		}
 
-		$orders = array();
-		$since  = ( new \DateTimeImmutable( 'today', wp_timezone() ) )->getTimestamp();
+		$page     = max( 1, (int) $page );
+		$per_page = max( 1, min( 500, (int) $per_page ) );
+		$orders   = array();
+		$since    = ( new \DateTimeImmutable( 'today', wp_timezone() ) )->getTimestamp();
+		$status   = array( 'wc-processing', 'wc-on-hold', 'wc-' . OrderPicking::STATUS );
 
 		// Älteste zuerst: Wer am längsten wartet, steht oben.
-		foreach ( wc_get_orders( array( 'status' => array( 'wc-processing', 'wc-on-hold', 'wc-' . OrderPicking::STATUS ), 'limit' => 100, 'orderby' => 'date', 'order' => 'ASC' ) ) as $order ) {
+		$open = wc_get_orders( array( 'status' => $status, 'limit' => $per_page, 'paged' => $page, 'paginate' => true, 'orderby' => 'date', 'order' => 'ASC' ) );
+
+		foreach ( (array) $open->orders as $order ) {
 			$orders[] = self::ship_entry( $order, $dhl );
 		}
 
-		foreach ( wc_get_orders( array( 'status' => array( 'wc-completed' ), 'limit' => 50, 'orderby' => 'date', 'order' => 'DESC', 'date_completed' => '>=' . $since ) ) as $order ) {
-			$orders[] = self::ship_entry( $order, $dhl );
+		// Heute Versendetes steht nur auf der ersten Seite.
+		if ( 1 === $page ) {
+			foreach ( wc_get_orders( array( 'status' => array( 'wc-completed' ), 'limit' => 50, 'orderby' => 'date', 'order' => 'DESC', 'date_completed' => '>=' . $since ) ) as $order ) {
+				$orders[] = self::ship_entry( $order, $dhl );
+			}
 		}
 
-		return array( 'orders' => $orders, 'dhl' => $dhl );
+		return array(
+			'orders' => $orders,
+			'dhl'    => $dhl,
+			'kpi'    => self::shipping_kpi( self::open_figures( $status, (int) $open->total ) ),
+			'paging' => array( 'page' => $page, 'per_page' => $per_page, 'total' => (int) $open->total, 'pages' => max( 1, (int) $open->max_num_pages ) ),
+		);
+	}
+
+	/**
+	 * Alle offenen Bestellungen (alle Seiten) – für Stapelaktionen, die nichts auslassen dürfen.
+	 *
+	 * @return array {orders, dhl}
+	 */
+	public static function shipping_all() {
+		$page   = 1;
+		$orders = array();
+
+		do {
+			$data   = self::shipping( $page, 100 );
+			$orders = array_merge( $orders, $data['orders'] );
+			++$page;
+		} while ( $page <= $data['paging']['pages'] );
+
+		return array( 'orders' => $orders, 'dhl' => $data['dhl'] );
+	}
+
+	/**
+	 * Zahlen über alle offenen Bestellungen: Anzahl, ältester Eingang, überfällige.
+	 *
+	 * Überfällig heißt: Eingang länger als `lw16_erp_versand_frist_tage` (Standard 3) her.
+	 *
+	 * @param array $status Offene Status.
+	 * @param int   $total  Anzahl aller offenen.
+	 * @return array {total, oldest, overdue}
+	 */
+	protected static function open_figures( array $status, $total ) {
+		$oldest = 0;
+		$late   = 0;
+
+		if ( $total > 0 ) {
+			$first = wc_get_orders( array( 'status' => $status, 'limit' => 1, 'orderby' => 'date', 'order' => 'ASC' ) );
+			$date  = $first ? $first[0]->get_date_created() : null;
+			$oldest = $date ? (int) $date->getTimestamp() : 0;
+
+			$days   = max( 1, (int) apply_filters( 'lw16_erp_versand_frist_tage', 3 ) );
+			$cut    = wc_get_orders( array( 'status' => $status, 'limit' => 1, 'paginate' => true, 'return' => 'ids', 'date_created' => '<' . ( time() - $days * DAY_IN_SECONDS ) ) );
+			$late   = (int) $cut->total;
+		}
+
+		return array( 'total' => (int) $total, 'oldest' => $oldest, 'overdue' => $late );
+	}
+
+	/**
+	 * Kennzahlen für die Anzeige.
+	 *
+	 * @param array $f {total, oldest, overdue}
+	 * @return array {open, oldest_ts, oldest_days, overdue}
+	 */
+	public static function shipping_kpi( array $f ) {
+		return array(
+			'open'        => (int) $f['total'],
+			'oldest_ts'   => (int) $f['oldest'],
+			'oldest_days' => $f['oldest'] ? (int) floor( ( time() - (int) $f['oldest'] ) / DAY_IN_SECONDS ) : 0,
+			'overdue'     => (int) $f['overdue'],
+		);
 	}
 
 	/**
@@ -848,7 +926,7 @@ class Screens {
 	 * @return array {ok, message, erzeugt, fehler}
 	 */
 	public static function labels_stapel() {
-		$data = self::shipping();
+		$data = self::shipping_all();
 
 		if ( empty( $data['dhl']['configured'] ) ) {
 			return array( 'ok' => false, 'message' => __( 'Der DHL-Zugang ist nicht eingerichtet.', 'lindenweg16' ) );
@@ -903,7 +981,7 @@ class Screens {
 	 * @return array {ok, message, versendet, fehler}
 	 */
 	public static function versendet_stapel() {
-		$data = self::shipping();
+		$data = self::shipping_all();
 		$wahl = self::stapel_auswahl( $data['orders'], 'versendet' );
 
 		if ( ! $wahl['ids'] ) {
