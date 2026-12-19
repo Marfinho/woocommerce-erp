@@ -2,6 +2,8 @@
 
 Stand 19.12.2026, Plugin 0.143.0. Entwurf zur Abstimmung, noch nichts umgesetzt.
 
+> **Ausgeklammert (Entscheidung des Nutzers, 19.12.2026):** Der Etikettendruck bleibt, wie er ist, über den Drucker `a4`. Druckerwahl, Druck-Warteschlange und Pi-Client werden in keiner Etappe verändert. Das ERP reiht das Label nach dem Erzeugen weiter so ein wie heute.
+
 Kennzeichnung in diesem Dokument:
 
 - **[Code]** steht so im Plugin-Code und wurde dort gelesen.
@@ -21,7 +23,7 @@ Kennzeichnung in diesem Dokument:
 | Sollbestände | 16 Einträge in `lw16_stock_targets` (Artikel + Farbe + `target_qty`). Ein Mindestbestand fehlt. |
 | 3D-Drucker | 1 Bambu-Drucker `x1c_1`, angebunden über die Bambu-Bridge. `bed_clear` = 1. |
 | Bambu-Jobs | 11 fertig, 4 fehlgeschlagen, 9 abgebrochen; 49 angeordnete Platten (`bambu_plate_jobs`). |
-| Etikettendrucker | `eg_dhl` (DHL-Label), `a4` (Lieferschein/Versandbogen), `test`. |
+| Etikettendrucker | Angelegt: `eg_dhl`, `a4`, `test`. Laut Nutzer laufen die Etiketten über `a4`, und das bleibt so. |
 | DHL | 7 Labels erzeugt. Der Weg ist also schon mindestens im Test gelaufen. |
 | Picklisten | 8 Listen im Modul Betrieb, 0 im Lager-Hub. Der Hub ist offenbar nicht im Einsatz. |
 
@@ -60,7 +62,7 @@ Kennzeichnung in diesem Dokument:
 
 - [Code] `DhlShipping::create_label()`: Label über die DHL-API, Ablage als Datei, `lw16_shipping_labels`, Porto aus Vertragspreisen, Sandbox vorhanden (`DhlSandbox`).
 - [Code] Gewicht: gewogenes Bauteilgewicht aus dem Artikelstamm, sonst Shop-Gewicht, plus Verpackungszuschlag aus den Einstellungen. Produkt (Paket/Warenpost) aus Formular oder Standard. **Paketmaße gibt es nicht.**
-- [Code] Nach erfolgreichem Label und Ablage: `PrintQueueService::maybe_enqueue_for_label()` → Druckauftrag an `eg_dhl`. Der Pi holt ihn per Pull ab (`haster_print_client.py`, CUPS oder brother_ql). Der Claim ist ein bedingtes UPDATE, kein Job wird zweimal ausgeliefert.
+- [Code] Nach erfolgreichem Label und Ablage: `PrintQueueService::maybe_enqueue_for_label()` → Druckauftrag an den eingestellten Drucker (im Betrieb `a4`, bleibt so). Der Pi holt ihn per Pull ab (`haster_print_client.py`, CUPS oder brother_ql). Der Claim ist ein bedingtes UPDATE, kein Job wird zweimal ausgeliefert.
 - [Code] Lieferschein/Versandbogen gehen an den A4-Drucker (`lieferschein_druck_drucker`).
 - [Code] Rechnung: `AccountingModule` erzeugt sie bei `completed` und storniert sie bei `cancelled`/`refunded`.
 - [Code] Versandmail mit Tracking: `Versandmail::nach_versand()` in `mark_shipped`.
@@ -68,7 +70,7 @@ Kennzeichnung in diesem Dokument:
 - **Lücken bei der Idempotenz [Code]:**
   - Der Schutz gegen ein zweites Label ist nur die Abfrage `DhlLabelRepository::for_order()` **vor** dem API-Aufruf, ohne Sperre. Zwei Klicks oder zwei Stapel-Läufe kurz hintereinander können beide durchkommen und zwei Sendungen kaufen.
   - Eine Antwort, die nicht eindeutig ist (Timeout nach dem Absenden), wird als Fehler behandelt. Ein erneuter Versuch erzeugt dann womöglich eine zweite Sendung.
-  - „Erneut drucken“ muss denselben Druckauftrag mit derselben Datei neu einreihen, nicht ein neues Label holen. [Annahme] Teilweise vorhanden (Druckjob-Liste); als Knopf am Auftrag zu prüfen.
+  - Etikettendruck und Nachdruck: ausgeklammert, bleibt wie heute.
 
 **Produktion**
 
@@ -99,7 +101,7 @@ Kennzeichnung in diesem Dokument:
 | Pickliste | `AutoPickliste`, `OrderPicking`, Hub-Fehlmenge | einen Pickweg festlegen | Übernahme, Fehlmenge → Folgeprozess |
 | Montage/QS | `Assembly`, `WorkOrderRepository` | — | Auftragsschritt vor Versand |
 | DHL-Label | `DhlShipping`, Sandbox | Sperre + Idempotenzschlüssel | Zustand „Label unklar“, Abgleich |
-| Etikettendruck | Druck-Warteschlange + Pi | — | „Erneut drucken“ am Auftrag |
+| Etikettendruck | Druck-Warteschlange + Pi, Drucker `a4` | — | ausgeklammert |
 | Dokumente/Mail | Rechnung, Lieferschein, Versandmail | Zeitpunkte festziehen | — |
 | Bedarfsplanung | `DemandPlanner` | Mengenfehler beheben, je Farbe | Mindestbestand, Automatik, Vorschlagsliste ohne Doppelung |
 | Platten/Slicing | Nesting, Slicing-Worker, Profile | — | Druckstammdaten je Variante |
@@ -125,7 +127,7 @@ Der Sollprozess unten rechnet mit dem **Vorschlag** je Frage. Jede Antwort, die 
 | E7 | Montage / QS | Merkmal je Artikel: `braucht_montage`, `braucht_pruefung`. [Annahme] Konfigurator-Haken (Stange + Module) brauchen Montage vor Versand. | Auftragsschritt |
 | E8 | Drucker und Verbindung | [Live] 1 × X1C über Bambu-Bridge (LAN, Pi). Slicer: Orca/Bambu-CLI im Slicing-Worker. Teile **dynamisch** anordnen (vorhanden), Plattenvorlagen nur als Ausnahme. | Produktion |
 | E9 | „Platte frei“ | **Genau ein Druck je Freigabe.** Die Freigabe wird beim Claim verbraucht. | Bambu-Start |
-| E10 | Etikettendrucker | [Live] `eg_dhl` am Pi. [Annahme] Packtisch, Brother QL oder Zebra, 103 × 199 mm. Bitte Modell und Standort bestätigen. | Druck |
+| E10 | Etikettendrucker | **Entschieden:** bleibt `a4`, unverändert. Ausgeklammert. | — |
 | E11 | Versandart, Gewicht, Maße | Versandart: Standard je Land in den Einstellungen, Übersteuerung je Auftrag. Gewicht: Artikelstamm + Verpackung (vorhanden). Maße: Kartongröße je Verpackung aus `Verpackung`, Auswahl automatisch nach Inhalt, überschreibbar. | DHL |
 | E12 | Dokumente | Lieferschein: beim Druck des Versandbogens (vorhanden). Rechnung: bei „Als versendet markieren“ (`completed`, vorhanden). Tracking-Mail: bei „Als versendet markieren“. Abschluss = versendet; Zustellung wird nur angezeigt. | Buchhaltung, Kundenkommunikation |
 | E13 | Zukauf | Fehlteil eines Zukaufartikels → Karte „Bestellen“ im Einkauf mit Bezug zum Kundenauftrag; Liefertermin der Lieferantenbestellung = erwartete Verfügbarkeit am Auftrag. | Einkauf |
@@ -151,7 +153,6 @@ Ein Auftrag hat **genau einen** Arbeitszustand, berechnet von **einer** Regel (`
 | `versandbereit` | gepickt (und montiert) | „Versand vorbereiten“ | Person X | — |
 | `label_fehler` | DHL lehnt ab | Daten korrigieren, neu versuchen | Person X | DHL-Meldung |
 | `label_unklar` | Antwort fehlt, Sendung womöglich gekauft | „Abgleichen“ (ERP fragt DHL), dann weiter | ERP / Person X | — |
-| `druck_fehler` | Label da, Druck fehlgeschlagen | „Erneut drucken“ | Person X | Druckermeldung |
 | `wartet_uebergabe` | Label gedruckt, Paket gepackt | „Als versendet markieren“ | Person X | — |
 | `versendet` | übergeben (`completed`) | — (Tracking läuft) | ERP | — |
 | `klaeren` | Storno nach Pick, Änderung, Retoure, lange unbezahlt | entscheiden | Inhaber | Grund |
@@ -168,11 +169,9 @@ Ein Auftrag hat **genau einen** Arbeitszustand, berechnet von **einer** Regel (`
 | `fehlmenge` → `pickbereit` / `wartet_teile` | automatisch nach Neuverteilung | — |
 | `in_kommissionierung` → `montage` / `versandbereit` | alle Zeilen gescannt | Status `kommissioniert`, Lagerabgang wie heute |
 | `montage` → `versandbereit` | „Montage/Prüfung erledigt“ | Zeiteintrag |
-| `versandbereit` → `wartet_uebergabe` | „Versand vorbereiten“ | Sperre + Idempotenzschlüssel; Label; Ablage; Druckauftrag; Versandbogen |
+| `versandbereit` → `wartet_uebergabe` | „Versand vorbereiten“ | Sperre + Idempotenzschlüssel; Label; Ablage; Druck wie heute (unverändert) |
 | `versandbereit` → `label_fehler` / `label_unklar` | DHL-Antwort | Meldung speichern |
 | `label_unklar` → `wartet_uebergabe` / `versandbereit` | „Abgleichen“ | DHL nach Referenz fragen: Sendung übernehmen oder freigeben |
-| `wartet_uebergabe` → `druck_fehler` | Pi meldet `failed` | — |
-| `druck_fehler` → `wartet_uebergabe` | „Erneut drucken“ | **dieselbe** Datei erneut in die Warteschlange, kein neues Label |
 | `wartet_uebergabe` → `versendet` | „Als versendet markieren“ | Zeitpunkt, Person, Tracking; `completed`; Rechnung; Tracking-Mail |
 | beliebig → `klaeren` | Storno, Änderung nach Pickbeginn, Retoure | Mengen freigeben, Aufgabe „Zurücklegen“ |
 
@@ -228,7 +227,6 @@ Beispiel aus der Anforderung: Aufträge 3, Regal 2, Soll 5 frei. Auftragsbedarf 
 | Retoure | Wareneingang mit Prüfung → Lager oder Ausschuss; Gutschrift aus Buchhaltung | Inhaber |
 | Label-Fehler | kein Label, Zeile frei, Meldung am Auftrag | Person X |
 | Label unklar | neues Label gesperrt bis Abgleich | ERP / Person X |
-| Druckfehler Etikett | dieselbe Datei neu drucken | Person X |
 | Druck fehlgeschlagen | Restbedarf neu, Platte neu geplant | ERP |
 
 ### 3.4 Durchlauf: normaler Auftrag
@@ -242,7 +240,7 @@ Bestellung #1001: 1 Haken-Set (Stange + 3 Module, aus Modulen geführt), bezahlt
 | Klick „Übernehmen“ | Auftragsdetail | Pickliste: Artikel, Platz, Soll, gepickt 0, Rest | `assigned_to` = Sven |
 | Scannen | Pickliste | Rest zählt herunter | Zählstand an der Bestellung |
 | Letzte Position | Detail | „Montage: Haken zusammenstecken“ (falls E7) → bestätigen | Status `kommissioniert`, Lagerabgang |
-| „Versand vorbereiten“ | Detail | Versandart, Karton, Gewicht vorbelegt, änderbar | Label (idempotent), Ablage, Druck an `eg_dhl`, Versandbogen an `a4` |
+| „Versand vorbereiten“ | Detail | Versandart, Karton, Gewicht vorbelegt, änderbar | Label (idempotent), Ablage, Druck wie heute über `a4` |
 | Etikett klebt | Detail / Liste | #1001 · **Als versendet markieren** · Sven | — |
 | Klick | — | Auftrag verschwindet aus der Arbeitsliste | `completed`, Zeitpunkt, Person, Tracking; Rechnung; Tracking-Mail |
 
@@ -279,10 +277,10 @@ Jede Etappe ist ein eigener PR mit Versionssprung, CHANGELOG und Kapitel in der 
 2. Reservierung in eigene Tabelle (`lw16_order_reservations`), Vorrangregel E6, Anzeige physisch/reserviert/frei.
 3. `OrderFlow::state()` als einzige Zustandsregel; Cockpit, Liste, Akte und Stapel darauf umstellen.
 4. „Übernehmen“ (`assigned_to`) und Pickliste mit Soll/gepickt/Rest im Auftragsdetail.
-5. „Versand vorbereiten“: Versandart, Karton, Gewicht; Label, Ablage, Druck, Versandbogen.
-6. „Erneut drucken“ und „Abgleichen“.
+5. „Versand vorbereiten“: Versandart, Karton, Gewicht; Label und Ablage. Der Druck läuft unverändert über den bestehenden Weg (`a4`).
+6. „Abgleichen“ bei unklarem Label.
 7. „Als versendet markieren“ mit Person, Zeitpunkt, Tracking, Rechnung, Mail.
-8. Abnahme: 3 Testaufträge (Einzelteil, Set, Konfigurator), Doppelklick und Timeout simuliert, ein Druckfehler.
+8. Abnahme: 3 Testaufträge (Einzelteil, Set, Konfigurator), Doppelklick und Timeout simuliert.
 
 **Etappe 2: Fehlteile und Fehlmengen**
 - `wartet_teile` mit konkretem Bedarf und erwarteter Verfügbarkeit (aus Plattenplan bzw. Lieferantenbestellung).
