@@ -53,10 +53,13 @@ class OrderLineRepository {
 
 		$table = self::table();
 
-		$wpdb->delete( $table, array( 'order_id' => (int) $order_id ) );
+		// Atomar: ein Leser sieht nie einen halben Snapshot, ein fehlgeschlagener INSERT hinterlässt keinen Rest.
+		\Lindenweg16\Core\Db::transaction(
+			static function () use ( $wpdb, $table, $order_id, $rows ) {
+				$wpdb->delete( $table, array( 'order_id' => (int) $order_id ) );
 
-		foreach ( $rows as $row ) {
-			$wpdb->insert(
+				foreach ( $rows as $row ) {
+					if ( false === $wpdb->insert(
 				$table,
 				array(
 					'order_id'   => (int) $order_id,
@@ -72,8 +75,12 @@ class OrderLineRepository {
 					'data'       => wp_json_encode( $row['data'] ),
 					'created_at' => gmdate( 'Y-m-d H:i:s' ),
 				)
-			);
-		}
+					) ) {
+						throw new \RuntimeException( 'Snapshot konnte nicht gespeichert werden.' );
+					}
+				}
+			}
+		);
 	}
 
 	/**

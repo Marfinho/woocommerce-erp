@@ -54,6 +54,18 @@ class DhlRequest {
 			),
 		);
 
+		// Paketmaße in mm (aus dem Karton), nur wenn alle drei bekannt sind.
+		$dim = isset( $args['dim'] ) && is_array( $args['dim'] ) ? $args['dim'] : array();
+
+		if ( ! empty( $dim['l'] ) && ! empty( $dim['b'] ) && ! empty( $dim['h'] ) ) {
+			$shipment['details']['dim'] = array(
+				'uom'    => 'mm',
+				'length' => (int) $dim['l'],
+				'width'  => (int) $dim['b'],
+				'height' => (int) $dim['h'],
+			);
+		}
+
 		$ref = self::reference( self::arg( $args, 'refNo' ) );
 
 		if ( '' !== $ref ) {

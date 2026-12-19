@@ -81,40 +81,11 @@ class OrderAllocation {
 
 		$balances = StockRepository::balances( 0, true );
 		$next = self::calculate( $lines, $balances, $previous );
-		$holds = array();
-		foreach ( $next as $order => $articles ) {
-			foreach ( $articles as $article => $colors ) {
-				foreach ( $colors as $color => $line ) {
-					if ( $line['assigned'] > 0 ) {
-						$holds[ $order ][ $article ][ $color ] = $line['assigned'];
-					}
-				}
-			}
-		}
-		if ( ( $previous != $holds || self::needs_changed( $next ) ) && ! OrderReservationRepository::save( $next ) ) {
+		// Immer speichern: auch ein gesunkener Bedarf oder ein stornierter Auftrag muss die Tabelle verlassen.
+		if ( ! OrderReservationRepository::save( $next ) ) {
 			throw new \RuntimeException( 'Reservierungen konnten nicht gespeichert werden.' );
 		}
 		return $next;
-	}
-
-	/**
-	 * Schreibt auch dann, wenn nur der Bedarf einer Zeile gewachsen ist
-	 * (die Zusage blieb gleich, die Fehlmenge nicht).
-	 *
-	 * @param array $next Neuer Stand.
-	 * @return bool
-	 */
-	protected static function needs_changed( array $next ) {
-		foreach ( $next as $articles ) {
-			foreach ( $articles as $colors ) {
-				foreach ( $colors as $line ) {
-					if ( $line['missing'] > 0 ) {
-						return true;
-					}
-				}
-			}
-		}
-		return false;
 	}
 
 	/**
@@ -207,9 +178,11 @@ class OrderAllocation {
 		foreach ( $demands as $order => $articles ) {
 			foreach ( $articles as $article => $colors ) {
 				foreach ( $colors as $color => $qty ) {
-					$held = min( $qty, (float) ( $previous[ $order ][ $article ][ $color ] ?? 0 ) );
+					$left = $remaining[ $article ][ $color ] ?? (float) ( $balances[ $article ][ $color ]['lager'] ?? 0 );
+					// Eine bestehende Zusage gilt nur, soweit der Bestand sie noch deckt (nachrangige Aufträge verlieren zuerst).
+					$held = min( $qty, (float) ( $previous[ $order ][ $article ][ $color ] ?? 0 ), max( 0.0, $left ) );
 					$kept[ $order ][ $article ][ $color ] = $held;
-					$remaining[ $article ][ $color ] = ( $remaining[ $article ][ $color ] ?? (float) ( $balances[ $article ][ $color ]['lager'] ?? 0 ) ) - $held;
+					$remaining[ $article ][ $color ] = $left - $held;
 				}
 			}
 		}

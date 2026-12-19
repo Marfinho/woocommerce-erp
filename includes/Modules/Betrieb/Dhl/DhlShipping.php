@@ -231,6 +231,7 @@ class DhlShipping {
 				'email'         => $order->get_billing_email(),
 				'notify'        => 1 === (int) Settings::get( 'dhl_versand_vorabmeldung', 1 ),
 				'bulky'         => ! empty( $wunsch['bulky'] ),
+				'dim'           => isset( $wunsch['dim'] ) ? $wunsch['dim'] : null,
 			)
 		);
 	}
@@ -305,7 +306,7 @@ class DhlShipping {
 		);
 
 		if ( DhlIdempotenz::GESPERRT === $lauf['status'] || DhlIdempotenz::UNKLAR === $lauf['status'] ) {
-			return self::fehler( $lauf['message'] );
+			return self::fehler( $lauf['message'], $lauf['status'] );
 		}
 
 		$antwort = $lauf['antwort'];
@@ -325,7 +326,7 @@ class DhlShipping {
 			// entstünde beim nächsten Klick ein zweites, bezahltes Label.
 			( new DhlLabelStore() )->unklar( $lauf['id'], 'Label gebucht (' . $antwort['shipment_no'] . '), Ablage fehlgeschlagen' );
 
-			return self::fehler( __( 'Das Label kam an, ließ sich aber nicht ablegen. Prüfe die Schreibrechte im Dokumentenverzeichnis. Die Sendung ist bei der DHL gebucht; der Auftrag bleibt gesperrt, bis abgeglichen ist.', 'lindenweg16' ) );
+			return self::fehler( __( 'Das Label kam an, ließ sich aber nicht ablegen. Prüfe die Schreibrechte im Dokumentenverzeichnis. Die Sendung ist bei der DHL gebucht; der Auftrag bleibt gesperrt, bis abgeglichen ist.', 'lindenweg16' ), 'unklar' );
 		}
 
 		$shipment = $auftrag['shipments'][0];
@@ -368,6 +369,7 @@ class DhlShipping {
 
 		return array(
 			'ok'          => true,
+			'status'      => 'erzeugt',
 			'shipment_no' => $antwort['shipment_no'],
 			'message'     => sprintf(
 				/* translators: %s: Sendungsnummer. */
@@ -618,9 +620,10 @@ class DhlShipping {
 	 * @param string $message Meldung.
 	 * @return array
 	 */
-	protected static function fehler( $message ) {
+	protected static function fehler( $message, $status = 'fehler' ) {
 		return array(
 			'ok'          => false,
+			'status'      => $status,
 			'shipment_no' => '',
 			'message'     => $message,
 		);

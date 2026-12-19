@@ -202,6 +202,8 @@ class OrderProcess {
 			'assigned_at' => ! empty( $flow['assigned_at'] ) ? get_date_from_gmt( $flow['assigned_at'], 'd.m.Y H:i' ) : '',
 			'can_claim' => OrderFlow::PICKBEREIT === $state, 'pull' => ! empty( $flow['vorziehen'] ), 'montage_off' => ! empty( $flow['montage_aus'] ),
 			'pickliste' => in_array( $state, array( OrderFlow::PICKBEREIT, OrderFlow::IN_KOMMISSIONIERUNG ), true ) ? OrderFlowService::pickliste( $order ) : array(),
+			'versand' => in_array( $state, array( OrderFlow::VERSANDBEREIT, OrderFlow::LABEL_FEHLER ), true ) ? OrderShipService::vorschlag( $order ) : null,
+			'label_fehler' => (string) $flow['label_fehler'],
 			'stage' => $stage, 'action' => $shortages ? 'Fehlbestand klären' : self::action( $stage ),
 			'items' => $items, 'available' => $available, 'shortages' => $shortages, 'unmapped' => array_values( array_unique( $unmapped ?? array() ) ),
 			'assessed' => self::can_assess( $stage ),

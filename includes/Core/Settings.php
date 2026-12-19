@@ -141,6 +141,8 @@ class Settings {
 			'dhl_versand_vorabmeldung'  => 1,
 			'dhl_versand_verpackung_g'  => 150,
 			'dhl_versand_land'          => 'DE',
+			'versand_land_standard'     => '',
+			'versand_kartons'           => '',
 			// DHL Druck-Warteschlange (Raspberry-Pi-Client).
 			// Pickliste je Bestellung automatisch beim Wechsel auf „In Bearbeitung“.
 			'pickliste_auto'            => 1,
