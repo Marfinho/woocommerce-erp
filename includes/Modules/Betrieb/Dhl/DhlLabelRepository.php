@@ -201,6 +201,42 @@ class DhlLabelRepository {
 	}
 
 	/**
+	 * Label-Zustand mehrerer Aufträge in einer Abfrage.
+	 *
+	 * `unklar` (oder noch `angefragt`) geht vor `erzeugt`.
+	 *
+	 * @param int[] $order_ids Aufträge.
+	 * @return array Auftrag => 'unklar' | 'erzeugt'.
+	 */
+	public static function states_for( array $order_ids ) {
+		global $wpdb;
+
+		$ids = array_values( array_filter( array_map( 'intval', $order_ids ) ) );
+		$out = array();
+
+		if ( ! $ids ) {
+			return $out;
+		}
+
+		$rows = (array) $wpdb->get_results(
+			'SELECT order_id, status FROM ' . self::table() . ' WHERE storniert = 0 AND order_id IN (' . implode( ',', $ids ) . ')', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			ARRAY_A
+		);
+
+		foreach ( $rows as $row ) {
+			$id = (int) $row['order_id'];
+
+			if ( in_array( $row['status'], array( 'unklar', 'angefragt' ), true ) ) {
+				$out[ $id ] = 'unklar';
+			} elseif ( 'erzeugt' === $row['status'] && empty( $out[ $id ] ) ) {
+				$out[ $id ] = 'erzeugt';
+			}
+		}
+
+		return $out;
+	}
+
+	/**
 	 * Gültiges Label einer Bestellung.
 	 *
 	 * @param int $order_id Bestellung.

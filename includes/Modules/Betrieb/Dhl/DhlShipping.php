@@ -110,32 +110,41 @@ class DhlShipping {
 	public static function weight_g( $order ) {
 		$gramm = 0.0;
 
-		foreach ( $order->get_items() as $item ) {
-			$menge      = (float) $item->get_quantity();
-			$product_id = (int) $item->get_product_id();
-			$einzeln    = 0.0;
+		// Gewogenes Bauteilgewicht je Zeile des Snapshots; fehlt es bei einer
+		// Position, zählt das Shop-Gewicht dieser Position.
+		$lines   = \Lindenweg16\Modules\Betrieb\OrderLineRepository::lines_for_order( $order );
+		$by_item = array();
 
-			$article_id = \Lindenweg16\Modules\Betrieb\OrderLines::article_for_item( $item );
+		foreach ( $lines as $line ) {
+			$weight = 0.0;
+			$article = ArticleRepository::find( (int) $line['article_id'] );
 
-			if ( $article_id ) {
-				$article = ArticleRepository::find( $article_id );
-
-				if ( $article && ! empty( $article['weight_g'] ) ) {
-					$einzeln = (float) $article['weight_g'];
-				}
+			if ( $article && ! empty( $article['weight_g'] ) ) {
+				$weight = (float) $article['weight_g'];
 			}
 
-			if ( $einzeln <= 0 && function_exists( 'wc_get_product' ) ) {
-				$product = wc_get_product( $product_id );
+			$by_item[ (int) $line['item_id'] ][] = $weight * (float) $line['qty'];
+		}
+
+		foreach ( $order->get_items() as $item_id => $item ) {
+			$parts  = $by_item[ (int) $item_id ] ?? array();
+			$summe  = array_sum( $parts );
+			$einzeln = 0.0;
+
+			if ( $parts && $summe > 0 && ! in_array( 0.0, $parts, true ) ) {
+				$gramm += $summe;
+				continue;
+			}
+
+			if ( function_exists( 'wc_get_product' ) ) {
+				$product = wc_get_product( (int) $item->get_product_id() );
 
 				if ( $product && $product->get_weight() ) {
-					// WooCommerce führt das Gewicht in der Shop-Einheit;
-					// gerechnet wird hier in Gramm.
 					$einzeln = self::to_grams( (float) $product->get_weight() );
 				}
 			}
 
-			$gramm += $einzeln * $menge;
+			$gramm += $einzeln > 0 ? $einzeln * (float) $item->get_quantity() : $summe;
 		}
 
 		return $gramm + (float) Settings::get( 'dhl_versand_verpackung_g', 150 );

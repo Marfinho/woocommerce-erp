@@ -1,0 +1,456 @@
+<?php
+/**
+ * Tatsachen sammeln und die Zustandsregel anwenden.
+ *
+ * Lädt für viele Aufträge auf einmal (je Tatsache eine Abfrage, nicht je
+ * Auftrag), ruft `OrderFlow::state()` und liefert die Arbeitslisten für das
+ * Cockpit: alle offenen Aufträge, keine Stichprobe.
+ *
+ * @package Lindenweg16
+ */
+
+namespace Lindenweg16\Erp;
+
+use Lindenweg16\Modules\Betrieb\ArticleRepository;
+use Lindenweg16\Modules\Betrieb\Dhl\DhlLabelRepository;
+use Lindenweg16\Modules\Betrieb\OrderAllocation;
+use Lindenweg16\Modules\Betrieb\OrderFlowRepository;
+use Lindenweg16\Modules\Betrieb\OrderLineRepository;
+use Lindenweg16\Modules\Betrieb\OrderPicking;
+use Lindenweg16\Modules\Betrieb\OrderReservationRepository;
+use Lindenweg16\Modules\Betrieb\StockOwnership;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Zustände und Arbeitslisten aus WooCommerce und den Betriebstabellen.
+ */
+class OrderFlowService {
+
+	/**
+	 * Frist, nach der ein Auftrag als überfällig gilt (Tage).
+	 *
+	 * @return int
+	 */
+	public static function overdue_days() {
+		return (int) apply_filters( 'lw16_erp_versand_frist_tage', 3 );
+	}
+
+	/**
+	 * Zustände und Angaben für mehrere Aufträge.
+	 *
+	 * @param \WC_Order[] $orders Aufträge.
+	 * @return array Auftrag => {state, facts, flow, missing}.
+	 */
+	public static function load( array $orders ) {
+		$ids = array();
+
+		foreach ( $orders as $order ) {
+			$ids[] = (int) $order->get_id();
+		}
+
+		$flows      = OrderFlowRepository::many( $ids );
+		$incomplete = StockOwnership::is_active() ? OrderReservationRepository::incomplete( $ids ) : array();
+		$known      = StockOwnership::is_active() ? array_flip( OrderReservationRepository::known( $ids ) ) : array();
+		$labels     = DhlLabelRepository::states_for( $ids );
+		$articles   = ArticleRepository::all_by_id();
+		$flags      = array();
+
+		foreach ( $articles as $id => $article ) {
+			$flags[ (int) $id ] = array(
+				'assembly' => isset( $article['assembly_before_ship'] ) && null !== $article['assembly_before_ship'] ? (int) $article['assembly_before_ship'] : null,
+				'check'    => isset( $article['check_before_ship'] ) && null !== $article['check_before_ship'] ? (int) $article['check_before_ship'] : null,
+			);
+		}
+
+		$now = time();
+		$out = array();
+
+		foreach ( $orders as $order ) {
+			$id      = (int) $order->get_id();
+			$flow    = $flows[ $id ] ?? OrderFlowRepository::defaults( $id );
+			$status  = (string) $order->get_status();
+			$created = $order->get_date_created() ? $order->get_date_created()->getTimestamp() : 0;
+			$picked  = OrderPicking::STATUS === $status;
+			$montage = false;
+
+			if ( $picked ) {
+				$montage = OrderFlow::braucht_montage( OrderLineRepository::lines_for_order( $order ), $flags, ! empty( $flow['montage_aus'] ) );
+			}
+
+			$label = $labels[ $id ] ?? '';
+
+			if ( '' === $label && '' !== (string) $flow['label_fehler'] ) {
+				$label = 'fehler';
+			}
+
+			$facts = array(
+				'status'          => $status,
+				'picked'          => $picked,
+				'expired'         => OrderAllocation::vorkasse_abgelaufen( $status, $created, $now, OrderAllocation::vorkasse_tage() ),
+				'reserved'        => self::reserved( $id, $known, $incomplete, $created, $now ),
+				'assigned_to'     => (int) $flow['assigned_to'],
+				'klaeren'         => (string) $flow['klaeren'],
+				'braucht_montage' => $montage,
+				'montage_done'    => ! empty( $flow['montage_am'] ),
+				'label'           => $label,
+				'packed'          => (bool) $order->get_meta( OrderProcess::PACKED ),
+			);
+
+			$out[ $id ] = array(
+				'state' => OrderFlow::state( $facts ),
+				'facts' => $facts,
+				'flow'  => $flow,
+			);
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Ist alles reserviert? null = noch nicht gerechnet (frisch eingegangen).
+	 *
+	 * @param int   $id         Auftrag.
+	 * @param array $known      Aufträge mit Reservierungszeilen (als Schlüssel).
+	 * @param array $incomplete Aufträge mit Fehlmenge.
+	 * @param int   $created    Eingang (Unix-Zeit).
+	 * @param int   $now        Jetzt.
+	 * @return bool|null
+	 */
+	protected static function reserved( $id, array $known, array $incomplete, $created, $now ) {
+		if ( ! StockOwnership::is_active() ) {
+			return true;
+		}
+
+		if ( isset( $known[ $id ] ) ) {
+			return empty( $incomplete[ $id ] );
+		}
+
+		// Keine Zeile heißt: nichts zu reservieren (kein Betrieb-Artikel, nicht eindeutig) – außer bei ganz frischen Aufträgen.
+		return ( $created && ( $now - $created ) < 600 ) ? null : true;
+	}
+
+	/**
+	 * Zustand eines einzelnen Auftrags.
+	 *
+	 * @param \WC_Order $order Auftrag.
+	 * @return array {state, facts, flow}
+	 */
+	public static function one( $order ) {
+		$all = self::load( array( $order ) );
+
+		return $all[ (int) $order->get_id() ];
+	}
+
+	/**
+	 * Alle offenen Aufträge, älteste zuerst, seitenweise gelesen.
+	 *
+	 * @return \WC_Order[]
+	 */
+	public static function open_orders() {
+		if ( ! function_exists( 'wc_get_orders' ) ) {
+			return array();
+		}
+
+		$orders = array();
+		$page   = 1;
+
+		do {
+			$batch = (array) wc_get_orders(
+				array(
+					'status'  => array( OrderPicking::STATUS, 'processing', 'on-hold' ),
+					'limit'   => 100,
+					'paged'   => $page,
+					'orderby' => 'date',
+					'order'   => 'ASC',
+				)
+			);
+
+			$orders = array_merge( $orders, $batch );
+			++$page;
+		} while ( count( $batch ) >= 100 && $page <= 100 );
+
+		return $orders;
+	}
+
+	/**
+	 * Arbeitsliste „Aufträge“: eine Zeile je offenem Auftrag.
+	 *
+	 * @return array {rows, counts, total, overdue}
+	 */
+	public static function worklist_orders() {
+		$orders  = self::open_orders();
+		$loaded  = self::load( $orders );
+		$meta    = OrderFlow::meta();
+		$missing = OrderReservationRepository::missing( array_keys( $loaded ) );
+		$ctx     = \Lindenweg16\Modules\Betrieb\OrderLines::cached_context();
+		$now     = time();
+		$limit   = self::overdue_days() * 86400;
+		$rows    = array();
+		$counts  = array();
+		$overdue = 0;
+
+		foreach ( $orders as $order ) {
+			$id    = (int) $order->get_id();
+			$state = $loaded[ $id ]['state'];
+
+			if ( ! OrderFlow::is_open( $state ) ) {
+				continue;
+			}
+
+			$created = $order->get_date_created() ? $order->get_date_created()->getTimestamp() : 0;
+			$late    = $created && ( $now - $created ) > $limit;
+			$user    = (int) $loaded[ $id ]['facts']['assigned_to'] ? get_userdata( (int) $loaded[ $id ]['facts']['assigned_to'] ) : null;
+			$block   = array();
+
+			foreach ( array_slice( $missing[ $id ] ?? array(), 0, 3 ) as $m ) {
+				$name    = $ctx['articles'][ $m['article_id'] ]['name'] ?? ( '#' . $m['article_id'] );
+				$block[] = rtrim( OrderFlowService::qty( $m['missing'] ) . ' × ' . $name . ( '' !== $m['color'] ? ' ' . $m['color'] : '' ) );
+			}
+
+			$blockade = self::blockade( $state, $block, $loaded[ $id ]['flow'] );
+
+			$counts[ $state ] = ( $counts[ $state ] ?? 0 ) + 1;
+			$overdue         += $late ? 1 : 0;
+
+			$rows[] = array(
+				'id'       => $id,
+				'number'   => $order->get_order_number(),
+				'state'    => $state,
+				'label'    => $meta[ $state ]['label'],
+				'schritt'  => $meta[ $state ]['schritt'],
+				'wer'      => self::wer( $meta[ $state ]['wer'], $user ),
+				'blockade' => $blockade,
+				'termin'   => $created ? wp_date( 'd.m.', $created ) : '',
+				'ts'       => $created,
+				'ueberfaellig' => $late,
+				'vorgezogen'   => ! empty( $loaded[ $id ]['flow']['vorziehen'] ),
+				'href'     => '#/prozess/order/' . $id,
+			);
+		}
+
+		// Vorgezogene zuerst, dann nach Eingang; innerhalb der Arbeitsliste bleibt die Reihenfolge stabil.
+		usort(
+			$rows,
+			static function ( $a, $b ) {
+				return array( $a['vorgezogen'] ? 0 : 1, $a['ts'], $a['id'] ) <=> array( $b['vorgezogen'] ? 0 : 1, $b['ts'], $b['id'] );
+			}
+		);
+
+		return array(
+			'rows'    => $rows,
+			'counts'  => $counts,
+			'total'   => count( $rows ),
+			'overdue' => $overdue,
+		);
+	}
+
+	/**
+	 * Arbeitsliste „Produktion“: offene Platten mit nächstem Schritt.
+	 *
+	 * @return array {rows, total}
+	 */
+	public static function worklist_production() {
+		$rows = array();
+
+		foreach ( RunRepository::active() as $run ) {
+			$primary = RunFlow::primary( (string) $run['status'] );
+			$labels  = RunFlow::statuses();
+			$printer = ! empty( $run['bambu_printer'] ) ? (string) $run['bambu_printer'] : '';
+			$names   = array();
+
+			foreach ( (array) $run['items'] as $line ) {
+				$names[] = trim( ( isset( $line['qty'] ) ? self::qty( $line['qty'] ) . ' × ' : '' ) . ( $line['name'] ?? ( '#' . ( $line['article_id'] ?? '' ) ) ) );
+			}
+
+			$created = ! empty( $run['created_at'] ) ? strtotime( (string) $run['created_at'] . ' UTC' ) : 0;
+
+			$rows[] = array(
+				'id'       => (int) $run['id'],
+				'job'      => 'Platte ' . (int) $run['id'] . ( $names ? ' · ' . implode( ', ', array_slice( $names, 0, 2 ) ) : '' ),
+				'label'    => $labels[ $run['status'] ] ?? (string) $run['status'],
+				'schritt'  => $primary ? (string) $primary['label'] : ( RunFlow::DRUCKT === $run['status'] ? __( 'Druck läuft', 'lindenweg16' ) : '' ),
+				'wer'      => $printer ? $printer : __( 'Werkstatt', 'lindenweg16' ),
+				'blockade' => '',
+				'termin'   => $created ? wp_date( 'd.m.', $created ) : '',
+				'href'     => '#/platte/' . (int) $run['id'],
+			);
+		}
+
+		return array( 'rows' => $rows, 'total' => count( $rows ) );
+	}
+
+	/**
+	 * Wer ist zuständig?
+	 *
+	 * @param string        $wer  lager, person, erp oder inhaber.
+	 * @param \WP_User|null $user Person, die den Auftrag übernommen hat.
+	 * @return string
+	 */
+	public static function wer( $wer, $user ) {
+		if ( $user ) {
+			return (string) $user->display_name;
+		}
+
+		return array(
+			'lager'   => __( 'Lager (frei)', 'lindenweg16' ),
+			'person'  => __( 'Lager', 'lindenweg16' ),
+			'erp'     => __( 'ERP', 'lindenweg16' ),
+			'inhaber' => __( 'Inhaber', 'lindenweg16' ),
+		)[ $wer ] ?? '';
+	}
+
+	/**
+	 * Blockade als Text.
+	 *
+	 * @param string $state Zustand.
+	 * @param array  $parts Fehlteile.
+	 * @param array  $flow  Datensatz der Akte.
+	 * @return string
+	 */
+	public static function blockade( $state, array $parts, array $flow ) {
+		switch ( $state ) {
+			case OrderFlow::WARTET_TEILE:
+				return $parts ? implode( ', ', $parts ) . ' fehlt' : __( 'Teile fehlen', 'lindenweg16' );
+			case OrderFlow::WARTET_ZAHLUNG:
+				return __( 'Zahlung', 'lindenweg16' );
+			case OrderFlow::LABEL_FEHLER:
+				return (string) $flow['label_fehler'];
+			case OrderFlow::KLAEREN:
+				return '' !== (string) $flow['klaeren'] ? (string) $flow['klaeren'] : __( 'Unbezahlte Vorkasse abgelaufen', 'lindenweg16' );
+		}
+
+		return '';
+	}
+
+	/**
+	 * Menge ohne überflüssige Nachkommastellen.
+	 *
+	 * @param float $qty Menge.
+	 * @return string
+	 */
+	public static function qty( $qty ) {
+		return rtrim( rtrim( number_format( (float) $qty, 3, ',', '' ), '0' ), ',' );
+	}
+
+	/**
+	 * Pickliste eines Auftrags: Soll, gepickt, Rest je Position.
+	 *
+	 * @param \WC_Order $order Auftrag.
+	 * @return array Zeilen {id, name, sku, soll, gepickt, rest, fertig}.
+	 */
+	public static function pickliste( $order ) {
+		$rows = array();
+
+		foreach ( OrderPicking::lines( $order ) as $line ) {
+			$rows[] = array(
+				'id'      => (int) $line['id'],
+				'name'    => (string) $line['name'],
+				'sku'     => (string) $line['sku'],
+				'soll'    => (int) $line['qty'],
+				'gepickt' => (int) $line['scanned'],
+				'rest'    => max( 0, (int) $line['qty'] - (int) $line['scanned'] ),
+				'fertig'  => (int) $line['scanned'] >= (int) $line['qty'],
+			);
+		}
+
+		return $rows;
+	}
+
+	/**
+	 * Auftrag übernehmen („Übernehmen“): Person und Zeitpunkt festhalten.
+	 *
+	 * @param \WC_Order $order   Auftrag.
+	 * @param int       $user_id Person.
+	 * @return array {ok, message}
+	 */
+	public static function claim( $order, $user_id ) {
+		$info = self::one( $order );
+
+		if ( ! in_array( $info['state'], array( OrderFlow::PICKBEREIT, OrderFlow::IN_KOMMISSIONIERUNG ), true ) ) {
+			return array( 'ok' => false, 'message' => __( 'Dieser Auftrag ist nicht pickbereit.', 'lindenweg16' ) );
+		}
+
+		if ( ! OrderFlowRepository::claim( (int) $order->get_id(), (int) $user_id ) ) {
+			$owner = get_userdata( (int) OrderFlowRepository::get( (int) $order->get_id() )['assigned_to'] );
+			/* translators: %s: Name. */
+			return array( 'ok' => false, 'message' => sprintf( __( 'Diesen Auftrag hat schon %s übernommen.', 'lindenweg16' ), $owner ? $owner->display_name : '?' ) );
+		}
+
+		\Lindenweg16\Core\AuditLog::record( 'erp_auftrag_uebernommen', 'order', (int) $order->get_id(), array() );
+
+		return array( 'ok' => true, 'message' => __( 'Übernommen. Die Pickliste ist offen.', 'lindenweg16' ) );
+	}
+
+	/**
+	 * Übernahme zurückgeben (nur die Person selbst oder mit Vollzugriff).
+	 *
+	 * @param \WC_Order $order   Auftrag.
+	 * @param int       $user_id Person, die die Rückgabe auslöst.
+	 * @return array {ok, message}
+	 */
+	public static function release( $order, $user_id ) {
+		$flow = OrderFlowRepository::get( (int) $order->get_id() );
+
+		if ( (int) $flow['assigned_to'] && (int) $flow['assigned_to'] !== (int) $user_id && ! Access::is_full() ) {
+			return array( 'ok' => false, 'message' => __( 'Nur die Person, die den Auftrag übernommen hat, kann ihn zurückgeben.', 'lindenweg16' ) );
+		}
+
+		OrderFlowRepository::update( (int) $order->get_id(), array( 'assigned_to' => null, 'assigned_at' => null ) );
+
+		return array( 'ok' => true, 'message' => __( 'Zurückgegeben.', 'lindenweg16' ) );
+	}
+
+	/**
+	 * Auftrag vorziehen oder wieder einreihen (E6).
+	 *
+	 * Wirkt auf die Verteilung neu verfügbarer Ware; bereits Zugesagtes
+	 * bleibt, wo es ist.
+	 *
+	 * @param \WC_Order $order Auftrag.
+	 * @param bool      $on    Vorziehen.
+	 * @return array {ok, message}
+	 */
+	public static function pull( $order, $on ) {
+		OrderFlowRepository::update( (int) $order->get_id(), array( 'vorziehen' => $on ? 1 : 0 ) );
+
+		try {
+			OrderAllocation::refresh();
+		} catch ( \Throwable $e ) {
+			\Lindenweg16\Core\Log::error( 'lager', 'Reservierung nach Vorziehen fehlgeschlagen: ' . $e->getMessage() );
+		}
+
+		return array( 'ok' => true, 'message' => $on ? __( 'Vorgezogen.', 'lindenweg16' ) : __( 'Wieder nach Eingang eingereiht.', 'lindenweg16' ) );
+	}
+
+	/**
+	 * Montage/Prüfung bestätigen oder für diesen Auftrag ab-/anschalten.
+	 *
+	 * @param \WC_Order $order   Auftrag.
+	 * @param string    $action  erledigt, abschalten oder einschalten.
+	 * @param int       $user_id Person.
+	 * @return array {ok, message}
+	 */
+	public static function montage( $order, $action, $user_id ) {
+		$id = (int) $order->get_id();
+
+		if ( 'abschalten' === $action ) {
+			OrderFlowRepository::update( $id, array( 'montage_aus' => 1 ) );
+			return array( 'ok' => true, 'message' => __( 'Montage und Prüfung für diesen Auftrag abgeschaltet.', 'lindenweg16' ) );
+		}
+
+		if ( 'einschalten' === $action ) {
+			OrderFlowRepository::update( $id, array( 'montage_aus' => 0, 'montage_am' => null, 'montage_von' => null ) );
+			return array( 'ok' => true, 'message' => __( 'Montage und Prüfung wieder verlangt.', 'lindenweg16' ) );
+		}
+
+		if ( OrderFlow::MONTAGE !== self::one( $order )['state'] ) {
+			return array( 'ok' => false, 'message' => __( 'Für diesen Auftrag steht keine Montage an.', 'lindenweg16' ) );
+		}
+
+		OrderFlowRepository::update( $id, array( 'montage_am' => gmdate( 'Y-m-d H:i:s' ), 'montage_von' => (int) $user_id ) );
+		\Lindenweg16\Core\AuditLog::record( 'erp_montage_erledigt', 'order', $id, array() );
+
+		return array( 'ok' => true, 'message' => __( 'Montage und Prüfung bestätigt.', 'lindenweg16' ) );
+	}
+}

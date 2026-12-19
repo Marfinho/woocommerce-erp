@@ -30,11 +30,24 @@ class OrderAllocation {
 			"SELECT option_value FROM {$wpdb->options} WHERE option_name = %s FOR UPDATE",
 			self::STORAGE
 		) );
-		$holds = json_decode( (string) $value, true );
-		if ( ! is_array( $holds ) ) {
+		$legacy = json_decode( (string) $value, true );
+		if ( ! is_array( $legacy ) ) {
 			throw new \RuntimeException( 'Reservierungen konnten nicht gelesen werden.' );
 		}
-		return $holds;
+		// Einmalige Umstellung: Das frühere JSON wandert in die Tabelle.
+		if ( $legacy && OrderReservationRepository::is_empty() ) {
+			$import = array();
+			foreach ( $legacy as $order => $articles ) {
+				foreach ( (array) $articles as $article => $colors ) {
+					foreach ( (array) $colors as $color => $qty ) {
+						$import[ (int) $order ][ (int) $article ][ (string) $color ] = array( 'needed' => (float) $qty, 'assigned' => (float) $qty, 'missing' => 0.0 );
+					}
+				}
+			}
+			OrderReservationRepository::save( $import );
+			$wpdb->update( $wpdb->options, array( 'option_value' => '[]' ), array( 'option_name' => self::STORAGE ) );
+		}
+		return OrderReservationRepository::holds();
 	}
 
 	public static function refresh() {
@@ -78,14 +91,78 @@ class OrderAllocation {
 				}
 			}
 		}
-		if ( $previous != $holds && false === $wpdb->update(
-			$wpdb->options,
-			array( 'option_value' => wp_json_encode( $holds ) ),
-			array( 'option_name' => self::STORAGE )
-		) ) {
+		if ( ( $previous != $holds || self::needs_changed( $next ) ) && ! OrderReservationRepository::save( $next ) ) {
 			throw new \RuntimeException( 'Reservierungen konnten nicht gespeichert werden.' );
 		}
 		return $next;
+	}
+
+	/**
+	 * Schreibt auch dann, wenn nur der Bedarf einer Zeile gewachsen ist
+	 * (die Zusage blieb gleich, die Fehlmenge nicht).
+	 *
+	 * @param array $next Neuer Stand.
+	 * @return bool
+	 */
+	protected static function needs_changed( array $next ) {
+		foreach ( $next as $articles ) {
+			foreach ( $articles as $colors ) {
+				foreach ( $colors as $line ) {
+					if ( $line['missing'] > 0 ) {
+						return true;
+					}
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Rangfolge der Aufträge (E6): vorgezogen, dann bezahlt vor unbezahlt,
+	 * dann nach Eingang (Bestellnummer).
+	 *
+	 * @param array $lines Zeilen mit wc_order_id und optional paid, pull.
+	 * @return int[] Auftrags-IDs in Vorrangfolge.
+	 */
+	public static function priority( array $lines ) {
+		$rank = array();
+		foreach ( $lines as $line ) {
+			$order = (int) ( $line['wc_order_id'] ?? 0 );
+			if ( $order < 1 ) {
+				continue;
+			}
+			$rank[ $order ] = array(
+				! empty( $line['pull'] ) ? 0 : 1,
+				( ! isset( $line['paid'] ) || $line['paid'] ) ? 0 : 1,
+				$order,
+			);
+		}
+		uasort( $rank, static function ( $a, $b ) {
+			return $a <=> $b;
+		} );
+		return array_keys( $rank );
+	}
+
+	/**
+	 * Ist unbezahlte Vorkasse so alt, dass sie ihre Ware freigibt?
+	 *
+	 * @param string $status     Bestellstatus.
+	 * @param int    $created_ts Eingang (Unix-Zeit).
+	 * @param int    $now        Jetzt (Unix-Zeit).
+	 * @param int    $days       Frist in Tagen (0 = nie).
+	 * @return bool
+	 */
+	public static function vorkasse_abgelaufen( $status, $created_ts, $now, $days ) {
+		return 'on-hold' === $status && $days > 0 && $created_ts > 0 && ( $now - $created_ts ) > $days * 86400;
+	}
+
+	/**
+	 * Frist für unbezahlte Vorkasse in Tagen.
+	 *
+	 * @return int
+	 */
+	public static function vorkasse_tage() {
+		return (int) apply_filters( 'lw16_erp_vorkasse_tage', 7 );
 	}
 
 	public static function other_holds( array $state, $article, $color, $order_id ) {
@@ -107,8 +184,13 @@ class OrderAllocation {
 	 */
 	public static function calculate( array $lines, array $balances, array $previous = array() ) {
 		$demands = array();
+		$order_rank = array_flip( self::priority( $lines ) );
 		foreach ( $lines as $line ) {
 			$order = (int) ( $line['wc_order_id'] ?? 0 );
+			// Unbezahlte Vorkasse nach Ablauf der Frist gibt ihre Ware frei.
+			if ( ! empty( $line['expired'] ) ) {
+				continue;
+			}
 			$article = (int) ( $line['article_id'] ?? 0 );
 			$color = (string) ( $line['color'] ?? '' );
 			$qty = (float) ( $line['qty'] ?? 0 );
@@ -117,7 +199,9 @@ class OrderAllocation {
 			}
 			$demands[ $order ][ $article ][ $color ] = ( $demands[ $order ][ $article ][ $color ] ?? 0.0 ) + $qty;
 		}
-		ksort( $demands, SORT_NUMERIC );
+		uksort( $demands, static function ( $a, $b ) use ( $order_rank ) {
+			return ( $order_rank[ $a ] ?? PHP_INT_MAX ) <=> ( $order_rank[ $b ] ?? PHP_INT_MAX );
+		} );
 		$remaining = array();
 		$kept = array();
 		foreach ( $demands as $order => $articles ) {

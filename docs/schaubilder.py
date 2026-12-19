@@ -413,6 +413,15 @@ sb('vers-label', 'Label erzeugen und „Versendet“',
    erp('Schließt ab', 'Bestellung fertig · Lagerabgang · Rechnung'),
    hinweis='Falsches Label? Solange nicht abgeholt: Stornieren.')
 
+sb('vers-auftragsablauf', 'Ein Auftrag, ein Zustand: vom Eingang bis zur Übernahme',
+   erp('Eingang', 'Zeilen werden eingefroren, Ware nach Vorrang reserviert'),
+   warn('Wartet auf Teile oder Zahlung', 'Fehlteile stehen als Blockade in der Arbeitsliste'),
+   du('Übernehmen', 'ab jetzt ist der Auftrag deiner'),
+   du('Picken und scannen', 'Pickliste: Soll · gepickt · Rest'),
+   du('Montage/Prüfung bestätigen', 'nur bei Artikeln mit Merkmal und bei Konfigurator-Haken'),
+   erp('Versandbereit', 'weiter mit „Versand vorbereiten“'),
+   hinweis='Kein Picken vor Vollständigkeit: erst wenn alles reserviert ist, wird der Auftrag pickbereit.')
+
 sb('vers-versandmonitor', 'Versandmonitor: was ist mit den Paketen?',
    erp('Label erzeugt', 'steht in der Liste „Erzeugte Labels“'),
    ext('DHL', 'Sendungsverfolgung'),

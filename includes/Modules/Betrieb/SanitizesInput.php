@@ -149,6 +149,21 @@ trait SanitizesInput {
 	}
 
 	/**
+	 * Ja/Nein/ungepflegt: '1' = ja, '0' = nein, alles andere (leer) = nicht gepflegt (NULL).
+	 *
+	 * @param array  $input Eingabe.
+	 * @param string $key   Feld.
+	 * @return int|null
+	 */
+	protected static function tri_state( array $input, $key ) {
+		if ( ! isset( $input[ $key ] ) || ! in_array( (string) $input[ $key ], array( '0', '1' ), true ) ) {
+			return null;
+		}
+
+		return (int) $input[ $key ];
+	}
+
+	/**
 	 * Kontrollkästchen auswerten.
 	 *
 	 * @param array  $input Eingaben.

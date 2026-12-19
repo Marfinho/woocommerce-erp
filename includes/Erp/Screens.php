@@ -479,9 +479,13 @@ class Screens {
 		// Älteste zuerst: Wer am längsten wartet, steht oben.
 		$open = wc_get_orders( array( 'status' => $status, 'limit' => $per_page, 'paged' => $page, 'paginate' => true, 'orderby' => 'date', 'order' => 'ASC' ) );
 
+		OrderProcess::prime( (array) $open->orders );
+
 		foreach ( (array) $open->orders as $order ) {
 			$orders[] = self::ship_entry( $order, $dhl );
 		}
+
+		OrderProcess::unprime();
 
 		// Heute Versendetes steht nur auf der ersten Seite.
 		if ( 1 === $page ) {
@@ -598,13 +602,21 @@ class Screens {
 			if ( $orders[ $id ]['short'] ) {
 				continue;
 			}
-			$items = $order->get_items();
+			// Nur was nach der einen Regel pickbar ist; die Zeilen kommen aus dem Snapshot.
+			if ( ! OrderFlow::may_pick( OrderFlowService::one( $order )['state'] ) ) {
+				$orders[ $id ]['short'] = true;
+				continue;
+			}
+			$snapshot = array();
+			foreach ( \Lindenweg16\Modules\Betrieb\OrderLineRepository::lines_for_order( $order, $ctx ) as $snap ) {
+				$snapshot[ (int) $snap['item_id'] ][] = $snap;
+			}
 			foreach ( OrderPicking::lines( $order ) as $line ) {
 				if ( $line['scanned'] >= $line['qty'] ) {
 					continue;
 				}
 				$orders[ $id ]['remaining']++;
-				$mapped = OrderLines::for_item( $items[ $line['id'] ], $ctx );
+				$mapped = $snapshot[ (int) $line['id'] ] ?? array();
 				$part = reset( $mapped );
 				if ( count( $mapped ) > 1 || ( $part && ( empty( $part['exact'] ) || abs( (float) $part['qty'] - $line['qty'] ) > 0.0005 || ColorRegistry::UNRESOLVED === $part['color'] ) ) ) {
 					$orders[ $id ]['individual'] = true;
@@ -1116,6 +1128,52 @@ class Screens {
 		}
 	}
 
+	/**
+	 * Darf dieser Auftrag jetzt gepickt werden (E4: nie vor Vollständigkeit)?
+	 *
+	 * Wer scannt, übernimmt den Auftrag, wenn ihn noch niemand hat. Hat ihn
+	 * eine andere Person, bleibt er bei ihr (außer mit Vollzugriff).
+	 *
+	 * @param \WC_Order $order Auftrag.
+	 * @param bool      $claim Beim Scannen übernehmen.
+	 * @return string Meldung, wenn nicht erlaubt; sonst leer.
+	 */
+	public static function pick_gate( $order, $claim = true ) {
+		$info  = OrderFlowService::one( $order );
+		$state = $info['state'];
+
+		if ( OrderFlow::WARTET_TEILE === $state || OrderFlow::NEU === $state ) {
+			return __( 'Kein Picken vor Vollständigkeit: Es ist noch nicht alles für diese Bestellung reserviert.', 'lindenweg16' );
+		}
+
+		if ( OrderFlow::WARTET_ZAHLUNG === $state ) {
+			return __( 'Diese Bestellung ist noch nicht bezahlt.', 'lindenweg16' );
+		}
+
+		if ( OrderFlow::KLAEREN === $state ) {
+			return __( 'Diese Bestellung muss erst geklärt werden.', 'lindenweg16' );
+		}
+
+		if ( OrderFlow::FEHLMENGE === $state ) {
+			return __( 'Bei dieser Bestellung fehlt Ware (Fehlmenge). Erst klären.', 'lindenweg16' );
+		}
+
+		$me    = get_current_user_id();
+		$owner = (int) $info['facts']['assigned_to'];
+
+		if ( $owner && $me && $owner !== $me && ! Access::is_full() ) {
+			$user = get_userdata( $owner );
+			/* translators: %s: Name. */
+			return sprintf( __( 'Diese Bestellung hat %s übernommen.', 'lindenweg16' ), $user ? $user->display_name : '#' . $owner );
+		}
+
+		if ( $claim && ! $owner && $me ) {
+			\Lindenweg16\Modules\Betrieb\OrderFlowRepository::claim( (int) $order->get_id(), $me );
+		}
+
+		return '';
+	}
+
 	private static function scan_item_locked( $order_id, $code, $item_id, $target ) {
 		$order = function_exists( 'wc_get_order' ) ? wc_get_order( (int) $order_id ) : null;
 
@@ -1125,6 +1183,12 @@ class Screens {
 
 		if ( ! in_array( $order->get_status(), array( 'processing', 'on-hold' ), true ) ) {
 			return array( 'ok' => false, 'message' => __( 'Diese Bestellung wird nicht mehr kommissioniert.', 'lindenweg16' ) );
+		}
+
+		$gate = self::pick_gate( $order );
+
+		if ( $gate ) {
+			return array( 'ok' => false, 'message' => $gate );
 		}
 
 		$lines = OrderPicking::lines( $order );
@@ -1190,6 +1254,12 @@ class Screens {
 
 		if ( ! in_array( $order->get_status(), array( 'processing', 'on-hold' ), true ) ) {
 			return array( 'ok' => false, 'message' => __( 'Diese Bestellung lässt sich nicht kommissionieren (Status: ', 'lindenweg16' ) . wc_get_order_status_name( $order->get_status() ) . ').' );
+		}
+
+		$gate = self::pick_gate( $order, false );
+
+		if ( $gate ) {
+			return array( 'ok' => false, 'message' => $gate );
 		}
 
 		if ( ! OrderPicking::is_complete( OrderPicking::lines( $order ), OrderPicking::scans( $order ) ) ) {

@@ -54,6 +54,8 @@ class Schema {
 			postprocessing_min SMALLINT UNSIGNED NOT NULL DEFAULT 0,
 			load_rating_kg DECIMAL(10,3) NULL,
 			discountable TINYINT(1) NOT NULL DEFAULT 1,
+			assembly_before_ship TINYINT(1) NULL,
+			check_before_ship TINYINT(1) NULL,
 			default_bin_id BIGINT UNSIGNED NULL,
 			notes TEXT NULL,
 			created_at DATETIME NOT NULL,
