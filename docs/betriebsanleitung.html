@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.143.0">
+<meta name="anleitung-stand" content="0.144.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.143.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.144.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.143.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.144.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -1041,6 +1041,8 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 <p>Mit den beiden Knöpfen oben wählst du, ob die <strong>Wunschliste</strong> (Artikel, die Kunden sich gemerkt haben) mitzählt oder nur <strong>Bestellungen und Sollbestand</strong>.</p>
+
+<p>Bestand wird genau einmal abgezogen und je Farbe gerechnet: Bedarf aus Aufträgen und Auffüllbedarf für den Sollbestand werden getrennt ausgewiesen. Beispiel: 3 Aufträge, 2 im Regal, Soll 5 frei ergibt 6 (1 für den Auftrag, 5 fürs Lager), abzüglich dem, was schon eingeplant ist oder läuft.</p>
 
 <div class="kasten merke">
 	<span class="titel">Die wichtigste Regel dieser Seite</span>
@@ -2674,6 +2676,11 @@ svg.sv{display:block;width:100%;height:auto}
 	<li><strong>Alle N versendet ✓</strong> über <em>Label da – zu versenden</em>: Jede Bestellung wird wie mit dem Einzelknopf abgeschlossen (Lagerabgang, Status „Abgeschlossen“).</li>
 </ul>
 <p>Eine Bestellung ohne Gewicht oder mit einem Fehler der DHL bleibt in ihrer Spalte. Die Meldung nennt sie mit Bestellnummer und Grund.</p>
+
+<div class="kasten warn">
+	<span class="titel">Antwort der DHL fehlt: Label gesperrt</span>
+	<p>Bevor das ERP die DHL fragt, legt es für das Paket einen Eintrag mit der Referenz <em>Bestellnummer-Paketnummer</em> an (zum Beispiel <em>1234-1</em>). Ein zweiter Klick, auch im Stapel, kommt daran nicht vorbei. Lehnt die DHL klar ab, ist der Eintrag wieder frei. Kommt keine oder keine lesbare Antwort (Zeitüberschreitung, Störung), steht in der Spalte <em>Antwort fehlt</em>: Die Sendung ist womöglich gebucht und ein neues Label gesperrt. Suche im DHL-Portal nach der angezeigten Referenz. Findest du eine Sendung, nimm sie von Hand wie üblich auf. Findest du keine, klicke <em>freigeben</em>.</p>
+</div>
 
 <h3>Versandmail mit Sendungsnummer</h3>
 <p>Nach <em>Versendet ✓</em> (einzeln oder im Stapel) bekommt der Kunde einmal eine Mail mit jeder Sendungsnummer und einem Link zur Sendungsverfolgung der DHL. Ohne Sendungsnummer geht keine Mail raus. In der Bestellung steht danach eine Notiz. Den Text änderst du unter den E-Mail-Vorlagen (Vorlage „Versandbestätigung mit Sendungsnummer“), abschalten kannst du sie in den Einstellungen bei der DHL („Nach ‚Versendet‘ eine Versandbestätigung … schicken“).</p>
@@ -6574,7 +6581,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.143.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.144.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

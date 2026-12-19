@@ -682,7 +682,7 @@ class RestApi {
 	 * @return WP_REST_Response
 	 */
 	public function versand( WP_REST_Request $request ) {
-		$data          = Screens::shipping();
+		$data          = Screens::shipping( (int) $request->get_param( 'page' ) ?: 1, (int) $request->get_param( 'per_page' ) ?: 100 );
 		$data['label'] = Access::can( 'verkauf.versand.etikett' );
 
 		return new WP_REST_Response( $data );

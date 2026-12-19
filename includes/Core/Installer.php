@@ -139,6 +139,9 @@ class Installer {
 	 * DB_VERSION 59: Tabelle article_images (Fotos je Artikel für die Galerie der Shop-Variante, siehe
 	 * Modules\Betrieb\ArticleImages); articles um shop_short und shop_description (Texte der Shop-Variante).
 	 *
+	 * DB_VERSION 78: shipping_labels um status (erzeugt/angefragt/unklar), status_info und ref_key (eindeutiger
+	 * Schlüssel Auftrag-Paketnummer, zugleich DHL-Referenz), siehe Modules\Betrieb\Dhl\DhlIdempotenz.
+	 *
 	 * DB_VERSION 62: shipping_labels um kosten_netto und kosten_info (berechnetes Porto je Label, siehe
 	 * Modules\Betrieb\Dhl\DhlCost).
 	 *
@@ -192,7 +195,7 @@ class Installer {
 	 * DB_VERSION 76: cart_tracking speichert Wiederherstellungsdaten und Mystery-Rabatt je Warenkorb.
 	 * DB_VERSION 77: article_revisions speichert die Kippwinkel der Projekt-3MF.
 	 */
-	const DB_VERSION = '77';
+	const DB_VERSION = '78';
 
 	/**
 	 * Aktivierungsroutine.
@@ -628,9 +631,13 @@ class Installer {
 			storniert TINYINT(1) NOT NULL DEFAULT 0,
 			kosten_netto DECIMAL(10,2) NULL,
 			kosten_info VARCHAR(255) NULL,
+			status VARCHAR(12) NOT NULL DEFAULT 'erzeugt',
+			status_info VARCHAR(255) NULL,
+			ref_key VARCHAR(40) NULL,
 			erstellt_am DATETIME NOT NULL,
 			storniert_am DATETIME NULL,
 			PRIMARY KEY  (id),
+			UNIQUE KEY ref_key (ref_key),
 			KEY order_id (order_id),
 			KEY shipment_no (shipment_no),
 			KEY storniert (storniert)
@@ -1179,7 +1186,7 @@ class Installer {
 			 SELECT DISTINCT l.order_id, l.shipment_no, '', '[]', NULL
 			 FROM {$l} l
 			 LEFT JOIN {$t} t ON t.order_id = l.order_id AND t.tracking_nummer = l.shipment_no
-			 WHERE l.storniert = 0 AND l.shipment_no <> '' AND t.id IS NULL"
+			 WHERE l.storniert = 0 AND l.status = 'erzeugt' AND l.shipment_no <> '' AND t.id IS NULL"
 		);
 	}
 

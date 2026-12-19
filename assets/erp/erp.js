@@ -2085,8 +2085,10 @@
 		var box = h('div');
 		el.view.appendChild(box);
 
+		var shipPage = 1;
+
 		function load() {
-			return api('versand').then(paint).catch(function (e) { box.textContent = ''; box.appendChild(h('div', { class: 'notice warn' }, e.message)); });
+			return api('versand?page=' + shipPage).then(paint).catch(function (e) { box.textContent = ''; box.appendChild(h('div', { class: 'notice warn' }, e.message)); });
 		}
 
 		var selected = new Set();
@@ -2134,6 +2136,17 @@
 		function paint(d) {
 			box.textContent = '';
 			if (d.dhl.sandbox) { box.appendChild(h('div', { class: 'notice warn', style: 'margin-bottom:12px' }, 'DHL-Sandbox aktiv: Die Labels sehen echt aus, sind aber keine gültige Frankierung.')); }
+
+			if (d.kpi && d.kpi.open > 0) {
+				box.appendChild(h('p', { class: 'muted', style: 'margin-bottom:12px' },
+					d.kpi.open + ' offen' + (d.kpi.oldest_ts ? ' · ältester wartet ' + d.kpi.oldest_days + ' Tage' : '') + (d.kpi.overdue ? ' · ' + d.kpi.overdue + ' überfällig' : '')));
+			}
+			if (d.paging && d.paging.pages > 1) {
+				box.appendChild(h('p', null,
+					h('button', { class: 'btn', type: 'button', disabled: shipPage <= 1 ? 'disabled' : null, onclick: function () { shipPage--; load(); } }, '‹ Zurück'),
+					' Seite ' + d.paging.page + ' von ' + d.paging.pages + ' ',
+					h('button', { class: 'btn', type: 'button', disabled: shipPage >= d.paging.pages ? 'disabled' : null, onclick: function () { shipPage++; load(); } }, 'Weiter ›')));
+			}
 
 			var board = h('div', { class: 'board ship-board', 'data-tour': 'versand-board' });
 			if (focus) { box.appendChild(h('a', { class: 'btn', href: '#/seite/versand' }, 'Alle Versandschritte')); }

@@ -7,6 +7,17 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.144.0] – 2026-12-19
+
+### Behoben: Mengenfehler im Bedarf
+- Der Sollbestand wurde gegen den Bestand gerechnet und danach wurde der Bestand noch einmal abgezogen; es fehlten Teile. Jetzt gilt je Artikel **und Farbe**: Auftragsbedarf = max(0, Aufträge − Bestand), Lagerbedarf = max(0, Soll − max(0, Bestand − Aufträge)), Netto = Brutto − geplant − laufend. Die Bedarfszeilen weisen Auftrags- und Lagermenge getrennt aus. Bestand einer Farbe deckt keine andere.
+
+### Behoben: Doppelte DHL-Sendung
+- Vor dem DHL-Aufruf legt das ERP einen Eintrag `angefragt` mit eindeutigem Schlüssel Bestellung-Paketnummer an (zugleich DHL-Referenz). Doppelklick und Stapel scheitern an diesem Schlüssel. Klare Ablehnung gibt den Eintrag frei; fehlende oder unlesbare Antwort setzt `unklar` und sperrt ein neues Label, bis der Versuch in der Versandliste freigegeben wird. Datenbank 78 (Spalten `status`, `status_info`, `ref_key`).
+
+### Behoben: Arbeitslisten ohne Stichprobe
+- Aufgaben „Bestellung bearbeiten“ und die Versandliste lasen nur die ersten 8 bzw. 100 Bestellungen. Jetzt laufen Zählung, Reihenfolge (älteste zuerst) und die Kennzahlen offen / ältester / überfällig über alle offenen Bestellungen; die Versandliste blättert seitenweise, Stapelaktionen erfassen alle.
+
 ## [0.143.0] – 2026-12-19
 
 ### Neu: Druckorientierung speichern
