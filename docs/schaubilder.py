@@ -431,6 +431,17 @@ sb('prod-nachproduktion', 'Nachproduktion: vom Bedarf zur automatischen Platte',
    du('Platte frei melden und drucken', 'wie bisher am Drucker'),
    hinweis='Zweimal rechnen plant nichts doppelt: was schon geplant ist oder läuft, wird abgezogen.')
 
+sb('prod-plattenfreigabe', 'Plattenfreigabe und Einbuchung',
+   du('Platte frei melden', 'nach dem Abräumen; ein zweiter Klick ändert nichts'),
+   erp('Freigabe anlegen', 'eine Freigabe je Drucker, noch unverbraucht'),
+   ext('Bridge holt den Job', 'der Claim verbraucht die Freigabe, ohne Freigabe kein Job'),
+   ext('Drucker druckt', 'Restzeit steht in der Arbeitsliste „Produktion“'),
+   warn('Fehlgeschlagen oder unklar?', 'Restbedarf wird neu gerechnet; unklar sperrt den Drucker bis „klären“'),
+   du('Abräumen: Gut und Ausschuss melden', 'je Plattenposition; nur Gutteile buchen den Zugang'),
+   erp('Zuteilung', 'wartende Aufträge nach Vorrang, Rest ins Lager; vollständige Aufträge werden pickbereit'),
+   hinweis='Eine Freigabe erlaubt genau einen Druck. Nach Abbruch vor dem Druckstart braucht es eine neue.')
+
+
 sb('vers-fehlteile', 'Fehlteile und Fehlmengen: der Auftrag wartet, dann wird er von selbst pickbereit',
    warn('Wartet auf Teile', 'Blockade zeigt Teil, Menge und erwartete Verfügbarkeit'),
    erp('Ware trifft ein', 'Druck gezählt · Montage fertig · Lieferung gebucht'),

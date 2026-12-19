@@ -1650,6 +1650,10 @@ class Workflow {
 
 		AuditLog::record( 'erp_platte_gemeldet', 'run', $run['id'], array( 'druckjobs' => $job_ids ) );
 
+		// Ausschuss und 0 gute Teile buchen nichts (kein Lagerereignis): Bedarf
+		// trotzdem neu rechnen, damit der Restbedarf einmal und ohne Doppelplanung entsteht.
+		\Lindenweg16\Modules\Betrieb\SupplyDemand::mark();
+
 		return array(
 			'ok'      => true,
 			'status'  => 200,

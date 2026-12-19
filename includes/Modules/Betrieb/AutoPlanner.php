@@ -41,14 +41,16 @@ class AutoPlanner {
 	/**
 	 * Druckstammdaten eines Artikels und die daraus folgenden Blockaden.
 	 *
-	 * @param int $article_id Artikel.
+	 * @param int    $article_id   Artikel.
+	 * @param string $demand_color Bedarfsfarbe; leer = Farbe der Revision.
 	 * @return array {facts, blockers, printers, revision}
 	 */
-	public static function master_data( $article_id ) {
+	public static function master_data( $article_id, $demand_color = '' ) {
 		$article  = ArticleRepository::find( (int) $article_id );
 		$revision = $article ? RevisionRepository::active_for_article( (int) $article_id ) : null;
 		$material = $revision ? strtoupper( (string) $revision['material'] ) : '';
 		$color    = $revision && isset( $revision['color'] ) ? (string) $revision['color'] : '';
+		$wanted   = '' !== (string) $demand_color ? (string) $demand_color : $color;
 		$printers = array();
 		$known    = 0;
 
@@ -67,7 +69,12 @@ class AutoPlanner {
 				continue;
 			}
 
-			$profile = SlicingProfileRepository::find_for( $material, (string) $printer->printer_model, $color );
+			// Zuerst das Profil der Bedarfsfarbe, sonst das der Revision.
+			$profile = SlicingProfileRepository::find_for( $material, (string) $printer->printer_model, $wanted );
+
+			if ( ! $profile && $wanted !== $color ) {
+				$profile = SlicingProfileRepository::find_for( $material, (string) $printer->printer_model, $color );
+			}
 
 			if ( $profile ) {
 				$printers[] = array(
@@ -153,6 +160,38 @@ class AutoPlanner {
 	}
 
 	/**
+	 * Netto-Bedarf je Artikel **und Farbe**. Eine Platte druckt ein Filament:
+	 * Der Bedarf in verschiedenen Farben wird nie auf einer Platte gemischt
+	 * (kein AMS-Mehrfarbdruck in den Druckstammdaten vorgesehen).
+	 *
+	 * @param array $rows     Zeilen aus SupplyDemand::all().
+	 * @param array $articles article_id => Artikelstamm.
+	 * @return array Liste {article_id, color, auftrag, lager}.
+	 */
+	public static function needs_by_color( array $rows, array $articles ) {
+		$out = array();
+
+		foreach ( $rows as $row ) {
+			$id = (int) $row['article_id'];
+
+			if ( $row['net'] <= 0.0005 || ! isset( $articles[ $id ] ) || 'druck' !== $articles[ $id ]['sourcing_type'] ) {
+				continue;
+			}
+
+			$key = $id . '|' . (string) $row['color'];
+
+			if ( ! isset( $out[ $key ] ) ) {
+				$out[ $key ] = array( 'article_id' => $id, 'color' => (string) $row['color'], 'auftrag' => 0.0, 'lager' => 0.0 );
+			}
+
+			$out[ $key ]['auftrag'] += $row['net_order'];
+			$out[ $key ]['lager']   += $row['net_stock'];
+		}
+
+		return array_values( $out );
+	}
+
+	/**
 	 * Planen: Platten für alles, was netto fehlt.
 	 *
 	 * @return array {released, held, blocked, message}
@@ -161,7 +200,7 @@ class AutoPlanner {
 		$out = array( 'released' => 0, 'held' => 0, 'blocked' => 0, 'message' => '' );
 
 		$articles = ArticleRepository::all_by_id();
-		$needs    = self::needs( SupplyDemand::all(), $articles );
+		$needs    = self::needs_by_color( SupplyDemand::all(), $articles );
 		$blocked  = array();
 
 		if ( ! $needs ) {
@@ -170,24 +209,32 @@ class AutoPlanner {
 			return $out;
 		}
 
-		// Je Drucker die Artikel sammeln, die dort laufen können.
+		// Je Drucker und Farbe die Artikel sammeln: eine Platte = ein Filament.
 		$by_printer = array();
 
-		foreach ( $needs as $article_id => $need ) {
-			$data = self::master_data( $article_id );
+		foreach ( $needs as $need ) {
+			$article_id = (int) $need['article_id'];
+			$data       = self::master_data( $article_id, $need['color'] );
 
 			if ( $data['blockers'] ) {
 				$blocked[ $article_id ] = $data['blockers'];
 				continue;
 			}
 
-			$by_printer[ $data['printers'][0]['printer_id'] ][ $article_id ] = $need;
+			$by_printer[ $data['printers'][0]['printer_id'] . '|' . $need['color'] ][ $article_id ] = array(
+				'auftrag' => $need['auftrag'],
+				'lager'   => $need['lager'],
+				'colors'  => array( $need['color'] ),
+			);
 		}
 
 		$cap   = (int) Workflow::settings()['auto_plan_cap'];
 		$slots = $cap > 0 ? max( 0, $cap - self::open_auto() ) : PHP_INT_MAX;
 
-		foreach ( $by_printer as $printer_id => $group ) {
+		foreach ( $by_printer as $group_key => $group ) {
+			$printer_id  = (string) substr( $group_key, 0, (int) strpos( $group_key, '|' ) );
+			$group_color = (string) substr( $group_key, (int) strpos( $group_key, '|' ) + 1 );
+
 			if ( $slots <= 0 ) {
 				$out['message'] = __( 'Obergrenze offener automatischer Platten erreicht.', 'lindenweg16' );
 				break;
@@ -261,7 +308,7 @@ class AutoPlanner {
 					(int) $run['id'],
 					array(
 						'origin' => 'auto',
-						'items'  => self::tag_items( (array) $run['items'], $by_id[ $plate_id ], $group ),
+						'items'  => self::tag_items( (array) $run['items'], $by_id[ $plate_id ], $group, $group_color ),
 					)
 				);
 
@@ -288,10 +335,11 @@ class AutoPlanner {
 	 *
 	 * @param array $items Positionen der Platte.
 	 * @param array $plate Verteilung aus ProductionAllocation::distribute().
-	 * @param array $group Netto-Bedarf der Artikel (mit Farben).
+	 * @param array  $group Netto-Bedarf der Artikel (mit Farben).
+	 * @param string $color Filamentfarbe der Platte (leer = Revisionsfarbe bleibt).
 	 * @return array
 	 */
-	public static function tag_items( array $items, array $plate, array $group ) {
+	public static function tag_items( array $items, array $plate, array $group, $color = '' ) {
 		$split = array();
 
 		foreach ( (array) $plate['items'] as $row ) {
@@ -310,6 +358,11 @@ class AutoPlanner {
 
 			// Bei mehreren Bedarfsfarben bleibt die Farbe offen; SupplyDemand::compute() verteilt dann nach Rest.
 			$items[ $i ]['stock_color'] = 1 === count( $colors ) ? (string) $colors[0] : '';
+
+			// Die Platte druckt in der Bedarfsfarbe (ein Filament je Platte).
+			if ( '' !== (string) $color ) {
+				$items[ $i ]['color'] = (string) $color;
+			}
 		}
 
 		return $items;

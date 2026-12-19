@@ -311,7 +311,7 @@ class ProductionAllocation {
 				return self::stage_row( 'abraeumen', 'Platte abräumen und Gutteile zählen' );
 			case 'failed':
 			case 'cancelled':
-				return self::stage_row( 'fehlgeschlagen', 'Restbedarf wird neu gerechnet' );
+				return self::stage_row( 'fehlgeschlagen', 'Restbedarf neu gerechnet – Platte abräumen und mit 0 gut melden' );
 		}
 
 		if ( 'druckt' === $run ) {

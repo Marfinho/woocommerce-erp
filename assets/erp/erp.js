@@ -713,7 +713,7 @@
 					return h('tr', { class: r.blockade ? 'late' : '' },
 						h('td', null, h('a', { href: r.href }, r.job), r.auto ? h('span', { class: 'muted small' }, ' · automatisch') : null),
 						h('td', null, r.prioritaet),
-						h('td', null, h('b', null, r.zustand || r.label), r.schritt ? ' · ' + r.schritt : ''),
+						h('td', null, h('b', null, r.zustand || r.label), r.schritt ? ' · ' + r.schritt : '', r.klaeren ? [' · ', h('a', { href: r.klaeren }, 'klären')] : null),
 						h('td', null, r.blockade),
 						h('td', null, r.termin));
 				}));

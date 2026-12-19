@@ -23,6 +23,8 @@ use Lindenweg16\Core\Scheduler;
 use Lindenweg16\Erp\RunFlow;
 use Lindenweg16\Erp\RunRepository;
 use Lindenweg16\Erp\Workflow;
+use Lindenweg16\Modules\Betrieb\Bambu\BambuJobRepository;
+use Lindenweg16\Modules\Betrieb\Nesting\PlateJobRepository;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -61,6 +63,23 @@ class SupplyDemand {
 	 * @var bool
 	 */
 	protected static $running = false;
+
+	/**
+	 * Ist der Druck dieser Platte laut Bridge fehlgeschlagen oder storniert?
+	 *
+	 * @param array $run Platte.
+	 * @return bool
+	 */
+	public static function print_failed( array $run ) {
+		if ( empty( $run['plate_job_id'] ) ) {
+			return false;
+		}
+
+		$plate = PlateJobRepository::find( (int) $run['plate_job_id'] );
+		$job   = $plate && ! empty( $plate->bambu_job_id ) ? BambuJobRepository::find( (int) $plate->bambu_job_id ) : null;
+
+		return $job && in_array( (string) $job->status, array( 'failed', 'cancelled' ), true );
+	}
 
 	/**
 	 * Hooks anmelden.
@@ -427,6 +446,14 @@ class SupplyDemand {
 
 		foreach ( RunRepository::active() as $run ) {
 			$laeuft = in_array( $run['status'], array( RunFlow::DRUCKT, RunFlow::ZU_MELDEN ), true );
+
+			// Ein fehlgeschlagener Druck liefert nichts mehr: Seine Menge zählt
+			// nicht als „in Arbeit“, der Restbedarf wird neu gerechnet. Die
+			// Platte bleibt bis zur Ist-Meldung (0 gut) offen; dabei bucht sie
+			// nichts doppelt.
+			if ( $laeuft && self::print_failed( $run ) ) {
+				continue;
+			}
 
 			foreach ( (array) $run['items'] as $item ) {
 				$color = isset( $item['stock_color'] ) ? (string) $item['stock_color'] : '';

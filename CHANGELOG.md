@@ -7,6 +7,18 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.149.0] – 2026-12-19
+
+### Neu: Plattenfreigabe und Einbuchung (Etappe 4)
+- **„Platte frei“ ist eine einmalige Freigabe.** Jede Meldung legt eine Freigabe je Drucker an (`lw16_bambu_bed_releases`); der Claim der Bridge verbraucht sie in einem bedingten UPDATE. Ohne unverbrauchte Freigabe gibt es keinen Job. Doppelklick, doppelter Claim und wiederholter Request verbrauchen nichts doppelt; endet ein Job vor dem gemeldeten Druckstart (Upload-Abbruch), wird die Freigabe nicht zurückgegeben. Das alte Feld `bed_clear` bleibt als abgeleitete Anzeige. Die Bridge selbst ist unverändert.
+- **Fehlgeschlagene Drucke** zählen nicht mehr als „in Arbeit“: der Restbedarf wird sofort neu gerechnet. Die Platte bleibt bis zur Ist-Meldung (0 gut) offen.
+- **Ist-Meldung** (Gut/Ausschuss je Position) stößt die Neuberechnung des Restbedarfs an, auch ohne gebuchte Gutteile. Danach verteilt die Zuteilung den Zugang an wartende Aufträge.
+- **Arbeitsliste „Produktion“:** Restzeit und Fortschritt beim Druck, „klären“ bei unklarem Ausgang, Hinweis bei fehlgeschlagenem Druck.
+- **Abnahmeunterlage** `docs/konzept/abnahme-produktion.md` für den ersten echten Druck auf `x1c_1`.
+
+### Behoben
+- **Farben getrennt:** Der Bedarf eines Artikels in mehreren Farben wird nicht mehr gemeinsam in der Farbe der Revision gedruckt. Je Drucker und Farbe entsteht eine eigene Platte (eine Platte = ein Filament).
+
 ## [0.148.0] – 2026-12-19
 
 ### Neu: Automatische Nachproduktion (Etappe 3)

@@ -518,6 +518,19 @@ class Schema {
 			UNIQUE KEY article_color (article_id, color)
 		) {$charset_collate};";
 
+		// „Platte frei“ als einmaliges Token (Etappe 4): eine Zeile je Meldung,
+		// verbraucht wird sie vom Claim der Bridge in einem bedingten UPDATE.
+		$t[] = "CREATE TABLE {$p}bambu_bed_releases (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			printer_id VARCHAR(50) NOT NULL,
+			created_at DATETIME NOT NULL,
+			consumed_by_job BIGINT UNSIGNED NULL,
+			consumed_at DATETIME NULL,
+			voided_at DATETIME NULL,
+			PRIMARY KEY  (id),
+			KEY printer_open (printer_id, consumed_by_job, voided_at)
+		) {$charset_collate};";
+
 		// Bedarfszeile je Artikel und Farbe: wird überschrieben, nie ergänzt (siehe SupplyDemand).
 		$t[] = "CREATE TABLE {$p}supply_demand (
 			article_id BIGINT UNSIGNED NOT NULL,

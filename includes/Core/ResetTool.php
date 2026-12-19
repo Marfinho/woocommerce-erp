@@ -153,6 +153,7 @@ class ResetTool {
 					// Dasselbe gilt für die Bambu-Warteschlange: reine
 					// Warteschlangen-Buchhaltung, kein Beleg.
 					'bambu_jobs',
+					'bambu_bed_releases',
 					// Angeordnete Platten und Slicing-Aufträge sind ebenfalls
 					// reine Warteschlangen-Buchhaltung, kein Beleg - die
 					// tatsächlichen Druckdateien/Ergebnisse hängen ohnehin

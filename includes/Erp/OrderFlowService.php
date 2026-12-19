@@ -399,17 +399,37 @@ class OrderFlowService {
 				$prio = '';
 			}
 
+			$schritt = (string) $stage['next'];
+			$klaeren = '';
+
+			// Druckstatus sichtbar: Restzeit beim Druck, „klären“ bei unklarem Ausgang.
+			if ( 'druckt' === $stage['state'] && $printer ) {
+				$live = \Lindenweg16\Modules\Betrieb\Bambu\BambuPrinterRepository::find_by_printer_id( $printer );
+
+				if ( $live && \Lindenweg16\Modules\Betrieb\Bambu\BambuPrinterRepository::is_online( $live ) && null !== $live->remaining_minutes ) {
+					$schritt .= ' · ' . sprintf(
+						/* translators: 1: Restzeit, 2: Fortschritt in Prozent. */
+						__( 'noch %1$s (%2$d %%)', 'lindenweg16' ),
+						RunFlow::duration( (int) $live->remaining_minutes ),
+						(int) $live->progress_percent
+					);
+				}
+			} elseif ( 'unklar' === $stage['state'] ) {
+				$klaeren = '#/produktion';
+			}
+
 			$rows[] = array(
 				'id'        => (int) $run['id'],
+				'klaeren'   => $klaeren,
 				'job'       => 'Platte ' . (int) $run['id'] . ( $names ? ' · ' . implode( ', ', array_slice( $names, 0, 2 ) ) : '' ),
 				'inhalt'    => implode( ', ', $names ),
 				'prioritaet' => $prio,
 				'zustand'   => $labels[ $stage['state'] ] ?? (string) $stage['state'],
 				'auto'      => isset( $run['origin'] ) && 'auto' === $run['origin'],
 				'label'     => $labels[ $stage['state'] ] ?? (string) $run['status'],
-				'schritt'   => (string) $stage['next'],
+				'schritt'   => $schritt,
 				'wer'       => $printer ? $printer : __( 'Werkstatt', 'lindenweg16' ),
-				'blockade'  => $stage['blocked'] ? ( '' !== $error ? $error : (string) $stage['next'] ) : '',
+				'blockade'  => $stage['blocked'] ? ( '' !== $error ? $error : $schritt ) : '',
 				'termin'    => $created ? wp_date( 'd.m.', $created ) : '',
 				'href'      => '#/platte/' . (int) $run['id'],
 			);
