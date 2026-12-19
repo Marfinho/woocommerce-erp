@@ -127,7 +127,7 @@ class StockRepository {
 		BetriebAudit::record( 'create', 'stock_movements', $id, null, $row, isset( $data['void_reason'] ) ? $data['void_reason'] : '' );
 
 		// Der Shop zieht nach (siehe WooStockSync).
-		do_action( 'lw16_betrieb_stock_booked', (int) $row['article_id'], $row['color'] );
+		do_action( 'lw16_betrieb_stock_booked', (int) $row['article_id'], $row['color'], (float) $row['qty'], (string) $row['location'] );
 
 		self::maybe_announce_replenished( (int) $row['article_id'], (float) $row['qty'] );
 

@@ -38,7 +38,7 @@ class Auftrag {
 			register_rest_route( $ns, '/erp/auftrag/(?P<id>\d+)/' . $pfad, array( 'methods' => 'POST', 'callback' => array( __CLASS__, $methode ), 'permission_callback' => $versand ) );
 		}
 
-		foreach ( array( 'uebernehmen', 'freigeben', 'vorziehen', 'montage' ) as $aktion ) {
+		foreach ( array( 'uebernehmen', 'freigeben', 'vorziehen', 'montage', 'fehlmenge', 'geklaert' ) as $aktion ) {
 			register_rest_route( $ns, '/erp/auftrag/(?P<id>\d+)/' . $aktion, array( 'methods' => 'POST', 'callback' => array( __CLASS__, $aktion ), 'permission_callback' => $versand ) );
 		}
 	}
@@ -138,6 +138,36 @@ class Auftrag {
 		$p     = (array) $request->get_json_params();
 
 		return is_wp_error( $order ) ? $order : self::answer( OrderFlowService::pull( $order, ! empty( $p['an'] ) ) );
+	}
+
+	/**
+	 * Fehlmenge beim Picken melden.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response|\WP_Error
+	 */
+	public static function fehlmenge( WP_REST_Request $request ) {
+		$order = self::order( $request );
+		$p     = (array) $request->get_json_params();
+		$ist   = array();
+
+		foreach ( (array) ( $p['ist'] ?? array() ) as $item => $qty ) {
+			$ist[ (int) $item ] = is_numeric( $qty ) ? (float) $qty : -1;
+		}
+
+		return is_wp_error( $order ) ? $order : self::answer( OrderShortage::report( $order, $ist, get_current_user_id() ) );
+	}
+
+	/**
+	 * Klärfall abschließen („Geklärt“, „Zurückgelegt“).
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response|\WP_Error
+	 */
+	public static function geklaert( WP_REST_Request $request ) {
+		$order = self::order( $request );
+
+		return is_wp_error( $order ) ? $order : self::answer( OrderFlowService::klaeren_loesen( $order, get_current_user_id() ) );
 	}
 
 	/**

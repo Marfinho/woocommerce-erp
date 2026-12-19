@@ -7,6 +7,18 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.147.0] – 2026-12-19
+
+### Neu: Fehlteile, Fehlmengen, Zuteilung und Storno (Etappe 2)
+- **Wartet auf Teile mit konkretem Bedarf:** Arbeitsliste und Akte nennen Teil, Farbe, Menge und die erwartete Verfügbarkeit – aus dem Plattenplan (Druck), dem Liefertermin offener Lieferantenbestellungen (Zukauf) oder offenen Fertigungsaufträgen (Montage). Ohne Quelle: „nicht eingeplant“. Mehrere Wartende teilen sich die Zugänge nach Vorrang (E6).
+- **Zukauf → Einkauf (E13):** Fehlende Zukaufartikel erscheinen unter „Bestellen“ mit „für Auftrag …“.
+- **Fehlmenge beim Picken:** Ist je Zeile melden; die fehlende Menge wird als Korrektur vom Lagerplatz gebucht (Bezug zur Bestellung), die Reservierung neu verteilt (andere Aufträge verlieren nichts), der Auftrag geht zurück auf pickbereit oder wartet auf Teile; der Restbedarf läuft in Planung und Einkauf. Regel „mindestens eine Zeile unter Soll“ aus dem Lager-Hub übernommen.
+- **Zuteilung beim Wareneingang:** Jede Zubuchung ins Lager (Ist-Meldung Druck, Fertigmeldung Montage, Wareneingang Einkauf) verteilt am Ende der Anfrage neu nach Vorrang; vollständig versorgte Aufträge werden von selbst pickbereit (Notiz in der Bestellung).
+- **Storno:** vor dem Picken Reservierung frei und Pickliste verfällt; nach dem Picken Klärfall mit der Aufgabe „Zurücklegen“ und Rückbuchung des Lagerabgangs. Geplante Platten bleiben und zählen als Lagermenge. „Geklärt“ / „Ware zurückgelegt“ schließt den Klärfall.
+- **Änderung nach Pickbeginn** (erste Position gescannt oder Auftrag übernommen) wird nie still umgeschrieben, sondern Klärfall; „Geklärt“ baut die Pickliste neu.
+- Neue Routen `auftrag/{id}/fehlmenge` und `auftrag/{id}/geklaert`; Hook `lw16_betrieb_stock_booked` trägt jetzt Menge und Ort mit.
+- Etikettendruck und Druck-Warteschlange unverändert.
+
 ## [0.146.0] – 2026-12-19
 
 ### Neu: Versand aus der Auftragsakte (Etappe 1b)

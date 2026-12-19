@@ -2262,6 +2262,20 @@
 				if (o.assigned_to && (o.assigned_me || can('verkauf.versand'))) {
 					flowCard.appendChild(h('button', { type: 'button', class: 'btn', onclick: act('freigeben', {}, 'Zurückgegeben') }, 'Zurückgeben'));
 				}
+				if (o.state === 'wartet_teile' && o.teile && o.teile.length) {
+					flowCard.appendChild(h('p', null, 'Dieser Auftrag wartet auf Teile. Nichts zu tun, bis sie eintreffen; dann wird er automatisch pickbereit.'));
+					var tt = h('tbody');
+					o.teile.forEach(function (t) {
+						tt.appendChild(h('tr', { class: t.quelle === 'keine' ? 'warn' : '' }, h('td', null, qty(t.missing) + ' × ' + t.name + (t.color ? ' ' + t.color : '')), h('td', null, t.text), h('td', { class: 'muted' }, t.label || '')));
+					});
+					flowCard.appendChild(h('table', { class: 'tbl' }, tt));
+				}
+				if (o.state === 'klaeren') {
+					flowCard.appendChild(h('div', { class: 'notice warn' }, o.klaeren || 'Unbezahlte Vorkasse abgelaufen'));
+					if (o.klaeren) {
+						flowCard.appendChild(h('button', { type: 'button', class: 'btn primary', onclick: act('geklaert', {}, 'Erledigt') }, o.state_label === 'Klären' && /zurücklegen/i.test(o.klaeren) ? 'Ware zurückgelegt' : 'Geklärt'));
+					}
+				}
 				if (o.state === 'montage') {
 					flowCard.appendChild(h('p', null, 'Montage und Prüfung vor dem Versand.'));
 					flowCard.appendChild(h('button', { type: 'button', class: 'btn primary', onclick: act('montage', { aktion: 'erledigt' }, 'Montage bestätigt') }, 'Montage/Prüfung erledigt'));
@@ -2312,10 +2326,26 @@
 					var pl = h('div', { class: 'card' }, h('h3', null, 'Pickliste'),
 						h('p', { class: 'muted small' }, 'Soll, gepickt und Rest je Position. Gescannt wird im Versand oder am Handy.'));
 					var tb = h('tbody');
+					var istFelder = {};
 					o.pickliste.forEach(function (z) {
-						tb.appendChild(h('tr', null, h('td', null, z.name), h('td', null, 'Soll ' + z.soll), h('td', null, 'gepickt ' + z.gepickt), h('td', null, z.fertig ? 'fertig' : 'Rest ' + z.rest)));
+						var cells = [h('td', null, z.name), h('td', null, 'Soll ' + z.soll), h('td', null, 'gepickt ' + z.gepickt), h('td', null, z.fertig ? 'fertig' : 'Rest ' + z.rest)];
+						if (o.can_fehlmenge) {
+							istFelder[z.id] = h('input', { type: 'number', min: '0', max: String(z.soll), value: String(z.soll), style: 'width:4.5em', title: 'Gefunden (Ist)' });
+							cells.push(h('td', null, h('label', { class: 'small' }, 'Ist ', istFelder[z.id])));
+						}
+						tb.appendChild(h('tr', null, cells));
 					});
 					pl.appendChild(h('table', { class: 'tbl' }, tb));
+					if (o.can_fehlmenge) {
+						pl.appendChild(h('button', { type: 'button', class: 'btn', onclick: function (e) {
+							var ist = {};
+							o.pickliste.forEach(function (z) { ist[z.id] = parseFloat(istFelder[z.id].value); });
+							e.currentTarget.disabled = true;
+							api('auftrag/' + id + '/fehlmenge', { method: 'POST', body: { ist: ist } })
+								.then(function (r) { toast(r.message); load(); })
+								.catch(function (error) { e.target.disabled = false; toast(error.message, true); });
+						} }, 'Fehlmenge melden (Ist kleiner als Soll)'));
+					}
 					box.appendChild(pl);
 				}
 			}
@@ -2565,7 +2595,7 @@
 			return h('div', { class: 'row-card ship' },
 				h('div', { class: 'row-main' },
 					h('b', null, o.label),
-					h('small', null, o.kind + ' · Bestand ' + num(o.stock) + ' ' + o.unit + (o.coverage === null ? '' : ' · reicht noch ' + Math.floor(o.coverage) + ' Tage (Grenze ' + o.threshold + ')'))
+					h('small', null, o.kind + ' · Bestand ' + num(o.stock) + ' ' + o.unit + (o.coverage === null ? '' : ' · reicht noch ' + Math.floor(o.coverage) + ' Tage (Grenze ' + o.threshold + ')') + (o.bezug ? ' · ' + o.bezug : ''))
 				),
 				orderForm(o, load)
 			);

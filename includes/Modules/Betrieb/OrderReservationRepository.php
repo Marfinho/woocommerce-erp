@@ -211,4 +211,41 @@ class OrderReservationRepository {
 
 		return $out;
 	}
+
+	/**
+	 * Fehlende Mengen aller Aufträge (Teilebedarf der wartenden Aufträge).
+	 *
+	 * @return array Auftrag => Liste {article_id, color, missing}.
+	 */
+	public static function missing_all() {
+		global $wpdb;
+
+		$table = self::table();
+		$rows  = (array) $wpdb->get_results( "SELECT order_id, article_id, color, qty_needed - qty_reserved AS missing FROM {$table} WHERE qty_reserved + 0.0005 < qty_needed ORDER BY order_id, article_id", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$out   = array();
+
+		foreach ( $rows as $row ) {
+			$out[ (int) $row['order_id'] ][] = array( 'article_id' => (int) $row['article_id'], 'color' => (string) $row['color'], 'missing' => round( (float) $row['missing'], 3 ) );
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Aufträge, bei denen etwas fehlt, mit Zahl der Zeilen.
+	 *
+	 * @return array Auftrag => Anzahl Zeilen mit Fehlmenge.
+	 */
+	public static function waiting_orders() {
+		global $wpdb;
+
+		$table = self::table();
+		$out   = array();
+
+		foreach ( (array) $wpdb->get_results( "SELECT order_id, COUNT(*) AS n FROM {$table} WHERE qty_reserved + 0.0005 < qty_needed GROUP BY order_id", ARRAY_A ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$out[ (int) $row['order_id'] ] = (int) $row['n'];
+		}
+
+		return $out;
+	}
 }

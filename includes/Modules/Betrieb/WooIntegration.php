@@ -52,6 +52,7 @@ class WooIntegration {
 		add_action( 'woocommerce_order_status_changed', array( $this, 'refresh_reservations' ), 40, 0 );
 		add_action( 'woocommerce_saved_order_items', array( $this, 'items_changed' ), 20, 1 );
 		( new OrderPicking() )->register();
+		OrderIntake::register();
 		add_action( 'woocommerce_order_status_cancelled', array( $this, 'reverse_stock' ), 30, 1 );
 		add_action( 'woocommerce_order_status_refunded', array( $this, 'reverse_stock' ), 30, 1 );
 
@@ -537,8 +538,12 @@ class WooIntegration {
 		}
 
 		try {
-			if ( $order->get_meta( self::META_BOOKED ) || 'kommissioniert' === $order->get_status() ) {
-				\Lindenweg16\Modules\Betrieb\OrderFlowRepository::update( (int) $order_id, array( 'klaeren' => __( 'Positionen nach Pickbeginn geändert', 'lindenweg16' ) ) );
+			$flow    = OrderFlowRepository::get( (int) $order_id );
+			$started = (int) $flow['assigned_to'] > 0 || (bool) OrderPicking::scans( $order );
+
+			// Nach Pickbeginn nie still umschreiben (E2): Klärfall. Die Klärung baut die Pickliste neu.
+			if ( $order->get_meta( self::META_BOOKED ) || 'kommissioniert' === $order->get_status() || $started ) {
+				OrderFlowRepository::update( (int) $order_id, array( 'klaeren' => __( 'Positionen nach Pickbeginn geändert', 'lindenweg16' ) ) );
 				return;
 			}
 

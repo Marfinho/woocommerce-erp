@@ -170,6 +170,22 @@ class OrderFlowService {
 			++$page;
 		} while ( count( $batch ) >= 100 && $page <= 100 );
 
+		// Stornierte Aufträge mit Klärfall („Zurücklegen“) bleiben in der Liste, bis sie erledigt sind.
+		$klaeren = OrderFlowRepository::klaeren_ids();
+
+		if ( $klaeren ) {
+			$orders = array_merge(
+				$orders,
+				(array) wc_get_orders(
+					array(
+						'include' => $klaeren,
+						'status'  => array( 'cancelled', 'refunded' ),
+						'limit'   => 100,
+					)
+				)
+			);
+		}
+
 		return $orders;
 	}
 
@@ -182,7 +198,7 @@ class OrderFlowService {
 		$orders  = self::open_orders();
 		$loaded  = self::load( $orders );
 		$meta    = OrderFlow::meta();
-		$missing = OrderReservationRepository::missing( array_keys( $loaded ) );
+		$teile   = self::teilebedarf();
 		$ctx     = \Lindenweg16\Modules\Betrieb\OrderLines::cached_context();
 		$now     = time();
 		$limit   = self::overdue_days() * 86400;
@@ -203,9 +219,9 @@ class OrderFlowService {
 			$user    = (int) $loaded[ $id ]['facts']['assigned_to'] ? get_userdata( (int) $loaded[ $id ]['facts']['assigned_to'] ) : null;
 			$block   = array();
 
-			foreach ( array_slice( $missing[ $id ] ?? array(), 0, 3 ) as $m ) {
+			foreach ( array_slice( $teile[ $id ] ?? array(), 0, 3 ) as $m ) {
 				$name    = $ctx['articles'][ $m['article_id'] ]['name'] ?? ( '#' . $m['article_id'] );
-				$block[] = rtrim( OrderFlowService::qty( $m['missing'] ) . ' × ' . $name . ( '' !== $m['color'] ? ' ' . $m['color'] : '' ) );
+				$block[] = rtrim( self::qty( $m['missing'] ) . ' × ' . $name . ( '' !== $m['color'] ? ' ' . $m['color'] : '' ) ) . ': ' . $m['text'];
 			}
 
 			$blockade = self::blockade( $state, $block, $loaded[ $id ]['flow'] );
@@ -243,6 +259,68 @@ class OrderFlowService {
 			'total'   => count( $rows ),
 			'overdue' => $overdue,
 		);
+	}
+
+	/**
+	 * Teilebedarf aller wartenden Aufträge mit erwarteter Verfügbarkeit.
+	 *
+	 * Alle Wartenden zusammen, weil sie sich die Zugänge nach Vorrang teilen.
+	 *
+	 * @return array Auftrag => Liste {article_id, color, missing, quelle, ts, label, text}.
+	 */
+	public static function teilebedarf() {
+		$missing = OrderReservationRepository::missing_all();
+
+		if ( ! $missing ) {
+			return array();
+		}
+
+		$ids    = array_keys( $missing );
+		$unpaid = function_exists( 'wc_get_orders' )
+			? array_map( 'intval', (array) wc_get_orders( array( 'include' => $ids, 'status' => array( 'on-hold' ), 'return' => 'ids', 'limit' => -1 ) ) )
+			: array();
+
+		return OrderSupply::for_orders( $missing, OrderSupply::rank( $ids, OrderFlowRepository::pulled_ids(), $unpaid ) );
+	}
+
+	/**
+	 * Klärfall abschließen („Geklärt“, bei Storno „Zurückgelegt“).
+	 *
+	 * Ein Storno ist damit erledigt. Eine Änderung nach Pickbeginn baut die
+	 * Pickliste aus den neuen Positionen neu, solange noch nichts gebucht ist.
+	 *
+	 * @param \WC_Order $order   Auftrag.
+	 * @param int       $user_id Person.
+	 * @return array {ok, message}
+	 */
+	public static function klaeren_loesen( $order, $user_id ) {
+		$id   = (int) $order->get_id();
+		$flow = OrderFlowRepository::get( $id );
+
+		if ( '' === (string) $flow['klaeren'] ) {
+			return array( 'ok' => false, 'message' => __( 'Hier gibt es nichts zu klären.', 'lindenweg16' ) );
+		}
+
+		$open = in_array( $order->get_status(), array( 'processing', 'on-hold' ), true );
+
+		if ( $open && ! $order->get_meta( \Lindenweg16\Modules\Betrieb\WooIntegration::META_BOOKED ) ) {
+			\Lindenweg16\Modules\Betrieb\OrderLineRepository::capture( $order );
+			OrderPicking::save_scans( $order, array() );
+		}
+
+		OrderFlowRepository::update( $id, array( 'klaeren' => '', 'assigned_to' => null, 'assigned_at' => null ) );
+
+		if ( $open ) {
+			try {
+				OrderAllocation::refresh();
+			} catch ( \Throwable $e ) {
+				\Lindenweg16\Core\Log::error( 'lager', 'Reservierung nach Klärung fehlgeschlagen: ' . $e->getMessage() );
+			}
+		}
+
+		\Lindenweg16\Core\AuditLog::record( 'erp_klaerfall_erledigt', 'order', $id, array( 'grund' => (string) $flow['klaeren'], 'user' => (int) $user_id ) );
+
+		return array( 'ok' => true, 'message' => $open ? __( 'Geklärt. Die Pickliste ist neu aus den aktuellen Positionen.', 'lindenweg16' ) : __( 'Erledigt: Ware zurückgelegt.', 'lindenweg16' ) );
 	}
 
 	/**
@@ -311,7 +389,7 @@ class OrderFlowService {
 	public static function blockade( $state, array $parts, array $flow ) {
 		switch ( $state ) {
 			case OrderFlow::WARTET_TEILE:
-				return $parts ? implode( ', ', $parts ) . ' fehlt' : __( 'Teile fehlen', 'lindenweg16' );
+				return $parts ? implode( '; ', $parts ) : __( 'Teile fehlen', 'lindenweg16' );
 			case OrderFlow::WARTET_ZAHLUNG:
 				return __( 'Zahlung', 'lindenweg16' );
 			case OrderFlow::LABEL_FEHLER:
