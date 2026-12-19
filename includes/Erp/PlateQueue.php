@@ -21,6 +21,7 @@ defined( 'ABSPATH' ) || exit;
 
 use Lindenweg16\Modules\Betrieb\DemandPlanner;
 use Lindenweg16\Modules\Betrieb\ModelFile;
+use Lindenweg16\Modules\Betrieb\ProductionAllocation;
 use Lindenweg16\Modules\Betrieb\Bambu\BambuJobRepository;
 use Lindenweg16\Modules\Betrieb\Bambu\BambuPrinterRepository;
 
@@ -180,16 +181,9 @@ class PlateQueue {
 		foreach ( $jobs as $job ) {
 			$run      = ! empty( $job->plate_job_id ) ? RunRepository::find_by_plate( (int) $job->plate_job_id ) : null;
 			$duration = self::job_minutes( $job, $run );
-			$order    = false;
-
-			if ( $run ) {
-				foreach ( (array) $run['items'] as $item ) {
-					if ( isset( $item['article_id'] ) && isset( $orders[ (int) $item['article_id'] ] ) ) {
-						$order = true;
-						break;
-					}
-				}
-			}
+			// Priorität „gibt Kunden frei“: Platten mit Auftragsmenge (automatisch
+			// geplant) oder mit einem Artikel, den offene Aufträge brauchen.
+			$order = $run ? ProductionAllocation::is_order_plate( (array) $run['items'], $orders ) : false;
 
 			$plates[] = array(
 				'id'      => (int) $job->id,

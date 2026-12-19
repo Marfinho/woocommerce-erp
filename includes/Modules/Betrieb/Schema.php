@@ -510,11 +510,30 @@ class Schema {
 			article_id BIGINT UNSIGNED NOT NULL,
 			color VARCHAR(50) NOT NULL DEFAULT '',
 			target_qty DECIMAL(10,3) NOT NULL DEFAULT 0,
+			min_qty DECIMAL(10,3) NOT NULL DEFAULT 0,
 			created_at DATETIME NOT NULL,
 			updated_at DATETIME NULL,
 			created_by BIGINT UNSIGNED NULL,
 			PRIMARY KEY  (id),
 			UNIQUE KEY article_color (article_id, color)
+		) {$charset_collate};";
+
+		// Bedarfszeile je Artikel und Farbe: wird überschrieben, nie ergänzt (siehe SupplyDemand).
+		$t[] = "CREATE TABLE {$p}supply_demand (
+			article_id BIGINT UNSIGNED NOT NULL,
+			color VARCHAR(50) NOT NULL DEFAULT '',
+			stock_qty DECIMAL(10,3) NOT NULL DEFAULT 0,
+			order_need DECIMAL(10,3) NOT NULL DEFAULT 0,
+			stock_need DECIMAL(10,3) NOT NULL DEFAULT 0,
+			gross DECIMAL(10,3) NOT NULL DEFAULT 0,
+			planned DECIMAL(10,3) NOT NULL DEFAULT 0,
+			running DECIMAL(10,3) NOT NULL DEFAULT 0,
+			net DECIMAL(10,3) NOT NULL DEFAULT 0,
+			net_order DECIMAL(10,3) NOT NULL DEFAULT 0,
+			net_stock DECIMAL(10,3) NOT NULL DEFAULT 0,
+			updated_at DATETIME NOT NULL,
+			PRIMARY KEY  (article_id, color),
+			KEY net (net)
 		) {$charset_collate};";
 
 		$t[] = "CREATE TABLE {$p}supplies (

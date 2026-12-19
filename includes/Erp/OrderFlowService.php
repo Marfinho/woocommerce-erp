@@ -324,38 +324,157 @@ class OrderFlowService {
 	}
 
 	/**
-	 * Arbeitsliste „Produktion“: offene Platten mit nächstem Schritt.
+	 * Arbeitsliste „Produktion“: offene Platten mit Inhalt, Priorität, Zustand,
+	 * nächstem Schritt und Blockade; dazu Artikel, die nicht geplant werden
+	 * können, weil Druckstammdaten fehlen.
 	 *
 	 * @return array {rows, total}
 	 */
 	public static function worklist_production() {
-		$rows = array();
+		$rows   = array();
+		$runs   = RunRepository::active();
+		$labels = array(
+			'geplant'        => __( 'geplant', 'lindenweg16' ),
+			'slicing'        => __( 'slicing', 'lindenweg16' ),
+			'slice_fehler'   => __( 'Slice-Fehler', 'lindenweg16' ),
+			'bereit'         => __( 'bereit', 'lindenweg16' ),
+			'druckt'         => __( 'druckt', 'lindenweg16' ),
+			'unklar'         => __( 'unklar', 'lindenweg16' ),
+			'fehlgeschlagen' => __( 'fehlgeschlagen', 'lindenweg16' ),
+			'abraeumen'      => __( 'abräumen', 'lindenweg16' ),
+			'fertig'         => __( 'fertig', 'lindenweg16' ),
+		);
 
-		foreach ( RunRepository::active() as $run ) {
-			$primary = RunFlow::primary( (string) $run['status'] );
-			$labels  = RunFlow::statuses();
+		$plate_ids = array_values( array_filter( array_map( static function ( $run ) {
+			return (int) $run['plate_job_id'];
+		}, $runs ) ) );
+		$slicing   = \Lindenweg16\Modules\Betrieb\Nesting\SlicingJobRepository::latest_for_plates( $plate_ids );
+		$jobs      = self::bambu_status_by_plate( $plate_ids );
+		$waiting   = \Lindenweg16\Modules\Betrieb\OrderReservationRepository::missing_all();
+		$articles  = array();
+
+		foreach ( $runs as $run ) {
 			$printer = ! empty( $run['bambu_printer'] ) ? (string) $run['bambu_printer'] : '';
 			$names   = array();
+			$orders  = array();
+			$for_cu  = 0.0;
+			$for_st  = 0.0;
+			$pid     = (int) $run['plate_job_id'];
 
 			foreach ( (array) $run['items'] as $line ) {
 				$names[] = trim( ( isset( $line['qty'] ) ? self::qty( $line['qty'] ) . ' × ' : '' ) . ( $line['name'] ?? ( '#' . ( $line['article_id'] ?? '' ) ) ) );
+				$for_cu += isset( $line['auftrag'] ) ? (float) $line['auftrag'] : 0.0;
+				$for_st += isset( $line['lager'] ) ? (float) $line['lager'] : 0.0;
+
+				if ( ! empty( $line['auftrag'] ) ) {
+					foreach ( $waiting as $order_id => $missing ) {
+						foreach ( $missing as $m ) {
+							if ( (int) $m['article_id'] === (int) $line['article_id'] ) {
+								$orders[ (int) $order_id ] = true;
+							}
+						}
+					}
+				}
 			}
 
+			$plate   = $pid ? \Lindenweg16\Modules\Betrieb\Nesting\PlateJobRepository::find( $pid ) : null;
+			$slice   = isset( $slicing[ $pid ] ) ? $slicing[ $pid ] : null;
+			$error   = $slice && 'failed' === $slice->status && ! empty( $slice->error_message ) ? (string) $slice->error_message : '';
+			$stage   = \Lindenweg16\Modules\Betrieb\ProductionAllocation::stage(
+				(string) $run['status'],
+				$plate ? (string) $plate->status : '',
+				isset( $jobs[ $pid ] ) ? $jobs[ $pid ] : null,
+				$error
+			);
 			$created = ! empty( $run['created_at'] ) ? strtotime( (string) $run['created_at'] . ' UTC' ) : 0;
 
+			if ( $for_cu > 0 ) {
+				$ids  = array_slice( array_keys( $orders ), 0, 3 );
+				$prio = $ids
+					? sprintf( /* translators: %s: Bestellnummern. */ __( 'gibt %s frei', 'lindenweg16' ), '#' . implode( ', #', $ids ) )
+					: __( 'gibt Kunden frei', 'lindenweg16' );
+			} elseif ( $for_st > 0 ) {
+				$prio = __( 'füllt auf', 'lindenweg16' );
+			} else {
+				$prio = '';
+			}
+
 			$rows[] = array(
-				'id'       => (int) $run['id'],
-				'job'      => 'Platte ' . (int) $run['id'] . ( $names ? ' · ' . implode( ', ', array_slice( $names, 0, 2 ) ) : '' ),
-				'label'    => $labels[ $run['status'] ] ?? (string) $run['status'],
-				'schritt'  => $primary ? (string) $primary['label'] : ( RunFlow::DRUCKT === $run['status'] ? __( 'Druck läuft', 'lindenweg16' ) : '' ),
-				'wer'      => $printer ? $printer : __( 'Werkstatt', 'lindenweg16' ),
-				'blockade' => '',
-				'termin'   => $created ? wp_date( 'd.m.', $created ) : '',
-				'href'     => '#/platte/' . (int) $run['id'],
+				'id'        => (int) $run['id'],
+				'job'       => 'Platte ' . (int) $run['id'] . ( $names ? ' · ' . implode( ', ', array_slice( $names, 0, 2 ) ) : '' ),
+				'inhalt'    => implode( ', ', $names ),
+				'prioritaet' => $prio,
+				'zustand'   => $labels[ $stage['state'] ] ?? (string) $stage['state'],
+				'auto'      => isset( $run['origin'] ) && 'auto' === $run['origin'],
+				'label'     => $labels[ $stage['state'] ] ?? (string) $run['status'],
+				'schritt'   => (string) $stage['next'],
+				'wer'       => $printer ? $printer : __( 'Werkstatt', 'lindenweg16' ),
+				'blockade'  => $stage['blocked'] ? ( '' !== $error ? $error : (string) $stage['next'] ) : '',
+				'termin'    => $created ? wp_date( 'd.m.', $created ) : '',
+				'href'      => '#/platte/' . (int) $run['id'],
+			);
+		}
+
+		foreach ( \Lindenweg16\Modules\Betrieb\AutoPlanner::blockers() as $article_id => $problems ) {
+			$article = \Lindenweg16\Modules\Betrieb\ArticleRepository::find( (int) $article_id );
+
+			if ( ! $article || ! $problems ) {
+				continue;
+			}
+
+			$rows[] = array(
+				'id'         => 0,
+				'job'        => sprintf( /* translators: %s: Artikel. */ __( 'Nicht planbar: %s', 'lindenweg16' ), trim( $article['sku'] . ' ' . $article['name'] ) ),
+				'inhalt'     => '',
+				'prioritaet' => '',
+				'zustand'    => __( 'blockiert', 'lindenweg16' ),
+				'auto'       => true,
+				'label'      => __( 'blockiert', 'lindenweg16' ),
+				'schritt'    => __( 'Druckstammdaten in der Produktakte ergänzen', 'lindenweg16' ),
+				'wer'        => __( 'Person', 'lindenweg16' ),
+				'blockade'   => implode( ' ', array_map( static function ( $p ) {
+					return (string) $p['text'];
+				}, $problems ) ),
+				'termin'     => '',
+				'href'       => '#/produkt/' . (int) $article_id,
 			);
 		}
 
 		return array( 'rows' => $rows, 'total' => count( $rows ) );
+	}
+
+	/**
+	 * Status des jüngsten Bambu-Auftrags je Platte.
+	 *
+	 * @param int[] $plate_ids Plattendateien.
+	 * @return array Platte => Status.
+	 */
+	protected static function bambu_status_by_plate( array $plate_ids ) {
+		global $wpdb;
+
+		$ids = array_values( array_unique( array_filter( array_map( 'intval', $plate_ids ) ) ) );
+
+		if ( ! $ids ) {
+			return array();
+		}
+
+		$table = \Lindenweg16\Modules\Betrieb\Bambu\BambuJobRepository::table();
+		$rows  = (array) $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT plate_job_id, status FROM {$table} WHERE plate_job_id IN (" . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') ORDER BY id DESC', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$ids
+			),
+			ARRAY_A
+		);
+		$out   = array();
+
+		foreach ( $rows as $row ) {
+			if ( ! isset( $out[ (int) $row['plate_job_id'] ] ) ) {
+				$out[ (int) $row['plate_job_id'] ] = (string) $row['status'];
+			}
+		}
+
+		return $out;
 	}
 
 	/**

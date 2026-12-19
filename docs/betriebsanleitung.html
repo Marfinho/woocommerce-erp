@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.147.0">
+<meta name="anleitung-stand" content="0.148.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.147.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.148.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.147.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.148.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -282,26 +282,27 @@ svg.sv{display:block;width:100%;height:auto}
 		<li><a href="#prod-anmelden"><span class="nr">A.1</span> Anmelden und die Oberfläche finden</a></li>
 		<li><a href="#prod-heute"><span class="nr">A.2</span> Heute: der Blick am Morgen</a></li>
 		<li><a href="#prod-workflow"><span class="nr">A.3</span> Workflow: vom Bedarf zur Platte zum Bestand</a></li>
-		<li><a href="#prod-bedarf"><span class="nr">A.4</span> Bedarf: was heute entstehen muss</a></li>
-		<li><a href="#prod-auftrag"><span class="nr">A.5</span> Fertigungsaufträge: Sets montieren und Aufträge anlegen</a></li>
-		<li><a href="#prod-drucken"><span class="nr">A.6</span> Druckjournal: einen Druck nachtragen</a></li>
-		<li><a href="#prod-handy"><span class="nr">A.7</span> Am Drucker mit dem Handy buchen</a></li>
-		<li><a href="#prod-montage"><span class="nr">A.8</span> Montieren und fertigmelden</a></li>
-		<li><a href="#prod-material"><span class="nr">A.9</span> Material: Filament und Kleinteile</a></li>
-		<li><a href="#prod-drucker"><span class="nr">A.10</span> Drucker und Wartung</a></li>
-		<li><a href="#prod-bambu"><span class="nr">A.11</span> Bambu-Lab-Drucker und Druckfarm</a></li>
-		<li><a href="#prod-artikel"><span class="nr">A.12</span> Produkte: Stammdaten, Revisionen und Stückliste</a></li>
-		<li><a href="#prod-lager"><span class="nr">A.13</span> Lager: Bestand und Korrekturen</a></li>
-		<li><a href="#prod-setlager"><span class="nr">A.14</span> Sets: aus Modulen oder mit eigenem Bestand</a></li>
-		<li><a href="#prod-inventur"><span class="nr">A.15</span> Inventur und Bestandswert</a></li>
-		<li><a href="#prod-einkauf"><span class="nr">A.16</span> Einkauf: Nachbestellen, Bestellscheine, Wareneingang</a></li>
-		<li><a href="#prod-qualitaet"><span class="nr">A.17</span> Qualität: Chargen und Rückverfolgung</a></li>
-		<li><a href="#prod-kapazitaet"><span class="nr">A.18</span> Kapazität und Soll gegen Ist: schaffe ich das?</a></li>
-		<li><a href="#prod-tagesplan"><span class="nr">A.19</span> Tagesplan und Nachtschicht</a></li>
-		<li><a href="#prod-reihenfolge"><span class="nr">A.20</span> Reihenfolge der Druck-Warteschlange</a></li>
-		<li><a href="#prod-kalender"><span class="nr">A.21</span> Kalender: To-dos, Wiedervorlagen und Druckplatten</a></li>
-		<li><a href="#prod-fehler"><span class="nr">A.22</span> Wenn etwas nicht geht</a></li>
-		<li><a href="#prod-spickzettel"><span class="nr">A.23</span> Spickzettel für den Tag</a></li>
+		<li><a href="#prod-nachproduktion"><span class="nr">A.4</span> Nachproduktion: Mindestbestand, Bedarf und automatische Platten</a></li>
+		<li><a href="#prod-bedarf"><span class="nr">A.5</span> Bedarf: was heute entstehen muss</a></li>
+		<li><a href="#prod-auftrag"><span class="nr">A.6</span> Fertigungsaufträge: Sets montieren und Aufträge anlegen</a></li>
+		<li><a href="#prod-drucken"><span class="nr">A.7</span> Druckjournal: einen Druck nachtragen</a></li>
+		<li><a href="#prod-handy"><span class="nr">A.8</span> Am Drucker mit dem Handy buchen</a></li>
+		<li><a href="#prod-montage"><span class="nr">A.9</span> Montieren und fertigmelden</a></li>
+		<li><a href="#prod-material"><span class="nr">A.10</span> Material: Filament und Kleinteile</a></li>
+		<li><a href="#prod-drucker"><span class="nr">A.11</span> Drucker und Wartung</a></li>
+		<li><a href="#prod-bambu"><span class="nr">A.12</span> Bambu-Lab-Drucker und Druckfarm</a></li>
+		<li><a href="#prod-artikel"><span class="nr">A.13</span> Produkte: Stammdaten, Revisionen und Stückliste</a></li>
+		<li><a href="#prod-lager"><span class="nr">A.14</span> Lager: Bestand und Korrekturen</a></li>
+		<li><a href="#prod-setlager"><span class="nr">A.15</span> Sets: aus Modulen oder mit eigenem Bestand</a></li>
+		<li><a href="#prod-inventur"><span class="nr">A.16</span> Inventur und Bestandswert</a></li>
+		<li><a href="#prod-einkauf"><span class="nr">A.17</span> Einkauf: Nachbestellen, Bestellscheine, Wareneingang</a></li>
+		<li><a href="#prod-qualitaet"><span class="nr">A.18</span> Qualität: Chargen und Rückverfolgung</a></li>
+		<li><a href="#prod-kapazitaet"><span class="nr">A.19</span> Kapazität und Soll gegen Ist: schaffe ich das?</a></li>
+		<li><a href="#prod-tagesplan"><span class="nr">A.20</span> Tagesplan und Nachtschicht</a></li>
+		<li><a href="#prod-reihenfolge"><span class="nr">A.21</span> Reihenfolge der Druck-Warteschlange</a></li>
+		<li><a href="#prod-kalender"><span class="nr">A.22</span> Kalender: To-dos, Wiedervorlagen und Druckplatten</a></li>
+		<li><a href="#prod-fehler"><span class="nr">A.23</span> Wenn etwas nicht geht</a></li>
+		<li><a href="#prod-spickzettel"><span class="nr">A.24</span> Spickzettel für den Tag</a></li>
 	</ol>
 	<p class="teilkopf"><a href="#teil-versand">Teil B – Versand</a> <span class="fuer">Für den Packtisch</span></p>
 	<ol class="flach">
@@ -1004,7 +1005,53 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Neben <em>Workflow</em> gibt es unter <span class="weg">Produktion → Plan und Board → Produktion</span> die ältere Produktionsplanung mit Druckaufträgen des Produktionsmoduls. Für die tägliche Arbeit brauchst du sie nicht; der Workflow ersetzt sie.</p>
 </div>
 
-<h2 id="prod-bedarf"><span class="nr">A.4</span> Bedarf: was heute entstehen muss</h2>
+<h2 id="prod-nachproduktion"><span class="nr">A.4</span> Nachproduktion: Mindestbestand, Bedarf und automatische Platten</h2>
+
+<p><span class="weg">Lager → Bestand → Soll · Heute → Arbeitslisten → Produktion · Produkte → Produktakte</span></p>
+<!-- schaubild:prod-nachproduktion -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Nachproduktion: vom Bedarf zur automatischen Platte">
+<div class="sb-kopf">Schaubild · Nachproduktion: vom Bedarf zur automatischen Platte</div>
+<ol class="fluss c3">
+	<li class="erp"><b>Bestand oder Auftrag ändert sich</b><span>Neuberechnung am Ende der Anfrage und stündlich</span></li>
+	<li class="erp"><b>Bedarfszeile je Artikel und Farbe</b><span>Auftragsmenge + Lagermenge = brutto; geplante und laufende Platten gehen ab = netto</span></li>
+	<li class="erp"><b>Platte anordnen und slicen</b><span>nur bei netto &gt; 0, Teile dynamisch auf der Platte angeordnet</span></li>
+	<li class="warn"><b>Druckstammdaten fehlen?</b><span>Blockade in der Arbeitsliste „Produktion“: Datei, Material, Profil, Drucker ergänzen</span></li>
+	<li class="erp"><b>Priorität „gibt Kunden frei“ vor „füllt auf“</b><span>Auftragsplatten kommen in der Warteschlange zuerst</span></li>
+	<li class="du"><b>Platte frei melden und drucken</b><span>wie bisher am Drucker</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="warn">Pflicht oder Ausnahme</span></p>
+<p class="sb-unter">Zweimal rechnen plant nichts doppelt: was schon geplant ist oder läuft, wird abgezogen.</p>
+</figure>
+<!-- /schaubild:prod-nachproduktion -->
+
+<h3>Sollbestand und Mindestbestand</h3>
+<p>Je Artikel und Farbe legst du in <em>Lager → Bestand</em> (Knopf <em>Soll</em>) zwei Zahlen fest. Der <strong>Sollbestand</strong> ist die Menge, bis zu der aufgefüllt wird. Der <strong>Mindestbestand</strong> bestimmt, ab wann: Erst wenn der <em>freie</em> Bestand (Regal minus für Aufträge Vorgesehenes) darunter fällt, entsteht Lagerbedarf. Lässt du den Mindestbestand leer oder auf 0, gilt der Sollbestand, so wie bisher. Braucht ein offener Auftrag Teile, die fehlen, wird ebenfalls bis zum Sollbestand aufgefüllt, auch über dem Mindestbestand.</p>
+
+<h3>Die Bedarfszeile</h3>
+<p>Das ERP führt je Artikel und Farbe <strong>eine</strong> Zeile mit Auftragsmenge, Lagermenge, brutto, geplant, laufend und netto. Die Zeile wird bei jeder Neuberechnung <em>überschrieben</em>, nie ergänzt. Gerechnet wird nach jeder Bestandsänderung und nach jeder Änderung an offenen Aufträgen (gesammelt am Ende der Anfrage) und zusätzlich stündlich.</p>
+<ul>
+<li><strong>Auftragsmenge:</strong> was offene Aufträge brauchen und das Regal nicht deckt.</li>
+<li><strong>Lagermenge:</strong> was bis zum Sollbestand fehlt, wenn der Mindestbestand unterschritten ist oder ein Auftrag Teile braucht.</li>
+<li><strong>Netto:</strong> brutto abzüglich dessen, was schon auf einer Platte der Werkstatt, in der Bambu-Warteschlange oder im Druck steckt. Geplantes deckt zuerst die Auftragsmenge, dann die Lagermenge.</li>
+</ul>
+<p>Beispiel: Aufträge 3, Regal 2, Sollbestand 5. Auftragsmenge 1, Lagermenge 5, brutto 6, netto 6. Ist eine Platte mit 6 eingeplant, ist netto 0. Kommt ein weiterer Auftrag dazu, steigt netto nur um dessen Menge. Zweimal rechnen plant nie doppelt.</p>
+<p>In der Produktakte (Karte „Druckdaten“) und in der Lagerliste (Marke „Nachproduktion“) siehst du die Zahlen je Farbe.</p>
+
+<h3>Druckstammdaten je Artikel</h3>
+<p>Damit eine Platte automatisch entstehen kann, braucht der Druckartikel in der aktiven Revision: die <strong>Projektdatei</strong>, das <strong>Material</strong> samt Farbe, <strong>Teile je Platte</strong> (Richtwert) und ein <strong>Slicing-Profil</strong> für Material und Druckermodell. Als <strong>kompatibel</strong> gilt ein aktiver Drucker mit bekanntem Druckbett und passendem Profil. Gepflegt wird alles dort, wo es schon liegt: Revision in der Produktakte, Profile unter Slicing, Drucker unter Bambu. Die Produktakte nennt die kompatiblen Drucker und was fehlt.</p>
+
+<h3>Automatisch planen</h3>
+<p>Ist <em>Automatisch planen</em> eingeschaltet (Einstellungen, Standard an), ordnet das ERP bei Netto &gt; 0 die Teile dynamisch auf der Platte an, gibt sie frei und legt sie zum Slicen in die Warteschlange. Auftrags- und Lagermenge laufen bis auf die Platte mit; Platten für Aufträge („gibt Kunden frei“) kommen in der Warteschlange vor Platten fürs Lager („füllt auf“). Die <strong>Obergrenze offener automatischer Platten</strong> (Standard 4, 0 = unbegrenzt) verhindert, dass sich Platten stauen. Etiketten werden dabei nicht gedruckt.</p>
+
+<h3>Arbeitsliste „Produktion“</h3>
+<p>Je Platte stehen dort der Inhalt, die Priorität (mit den betroffenen Aufträgen), der Zustand (geplant, slicing, Slice-Fehler, bereit, druckt, unklar …) und der nächste Schritt. Artikel, die nicht planbar sind, erscheinen als Zeile „Nicht planbar“ mit der Blockade, zum Beispiel „Keine Druckdatei hinterlegt“. Beheben, dann plant das ERP beim nächsten Lauf von selbst.</p>
+
+<div class="kasten tipp">
+	<span class="titel">Noch von Hand</span>
+	<p>„Platte frei“ melden und das Abräumen mit Gut und Ausschuss laufen wie bisher am Drucker bzw. im Workflow.</p>
+</div>
+
+<h2 id="prod-bedarf"><span class="nr">A.5</span> Bedarf: was heute entstehen muss</h2>
 
 <p><span class="weg">Lager → Einkauf → Bedarf</span></p>
 <!-- schaubild:prod-bedarf -->
@@ -1052,7 +1099,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Arbeite <strong>von oben nach unten</strong> ab. Was in der Stückliste am tiefsten steckt, steht oben: Ein Set kannst du erst montieren, wenn Haken und Schiene gedruckt sind – deshalb stehen Haken und Schiene über dem Set. Der Abschnitt <em>Kleinteile</em> sagt dir außerdem, ob Schrauben, Dübel und Kartons für die geplante Arbeit reichen. Steht dort etwas, sag der Betriebsleitung Bescheid, bevor du anfängst.</p>
 </div>
 
-<h2 id="prod-auftrag"><span class="nr">A.5</span> Fertigungsaufträge: Sets montieren und Aufträge anlegen</h2>
+<h2 id="prod-auftrag"><span class="nr">A.6</span> Fertigungsaufträge: Sets montieren und Aufträge anlegen</h2>
 
 <p><span class="weg">Lager → Bestand → Lagerplätze &amp; Picklisten → Fertigungsaufträge</span></p>
 <!-- schaubild:prod-auftrag -->
@@ -1119,7 +1166,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Musst du zwischendurch etwas anderes tun, klick auf <strong>Pausieren</strong> (so heißt der Knopf, solange die Uhr läuft). Die Uhr hält an und läuft beim nächsten <strong>Starten</strong> weiter. Die Zeit summiert sich – sie fängt nicht von vorn an. In der Zeile steht rechts neben dem Status die bisherige <em>Zeit</em>.</p>
 </div>
 
-<h2 id="prod-drucken"><span class="nr">A.6</span> Druckjournal: einen Druck nachtragen</h2>
+<h2 id="prod-drucken"><span class="nr">A.7</span> Druckjournal: einen Druck nachtragen</h2>
 
 <p><span class="weg">Produktion → Journal → Druckjournal</span></p>
 <!-- schaubild:prod-drucken -->
@@ -1193,7 +1240,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Es gibt keinen Löschknopf, und das ist Absicht. Klick in der Zeile auf <strong>Stornieren</strong>, trag eine <strong>Begründung</strong> ein (zum Beispiel „Stückzahl vertippt, waren 12 statt 21“) und bestätige. Der Lagerzugang wird gegengebucht, die Kleinteile kommen zurück, die Charge wird storniert. Der Job selbst bleibt im Journal stehen, und du buchst danach neu. So ist die Bestandsrechnung wieder richtig, und man sieht trotzdem, was passiert ist.</p>
 </div>
 
-<h2 id="prod-handy"><span class="nr">A.7</span> Am Drucker mit dem Handy buchen</h2>
+<h2 id="prod-handy"><span class="nr">A.8</span> Am Drucker mit dem Handy buchen</h2>
 <!-- schaubild:prod-handy -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Am Drucker mit dem Handy buchen">
 <div class="sb-kopf">Schaubild · Am Drucker mit dem Handy buchen</div>
@@ -1241,7 +1288,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Jede Buchung wandert zuerst in eine Warteschlange im Browser und verschwindet erst, wenn der Server sie bestätigt hat. Fällt im Keller das WLAN aus, bleibt die Eingabe stehen und wird später gesendet. Das gilt auch für die Platten-Seite aus A.3.</p>
 </div>
 
-<h2 id="prod-montage"><span class="nr">A.8</span> Montieren und fertigmelden</h2>
+<h2 id="prod-montage"><span class="nr">A.9</span> Montieren und fertigmelden</h2>
 <!-- schaubild:prod-montage -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Ein Set montieren und fertigmelden">
 <div class="sb-kopf">Schaubild · Ein Set montieren und fertigmelden</div>
@@ -1276,7 +1323,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Trag die wirkliche Menge ein, nicht die geplante. Der Auftrag bleibt dann mit dem Rest offen, und der Bedarf zeigt weiterhin an, was fehlt. Wer die Sollmenge einträgt, um „den Haken zu setzen“, erzeugt Bestand, der nicht existiert – und der fällt erst beim Packen auf, wenn der Kunde schon wartet.</p>
 </div>
 
-<h2 id="prod-material"><span class="nr">A.9</span> Material: Filament und Kleinteile</h2>
+<h2 id="prod-material"><span class="nr">A.10</span> Material: Filament und Kleinteile</h2>
 
 <p><span class="weg">Lager → Material</span></p>
 <!-- schaubild:prod-material -->
@@ -1329,7 +1376,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Das hilft, wenn mehrere Rollen derselben Farbe offen sind: Die Restmenge jeder Rolle stimmt, weil du bestimmst, von welcher gerade gedruckt wird.</p>
 
-<h2 id="prod-drucker"><span class="nr">A.10</span> Drucker und Wartung</h2>
+<h2 id="prod-drucker"><span class="nr">A.11</span> Drucker und Wartung</h2>
 
 <p><span class="weg">Produktion → Drucker → 3D-Drucker &amp; Wartung</span></p>
 <!-- schaubild:prod-drucker -->
@@ -1404,7 +1451,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Die Betriebsstunden eines Druckers entstanden früher nur aus dem Druckjournal, also erst, wenn jemand eine Platte meldete. Heute misst die Bambu-Bridge jeden Druck von Beginn bis Ende, auch Drucke von Hand, aus Bambu Studio oder der App und nie gemeldete Platten. Läuft dazu keine Werkstatt-Platte, wird die Laufzeit am Drucker gesammelt und zu den Betriebsstunden des verknüpften Geräts addiert (Wartungsfälligkeit, Düsentausch, Anzeige). Platten werden dabei nicht doppelt gezählt.</p>
 
-<h2 id="prod-bambu"><span class="nr">A.11</span> Bambu-Lab-Drucker und Druckfarm</h2>
+<h2 id="prod-bambu"><span class="nr">A.12</span> Bambu-Lab-Drucker und Druckfarm</h2>
 
 <p><span class="weg">Produktion → Drucker → Druckfarm</span> · <span class="weg">Produktion → Drucker → Bambu-Lab-Drucker</span></p>
 <!-- schaubild:prod-bambu -->
@@ -1487,7 +1534,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Früher fragten die Programme auf dem Raspberry Pi laufend bei WordPress nach, ob es etwas zu tun gibt. Heute <strong>klingelt WordPress</strong>, wenn es etwas gibt (neuer Druck, Slicing- oder Etikettenauftrag, Kamerabild geöffnet). Ein Auftrag startet dann nach ein bis zwei Sekunden. Wie das eingerichtet wird, steht im Kapitel D.20.</p>
 
-<h2 id="prod-artikel"><span class="nr">A.12</span> Produkte: Stammdaten, Revisionen und Stückliste</h2>
+<h2 id="prod-artikel"><span class="nr">A.13</span> Produkte: Stammdaten, Revisionen und Stückliste</h2>
 
 <p><span class="weg">Katalog → Produkte → Alle Produkte</span></p>
 <!-- schaubild:prod-artikel -->
@@ -1621,7 +1668,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Die Reiter <strong>Kalkulation</strong> und <strong>Shop</strong> behandelt Kapitel D.9: Herstellkosten, Preisebenen und die Übertragung des Preises in den Shop.</p>
 
-<h2 id="prod-lager"><span class="nr">A.13</span> Lager: Bestand und Korrekturen</h2>
+<h2 id="prod-lager"><span class="nr">A.14</span> Lager: Bestand und Korrekturen</h2>
 
 <p><span class="weg">Lager → Bestand → Lager</span></p>
 <!-- schaubild:prod-lager -->
@@ -1709,7 +1756,7 @@ svg.sv{display:block;width:100%;height:auto}
 <h3>„Buchungen ohne eindeutige Farbe“</h3>
 <p>Steht diese Meldung oben auf der Seite, hat der Shop bei einer Bestellung keine Farbe mitgeliefert. Die Buchung ist trotzdem gemacht worden – sie hängt nur an keiner Farbe. Sag der Betriebsleitung Bescheid, damit das Farbattribut am Produkt ergänzt wird; anschließend lässt sich die Bewegung per Korrektur auf die richtige Farbe umbuchen.</p>
 
-<h2 id="prod-setlager"><span class="nr">A.14</span> Sets: aus Modulen oder mit eigenem Bestand</h2>
+<h2 id="prod-setlager"><span class="nr">A.15</span> Sets: aus Modulen oder mit eigenem Bestand</h2>
 
 <p><span class="weg">Fertigung → Produkte → Set öffnen → Stückliste</span></p>
 <!-- schaubild:prod-setlager -->
@@ -1767,7 +1814,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Für Sets gilt dieselbe Einstellung wie für alle Produkte (Kapitel D.6, „Bestand 0 im Shop“).</p>
 </div>
 
-<h2 id="prod-inventur"><span class="nr">A.15</span> Inventur und Bestandswert</h2>
+<h2 id="prod-inventur"><span class="nr">A.16</span> Inventur und Bestandswert</h2>
 <p><span class="weg">Lager → Bestand → Inventur</span></p>
 <!-- schaubild:prod-inventur -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Eine Inventur von der Zählliste bis zur Korrektur">
@@ -1811,7 +1858,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Die Differenz sagt, <em>dass</em> etwas fehlt, nicht <em>warum</em>. Bevor du abschließt, lohnt ein Blick ins Lagerprotokoll (A.13) bei den größten Abweichungen: Oft steht dort der vergessene Zugang oder die doppelt gebuchte Platte.</p>
 </div>
 
-<h2 id="prod-einkauf"><span class="nr">A.16</span> Einkauf: Nachbestellen, Bestellscheine, Wareneingang</h2>
+<h2 id="prod-einkauf"><span class="nr">A.17</span> Einkauf: Nachbestellen, Bestellscheine, Wareneingang</h2>
 <p><span class="weg">Lager → Einkauf → Einkauf</span> · <span class="weg">Lager → Einkauf → Bedarf</span> · <span class="weg">Lager → Einkauf → Bestellungen an Lieferanten</span></p>
 <!-- schaubild:prod-einkauf -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Vom Vorschlag zur Lieferung">
@@ -1853,7 +1900,7 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Im Lager, Ansicht <strong>Kleinteile &amp; Kartons</strong>, gibt es <strong>Kleinteil anlegen</strong>, <strong>Karton anlegen</strong> und je Zeile <strong>Bearbeiten</strong>: Code, Bezeichnung, Kategorie, Lieferant, Gebinde und Preis, Bestell-Link, Lieferzeit, Standardplatz. Der Bestand wird nur beim Anlegen gesetzt; danach ändert ihn ausschließlich <strong>Korrigieren</strong> mit Begründung. Beim Bearbeiten lässt ein leeres Feld den gespeicherten Wert stehen. Kleinteile verlangen dasselbe Recht wie <em>Artikel &amp; Revisionen</em>, Kartons wie <em>Material</em>.</p>
 
 
-<h2 id="prod-qualitaet"><span class="nr">A.17</span> Qualität: Chargen und Rückverfolgung</h2>
+<h2 id="prod-qualitaet"><span class="nr">A.18</span> Qualität: Chargen und Rückverfolgung</h2>
 
 <p><span class="weg">Produktion → Journal → Qualität</span></p>
 <!-- schaubild:prod-qualitaet -->
@@ -1895,7 +1942,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Das ist der Weg, wenn eine Rolle Material sich als schlecht herausstellt: Du siehst in einem Schritt, welche Kunden betroffen sind – und musst nicht raten.</p>
 
-<h2 id="prod-kapazitaet"><span class="nr">A.18</span> Kapazität und Soll gegen Ist: schaffe ich das?</h2>
+<h2 id="prod-kapazitaet"><span class="nr">A.19</span> Kapazität und Soll gegen Ist: schaffe ich das?</h2>
 
 <p><span class="weg">Produktion → Soll gegen Ist → Kapazität</span></p>
 <!-- schaubild:prod-kapazitaet -->
@@ -1949,7 +1996,7 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Die Seite wurde neu aufgebaut. Gemessen wird die Druckzeit <strong>je Teil</strong> aus <strong>reinen</strong> Platten (nur ein Artikel darauf), und zwar als <strong>Median</strong> statt Mittelwert, damit ein einzelner Ausreißer das Bild nicht verzerrt. Gemischte Platten zählen nur, wenn es für den Artikel keine reine gibt, und sind als <em>geschätzt</em> markiert. Fehlgeschlagene Drucke und Platten ohne Druckzeit werden nicht gewertet, aber unter <strong>Datenqualität</strong> gezählt – so siehst du, wie belastbar die Zahl ist.</p>
 <p>Für das Rüsten gibt es das <strong>Rüst-Soll</strong>: Die Einstellung <em>Geplante Rüstzeit je Platte</em> (Workflow → Einstellungen → Rüsten) steht neben dem Ist (Median) und der Abweichung, auch je Drucker. Alte Platten ohne Herkunftsangabe zählen für das Rüsten nicht.</p>
 
-<h2 id="prod-tagesplan"><span class="nr">A.19</span> Tagesplan und Nachtschicht</h2>
+<h2 id="prod-tagesplan"><span class="nr">A.20</span> Tagesplan und Nachtschicht</h2>
 <p><span class="weg">Produktion → Tagesplan → Tagesplan</span> · <span class="weg">Produktion → Tagesplan → Nachtschicht</span></p>
 <!-- schaubild:prod-tagesplan -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Wie der Plan für die Nacht entsteht">
@@ -1988,7 +2035,7 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 
-<h2 id="prod-reihenfolge"><span class="nr">A.20</span> Reihenfolge der Druck-Warteschlange</h2>
+<h2 id="prod-reihenfolge"><span class="nr">A.21</span> Reihenfolge der Druck-Warteschlange</h2>
 <p><span class="weg">Produktion → Workflow → Einstellungen → Plattenwechsel (Zeitfenster)</span></p>
 <!-- schaubild:prod-reihenfolge -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Welche Platte als Nächstes druckt">
@@ -2027,7 +2074,7 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 
-<h2 id="prod-kalender"><span class="nr">A.21</span> Kalender: To-dos, Wiedervorlagen und Druckplatten</h2>
+<h2 id="prod-kalender"><span class="nr">A.22</span> Kalender: To-dos, Wiedervorlagen und Druckplatten</h2>
 <p><span class="weg">Produktion → Kalender → Kalender</span></p>
 <!-- schaubild:prod-kalender -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Was im Kalender steht und wie es aufs Handy kommt">
@@ -2081,7 +2128,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Die Seite braucht das Recht <em>Kalender</em>. Die Rollen Fertigung und Betriebsleitung haben es von selbst.</p>
 
-<h2 id="prod-fehler"><span class="nr">A.22</span> Wenn etwas nicht geht</h2>
+<h2 id="prod-fehler"><span class="nr">A.23</span> Wenn etwas nicht geht</h2>
 <!-- schaubild:prod-fehler -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Wenn etwas nicht geht">
 <div class="sb-kopf">Schaubild · Wenn etwas nicht geht</div>
@@ -2102,14 +2149,14 @@ svg.sv{display:block;width:100%;height:auto}
 <thead><tr><th>Meldung oder Beobachtung</th><th>Was wirklich los ist</th><th>Was du tust</th></tr></thead>
 <tbody>
 <tr><td>„Bei Ausschuss ist eine Fehlerursache Pflicht“</td><td>Du hast weniger gute als geplante Teile eingetragen, aber keine Ursache gewählt</td><td>Fehlerursache auswählen, nochmal buchen</td></tr>
-<tr><td>„Für diesen Artikel ist keine Revision hinterlegt“</td><td>Der Artikel hat kein freigegebenes Druckprofil</td><td>Kapitel A.12 – oder die Betriebsleitung fragen</td></tr>
+<tr><td>„Für diesen Artikel ist keine Revision hinterlegt“</td><td>Der Artikel hat kein freigegebenes Druckprofil</td><td>Kapitel A.13 – oder die Betriebsleitung fragen</td></tr>
 <tr><td>„Dieser Artikel wird nicht gedruckt“</td><td>Du hast im Druckjournal ein Set oder einen Zukaufartikel gewählt</td><td>Sets über einen Fertigungsauftrag (Kapitel A.8)</td></tr>
 <tr><td>„Die Wartung ist noch nicht vollständig“</td><td>In der Checkliste fehlen Haken</td><td>Die genannten Punkte machen und abhaken</td></tr>
 <tr><td>„Es können nicht mehr Teile gut sein als geplant waren“</td><td>Zahlendreher in einem der beiden Felder</td><td>Beide Zahlen prüfen</td></tr>
 <tr><td>„Der Chargencode ist bereits vergeben“</td><td>Diesen Code gibt es schon</td><td>Laufende Nummer erhöhen</td></tr>
 <tr><td>Ein Platz oder Reiter fehlt</td><td>Dein Rechteprofil deckt ihn nicht ab</td><td>Person mit Vollzugriff fragen</td></tr>
 <tr><td>Der Bestand stimmt nicht mit dem Regal überein</td><td>Eine Buchung fehlt oder ist doppelt</td><td>Kapitel A.13, Korrektur mit Begründung</td></tr>
-<tr><td>Im Workflow fehlt für einen Artikel der Knopf <em>In Plan aufnehmen</em></td><td>An der aktiven Revision hängt keine Projektdatei (3MF)</td><td>Datei anhängen (Kapitel A.12)</td></tr>
+<tr><td>Im Workflow fehlt für einen Artikel der Knopf <em>In Plan aufnehmen</em></td><td>An der aktiven Revision hängt keine Projektdatei (3MF)</td><td>Datei anhängen (Kapitel A.13)</td></tr>
 <tr><td>Beim Plan steht „Kein Bambu-Drucker angelegt“</td><td>Platten lassen sich nur auf einen angelegten und mit einem Gerät verknüpften Bambu-Drucker einplanen</td><td>Betriebsleitung: Kapitel A.11 und D.20</td></tr>
 <tr><td>Ein Drucker steht auf <em>offline</em></td><td>Die Bridge meldet sich nicht</td><td>Pi und Netz prüfen lassen (Kapitel D.20)</td></tr>
 <tr><td>Eine Platte steht auf <em>Wird gesliced</em> und „wartet seit … auf den Slicing-Worker“</td><td>Kein Worker holt den Auftrag ab</td><td>Nach ein paar Minuten der Verwaltung Bescheid sagen</td></tr>
@@ -2119,7 +2166,7 @@ svg.sv{display:block;width:100%;height:auto}
 </table>
 </div>
 
-<h2 id="prod-spickzettel"><span class="nr">A.23</span> Spickzettel für den Tag</h2>
+<h2 id="prod-spickzettel"><span class="nr">A.24</span> Spickzettel für den Tag</h2>
 <!-- schaubild:prod-spickzettel -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Ein Tag in der Werkstatt">
 <div class="sb-kopf">Schaubild · Ein Tag in der Werkstatt</div>
@@ -4853,7 +4900,7 @@ svg.sv{display:block;width:100%;height:auto}
 <!-- /schaubild:adm-stammdaten -->
 
 
-<p>Der ausführliche Weg steht in Teil A, <a href="#prod-artikel">Kapitel A.12</a>. Hier nur, was aus Verwaltungssicht wichtig ist.</p>
+<p>Der ausführliche Weg steht in Teil A, <a href="#prod-artikel">Kapitel A.13</a>. Hier nur, was aus Verwaltungssicht wichtig ist.</p>
 
 <figure>
 	<img src="bilder/produktakte.png" alt="Die Produktakte mit den Reitern Übersicht, Stammdaten, 3MF und Revisionen, Stückliste, Kalkulation, Beschaffung und Shop">
@@ -6714,7 +6761,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.147.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.148.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

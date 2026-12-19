@@ -709,11 +709,11 @@
 				}));
 			}
 			if (d.produktion) {
-				worklists.appendChild(listCard('Produktion', d.produktion, ['Job', 'Nächster Schritt', 'Zuständig', 'Blockade', 'Termin'], function (r) {
-					return h('tr', null,
-						h('td', null, h('a', { href: r.href }, r.job)),
-						h('td', null, r.schritt || r.label),
-						h('td', null, r.wer),
+				worklists.appendChild(listCard('Produktion', d.produktion, ['Platte / Inhalt', 'Priorität', 'Zustand · nächster Schritt', 'Blockade', 'Termin'], function (r) {
+					return h('tr', { class: r.blockade ? 'late' : '' },
+						h('td', null, h('a', { href: r.href }, r.job), r.auto ? h('span', { class: 'muted small' }, ' · automatisch') : null),
+						h('td', null, r.prioritaet),
+						h('td', null, h('b', null, r.zustand || r.label), r.schritt ? ' · ' + r.schritt : ''),
 						h('td', null, r.blockade),
 						h('td', null, r.termin));
 				}));
@@ -3018,6 +3018,17 @@
 			} else {
 				rev.appendChild(h('p', { class: 'muted' }, 'Noch keine aktive Revision.'));
 			}
+			if (d.druck) {
+				rev.appendChild(h('div', { class: 'kv' },
+					h('span', null, 'Kompatible Drucker'), h('b', null, d.druck.printers.length ? d.druck.printers.join(', ') : 'keiner')
+				));
+				d.druck.blockers.forEach(function (t) { rev.appendChild(h('div', { class: 'notice warn', style: 'margin-top:8px' }, 'Nicht automatisch planbar: ' + t)); });
+				d.druck.demand.forEach(function (z) {
+					if (z.gross > 0 || z.planned > 0 || z.running > 0) {
+						rev.appendChild(h('p', { class: 'muted small', style: 'margin:6px 0 0' }, (z.color || 'ohne Farbe') + ': Aufträge ' + num(z.order_need) + ' · Lager ' + num(z.stock_need) + ' · brutto ' + num(z.gross) + ' · geplant ' + num(z.planned) + ' · laufend ' + num(z.running) + ' · netto ' + num(z.net)));
+					}
+				});
+			}
 			cards.appendChild(rev);
 
 			var tz = h('div', { class: 'card' }, h('h3', null, 'Soll gegen Ist'));
@@ -3587,6 +3598,8 @@
 			var setupPlan = h('input', { class: 'field', type: 'number', id: 'ws-setup-plan', min: '0', max: '240', step: '0.5', value: String(s.setup_plan_min) });
 			var cover = h('input', { class: 'field', type: 'number', id: 'ws-cover', min: '0', max: '12', step: '0.5', value: String(s.cover_weeks) });
 			var skipPos = h('input', { type: 'checkbox', id: 'ws-skip-pos', checked: !!s.skip_pos });
+			var autoPlan = h('input', { type: 'checkbox', id: 'ws-auto-plan', checked: !!s.auto_plan });
+			var autoCap = h('input', { class: 'field', type: 'number', id: 'ws-auto-cap', min: '0', max: '50', value: String(s.auto_plan_cap) });
 			var dayNames = ['', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 			var winInputs = {};
 			var winGrid = h('div', { class: 'form-grid' });
@@ -3635,6 +3648,13 @@
 			body.appendChild(h('label', { class: 'chk', for: 'ws-skip-pos', style: 'margin-top:10px' }, skipPos, ' In der Kasse angelegte Produkte ausklammern'));
 			body.appendChild(h('div', { class: 'muted small', style: 'margin-top:4px' }, 'Sie erzeugen dann keinen Bedarf, keine Karte „Platte planen“ auf „Heute“ und keinen Nachbestell-Alarm im Einkauf – auch wenn ihr Bestand unter dem Soll liegt.'));
 
+			body.appendChild(h('h4', { class: 'sec' }, 'Nachproduktion'));
+			body.appendChild(h('label', { class: 'chk', for: 'ws-auto-plan' }, autoPlan, ' Automatisch planen (Platten anordnen und slicen)'));
+			body.appendChild(h('div', { class: 'form-grid' },
+				h('div', null, h('label', { for: 'ws-auto-cap' }, 'Höchstens so viele offene automatische Platten (0 = unbegrenzt)'), autoCap)
+			));
+			body.appendChild(h('div', { class: 'muted small', style: 'margin-top:4px' }, 'Aus dem Netto-Bedarf je Artikel entstehen Platten, sobald Aufträge oder der Mindestbestand es verlangen. Platten für Aufträge kommen vor Platten fürs Lager. Ist die Obergrenze erreicht, wartet der Rest, bis Platten fertig sind.'));
+
 			body.appendChild(h('h4', { class: 'sec' }, 'Filament nachbestellen'));
 			body.appendChild(h('div', { class: 'form-grid' },
 				h('div', null, h('label', { for: 'ws-flead' }, 'Lieferzeit (Tage)'), fLead),
@@ -3657,6 +3677,8 @@
 					filament_lead_days: parseInt(fLead.value, 10), filament_safety_days: parseInt(fSafe.value, 10),
 					shift_end: shiftEnd.value, shift_lead_h: parseFloat(shiftLead.value), long_h: parseFloat(longH.value), setup_plan_min: parseFloat(setupPlan.value) || 0,
 					skip_pos: skipPos.checked ? 1 : 0,
+					auto_plan: autoPlan.checked ? 1 : 0,
+					auto_plan_cap: parseInt(autoCap.value, 10) || 0,
 					print_windows: Object.keys(winInputs).reduce(function (o, k) { o[k] = winInputs[k].value; return o; }, {}),
 					window_buffer_min: parseInt(winBuffer.value, 10) || 0
 				} }).then(function () { toast('Gespeichert'); d.close(); }).catch(function (e) { save.disabled = false; toast(e.message, true); });

@@ -422,6 +422,15 @@ sb('vers-auftragsablauf', 'Ein Auftrag, ein Zustand: vom Eingang bis zur Überna
    erp('Versandbereit', 'weiter mit „Versand vorbereiten“'),
    hinweis='Kein Picken vor Vollständigkeit: erst wenn alles reserviert ist, wird der Auftrag pickbereit.')
 
+sb('prod-nachproduktion', 'Nachproduktion: vom Bedarf zur automatischen Platte',
+   erp('Bestand oder Auftrag ändert sich', 'Neuberechnung am Ende der Anfrage und stündlich'),
+   erp('Bedarfszeile je Artikel und Farbe', 'Auftragsmenge + Lagermenge = brutto; geplante und laufende Platten gehen ab = netto'),
+   erp('Platte anordnen und slicen', 'nur bei netto > 0, Teile dynamisch auf der Platte angeordnet'),
+   warn('Druckstammdaten fehlen?', 'Blockade in der Arbeitsliste „Produktion“: Datei, Material, Profil, Drucker ergänzen'),
+   erp('Priorität „gibt Kunden frei“ vor „füllt auf“', 'Auftragsplatten kommen in der Warteschlange zuerst'),
+   du('Platte frei melden und drucken', 'wie bisher am Drucker'),
+   hinweis='Zweimal rechnen plant nichts doppelt: was schon geplant ist oder läuft, wird abgezogen.')
+
 sb('vers-fehlteile', 'Fehlteile und Fehlmengen: der Auftrag wartet, dann wird er von selbst pickbereit',
    warn('Wartet auf Teile', 'Blockade zeigt Teil, Menge und erwartete Verfügbarkeit'),
    erp('Ware trifft ein', 'Druck gezählt · Montage fertig · Lieferung gebucht'),

@@ -88,6 +88,7 @@ class ResetTool {
 					'order_ops',
 					'order_lines',
 					'order_reservations',
+					'supply_demand',
 					'order_flow',
 					'order_op_items',
 					'time_entries',
