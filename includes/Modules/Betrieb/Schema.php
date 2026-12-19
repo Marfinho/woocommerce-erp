@@ -660,6 +660,7 @@ class Schema {
 			shipping_net DECIMAL(10,2) NOT NULL DEFAULT 0,
 			supplier VARCHAR(255) NULL,
 			order_ref VARCHAR(100) NULL,
+			order_ids VARCHAR(255) NULL,
 			ordered_on DATE NOT NULL,
 			expected_on DATE NULL,
 			received_on DATE NULL,
@@ -672,6 +673,20 @@ class Schema {
 			KEY item (item_type, item_id),
 			KEY status (status),
 			KEY expected_on (expected_on)
+		) {$charset_collate};";
+
+		// Teilwareneingänge (Etappe 5): eine Zeile je gebuchtem Eingang einer
+		// Bestellposition. Die Bestellung führt nur die Summe, hier steht,
+		// wann welche Teilmenge kam – Grundlage der Auftragsakte.
+		$t[] = "CREATE TABLE {$p}purchase_receipts (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			purchase_id BIGINT UNSIGNED NOT NULL,
+			qty DECIMAL(10,3) NOT NULL DEFAULT 0,
+			received_on DATE NOT NULL,
+			created_at DATETIME NOT NULL,
+			created_by BIGINT UNSIGNED NULL,
+			PRIMARY KEY  (id),
+			KEY purchase_id (purchase_id)
 		) {$charset_collate};";
 
 		// Stundenlöhne: nie überschrieben, immer mit Stichtag.

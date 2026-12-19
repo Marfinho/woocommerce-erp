@@ -2322,6 +2322,81 @@
 				}
 				box.appendChild(flowCard);
 
+				// Zukauf: welche Bestellung, welcher Termin, welche Teilmengen kamen.
+				if (o.bestellungen && o.bestellungen.length) {
+					var bc = h('div', { class: 'card' }, h('h3', null, 'Lieferantenbestellungen für diesen Auftrag'));
+					o.bestellungen.forEach(function (b) {
+						var kopf = '#' + b.id + ' · ' + b.label + (b.supplier ? ' · ' + b.supplier : '') + ' · bestellt ' + qty(b.qty) + ', da ' + qty(b.received) + (b.remaining ? ', offen ' + qty(b.remaining) : '');
+						bc.appendChild(h('p', null, kopf));
+						if (b.status === 'bestellt') {
+							bc.appendChild(h('p', { class: b.late ? 'notice warn' : 'muted small' }, b.expected_on ? (b.late ? 'Seit ' + b.late + ' Tag(en) überfällig – erwartet war ' + b.expected_on : 'Erwartet am ' + b.expected_on) : 'Noch kein Liefertermin eingetragen'));
+						}
+						b.eingaenge.forEach(function (e) { bc.appendChild(h('p', { class: 'muted small' }, 'Teileingang ' + e.received_on + ': ' + qty(e.qty))); });
+					});
+					box.appendChild(bc);
+				}
+
+				// Teillieferung (Ausnahme): zweites Label, Lagerabgang nur für das Versendete.
+				var tv = o.teilversand;
+				if (tv && (tv.moeglich || tv.sendungen.length)) {
+					var tc = h('details', { class: 'card' }, h('summary', null, 'Teilweise versenden'));
+					tc.appendChild(h('p', { class: 'muted small' }, 'Nur als Ausnahme. Gewählte Positionen gehen mit eigenem Label hinaus; der Rest bleibt reserviert und offen. Der Auftrag ist erst abgeschlossen, wenn alles versendet ist; die Rechnung kommt dann einmal für den ganzen Auftrag.'));
+					tv.sendungen.forEach(function (sd) { tc.appendChild(h('p', null, sd.am + ': ' + sd.positionen + (sd.sendung ? ' · Sendung ' + sd.sendung : '') + ' · ' + sd.gewicht_g + ' g')); });
+					if (tv.moeglich) {
+						var felder = {};
+						var tt2 = h('tbody');
+						tv.zeilen.forEach(function (z) {
+							if (!z.rest) { return; }
+							felder[z.id] = h('input', { type: 'number', min: '0', max: String(z.rest), step: '1', value: '0', style: 'width:4.5em', 'aria-label': 'Menge ' + z.name });
+							tt2.appendChild(h('tr', null, h('td', null, z.name), h('td', null, 'offen ' + qty(z.rest)), h('td', null, felder[z.id])));
+						});
+						tc.appendChild(h('table', { class: 'tbl' }, tt2));
+						var tg = h('input', { type: 'number', min: '1', placeholder: 'g', style: 'width:6em', 'aria-label': 'Gewicht dieses Pakets in Gramm' });
+						tc.appendChild(h('label', null, 'Gewicht dieses Pakets (g) ', tg));
+						tc.appendChild(h('button', { type: 'button', class: 'btn', onclick: function (e) {
+							var pos = {};
+							Object.keys(felder).forEach(function (k) { pos[k] = felder[k].value; });
+							if (!window.confirm('Die gewählten Positionen jetzt teilweise versenden (Label wird erzeugt, Lagerabgang gebucht)?')) { return; }
+							e.currentTarget.disabled = true;
+							api('auftrag/' + id + '/teilversand', { method: 'POST', body: { positionen: pos, gewicht_g: parseInt(tg.value, 10) || 0 } })
+								.then(function (r) { toast(r.message); load(); })
+								.catch(function (error) { e.target.disabled = false; toast(error.message, true); });
+						} }, 'Teilweise versenden'));
+					}
+					box.appendChild(tc);
+				}
+
+				// Retoure: je Position prüfen, zurück ins Lager oder Ausschuss.
+				var rt = o.retoure;
+				if (rt && (rt.moeglich || rt.faelle.length)) {
+					var rc = h('details', { class: 'card' }, h('summary', null, 'Retoure erfassen'));
+					rt.faelle.forEach(function (f) { rc.appendChild(h('p', { class: 'muted small' }, f.nummer + ' · ' + f.text)); });
+					if (rt.moeglich) {
+						var rf = {};
+						var rb = h('tbody');
+						rt.zeilen.forEach(function (z) {
+							var q = h('input', { type: 'number', min: '0', max: String(z.max), step: '1', value: '0', style: 'width:4.5em', 'aria-label': 'Menge ' + z.name });
+							var bf = h('select', null, Object.keys(rt.befunde).map(function (k) { return h('option', { value: k }, rt.befunde[k]); }));
+							rf[z.id] = { q: q, bf: bf };
+							rb.appendChild(h('tr', null, h('td', null, z.name), h('td', null, 'max. ' + qty(z.max)), h('td', null, q), h('td', null, bf)));
+						});
+						rc.appendChild(h('table', { class: 'tbl' }, rb));
+						var grund = h('select', null, Object.keys(rt.gruende).map(function (k) { return h('option', { value: k }, rt.gruende[k]); }));
+						var rn = h('input', { class: 'field', maxlength: 500, placeholder: 'Anmerkung', 'aria-label': 'Anmerkung' });
+						rc.appendChild(h('label', null, 'Grund ', grund));
+						rc.appendChild(rn);
+						rc.appendChild(h('button', { type: 'button', class: 'btn', onclick: function (e) {
+							var pos = {};
+							Object.keys(rf).forEach(function (k) { pos[k] = { qty: rf[k].q.value, befund: rf[k].bf.value }; });
+							e.currentTarget.disabled = true;
+							api('auftrag/' + id + '/retoure', { method: 'POST', body: { positionen: pos, grund: grund.value, note: rn.value } })
+								.then(function (r) { toast(r.message); load(); })
+								.catch(function (error) { e.target.disabled = false; toast(error.message, true); });
+						} }, 'Retoure buchen'));
+					}
+					box.appendChild(rc);
+				}
+
 				if (o.pickliste && o.pickliste.length) {
 					var pl = h('div', { class: 'card' }, h('h3', null, 'Pickliste'),
 						h('p', { class: 'muted small' }, 'Soll, gepickt und Rest je Position. Gescannt wird im Versand oder am Handy.'));
@@ -2555,7 +2630,7 @@
 				e.preventDefault();
 				var btn = e.target.querySelector('button[type=submit]');
 				btn.disabled = true;
-				api('einkauf/bestellt', { method: 'POST', body: { type: o.type, item_id: o.item_id, item_ref: o.item_ref, qty: qtyIn.value, price: price.value, supplier: sup.value, expected_on: due.value } })
+				api('einkauf/bestellt', { method: 'POST', body: { type: o.type, item_id: o.item_id, item_ref: o.item_ref, qty: qtyIn.value, price: price.value, supplier: sup.value, expected_on: due.value, order_ids: o.order_ids || [] } })
 					.then(function (r) { toast(r.message); reload(); })
 					.catch(function (er) { btn.disabled = false; toast(er.message, true); });
 			}
@@ -2601,14 +2676,25 @@
 			);
 		}
 
+		// Liefertermin pflegen: Der Auftrag zeigt ihn als erwartete Verfügbarkeit.
+		function dueForm(p) {
+			var d = h('input', { class: 'field', type: 'date', value: p.expected_on || '', 'aria-label': 'Liefertermin' });
+			return h('div', { class: 'label-area' }, h('small', null, 'Liefertermin'), d, h('button', { class: 'btn', type: 'button', onclick: function (e) {
+				var b = e.currentTarget; b.disabled = true;
+				api('einkauf/' + p.id + '/termin', { method: 'POST', body: { expected_on: d.value } })
+					.then(function (r) { toast(r.message); load(); })
+					.catch(function (er) { b.disabled = false; toast(er.message, true); });
+			} }, 'Termin speichern'));
+		}
+
 		function openCard(p) {
 			return h('div', { class: 'row-card ship' },
 				h('div', { class: 'row-main' },
 					h('b', null, p.label),
-					h('small', null, num(p.qty) + ' ' + p.unit + (p.supplier ? ' · ' + p.supplier : '') + ' · bestellt ' + p.ordered_on),
+					h('small', null, num(p.qty) + ' ' + p.unit + (p.supplier ? ' · ' + p.supplier : '') + ' · bestellt ' + p.ordered_on + (p.bezug ? ' · ' + p.bezug : '') + (p.received ? ' · schon da: ' + num(p.received) : '')),
 					p.expected_on ? h('small', { class: p.late ? 'tag later' : 'muted' }, p.late ? p.late + ' Tage überfällig (erwartet ' + p.expected_on + ')' : 'erwartet ' + p.expected_on) : null
 				),
-				h('div', null, receiveForm(p, load), h('a', { class: 'btn', href: '#/prozess/purchase/' + p.id }, 'Lieferstand und Klärfälle'))
+				h('div', null, receiveForm(p, load), dueForm(p), h('a', { class: 'btn', href: '#/prozess/purchase/' + p.id }, 'Lieferstand und Klärfälle'))
 			);
 		}
 
@@ -2630,7 +2716,7 @@
 				holder.textContent = '';
 				if (sel.value === '') { return; }
 				var x = items[parseInt(sel.value, 10)];
-				holder.appendChild(orderForm({ type: x.type, item_id: x.item_id, item_ref: '', unit: x.unit, qty: x.qty, supplier: x.supplier, price: x.price, order_url: x.order_url }, load));
+				holder.appendChild(orderForm({ type: x.type, item_id: x.item_id, item_ref: '', unit: x.unit, qty: x.qty, supplier: x.supplier, price: x.price, order_url: x.order_url, order_ids: x.order_ids }, load));
 			});
 			return h('details', { class: 'card', style: 'margin-bottom:12px' },
 				h('summary', null, 'Bestellung vermerken – auch ohne Meldebestand'),

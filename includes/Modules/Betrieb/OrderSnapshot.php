@@ -110,6 +110,7 @@ class OrderSnapshot {
 				'wc_order_id' => (int) $order_id,
 				'set_id'      => $line['set_id'],
 				'exact'       => $line['exact'],
+				'item_id'     => $line['item_id'],
 			);
 		}
 

@@ -38,6 +38,10 @@ class Auftrag {
 			register_rest_route( $ns, '/erp/auftrag/(?P<id>\d+)/' . $pfad, array( 'methods' => 'POST', 'callback' => array( __CLASS__, $methode ), 'permission_callback' => $versand ) );
 		}
 
+		foreach ( array( 'teilversand' => 'teilversand', 'retoure' => 'retoure' ) as $pfad => $methode ) {
+			register_rest_route( $ns, '/erp/auftrag/(?P<id>\d+)/' . $pfad, array( 'methods' => 'POST', 'callback' => array( __CLASS__, $methode ), 'permission_callback' => $versand ) );
+		}
+
 		foreach ( array( 'uebernehmen', 'freigeben', 'vorziehen', 'montage', 'fehlmenge', 'geklaert' ) as $aktion ) {
 			register_rest_route( $ns, '/erp/auftrag/(?P<id>\d+)/' . $aktion, array( 'methods' => 'POST', 'callback' => array( __CLASS__, $aktion ), 'permission_callback' => $versand ) );
 		}
@@ -228,5 +232,67 @@ class Auftrag {
 		$order = self::order( $request );
 
 		return is_wp_error( $order ) ? $order : self::answer( OrderShipService::versendet( $order, get_current_user_id() ) );
+	}
+
+	/**
+	 * Teilweise versenden (Ausnahme): Positionen mit Menge, zweites Label, Lagerabgang nur für das Versendete.
+	 *
+	 * @param WP_REST_Request $request Anfrage {positionen: {id: Menge}, versandart, gewicht_g}.
+	 * @return WP_REST_Response|\WP_Error
+	 */
+	public static function teilversand( WP_REST_Request $request ) {
+		$order = self::order( $request );
+		$p     = (array) $request->get_json_params();
+		$wish  = array();
+
+		foreach ( (array) ( $p['positionen'] ?? array() ) as $item => $qty ) {
+			$wish[ (int) $item ] = is_scalar( $qty ) ? (string) $qty : '0';
+		}
+
+		return is_wp_error( $order ) ? $order : self::answer(
+			OrderPartialService::versenden(
+				$order,
+				$wish,
+				array(
+					'versandart' => strtoupper( sanitize_text_field( (string) ( $p['versandart'] ?? '' ) ) ),
+					'gewicht_g'  => (int) ( $p['gewicht_g'] ?? 0 ),
+				),
+				get_current_user_id()
+			)
+		);
+	}
+
+	/**
+	 * Retoure erfassen: je Position Menge und Prüfergebnis.
+	 *
+	 * @param WP_REST_Request $request Anfrage {positionen: {id: {qty, befund}}, grund, note}.
+	 * @return WP_REST_Response|\WP_Error
+	 */
+	public static function retoure( WP_REST_Request $request ) {
+		$order = self::order( $request );
+		$p     = (array) $request->get_json_params();
+		$wish  = array();
+
+		foreach ( (array) ( $p['positionen'] ?? array() ) as $item => $w ) {
+			$w                   = (array) $w;
+			$wish[ (int) $item ] = array(
+				'qty'    => isset( $w['qty'] ) && is_scalar( $w['qty'] ) ? (string) $w['qty'] : '0',
+				'befund' => sanitize_key( (string) ( $w['befund'] ?? '' ) ),
+			);
+		}
+
+		if ( is_wp_error( $order ) ) {
+			return $order;
+		}
+
+		return self::answer(
+			OrderReturnService::erfassen(
+				$order,
+				$wish,
+				sanitize_key( (string) ( $p['grund'] ?? '' ) ),
+				sanitize_textarea_field( (string) ( $p['note'] ?? '' ) ),
+				OrderFlowService::one( $order )['state']
+			)
+		);
 	}
 }

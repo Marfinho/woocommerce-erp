@@ -133,6 +133,121 @@ class WooIntegration {
 	}
 
 	/**
+	 * Lagerabgang nur für den versendeten Teil einer Bestellung (Teillieferung).
+	 *
+	 * Wie `book_stock()`, aber für Teilmengen der Zeilen; das Kennzeichen „gebucht“
+	 * bleibt aus. Der spätere Abgang des Rests rechnet gegen das Lagerjournal
+	 * (`StockLedger::unbooked`) und bucht deshalb nur noch, was nicht schon
+	 * hinausgegangen ist. Die Reservierung wird danach vom Aufrufer neu verteilt.
+	 *
+	 * @param int   $order_id Bestellung.
+	 * @param array $parts    Liste {item_id, article_id, color, qty} (OrderPartial::lines_for()).
+	 * @return bool
+	 */
+	public function book_partial( $order_id, array $parts ) {
+		if ( ! StockOwnership::is_active() ) {
+			return true;
+		}
+
+		if ( ! function_exists( 'wc_get_order' ) || ! Lock::acquire( 'wc_stock_' . (int) $order_id, 10 ) ) {
+			return false;
+		}
+
+		try {
+			Db::transaction(
+				function () use ( $order_id, $parts ) {
+					$previous = OrderAllocation::lock();
+					$order    = wc_get_order( (int) $order_id );
+
+					if ( ! $order || $order->get_meta( self::META_BOOKED ) || ! in_array( $order->get_status(), array( 'processing', 'on-hold' ), true ) ) {
+						throw new \RuntimeException( 'Bestellung ist für einen Teilabgang nicht offen.' );
+					}
+
+					$ctx      = OrderLines::context();
+					$bins     = PicklistRepository::bins_for_order( (int) $order_id );
+					$state    = OrderAllocation::state_locked( $previous, $order );
+					$assigned = $state[ (int) $order_id ] ?? array();
+					$balances = StockRepository::balances( 0, true );
+					$need     = array();
+					$full     = array();
+
+					foreach ( OrderLineRepository::lines_for_order( $order, $ctx ) as $line ) {
+						$full[ (int) $line['item_id'] . '|' . (int) $line['article_id'] . '|' . (string) $line['color'] ] = $line;
+					}
+
+					foreach ( $parts as $part ) {
+						$need[ (int) $part['article_id'] ][ (string) $part['color'] ] = ( $need[ (int) $part['article_id'] ][ (string) $part['color'] ] ?? 0.0 ) + (float) $part['qty'];
+					}
+
+					foreach ( $need as $article => $colors ) {
+						foreach ( $colors as $color => $qty ) {
+							$held    = (float) ( $assigned[ $article ][ $color ]['assigned'] ?? 0 );
+							$on_hand = (float) ( $balances[ $article ][ $color ]['lager'] ?? 0 );
+							$other   = OrderAllocation::other_holds( $state, $article, $color, (int) $order_id );
+
+							if ( min( $held, $on_hand - $other ) + 0.0005 < $qty ) {
+								throw new \RuntimeException( 'Teilmenge ist nicht reserviert oder nicht im Lager (Artikel ' . (int) $article . ').' );
+							}
+						}
+					}
+
+					foreach ( $parts as $part ) {
+						$article_id = (int) $part['article_id'];
+						$qty        = (float) $part['qty'];
+						$key        = (int) $part['item_id'] . '|' . $article_id . '|' . (string) $part['color'];
+						$line       = $full[ $key ] ?? array( 'qty' => $qty, 'components' => array(), 'color' => $part['color'], 'resolved' => '' );
+
+						$id = StockRepository::book(
+							array(
+								'article_id'    => $article_id,
+								'color'         => (string) $part['color'],
+								'qty'           => -1 * $qty,
+								'movement_type' => 'verkauf',
+								'location'      => 'lager',
+								'bin_id'        => isset( $bins[ $article_id ] ) ? $bins[ $article_id ] : 0,
+								'ref_type'      => 'wc_order',
+								'ref_id'        => (int) $order_id,
+								'note'          => __( 'Teillieferung', 'lindenweg16' ) . ' · ' . self::line_note( $line + array( 'resolved' => '' ), $ctx ),
+							),
+							true
+						);
+
+						if ( ! $id ) {
+							throw new \RuntimeException( 'Bewegung konnte nicht geschrieben werden (Artikel ' . $article_id . ').' );
+						}
+
+						ComponentConsumption::consume_for_sale( $article_id, $qty, 'wc_order', (int) $order_id );
+
+						if ( ! empty( $line['components'] ) && (float) $line['qty'] > 0 ) {
+							$share = $qty / (float) $line['qty'];
+							$comps = array();
+							foreach ( $line['components'] as $component_id => $need_qty ) {
+								$comps[ (int) $component_id ] = (float) $need_qty * $share;
+							}
+							ComponentConsumption::book_components( $comps, 'wc_order', (int) $order_id );
+						}
+
+						ComponentConsumption::book_assemblies(
+							ComponentConsumption::assemblies_at_sale( $article_id, $qty, $ctx ),
+							(string) $part['color'],
+							'wc_order',
+							(int) $order_id
+						);
+					}
+				}
+			);
+
+			return true;
+		} catch ( \Throwable $e ) {
+			Log::error( 'lager', 'Teilabgang einer Bestellung fehlgeschlagen: ' . $e->getMessage(), array( 'order_id' => (int) $order_id ) );
+
+			return false;
+		} finally {
+			Lock::release( 'wc_stock_' . (int) $order_id );
+		}
+	}
+
+	/**
 	 * Lagerabgang einer stornierten oder erstatteten Bestellung zurücknehmen.
 	 *
 	 * Als Gegenbuchung je Bewegung, nie durch Löschen. Nur Bestellungen, für
@@ -467,6 +582,9 @@ class WooIntegration {
 	public static function order_lines( $order, array $ctx ) {
 		// Aus dem Snapshot beim Eingang, nicht aus dem heutigen Katalog.
 		$lines = OrderSnapshot::order_lines( (int) $order->get_id(), self::snapshot_rows( $order, $ctx ) );
+
+		// Teillieferung: Das Versendete ist weder reserviert noch zu picken.
+		$lines = \Lindenweg16\Erp\OrderPartial::reduce_lines( $lines, \Lindenweg16\Erp\OrderPartialService::records( $order ) );
 
 		return self::mark_priority( $lines, $order, in_array( (int) $order->get_id(), null !== self::$pulled ? self::$pulled : OrderFlowRepository::pulled_ids(), true ) );
 	}

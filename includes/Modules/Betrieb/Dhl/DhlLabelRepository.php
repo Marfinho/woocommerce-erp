@@ -237,6 +237,34 @@ class DhlLabelRepository {
 	}
 
 	/**
+	 * Anzahl gültiger Labels je Auftrag (Teillieferung: wie viele Pakete gibt es schon?).
+	 *
+	 * @param int[] $order_ids Aufträge.
+	 * @return array Auftrag => Anzahl.
+	 */
+	public static function count_valid( array $order_ids ) {
+		global $wpdb;
+
+		$ids = array_values( array_filter( array_map( 'intval', $order_ids ) ) );
+		$out = array();
+
+		if ( ! $ids ) {
+			return $out;
+		}
+
+		$rows = (array) $wpdb->get_results(
+			'SELECT order_id, COUNT(*) AS n FROM ' . self::table() . ' WHERE storniert = 0 AND status = \'erzeugt\' AND order_id IN (' . implode( ',', $ids ) . ') GROUP BY order_id', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			ARRAY_A
+		);
+
+		foreach ( $rows as $row ) {
+			$out[ (int) $row['order_id'] ] = (int) $row['n'];
+		}
+
+		return $out;
+	}
+
+	/**
 	 * Gültiges Label einer Bestellung.
 	 *
 	 * @param int $order_id Bestellung.

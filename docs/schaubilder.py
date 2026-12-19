@@ -451,6 +451,15 @@ sb('vers-fehlteile', 'Fehlteile und Fehlmengen: der Auftrag wartet, dann wird er
    erp('Bestand korrigiert, neu verteilt', 'zurück auf pickbereit oder wartet auf Teile; Restbedarf an Planung und Einkauf'),
    hinweis='Storno vor dem Picken gibt die Ware frei; nach dem Picken bleibt die Aufgabe „Zurücklegen“.')
 
+sb('vers-zukauf-ausnahmen', 'Zukauf, Teillieferung und Retoure: die drei Ausnahmen am Auftrag',
+   warn('Zukauf fehlt', 'Karte im Einkauf „für Auftrag …“; Liefertermin pflegen'),
+   erp('Teileingang gebucht', 'jeder Eingang geht über die Zuteilung; Restmenge bleibt offen'),
+   warn('Termin überschritten, nichts da', 'Blockade in der Arbeitsliste'),
+   du('Teilweise versenden (Ausnahme)', 'Positionen und Mengen wählen, Gewicht, weiteres Label'),
+   erp('Lagerabgang nur fürs Versendete', 'der Rest bleibt reserviert; abgeschlossen erst, wenn alles raus ist'),
+   du('Retoure: je Position prüfen', 'einwandfrei zurück ins Lager oder Ausschuss; Gutschrift im Fall'),
+   hinweis='Die Rechnung entsteht einmal beim Abschluss des ganzen Auftrags – eine Teillieferung löst keine aus.')
+
 sb('vers-versand-vorbereiten', 'Versand vorbereiten, abgleichen und als versendet markieren',
    du('Versand vorbereiten', 'Versandart, Karton, Gewicht sind vorbelegt und änderbar'),
    erp('Label erzeugen und ablegen', 'gesichert gegen Doppelklick'),

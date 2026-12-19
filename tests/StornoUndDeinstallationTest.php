@@ -44,7 +44,8 @@ class StornoUndDeinstallationTest extends TestCase {
 	public function test_rueckbuchung_nutzt_dieselbe_sperre_wie_der_abgang() {
 		$src = $this->src( 'includes/Modules/Betrieb/WooIntegration.php' );
 
-		$this->assertSame( 2, substr_count( $src, "Lock::acquire( 'wc_stock_' . (int) \$order_id, 10 )" ) );
+		// Abgang, Rückbuchung und Teilabgang (Teillieferung, Etappe 5) teilen sich dieselbe Sperre.
+		$this->assertSame( 3, substr_count( $src, "Lock::acquire( 'wc_stock_' . (int) \$order_id, 10 )" ) );
 	}
 
 	/**

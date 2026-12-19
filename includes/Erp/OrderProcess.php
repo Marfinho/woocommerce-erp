@@ -210,7 +210,18 @@ class OrderProcess {
 				);
 			}
 		}
+		$bestellungen = array();
+		$bestell_ids  = PurchaseRepository::for_order( (int) $order->get_id() );
+		if ( $bestell_ids ) {
+			foreach ( $bestell_ids as $i => $row ) {
+				$bestell_ids[ $i ]['label'] = Procurement::label_of( $row );
+			}
+			$bestellungen = PurchaseTrail::entries( $bestell_ids, PurchaseRepository::receipts_for( array_column( $bestell_ids, 'id' ) ), gmdate( 'Y-m-d' ) );
+		}
 		return array(
+			'bestellungen' => $bestellungen,
+			'teilversand' => OrderPartialService::akte( $order, $state ),
+			'retoure' => OrderReturnService::akte( $order, $state ),
 			'teile' => $teile, 'klaeren' => OrderFlow::KLAEREN === $state ? (string) $flow['klaeren'] : '',
 			'can_fehlmenge' => in_array( $state, array( OrderFlow::PICKBEREIT, OrderFlow::IN_KOMMISSIONIERUNG ), true ),
 			'state' => $state, 'state_label' => $meta[ $state ]['label'] ?? '', 'next_step' => $meta[ $state ]['schritt'] ?? '',

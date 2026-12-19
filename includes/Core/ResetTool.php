@@ -97,6 +97,7 @@ class ResetTool {
 					'kpi_snapshots',
 					'supplies',
 					'purchases',
+					'purchase_receipts',
 				),
 			),
 			'buchhaltung'  => array(

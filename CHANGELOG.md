@@ -7,6 +7,19 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.150.0] – 2026-12-19
+
+### Neu: Zukauf und Ausnahmen (Etappe 5)
+- **Zukauf mit Auftragsbezug:** „Bestellt ✓“ an einer Karte „für Auftrag …“ merkt die Kundenaufträge an der Lieferantenbestellung (`purchases.order_ids`). **Liefertermin pflegbar** (Einkauf → Unterwegs, `POST /erp/einkauf/{id}/termin`) und als erwartete Verfügbarkeit am Auftrag sichtbar.
+- **Teilwareneingänge:** jeder Eingang einer Bestellposition steht als eigene Zeile (`lw16_purchase_receipts`), die Restmenge bleibt offen; jeder Eingang läuft über `StockRepository::book` und damit über die Zuteilung (`OrderIntake`).
+- **Auftragsakte:** Block „Lieferantenbestellungen für diesen Auftrag“ mit Bestellung, Termin und den Teilmengen.
+- **Verspätung als Blockade:** Termin überschritten und Ware offen → Arbeitsliste „Aufträge“ zeigt „Lieferung #… ist … Tage überfällig“.
+- **Teillieferung (nur Ausnahme):** Akte → „Teilweise versenden“: Positionen und Mengen wählen, Gewicht, Label (zweites über „weiteres Label“). Lagerabgang nur für das Versendete (`WooIntegration::book_partial`), der Rest bleibt reserviert, auf der Pickliste und offen; abgeschlossen ist der Auftrag erst, wenn alles versendet ist. Die Rechnung bleibt eine Gesamtrechnung beim Abschluss (keine Doppelrechnung); eine Teilrechnung je Sendung gibt es nicht.
+- **Retoure am Auftrag:** je Position Menge und Prüfung (zurück ins Lager / Ausschuss), je Position ein Fall unter „Reklamationen“ mit Wareneingang (Zugang → Zuteilung greift). Die Gutschrift bleibt im Fall; keine neue Buchhaltung.
+- **Aufräumen (E14):** Pickweg des Lager-Hubs (`Lager\Picklisten`: Auftrags- und Sammellisten, Bestellbox) legt nur noch Listen an, wenn der Hub eingeschaltet ist (Standard aus); `Inventory\PickListGenerator` ist stillgelegt (Option `lw16_inventory_pickweg` / Filter `lw16_inventory_pickweg_aktiv`). Bestehende Daten bleiben unverändert.
+- Datenbank 82: `purchases.order_ids`, Tabelle `purchase_receipts`.
+- Etikettendruck, Druck-Warteschlange und Pi-Client unverändert.
+
 ## [0.149.0] – 2026-12-19
 
 ### Neu: Plattenfreigabe und Einbuchung (Etappe 4)

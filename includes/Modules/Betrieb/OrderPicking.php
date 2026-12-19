@@ -249,7 +249,8 @@ class OrderPicking {
 			);
 		}
 
-		return $out;
+		// Teillieferung: Was schon versendet ist, steht nicht mehr auf der Pickliste.
+		return \Lindenweg16\Erp\OrderPartial::reduce_items( $out, \Lindenweg16\Erp\OrderPartialService::records( $order ) );
 	}
 
 	/**

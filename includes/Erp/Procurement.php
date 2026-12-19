@@ -112,6 +112,7 @@ class Procurement {
 			'unit'        => self::unit( $p['item_type'] ),
 			'supplier'    => (string) $p['supplier'],
 			'order_ref'   => (string) $p['order_ref'],
+			'bezug'       => self::bezug( $p ),
 			'ordered_on'  => $p['ordered_on'],
 			'expected_on' => (string) $p['expected_on'],
 			'late'        => 'bestellt' === $p['status'] ? self::late_days( (string) $p['expected_on'], $today ) : 0,
@@ -119,6 +120,37 @@ class Procurement {
 			'received_on' => (string) $p['received_on'],
 			'received'    => null === $p['received_qty'] ? null : (float) $p['received_qty'],
 		);
+	}
+
+	/**
+	 * „für Auftrag #12, #15“ zu einer Bestellung mit Auftragsbezug.
+	 *
+	 * @param array $p Bestellung.
+	 * @return string
+	 */
+	protected static function bezug( array $p ) {
+		$nums = array();
+
+		foreach ( PurchaseTrail::parse( isset( $p['order_ids'] ) ? (string) $p['order_ids'] : '' ) as $order_id ) {
+			$wc     = function_exists( 'wc_get_order' ) ? wc_get_order( $order_id ) : null;
+			$nums[] = '#' . ( $wc ? $wc->get_order_number() : $order_id );
+		}
+
+		/* translators: %s: Bestellnummern. */
+		return $nums ? sprintf( __( 'für Auftrag %s', 'lindenweg16' ), implode( ', ', array_slice( $nums, 0, 5 ) ) ) : '';
+	}
+
+	/**
+	 * Termin einer offenen Bestellung pflegen.
+	 *
+	 * @param int    $id   Bestellung.
+	 * @param string $date Termin (Y-m-d) oder leer.
+	 * @return array {ok, message}
+	 */
+	public static function set_expected( $id, $date ) {
+		$r = PurchaseRepository::set_expected( (int) $id, $date );
+
+		return array( 'ok' => (bool) $r['success'], 'message' => $r['message'] );
 	}
 
 	/**
@@ -293,6 +325,7 @@ class Procurement {
 				'coverage'  => null,
 				'threshold' => 0,
 				'qty'       => (float) ceil( $row['net'] ),
+				'order_ids' => array_values( array_keys( $refs[ $aid ] ?? array() ) ),
 				'bezug'     => $nums ? sprintf( /* translators: %s: Bestellnummern. */ __( 'für Auftrag %s', 'lindenweg16' ), implode( ', ', array_slice( $nums, 0, 5 ) ) ) : '',
 				'supplier'  => $last ? (string) $last['supplier'] : '',
 				'price'     => $last ? (float) $last['unit_price_net'] : 0.0,

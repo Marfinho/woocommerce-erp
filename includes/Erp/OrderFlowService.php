@@ -18,6 +18,7 @@ use Lindenweg16\Modules\Betrieb\OrderFlowRepository;
 use Lindenweg16\Modules\Betrieb\OrderLineRepository;
 use Lindenweg16\Modules\Betrieb\OrderPicking;
 use Lindenweg16\Modules\Betrieb\OrderReservationRepository;
+use Lindenweg16\Modules\Betrieb\PurchaseRepository;
 use Lindenweg16\Modules\Betrieb\StockOwnership;
 
 defined( 'ABSPATH' ) || exit;
@@ -53,6 +54,7 @@ class OrderFlowService {
 		$incomplete = StockOwnership::is_active() ? OrderReservationRepository::incomplete( $ids ) : array();
 		$known      = StockOwnership::is_active() ? array_flip( OrderReservationRepository::known( $ids ) ) : array();
 		$labels     = DhlLabelRepository::states_for( $ids );
+		$label_n    = DhlLabelRepository::count_valid( $ids );
 		$articles   = ArticleRepository::all_by_id();
 		$flags      = array();
 
@@ -79,6 +81,13 @@ class OrderFlowService {
 			}
 
 			$label = $labels[ $id ] ?? '';
+
+			// Das Label einer Teilsendung ist kein Label für den Rest.
+			$teil = OrderPartialService::records( $order );
+
+			if ( 'erzeugt' === $label && $teil && ! OrderPartial::has_final_label( $label_n[ $id ] ?? 0, count( $teil ) ) ) {
+				$label = '';
+			}
 
 			if ( '' === $label && '' !== (string) $flow['label_fehler'] ) {
 				$label = 'fehler';
@@ -205,6 +214,7 @@ class OrderFlowService {
 		$rows    = array();
 		$counts  = array();
 		$overdue = 0;
+		$zukauf  = self::zukauf_verspaetet();
 
 		foreach ( $orders as $order ) {
 			$id    = (int) $order->get_id();
@@ -225,6 +235,11 @@ class OrderFlowService {
 			}
 
 			$blockade = self::blockade( $state, $block, $loaded[ $id ]['flow'] );
+
+			// Verspätete Lieferantenbestellung für diesen Auftrag: Termin überschritten, Ware nicht da.
+			if ( OrderFlow::WARTET_TEILE === $state && ! empty( $zukauf[ $id ] ) ) {
+				$blockade = $zukauf[ $id ] . ( '' !== $blockade ? '; ' . $blockade : '' );
+			}
 
 			$counts[ $state ] = ( $counts[ $state ] ?? 0 ) + 1;
 			$overdue         += $late ? 1 : 0;
@@ -259,6 +274,33 @@ class OrderFlowService {
 			'total'   => count( $rows ),
 			'overdue' => $overdue,
 		);
+	}
+
+	/**
+	 * Aufträge mit überfälliger Lieferantenbestellung (Etappe 5).
+	 *
+	 * @return array Auftrag => Text für die Blockade der Arbeitsliste.
+	 */
+	public static function zukauf_verspaetet() {
+		$today  = gmdate( 'Y-m-d' );
+		$by     = array();
+		$out    = array();
+
+		foreach ( (array) PurchaseRepository::open() as $p ) {
+			if ( PurchaseTrail::late_days( $p, $today ) <= 0 ) {
+				continue;
+			}
+
+			foreach ( PurchaseTrail::parse( isset( $p['order_ids'] ) ? (string) $p['order_ids'] : '' ) as $order_id ) {
+				$by[ $order_id ][] = $p;
+			}
+		}
+
+		foreach ( $by as $order_id => $purchases ) {
+			$out[ $order_id ] = PurchaseTrail::late_text( PurchaseTrail::entries( $purchases, array(), $today ) );
+		}
+
+		return $out;
 	}
 
 	/**

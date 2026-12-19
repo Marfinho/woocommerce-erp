@@ -415,6 +415,16 @@ class RestApi {
 
 		register_rest_route(
 			self::NAMESPACE_V1,
+			'/erp/einkauf/(?P<id>\d+)/termin',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( $this, 'einkauf_termin' ),
+				'permission_callback' => $this->needs( array( 'lager.einkauf' ) ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_V1,
 			'/erp/einkauf/(?P<id>\d+)/eingang',
 			array(
 				'methods'             => 'POST',
@@ -1105,11 +1115,24 @@ class RestApi {
 				'unit_price_net' => (string) $request->get_param( 'price' ),
 				'supplier'       => sanitize_text_field( (string) $request->get_param( 'supplier' ) ),
 				'order_ref'      => sanitize_text_field( (string) $request->get_param( 'order_ref' ) ),
+				'order_ids'      => PurchaseTrail::parse( (array) $request->get_param( 'order_ids' ) ),
 				'expected_on'    => sanitize_text_field( (string) $request->get_param( 'expected_on' ) ),
 			)
 		);
 
 		return new WP_REST_Response( $result, $result['ok'] ? 201 : 422 );
+	}
+
+	/**
+	 * Liefertermin einer offenen Bestellung pflegen.
+	 *
+	 * @param WP_REST_Request $request Anfrage {expected_on}.
+	 * @return WP_REST_Response
+	 */
+	public function einkauf_termin( WP_REST_Request $request ) {
+		$result = Procurement::set_expected( (int) $request['id'], sanitize_text_field( (string) $request->get_param( 'expected_on' ) ) );
+
+		return new WP_REST_Response( $result, $result['ok'] ? 200 : 422 );
 	}
 
 	/**

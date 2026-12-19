@@ -126,6 +126,12 @@ class Picklisten {
 	 * @return int Listen-ID (vorhandene oder neue), 0 wenn nichts zu picken ist.
 	 */
 	public static function sicherstellen( $order_id ) {
+		// Stillgelegt (E14): Den Pickweg des Betriebs gibt es nur einmal. Der Hub legt nur
+		// dann Listen an, wenn er ausdrücklich eingeschaltet ist; bestehende Listen bleiben lesbar.
+		if ( ! Einstellungen::aktiv() ) {
+			return 0;
+		}
+
 		$order_id = (int) $order_id;
 		$key      = 'lager_pl_' . $order_id;
 
@@ -412,6 +418,13 @@ class Picklisten {
 	 * @return array {ok, message, id?}
 	 */
 	public static function sammel_anlegen( array $order_ids ) {
+		if ( ! Einstellungen::aktiv() ) {
+			return array(
+				'ok'      => false,
+				'message' => __( 'Der Pickweg des Lager-Hubs ist stillgelegt. Gepickt wird im Betrieb (Versand → Pickliste).', 'lindenweg16' ),
+			);
+		}
+
 		$order_ids = array_values( array_unique( array_filter( array_map( 'intval', $order_ids ) ) ) );
 
 		if ( count( $order_ids ) < 2 ) {

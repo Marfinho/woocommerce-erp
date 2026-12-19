@@ -37,6 +37,8 @@ class OrderShipService {
 		$land     = $order->get_shipping_country() ? $order->get_shipping_country() : $order->get_billing_country();
 		$zuschlag = (float) Settings::get( 'dhl_versand_verpackung_g', 150 );
 		$inhalt   = max( 0.0, DhlShipping::weight_g( $order ) - $zuschlag );
+		// Nach Teillieferungen wiegt das Paket nur noch den Rest.
+		$inhalt   = max( 0.0, $inhalt - (float) OrderPartial::weight( OrderPartialService::records( $order ) ) );
 		$kartons  = Versandwahl::kartons( (string) Settings::get( 'versand_kartons', '' ) );
 		$karton   = '' !== (string) $flow['karton']
 			? Versandwahl::karton_nach_name( $kartons, $flow['karton'] )
@@ -87,6 +89,11 @@ class OrderShipService {
 		);
 
 		$wunsch = array( 'product' => $art, 'weight_g' => $gewicht );
+
+		// Gab es schon Teillieferungen, ist dies das weitere Label für den Rest.
+		if ( OrderPartialService::records( $order ) && DhlLabelRepository::for_order( $id ) ) {
+			$wunsch['weiteres'] = true;
+		}
 
 		if ( $karton ) {
 			$wunsch['dim'] = array( 'l' => $karton['l'], 'b' => $karton['b'], 'h' => $karton['h'] );

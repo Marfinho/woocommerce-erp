@@ -139,6 +139,9 @@ class Installer {
 	 * DB_VERSION 59: Tabelle article_images (Fotos je Artikel für die Galerie der Shop-Variante, siehe
 	 * Modules\Betrieb\ArticleImages); articles um shop_short und shop_description (Texte der Shop-Variante).
 	 *
+	 * DB_VERSION 82: purchases um order_ids (Kundenaufträge, für die bestellt wurde), Tabelle purchase_receipts
+	 * (Teilwareneingänge je Bestellposition, Etappe 5).
+	 *
 	 * DB_VERSION 81: Tabelle bambu_bed_releases („Platte frei“ als einmaliges Token, Etappe 4).
 	 *
 	 * DB_VERSION 80: Nachproduktion (Etappe 3): stock_targets um min_qty (Mindestbestand), Tabelle supply_demand
@@ -203,7 +206,7 @@ class Installer {
 	 * DB_VERSION 76: cart_tracking speichert Wiederherstellungsdaten und Mystery-Rabatt je Warenkorb.
 	 * DB_VERSION 77: article_revisions speichert die Kippwinkel der Projekt-3MF.
 	 */
-	const DB_VERSION = '81';
+	const DB_VERSION = '82';
 
 	/**
 	 * Aktivierungsroutine.
