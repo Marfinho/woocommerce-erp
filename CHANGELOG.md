@@ -7,6 +7,14 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.153.0] – 2026-12-20
+
+### Neu
+- ERP, Shop-Bestellungen: Zweispalten-Ansicht ab 1000 px Breite. Links die Liste, rechts die gewählte
+  Bestellung mit Positionen, Erstatten, Status und Notizen. `J`/`K` oder Klick wechselt die Bestellung;
+  eine Aktionsleiste zeigt die Tasten V (Versand/Akte), E (Erstatten), S (Status), N (Notiz), A (ganze
+  Seite) und O (WooCommerce). Auf dem Handy bleibt die Liste einspaltig.
+
 ## [0.152.0] – 2026-12-20
 
 ### Neu

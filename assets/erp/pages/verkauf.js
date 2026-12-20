@@ -854,35 +854,70 @@
 		var canShip = false;
 		function d_can() { return canShip; }
 
+		// Ab 1000 px Breite: links die Liste, rechts die gewählte Bestellung (J/K wählt, Tasten V E S N A O handeln).
+		var wideMq = window.matchMedia('(min-width: 1000px)');
+		var lastData = null;
+		var selId = 0;
+
+		function crow(o, detail) {
+			var who = o.customer || o.email || 'Gast';
+			var r = h('div', { class: 'row-card vk-c' + (o.id === selId ? ' kb-sel' : ''), 'data-id': o.id, tabindex: '0', role: 'button', 'aria-label': 'Bestellung ' + o.number + ' öffnen' },
+				h('div', { class: 'row-main' }, h('b', null, who), h('small', { class: 'tnum' }, '#' + o.number + ' · ' + ui.when(o.ts))),
+				h('div', { class: 'row-num' }, ui.money(o.total, o.currency || 'EUR'), h('small', { class: 'vk-st' }, o.label)));
+			function pick() {
+				selId = o.id;
+				Array.prototype.forEach.call(r.parentNode.children, function (n) { n.classList.toggle('kb-sel', n === r); });
+				shopOrder(ui, detail, o.id, { split: true, ship: canShip && !!o.ship, shipLabel: o.ship ? 'Versand' : 'Akte' });
+			}
+			r.addEventListener('click', pick);
+			r.addEventListener('kbsel', pick);
+			r.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); pick(); } });
+			return r;
+		}
+
+		function pager(d) {
+			return d.pages > 1 ? h('div', { class: 'vk-actions vk-pager' },
+				h('button', { class: 'btn', type: 'button', disabled: d.page <= 1, onclick: function () { f.page = d.page - 1; load(); } }, '‹ Zurück'),
+				h('span', { class: 'muted' }, 'Seite ' + d.page + ' von ' + d.pages),
+				h('button', { class: 'btn', type: 'button', disabled: d.page >= d.pages, onclick: function () { f.page = d.page + 1; load(); } }, 'Weiter ›')) : null;
+		}
+
 		function paint(d) {
+			lastData = d;
 			canShip = d.can_ship;
 			box.textContent = '';
 			if (!d.orders.length) { box.appendChild(h('div', { class: 'notice' }, f.q || f.status ? 'Keine Bestellung passt zu dieser Auswahl.' : 'Noch keine Bestellungen im Shop.')); return; }
-			box.appendChild(h('p', { class: 'muted vk-count' }, d.total + (d.total === 1 ? ' Bestellung' : ' Bestellungen')));
-			box.appendChild(h('div', { class: 'rows' }, d.orders.map(row)));
+			var count = h('p', { class: 'muted vk-count' }, d.total + (d.total === 1 ? ' Bestellung' : ' Bestellungen'));
 
-			if (d.pages > 1) {
-				box.appendChild(h('div', { class: 'vk-actions vk-pager' },
-					h('button', { class: 'btn', type: 'button', disabled: d.page <= 1, onclick: function () { f.page = d.page - 1; load(); } }, '‹ Zurück'),
-					h('span', { class: 'muted' }, 'Seite ' + d.page + ' von ' + d.pages),
-					h('button', { class: 'btn', type: 'button', disabled: d.page >= d.pages, onclick: function () { f.page = d.page + 1; load(); } }, 'Weiter ›')));
+			if (wideMq.matches) {
+				var detail = h('div', { class: 'vk-split-detail' });
+				var rowsEl = h('div', { class: 'rows' });
+				if (!d.orders.some(function (o) { return o.id === selId; })) { selId = d.orders[0].id; }
+				d.orders.forEach(function (o) { rowsEl.appendChild(crow(o, detail)); });
+				box.appendChild(h('div', { class: 'vk-split' }, h('div', { class: 'vk-split-list' }, count, rowsEl, pager(d)), detail));
+				var cur = d.orders.filter(function (o) { return o.id === selId; })[0];
+				shopOrder(ui, detail, cur.id, { split: true, ship: canShip && !!cur.ship, shipLabel: cur.ship ? 'Versand' : 'Akte' });
+				return;
 			}
+
+			box.appendChild(count);
+			box.appendChild(h('div', { class: 'rows' }, d.orders.map(row)));
+			box.appendChild(pager(d));
 		}
+
+		wideMq.addEventListener('change', function () { if (lastData && document.contains(box)) { paint(lastData); } });
 
 		load();
 	};
 
 	// Eine Shop-Bestellung im ERP: #/shop/<Bestell-ID> – ansehen, Status, Notiz, erstatten.
-	UI.routes['shop'] = function (r, ui) {
+	// opts.split: Zweispalten-Ansicht (Aktionsleiste mit Tasten oben); opts.ship / opts.shipLabel: Versand- oder Akte-Knopf.
+	function shopOrder(ui, box, id, opts) {
 		var h = ui.h;
-		var id = parseInt(r.id, 10) || 0;
+		opts = opts || {};
+		var targets = {};
 
-		ui.section('shop-bestellungen');
-		ui.setHead('Shop-Bestellung', 'Verkauf');
-		ui.view().appendChild(backLink(ui, '#/seite/shop-bestellungen', 'Alle Shop-Bestellungen'));
-
-		var box = h('div');
-		ui.view().appendChild(box);
+		box.textContent = '';
 		box.appendChild(loading(ui));
 
 		function eur(n, cur) { return ui.money(n, cur || 'EUR'); }
@@ -893,8 +928,43 @@
 			return isNaN(n) || n < 0 ? 0 : n;
 		}
 
+		function focusOn(el) { if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); } }
+
+		// Aktionsleiste: Buchstabe = Taste, solange die Bestellung rechts offen ist.
+		function actionBar(o) {
+			var acts = [];
+			if (opts.ship) { acts.push(['V', opts.shipLabel || 'Versand', function () { location.hash = '#/bestellung/' + o.id; }, true]); }
+			if (targets.refund) { acts.push(['E', 'Erstatten', function () { focusOn(targets.refund); }]); }
+			if (targets.status) { acts.push(['S', 'Status', function () { focusOn(targets.status); }]); }
+			if (targets.note) { acts.push(['N', 'Notiz', function () { focusOn(targets.note); }]); }
+			acts.push(['A', 'Ganze Seite', function () { location.hash = '#/shop/' + o.id; }]);
+			acts.push(['O', 'WooCommerce', function () { location.hash = '#/woo/' + o.id; }]);
+			var keymap = {};
+			box._vkKeys = keymap;
+			var bar = h('div', { class: 'vk-bar', role: 'toolbar', 'aria-label': 'Aktionen zur Bestellung' });
+			acts.forEach(function (a) {
+				keymap[a[0].toLowerCase()] = a[2];
+				bar.appendChild(h('button', { class: 'btn' + (a[3] ? ' primary' : ''), type: 'button', onclick: a[2] }, h('kbd', null, a[0]), a[1]));
+			});
+			return bar;
+		}
+
+		function bindKeys() {
+			if (box._vkBound) { return; }
+			box._vkBound = true;
+			document.addEventListener('keydown', function onKey(e) {
+				if (!document.contains(box)) { document.removeEventListener('keydown', onKey); return; }
+				var a = document.activeElement || {};
+				if (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName || '') || a.isContentEditable || document.querySelector('dialog[open]')) { return; }
+				if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) { return; }
+				var fn = (box._vkKeys || {})[String(e.key).toLowerCase()];
+				if (fn) { e.preventDefault(); fn(); }
+			});
+		}
+
 		function paint(o) {
 			box.textContent = '';
+			targets = {};
 			var cur = o.currency;
 
 			box.appendChild(h('div', { class: 'page-head' },
@@ -913,6 +983,7 @@
 			var picks = {};          // Positions-ID → Stück
 			var shipPick = {};       // Versand-ID → true
 			var free = h('input', { class: 'field', type: 'text', inputmode: 'decimal', placeholder: '0,00', style: 'max-width:9em' });
+			targets.refund = (o.can.refund && o.refundable > 0) ? free : null;
 			var reason = h('input', { class: 'field', type: 'text', placeholder: 'Grund (erscheint in WooCommerce)' });
 			var restock = h('input', { type: 'checkbox' });
 			var pay = h('input', { type: 'checkbox', checked: true });
@@ -967,7 +1038,7 @@
 						.concat(o.shipping.filter(function (s) { return shipPick[s.id]; }).map(function (s) { return { id: s.id, versand: true }; }));
 					go.disabled = true;
 					ui.api('shop-bestellung/erstattung', { method: 'POST', body: { id: o.id, zeilen: zeilen, frei: free.value, grund: reason.value, bestand: restock.checked, zahlung: pay.checked } })
-						.then(function (res) { ui.toast(res.message); paint(res.order); })
+						.then(function (res) { ui.toast(res.message); show(res.order); })
 						.catch(function (e) { go.disabled = false; ui.toast(e.message, true); });
 				});
 				box.appendChild(h('div', { class: 'card', style: 'margin-bottom:14px' },
@@ -993,6 +1064,7 @@
 			// Status.
 			if (o.can.status) {
 				var sel = h('select', { class: 'field', style: 'max-width:16em' });
+				targets.status = sel;
 				Object.keys(o.statuses).forEach(function (k) { sel.appendChild(h('option', { value: k, selected: k === o.status }, o.statuses[k])); });
 				var setBtn = h('button', { class: 'btn', type: 'button' }, 'Status ändern');
 				setBtn.addEventListener('click', function () {
@@ -1000,7 +1072,7 @@
 					if (!window.confirm('Status auf „' + o.statuses[sel.value] + '“ setzen? WooCommerce verschickt dazu womöglich eine E-Mail, und bei „storniert“ werden Rechnung und Lager zurückgebucht.')) { return; }
 					setBtn.disabled = true;
 					ui.api('shop-bestellung/status', { method: 'POST', body: { id: o.id, status: sel.value } })
-						.then(function (res) { ui.toast(res.message); paint(res.order); })
+						.then(function (res) { ui.toast(res.message); show(res.order); })
 						.catch(function (e) { setBtn.disabled = false; ui.toast(e.message, true); });
 				});
 				box.appendChild(h('div', { class: 'card', style: 'margin-bottom:14px' }, h('h3', null, 'Status'), h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, sel, setBtn),
@@ -1009,6 +1081,7 @@
 
 			// Notizen.
 			var text = h('textarea', { class: 'field', rows: '2', placeholder: 'Notiz …' });
+			if (o.can.status) { targets.note = text; }
 			var toCustomer = h('input', { type: 'checkbox' });
 			var noteBtn = h('button', { class: 'btn', type: 'button' }, 'Notiz speichern');
 			noteBtn.addEventListener('click', function () {
@@ -1016,7 +1089,7 @@
 				if (toCustomer.checked && !window.confirm('Die Notiz geht als E-Mail an den Kunden. Senden?')) { return; }
 				noteBtn.disabled = true;
 				ui.api('shop-bestellung/notiz', { method: 'POST', body: { id: o.id, text: text.value, kunde: toCustomer.checked } })
-					.then(function (res) { ui.toast(res.message); paint(res.order); })
+					.then(function (res) { ui.toast(res.message); show(res.order); })
 					.catch(function (e) { noteBtn.disabled = false; ui.toast(e.message, true); });
 			});
 			box.appendChild(h('div', { class: 'card' }, h('h3', null, 'Notizen'),
@@ -1024,7 +1097,25 @@
 				o.notes.length ? o.notes.map(function (n) { return h('div', { style: 'padding:6px 0;border-top:1px solid var(--line)' }, h('small', { class: 'muted' }, ui.when(n.ts) + (n.by ? ' · ' + n.by : '') + (n.customer ? ' · an Kunden' : '')), h('div', null, n.text)); }) : h('p', { class: 'muted' }, 'Keine Notizen.')));
 		}
 
-		ui.api('shop-bestellung?id=' + id).then(paint).catch(function (e) { errBox(ui, box, e); });
+		function show(o) {
+			paint(o);
+			if (opts.split) { box.insertBefore(actionBar(o), box.firstChild); bindKeys(); }
+		}
+
+		ui.api('shop-bestellung?id=' + id).then(show).catch(function (e) { errBox(ui, box, e); });
+	}
+
+	UI.routes['shop'] = function (r, ui) {
+		var h = ui.h;
+		var id = parseInt(r.id, 10) || 0;
+
+		ui.section('shop-bestellungen');
+		ui.setHead('Shop-Bestellung', 'Verkauf');
+		ui.view().appendChild(backLink(ui, '#/seite/shop-bestellungen', 'Alle Shop-Bestellungen'));
+
+		var box = h('div');
+		ui.view().appendChild(box);
+		shopOrder(ui, box, id);
 	};
 
 	// Eine WooCommerce-Bestellung eingebettet öffnen: #/woo/<Bestell-ID>

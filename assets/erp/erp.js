@@ -4212,6 +4212,7 @@
 		var next = cur < 0 ? (dir > 0 ? 0 : rows.length - 1) : Math.max(0, Math.min(rows.length - 1, cur + dir));
 		rows[next].classList.add('kb-sel');
 		rows[next].scrollIntoView({ block: 'nearest' });
+		rows[next].dispatchEvent(new CustomEvent('kbsel', { bubbles: true }));
 	}
 
 	function kbOpen() {
@@ -4262,6 +4263,7 @@
 		var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
 		if (gWait) {
 			gEnd();
+			e.stopImmediatePropagation();
 			var hit = Object.keys(AREA_KEYS).filter(function (id) { return AREA_KEYS[id].toLowerCase() === k; })[0];
 			if (hit) { e.preventDefault(); location.hash = hit === 'start' ? '#/start' : '#/bereich/' + hit; }
 			return;
