@@ -125,10 +125,12 @@
 					var main = c.querySelector('.row-main');
 					var title = main && main.querySelector('b');
 					var sub = main && main.querySelector('small');
-					var tags = c.querySelector('.row-tags');
+					var tagEls = c.querySelectorAll('.tag');
+					var num = c.querySelector('.kt-num, .row-num');
 					var e = UI.h('div', { class: 'row-card vk-c', tabindex: '0', onclick: function () { pick(i); } },
 						UI.h('div', { class: 'row-main' }, UI.h('b', null, title ? title.textContent : '–'), sub ? UI.h('small', null, sub.textContent) : null),
-						tags ? tags.cloneNode(true) : null);
+						tagEls.length ? UI.h('div', { class: 'row-tags' }, Array.prototype.slice.call(tagEls, 0, 2).map(function (t) { return t.cloneNode(true); })) : null,
+						num ? UI.h('span', { class: 'row-num' }, num.textContent) : null);
 					e.addEventListener('kbsel', function () { pick(i); });
 					e.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { pick(i); } });
 					els.push(e);
@@ -140,6 +142,7 @@
 		};
 	}
 
+	UI.splitHost = splitHost;
 	UI.pages['druckjournal'] = function (item) {
 		head(item, 'Druckjournal', 'Jeder Druck mit guten Teilen und Ausschuss. Beim Erfassen werden Lagerzugang und Charge gebucht.');
 		var view = UI.view();

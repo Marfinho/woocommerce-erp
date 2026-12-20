@@ -540,9 +540,9 @@
 			if (!d.rows.length) {
 				body.appendChild(h('div', { class: 'card muted' }, d.total || state.q ? 'Nichts gefunden.' : (state.status === 'offen' ? 'Alles zugeordnet. Neue Umsätze kommen mit dem nächsten Kontoauszug.' : 'Hier ist noch nichts.')));
 			}
-			var list = h('div', { class: 'rows' });
-			d.rows.forEach(function (t) { list.appendChild(rowCard(t)); });
-			body.appendChild(list);
+			var list = ui.splitHost ? ui.splitHost() : null;
+			if (list) { d.rows.forEach(function (t) { list.appendChild(rowCard(t)); }); body.appendChild(list.el()); }
+			else { list = h('div', { class: 'rows' }); d.rows.forEach(function (t) { list.appendChild(rowCard(t)); }); body.appendChild(list); }
 
 			if (d.pages > 1) {
 				body.appendChild(h('div', { class: 'kt-bar' },
