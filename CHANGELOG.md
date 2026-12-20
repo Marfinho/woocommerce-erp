@@ -7,6 +7,17 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.157.0] – 2026-12-20
+
+### Neu
+- ERP, Versandmonitor: jetzt eine eigene ERP-Seite statt der eingebetteten wp-admin-Seite, mit
+  Zweispalten-Ansicht ab 1000 px Breite. Links alle Sendungen (Labels und Tracking-Cache je Sendungsnummer
+  zusammengeführt, Filter Alle/Auffällig/Aktiv/Storniert), rechts Auffälligkeiten, Label-Angaben und
+  Ereignisverlauf. Tasten: O Bestellung, C Nummer kopieren, D bei DHL verfolgen, R Status jetzt abrufen
+  (wie bisher nur mit Produktionsrecht und DHL-Schlüssel), J/K wechselt die Sendung. Die Rechte und die Daten
+  sind dieselben wie auf der alten Seite (`ShippingMonitor`); neu ist die Schnittstelle
+  `GET /lw16/v1/erp/versandmonitor` (nur Anzeige). Die klassische Seite bleibt unter wp-admin erreichbar.
+
 ## [0.156.0] – 2026-12-20
 
 ### Neu

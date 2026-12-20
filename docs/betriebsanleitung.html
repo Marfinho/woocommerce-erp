@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.156.0">
+<meta name="anleitung-stand" content="0.157.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.156.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.157.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.156.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.157.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -3006,6 +3006,10 @@ svg.sv{display:block;width:100%;height:auto}
 	<span class="titel">Nicht live</span>
 	<p>Der Sendungsstatus kommt aus dem Tracking-Cache des ERP, nicht direkt von der DHL. Das ERP fragt offene Sendungen etwa alle drei Stunden ab. Wann zuletzt, steht oben unter <em>Trackingstatus zuletzt abgerufen</em>. Der Status steht im Klartext, das Kürzel der DHL (zum Beispiel <code>AE</code>) klein in Klammern dahinter (Kapitel B.8, <em>Status im Klartext</em>).</p>
 </div>
+
+<h3>Zweispalten-Ansicht</h3>
+
+<p>Der Versandmonitor ist jetzt eine eigene ERP-Seite. Ab etwa 1000 Pixel Breite steht links die Liste aller Sendungen (Label und Tracking zusammengeführt, mit Filter <em>Alle</em>, <em>Auffällig</em>, <em>Aktiv</em>, <em>Storniert</em>) und rechts die gewählte Sendung mit Auffälligkeiten, Angaben zum Label und dem Ereignisverlauf. Klick oder <kbd>J</kbd>/<kbd>K</kbd> wechselt die Sendung. Tasten: <kbd>O</kbd> Bestellung öffnen, <kbd>C</kbd> Sendungsnummer kopieren, <kbd>D</kbd> bei DHL verfolgen, <kbd>R</kbd> Status jetzt abrufen (nur mit Produktionsrecht und hinterlegtem DHL-Schlüssel; der Abruf öffnet sich in einem neuen Tab). Am Handy tippst du eine Zeile an, dann klappt die Sendung darunter auf.</p>
 
 <h3>Was die Seite zeigt</h3>
 <ul>
@@ -6887,7 +6891,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.156.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.157.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·
