@@ -7,6 +7,24 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.150.1] – 2026-12-20
+
+### Behoben
+- Nach dem Update werden die Reservierungen offener Altaufträge erst nachgerechnet, wenn WooCommerce
+  bereit ist. Vorher lief das zu früh, schrieb bei jedem Aufruf einen kritischen Logeintrag und gelang nie.
+  Schlägt es fehl, gibt es eine Stunde Pause bis zum nächsten Versuch.
+- Fehlmenge melden, Teilversand und Retoure in der Auftragsakte brachen mit einem schweren Fehler ab
+  (fehlende Klassenverweise).
+- Fehlmenge: Ist der Rest woanders frei, sagt die Meldung das jetzt, statt „wartet auf Teile“ zu melden.
+- Ein zweiter Klick auf „Versendet“ meldet „schon als versendet gemeldet“ statt eines Konflikts.
+- Ein neues Label nach einer unklaren DHL-Antwort wird mit dem Hinweis abgelehnt, erst abzugleichen.
+- Automatische Picklisten werden beim Kommissionieren oder Abschließen der Bestellung erledigt und
+  bleiben nicht mehr „offen“ stehen.
+- Blockaden in der Produktionsliste sind mit „·“ getrennt. Die Arbeitslisten auf „Heute“ nutzen die
+  volle Breite, und breite Tabellen laufen nicht mehr aus der Karte.
+- Betriebsanleitung: Kapitelverweise ohne Link, die durch die neuen Kapitel A.4, A.5 und B.9 bis B.11
+  verrutscht waren, zeigen wieder auf das richtige Kapitel.
+
 ## [0.150.0] – 2026-12-19
 
 ### Neu: Zukauf und Ausnahmen (Etappe 5)

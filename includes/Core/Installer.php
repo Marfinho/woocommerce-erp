@@ -276,13 +276,33 @@ class Installer {
 
 		// Altaufträge aus der JSON-Zeit: Reservierung einmal sauber nachrechnen, sonst
 		// stünden teil- oder unreservierte Altaufträge fälschlich auf „pickbereit“.
-		if ( '1' !== (string) get_option( 'lw16_alloc_nachgezogen', '' ) && function_exists( 'wc_get_orders' ) ) {
-			try {
-				\Lindenweg16\Modules\Betrieb\OrderAllocation::refresh();
-				update_option( 'lw16_alloc_nachgezogen', '1' );
-			} catch ( \Throwable $e ) {
-				\Lindenweg16\Core\Log::error( 'lager', 'Reservierung nach dem Update nicht nachgerechnet: ' . $e->getMessage() );
+		// Erst wenn WooCommerce seine Bestelltypen angemeldet hat (init): maybe_upgrade()
+		// läuft beim Laden der Plugins, da findet wc_get_orders() noch nichts.
+		if ( '1' !== (string) get_option( 'lw16_alloc_nachgezogen', '' ) ) {
+			if ( did_action( 'init' ) ) {
+				self::backfill_reservations();
+			} else {
+				add_action( 'init', array( __CLASS__, 'backfill_reservations' ), 20 );
 			}
+		}
+	}
+
+	/**
+	 * Reservierung der Altaufträge einmal nachrechnen (nach dem Update auf 0.145).
+	 *
+	 * Gelingt es nicht, steht genau ein Logeintrag da; der nächste Versuch kommt
+	 * frühestens nach einer Stunde, damit das Log nicht bei jedem Aufruf wächst.
+	 */
+	public static function backfill_reservations() {
+		if ( '1' === (string) get_option( 'lw16_alloc_nachgezogen', '' ) || ! function_exists( 'wc_get_orders' ) || get_transient( 'lw16_alloc_nachziehen_pause' ) ) {
+			return;
+		}
+		try {
+			\Lindenweg16\Modules\Betrieb\OrderAllocation::refresh();
+			update_option( 'lw16_alloc_nachgezogen', '1' );
+		} catch ( \Throwable $e ) {
+			set_transient( 'lw16_alloc_nachziehen_pause', 1, HOUR_IN_SECONDS );
+			\Lindenweg16\Core\Log::error( 'lager', 'Reservierung nach dem Update nicht nachgerechnet: ' . $e->getMessage() );
 		}
 	}
 

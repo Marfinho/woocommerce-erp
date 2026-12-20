@@ -691,7 +691,7 @@
 			cols.forEach(function (c) { head.appendChild(h('th', null, c)); });
 			var body = h('tbody');
 			data.rows.forEach(function (r) { body.appendChild(rowFn(r)); });
-			card.appendChild(h('table', { class: 'tbl' }, h('thead', null, head), body));
+			card.appendChild(h('div', { class: 'tbl-scroll' }, h('table', { class: 'tbl' }, h('thead', null, head), body)));
 			return card;
 		}
 

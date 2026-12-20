@@ -228,9 +228,9 @@ class OrderShortage {
 		return array(
 			'ok'      => true,
 			'state'   => $state,
-			'message' => OrderFlow::PICKBEREIT === $state
-				? __( 'Fehlmenge gebucht. Der Rest liegt woanders frei: Der Auftrag bleibt pickbereit.', 'lindenweg16' )
-				: __( 'Fehlmenge gebucht. Der Auftrag wartet jetzt auf Teile, der Restbedarf geht an Planung und Einkauf. Gepicktes bitte zurücklegen.', 'lindenweg16' ),
+			'message' => OrderFlow::WARTET_TEILE === $state
+				? __( 'Fehlmenge gebucht. Der Auftrag wartet jetzt auf Teile, der Restbedarf geht an Planung und Einkauf. Gepicktes bitte zurücklegen.', 'lindenweg16' )
+				: __( 'Fehlmenge gebucht. Der Rest liegt woanders frei: Die Pickliste zeigt, was noch fehlt.', 'lindenweg16' ),
 		);
 	}
 }

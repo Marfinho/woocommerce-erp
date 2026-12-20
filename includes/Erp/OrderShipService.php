@@ -69,7 +69,11 @@ class OrderShipService {
 	public static function vorbereiten( $order, array $wahl, $user_id ) {
 		$id = (int) $order->get_id();
 
-		if ( ! in_array( OrderFlowService::one( $order )['state'], array( OrderFlow::VERSANDBEREIT, OrderFlow::LABEL_FEHLER ), true ) ) {
+		$state = OrderFlowService::one( $order )['state'];
+		if ( OrderFlow::LABEL_UNKLAR === $state ) {
+			return array( 'ok' => false, 'message' => __( 'Die letzte Label-Anfrage ist unklar ausgegangen. Erst mit der DHL abgleichen, sonst entsteht womöglich ein zweites Label.', 'lindenweg16' ) );
+		}
+		if ( ! in_array( $state, array( OrderFlow::VERSANDBEREIT, OrderFlow::LABEL_FEHLER ), true ) ) {
 			return array( 'ok' => false, 'message' => __( 'Für diesen Auftrag kann jetzt kein Label erzeugt werden.', 'lindenweg16' ) );
 		}
 
@@ -175,7 +179,14 @@ class OrderShipService {
 	public static function versendet( $order, $user_id ) {
 		$id = (int) $order->get_id();
 
-		if ( OrderFlow::WARTET_UEBERGABE !== OrderFlowService::one( $order )['state'] ) {
+		$state = OrderFlowService::one( $order )['state'];
+
+		// Doppelklick oder zweites Gerät: schon gemeldet ist kein Fehler.
+		if ( OrderFlow::VERSENDET === $state ) {
+			return array( 'ok' => true, 'message' => __( 'Schon als versendet gemeldet.', 'lindenweg16' ) );
+		}
+
+		if ( OrderFlow::WARTET_UEBERGABE !== $state ) {
 			return array( 'ok' => false, 'message' => __( 'Der Auftrag ist noch nicht übergabebereit (Label oder „Gepackt“ fehlt).', 'lindenweg16' ) );
 		}
 

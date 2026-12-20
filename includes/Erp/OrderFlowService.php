@@ -494,7 +494,7 @@ class OrderFlowService {
 				'label'      => __( 'blockiert', 'lindenweg16' ),
 				'schritt'    => __( 'Druckstammdaten in der Produktakte ergänzen', 'lindenweg16' ),
 				'wer'        => __( 'Person', 'lindenweg16' ),
-				'blockade'   => implode( ' ', array_map( static function ( $p ) {
+				'blockade'   => implode( ' · ', array_map( static function ( $p ) {
 					return (string) $p['text'];
 				}, $problems ) ),
 				'termin'     => '',

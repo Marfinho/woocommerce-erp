@@ -42,6 +42,13 @@ class AutoPickliste {
 	const STORNO = array( 'cancelled', 'refunded', 'failed' );
 
 	/**
+	 * Status, bei denen die Ware geholt ist: Die Liste ist dann erledigt.
+	 * Gepickt wird über die Pickliste im Auftrag (Scans an der Bestellung);
+	 * ohne diesen Abschluss bliebe die Lagerliste für immer „offen“.
+	 */
+	const ABSCHLUSS = array( 'kommissioniert', 'completed' );
+
+	/**
 	 * Marke an der Bestellung: ID der automatisch angelegten Liste.
 	 */
 	const META = '_lw16_pickliste_auto';
@@ -63,13 +70,17 @@ class AutoPickliste {
 	 * @param bool   $hub      Lager-Hub eingeschaltet?
 	 * @param bool   $hat      Hat die Bestellung schon eine Liste?
 	 * @param bool   $gebucht  Ist der Lagerabgang schon gebucht?
-	 * @return string anlegen, stornieren oder nichts.
+	 * @return string anlegen, stornieren, abschliessen oder nichts.
 	 */
 	public static function entscheiden( $to, $aktiv, $hub, $hat, $gebucht ) {
 		$to = preg_replace( '/^wc-/', '', (string) $to );
 
 		if ( in_array( $to, self::STORNO, true ) ) {
 			return $hat ? 'stornieren' : 'nichts';
+		}
+
+		if ( in_array( $to, self::ABSCHLUSS, true ) ) {
+			return $hat ? 'abschliessen' : 'nichts';
 		}
 
 		if ( ! $aktiv || $hub || $hat || $gebucht || ! in_array( $to, self::AUSLOESER, true ) ) {
@@ -195,6 +206,8 @@ class AutoPickliste {
 				self::anlegen( $order );
 			} elseif ( 'stornieren' === $was ) {
 				self::stornieren( $order, $listen );
+			} elseif ( 'abschliessen' === $was ) {
+				self::abschliessen( $order, $listen );
 			}
 		} catch ( \Throwable $e ) {
 			Log::error( 'betrieb', 'Automatische Pickliste zu Bestellung #' . (int) $order_id . ' fehlgeschlagen: ' . $e->getMessage(), array( 'order_id' => (int) $order_id ) );
@@ -280,6 +293,36 @@ class AutoPickliste {
 
 			$wpdb->update( PicklistRepository::table(), array( 'status' => 'storniert' ), array( 'id' => (int) $l['id'] ) );
 			BetriebAudit::record( 'update', 'picklists', (int) $l['id'], null, array( 'status' => 'storniert' ) );
+		}
+	}
+
+	/**
+	 * Offene Listen der Bestellung als erledigt kennzeichnen.
+	 *
+	 * Nur Listen, die allein dieser Bestellung gehören: Eine Sammelliste mit
+	 * anderen Bestellungen bleibt offen, bis auch deren Ware geholt ist.
+	 *
+	 * @param \WC_Order $order  Bestellung.
+	 * @param array     $listen Listen der Bestellung.
+	 */
+	protected static function abschliessen( $order, array $listen ) {
+		global $wpdb;
+
+		$i = PicklistRepository::items_table();
+
+		foreach ( $listen as $l ) {
+			if ( 'offen' !== $l['status'] ) {
+				continue;
+			}
+
+			$fremde = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$i} WHERE picklist_id = %d AND ( wc_order_id IS NULL OR wc_order_id <> %d )", (int) $l['id'], (int) $order->get_id() ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+			if ( $fremde > 0 ) {
+				continue;
+			}
+
+			$wpdb->update( PicklistRepository::table(), array( 'status' => 'erledigt' ), array( 'id' => (int) $l['id'] ) );
+			BetriebAudit::record( 'update', 'picklists', (int) $l['id'], null, array( 'status' => 'erledigt' ) );
 		}
 	}
 }
