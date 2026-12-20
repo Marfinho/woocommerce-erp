@@ -72,3 +72,8 @@
 .vk-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .vk-bar .btn { display: inline-flex; align-items: center; gap: 8px; }
 .vk-bar .btn.primary kbd { background: var(--on-primary); color: var(--primary); border-color: var(--on-primary); }
+
+/* Versand in der Zweispalten-Ansicht: Gruppen nach Schritt */
+.vk-grp { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: 10px 14px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); background: var(--surface-muted); border-bottom: 1px solid var(--line); }
+.vk-grp-act { padding: 8px 14px; border-bottom: 1px solid var(--line); }
+.vk-empty { padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 13px; }

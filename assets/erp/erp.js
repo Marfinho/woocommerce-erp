@@ -2301,7 +2301,91 @@
 			);
 		}
 
+		function shipCols() {
+			return SHIP_COLS.filter(function (c) { return focus === 'pick' ? c[0] === 'pick' : (focus === 'packen' ? c[0] === 'pack' || c[0] === 'send' : true); });
+		}
+
+		function routeBtn(list) {
+			return h('button', { class: 'btn primary', type: 'button', onclick: function () {
+				var ids = list.filter(function (order) { return selected.has(order.id); }).map(function (order) { return order.id; });
+				if (!ids.length) { toast('Wähle die Bestellungen für den Lagergang aus.', true); return; }
+				box.textContent = '';
+				viewPickingRoute(box, ids, load);
+			} }, 'Lagergang starten');
+		}
+
+		// Ab 1000 px: links alle Bestellungen nach Schritt, rechts die gewählte mit ihren Aktionen.
+		var wideMq = window.matchMedia('(min-width: 1000px)');
+		var lastShip = null;
+		var selShip = 0;
+
+		function shipDetail(o, d, pane, group) {
+			pane.textContent = '';
+			var acts = [];
+			if (o.stage === 'pick') {
+				acts.push(['K', 'Kommissionieren', function () { location.hash = '#/bestellung/' + o.id; }, true]);
+				acts.push(['M', selected.has(o.id) ? 'Aus Lagergang nehmen' : 'Für Lagergang', function () {
+					if (selected.has(o.id)) { selected.delete(o.id); }
+					else if (selected.size >= 30) { toast('Pro Lagergang sind bis zu 30 Bestellungen möglich.', true); return; }
+					else { selected.add(o.id); }
+					shipDetail(o, d, pane, group);
+					var mark = box.querySelector('.vk-c[data-id="' + o.id + '"] .vk-st');
+					if (mark) { mark.textContent = selected.has(o.id) ? 'Lagergang' : ''; }
+				}]);
+				acts.push(['R', 'Lagergang starten', function () { routeBtn(group).click(); }]);
+			} else if (o.stage === 'pack') {
+				acts.push(['P', 'Packliste öffnen', function () { location.hash = '#/bestellung/' + o.id; }, true]);
+			} else if (o.stage === 'send') {
+				acts.push(['V', 'Versendet', function () { shipDone(o, d, load, null); }, true]);
+			}
+			if (o.stage !== 'done' && o.slip) { acts.push(['D', 'Lieferschein', function () { window.open(o.slip, '_blank', 'noopener'); }]); }
+			if (acts.length) { pane.appendChild(actionKeys(pane, acts)); } else { pane._vkKeys = {}; }
+			pane.appendChild(card(o, d));
+		}
+
+		function paintSplit(d) {
+			var cols = shipCols();
+			var all = [];
+			cols.forEach(function (c) { d.orders.forEach(function (o) { if (o.stage === c[0]) { all.push(o); } }); });
+			if (!all.some(function (o) { return o.id === selShip; })) { selShip = all.length ? all[0].id : 0; }
+
+			var pane = h('div', { class: 'vk-split-detail' });
+			var listEl = h('div', { class: 'vk-split-list' });
+			var groups = {};
+			cols.forEach(function (c) {
+				var list = d.orders.filter(function (o) { return o.stage === c[0]; });
+				groups[c[0]] = list;
+				listEl.appendChild(h('h3', { class: 'vk-grp' }, c[1], ' ', h('span', { class: 'count' }, String(list.length))));
+				if (c[0] === 'pick' && list.length) { listEl.appendChild(h('div', { class: 'vk-grp-act' }, routeBtn(list))); }
+				var batch = shipBatchButton(c[0], list, d, load);
+				if (batch) { listEl.appendChild(h('div', { class: 'vk-grp-act' }, batch)); }
+				if (!list.length) { listEl.appendChild(h('div', { class: 'muted vk-empty' }, c[0] === 'done' ? 'Noch nichts versendet.' : 'Nichts offen.')); }
+				var rowsEl = h('div', { class: 'rows' });
+				list.forEach(function (o) {
+					var r = h('div', { class: 'row-card vk-c' + (o.id === selShip ? ' kb-sel' : ''), 'data-id': o.id, tabindex: '0', role: 'button', 'aria-label': 'Bestellung ' + o.number + ' öffnen' },
+						h('div', { class: 'row-main' }, h('b', null, '#' + o.number + ' · ' + o.name), h('small', null, o.place || o.content || '')),
+						h('div', { class: 'row-num' }, h('small', { class: 'vk-st' }, selected.has(o.id) ? 'Lagergang' : '')));
+					function choose() {
+						selShip = o.id;
+						Array.prototype.forEach.call(listEl.querySelectorAll('.vk-c'), function (n) { n.classList.toggle('kb-sel', n === r); });
+						shipDetail(o, d, pane, groups[o.stage]);
+					}
+					r.addEventListener('click', choose);
+					r.addEventListener('kbsel', choose);
+					r.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); choose(); } });
+					rowsEl.appendChild(r);
+				});
+				listEl.appendChild(rowsEl);
+			});
+			box.appendChild(h('div', { class: 'vk-split' }, listEl, pane));
+			var cur = all.filter(function (o) { return o.id === selShip; })[0];
+			if (cur) { shipDetail(cur, d, pane, groups[cur.stage]); }
+		}
+
+		wideMq.addEventListener('change', function () { if (lastShip && document.contains(box)) { paint(lastShip); } });
+
 		function paint(d) {
+			lastShip = d;
 			box.textContent = '';
 			if (d.dhl.sandbox) { box.appendChild(h('div', { class: 'notice warn', style: 'margin-bottom:12px' }, 'DHL-Sandbox aktiv: Die Labels sehen echt aus, sind aber keine gültige Frankierung.')); }
 
@@ -2316,19 +2400,14 @@
 					h('button', { class: 'btn', type: 'button', disabled: shipPage >= d.paging.pages ? 'disabled' : null, onclick: function () { shipPage++; load(); } }, 'Weiter ›')));
 			}
 
+			if (wideMq.matches) { paintSplit(d); return; }
+
 			var board = h('div', { class: 'board ship-board', 'data-tour': 'versand-board' });
 			if (focus) { box.appendChild(h('a', { class: 'btn', href: '#/seite/versand' }, 'Alle Versandschritte')); }
 			SHIP_COLS.filter(function (c) { return focus === 'pick' ? c[0] === 'pick' : (focus === 'packen' ? c[0] === 'pack' || c[0] === 'send' : true); }).forEach(function (c) {
 				var list = d.orders.filter(function (o) { return o.stage === c[0]; });
 				var col = h('section', { class: 'col' }, h('h3', null, c[1], ' ', h('span', { class: 'count' }, String(list.length))));
-				if (c[0] === 'pick' && list.length) {
-					col.appendChild(h('button', { class: 'btn primary', type: 'button', onclick: function () {
-						var ids = list.filter(function (order) { return selected.has(order.id); }).map(function (order) { return order.id; });
-						if (!ids.length) { toast('Wähle die Bestellungen für den Lagergang aus.', true); return; }
-						box.textContent = '';
-						viewPickingRoute(box, ids, load);
-					} }, 'Lagergang starten'));
-				}
+				if (c[0] === 'pick' && list.length) { col.appendChild(routeBtn(list)); }
 				var batch = shipBatchButton(c[0], list, d, load);
 				if (batch) { col.appendChild(batch); }
 				if (!list.length) { col.appendChild(h('div', { class: 'muted', style: 'padding:8px 2px' }, c[0] === 'done' ? 'Noch nichts versendet.' : 'Nichts offen.')); }
@@ -4324,7 +4403,7 @@
 	// Zeilen einer Liste: J = nächste, K = vorige, Enter = öffnen.
 	function kbRows() {
 		if (!el.view) { return []; }
-		return Array.prototype.slice.call(el.view.querySelectorAll('.row-card, table tbody tr, [data-kb]')).filter(function (n) { return n.offsetParent !== null; });
+		return Array.prototype.slice.call(el.view.querySelectorAll('.row-card, table tbody tr, [data-kb]')).filter(function (n) { return n.offsetParent !== null && !n.closest('.vk-split-detail'); });
 	}
 
 	function kbMove(dir) {
