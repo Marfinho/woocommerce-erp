@@ -7,6 +7,15 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.151.1] – 2026-12-20
+
+### Behoben
+- Planung: „Platten berechnen“ brach mit vielen Teilen nach 30 Sekunden mit einem kritischen Fehler
+  ab. Die Gegenprobe mit der konvexen Hülle hatte ihr Zeitbudget erst nach einem ganzen Durchlauf
+  geprüft. Sie hat jetzt eine harte Grenze von 8 Sekunden, auch mitten im Lauf. Reißt sie, gilt die
+  Anordnung nach dem echten Umriss, die vorher schon fertig ist. Bei mehr als 20 Teilen fordert die
+  Berechnung außerdem bis zu 120 Sekunden PHP-Laufzeit an, soweit der Hoster das erlaubt.
+
 ## [0.151.0] – 2026-12-20
 
 ### Neu

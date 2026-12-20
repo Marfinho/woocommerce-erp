@@ -33,6 +33,14 @@ defined( 'ABSPATH' ) || exit;
 class BinPacker {
 
 	/**
+	 * Harte Zeitgrenze der laufenden Rechnung (microtime) oder null.
+	 *
+	 * @var float|null
+	 */
+	protected static $deadline = null;
+
+
+	/**
 	 * Erlaubte Rotationsschritte, wenn der Aufrufer keine eigenen angibt.
 	 */
 	const DEFAULT_ROTATIONS = array( 0, 90, 180, 270 );
@@ -72,15 +80,19 @@ class BinPacker {
 	 *                                Polygonen [[[x,y], ...], ...], gilt
 	 *                                für jede Platte gleich (drucker-,
 	 *                                nicht plattenspezifisch).
-	 * @param float|null $budget_s Rechenzeit für weitere Reihenfolgen. Der
-	 *                              erste Lauf wird immer fertig gerechnet;
-	 *                              danach startet kein neuer Lauf mehr,
-	 *                              wenn das Budget verbraucht ist. null =
-	 *                              alle Reihenfolgen.
-	 * @return array {bins: [{placements: [{key,x,y,rotation_deg}]}, ...], errors: [{key,message}]}
+	 * @param float|null $budget_s Rechenzeit für weitere Reihenfolgen. Ist
+	 *                              das Budget verbraucht, startet kein neuer
+	 *                              Lauf mehr. null = alle Reihenfolgen.
+	 * @param float|null $hard_s    Harte Grenze für die ganze Rechnung, auch
+	 *                              mitten im ersten Lauf. Wird sie gerissen,
+	 *                              ohne dass ein Lauf fertig ist, kommt
+	 *                              aborted = true und keine Anordnung zurück.
+	 *                              null = keine Grenze.
+	 * @return array {bins: [{placements: [{key,x,y,rotation_deg}]}, ...], errors: [{key,message}], aborted: bool}
 	 */
-	public static function arrange( array $parts, $bed_width_mm, $bed_height_mm, $margin_mm = 5.0, array $rotations = self::DEFAULT_ROTATIONS, array $exclusion_zones = array(), $budget_s = null ) {
-		$started       = microtime( true );
+	public static function arrange( array $parts, $bed_width_mm, $bed_height_mm, $margin_mm = 5.0, array $rotations = self::DEFAULT_ROTATIONS, array $exclusion_zones = array(), $budget_s = null, $hard_s = null ) {
+		$started        = microtime( true );
+		self::$deadline = null === $hard_s ? null : $started + (float) $hard_s;
 		$bed_width_mm  = (float) $bed_width_mm;
 		$bed_height_mm = (float) $bed_height_mm;
 		$margin_mm     = max( 0.0, (float) $margin_mm );
@@ -159,11 +171,21 @@ class BinPacker {
 			$sorted = $normalized;
 			usort( $sorted, $order );
 
-			$run = self::pack( $sorted, $bed_width_mm, $bed_height_mm, $margin_mm, $rotations, $inflated_exclusions );
+			try {
+				$run = self::pack( $sorted, $bed_width_mm, $bed_height_mm, $margin_mm, $rotations, $inflated_exclusions );
+			} catch ( PackTimeout $e ) {
+				break;
+			}
 
 			if ( null === $best || self::better( $run, $best ) ) {
 				$best = $run;
 			}
+		}
+
+		self::$deadline = null;
+
+		if ( null === $best ) {
+			return array( 'bins' => array(), 'errors' => array(), 'aborted' => true );
 		}
 
 		$bins   = $best['bins'];
@@ -174,7 +196,7 @@ class BinPacker {
 			$out_bins[] = array( 'placements' => $bin['placements'] );
 		}
 
-		return array( 'bins' => $out_bins, 'errors' => $errors );
+		return array( 'bins' => $out_bins, 'errors' => $errors, 'aborted' => false );
 	}
 
 	/**
@@ -350,6 +372,10 @@ class BinPacker {
 				break;
 			}
 
+			if ( null !== self::$deadline && microtime( true ) > self::$deadline ) {
+				throw new PackTimeout();
+			}
+
 			foreach ( $rotations as $deg ) {
 				$minx = $point[0];
 				$miny = $point[1];
@@ -458,4 +484,10 @@ class BinPacker {
 
 		return $points;
 	}
+}
+
+/**
+ * Interner Abbruch, wenn die harte Zeitgrenze von BinPacker gerissen ist.
+ */
+class PackTimeout extends \RuntimeException {
 }
