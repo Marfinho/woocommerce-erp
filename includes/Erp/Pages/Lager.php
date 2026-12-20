@@ -1006,6 +1006,103 @@ class Lager {
 	/* ---------- Lager: Bestand ---------- */
 
 	/**
+	 * Sets „aus Modulen“: wie viele sich aus freien Modulen packen lassen – reine Logik.
+	 *
+	 * Dieselbe Rechnung wie der Shop-Bestand (ShopStock::simple_units): das
+	 * knappste Modul bestimmt die Zahl. Gesperrte Sets fallen weg.
+	 *
+	 * @param array $free article_id => color => freie Menge (Lager minus offene Bestellungen).
+	 * @param array $ctx  Kontext (Variants::context()).
+	 * @return array Zeilen {article_id, sku, name, packbar, engpass, module}.
+	 */
+	public static function set_rows( array $free, array $ctx ) {
+		$out = array();
+
+		foreach ( $ctx['articles'] as $id => $article ) {
+			$article = (array) $article;
+
+			if ( isset( $article['status'] ) && 'aktiv' !== (string) $article['status'] ) {
+				continue;
+			}
+
+			if ( ! \Lindenweg16\Modules\Betrieb\Variants::packs_at_sale( (int) $id, $ctx ) ) {
+				continue;
+			}
+
+			$pack   = \Lindenweg16\Modules\Betrieb\Variants::pack( (int) $id, 1.0, array(), $ctx );
+			$min    = null;
+			$tight  = null;
+			$module = array();
+
+			foreach ( $pack['articles'] as $child => $need ) {
+				if ( $need <= 0 ) {
+					continue;
+				}
+
+				$have  = isset( $free[ (int) $child ] ) ? (float) array_sum( $free[ (int) $child ] ) : 0.0;
+				$sets  = max( 0, (int) floor( max( 0.0, $have ) / $need + 0.0005 ) );
+				$child_row = isset( $ctx['articles'][ (int) $child ] ) ? (array) $ctx['articles'][ (int) $child ] : array();
+				$module[]  = array(
+					'article_id' => (int) $child,
+					'sku'        => (string) ( $child_row['sku'] ?? '' ),
+					'name'       => (string) ( $child_row['name'] ?? '' ),
+					'je_set'     => round( (float) $need, 3 ),
+					'frei'       => round( $have, 3 ),
+				);
+
+				if ( null === $min || $sets < $min ) {
+					$min   = $sets;
+					$tight = count( $module ) - 1;
+				}
+			}
+
+			$out[] = array(
+				'article_id' => (int) $id,
+				'sku'        => (string) ( $article['sku'] ?? '' ),
+				'name'       => (string) ( $article['name'] ?? '' ),
+				'packbar'    => null === $min ? 0 : $min,
+				'engpass'    => null === $tight ? null : $module[ $tight ],
+				'module'     => $module,
+			);
+		}
+
+		usort(
+			$out,
+			static function ( $a, $b ) {
+				return strcmp( $a['sku'], $b['sku'] );
+			}
+		);
+
+		return $out;
+	}
+
+	/**
+	 * Lagerzeilen ohne Sets „aus Modulen“, die nichts Eigenes im Lager haben.
+	 *
+	 * Solche Zeilen entstehen nur aus alten, ausgeglichenen Buchungen und
+	 * zeigen „0 im Lager“, obwohl sich Sets packen lassen.
+	 *
+	 * @param array $rows Zeilen aus build_rows().
+	 * @param array $sets Zeilen aus set_rows().
+	 * @return array
+	 */
+	public static function without_empty_sets( array $rows, array $sets ) {
+		$ids = array();
+		foreach ( $sets as $set ) {
+			$ids[ (int) $set['article_id'] ] = true;
+		}
+
+		return array_values(
+			array_filter(
+				$rows,
+				static function ( $row ) use ( $ids ) {
+					return ! isset( $ids[ (int) $row['article_id'] ] ) || abs( (float) $row['gesamt'] ) > 0.0005;
+				}
+			)
+		);
+	}
+
+	/**
 	 * Bestandsliste mit allem, was die Seite braucht.
 	 *
 	 * @return WP_REST_Response
@@ -1060,6 +1157,12 @@ class Lager {
 
 		$rows = self::build_rows( $balances, $targets, $located, $articles, $usage, 4, $mins, $demand );
 
+		// Sets „aus Modulen“ haben keinen eigenen Bestand: eigener Abschnitt
+		// mit der Zahl, die sich aus freien Modulen packen lässt (wie im Shop).
+		$ctx  = \Lindenweg16\Modules\Betrieb\OrderLines::cached_context();
+		$sets = self::set_rows( \Lindenweg16\Modules\Betrieb\WooStockSync::free_units( $ctx ), $ctx );
+		$rows = self::without_empty_sets( $rows, $sets );
+
 		foreach ( $rows as $i => $row ) {
 			$rows[ $i ]['color_label'] = \Lindenweg16\Modules\Betrieb\ColorRegistry::label( $row['color'] );
 			$rows[ $i ]['bins']        = isset( $places[ $row['article_id'] ][ $row['color'] ] ) ? $places[ $row['article_id'] ][ $row['color'] ] : array();
@@ -1070,6 +1173,7 @@ class Lager {
 
 		$out = array(
 			'rows'       => $rows,
+			'sets'       => $sets,
 			'unresolved' => count( $stock::unresolved() ),
 			'can_book'   => $can_book,
 			'can_void'   => $can_book && $lead,
