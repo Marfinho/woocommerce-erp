@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.160.0] – 2026-12-20
+
+### Geändert
+- Die automatische Zweispalten-Ansicht gilt auch für Listen, die auf WooCommerce-Bestellungen verweisen.
+
 ## [0.159.0] – 2026-12-20
 
 ### Neu

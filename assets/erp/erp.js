@@ -4481,7 +4481,7 @@
 	 * Liste links und die Detailseite rechts, statt die Seite zu verlassen. J/K und Enter wirken wie
 	 * sonst (Zeile wählen, öffnen). Eigene Zweispalten-Ansichten der Seiten (.vk-split) bleiben unberührt.
 	 */
-	var SPLIT_ROUTES = { kontakt: 1, shop: 1, kampagne: 1, montage: 1 };
+	var SPLIT_ROUTES = { kontakt: 1, shop: 1, woo: 1, kampagne: 1, montage: 1 };
 	var splitMq = window.matchMedia('(min-width: 1000px)');
 	var HREF = /^#\/([a-z-]+)\/([^/]+)(?:\/([^/]*))?\/?$/;
 
