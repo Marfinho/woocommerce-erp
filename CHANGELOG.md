@@ -7,6 +7,14 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.155.0] – 2026-12-20
+
+### Neu
+- ERP, Picklisten: Zweispalten-Ansicht ab 1000 px Breite. Links alle offenen Listen, rechts die gewählte
+  mit Scanfeld und Positionen. Tasten: E (nächste Position entnehmen), S (Scanfeld), C (Kamera); J/K
+  wechselt die Liste. Auf dem Handy bleibt alles wie bisher.
+- ERP: Tasten, die schneller als 40 ms aufeinander folgen (Handscanner), lösen keine Kürzel mehr aus.
+
 ## [0.154.0] – 2026-12-20
 
 ### Neu

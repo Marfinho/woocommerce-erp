@@ -1526,29 +1526,8 @@
 			}).catch(function (e) { toast(e.message, true); });
 		}
 
-		function paint(lists) {
-			current = lists;
-			box.textContent = '';
-
-			if (!lists.length) {
-				box.appendChild(h('div', { class: 'notice' }, 'Keine offenen Picklisten. Oben erzeugst du eine aus den offenen Bestellungen; Fertigungsaufträge legen ihre Liste selbst an.'));
-				return;
-			}
-
-			var list = lists.filter(function (l) { return l.id === open; })[0];
-
-			if (!list) {
-				var grid = h('div', { class: 'grid cards', 'data-tour': 'pick-listen' });
-				lists.forEach(function (l) {
-					grid.appendChild(h('button', { class: 'link-card area-verkauf', type: 'button', 'data-tour': 'pick-liste', style: 'text-align:left;font:inherit;color:inherit;width:100%', onclick: function () { open = l.id; S.pickOpen = l.id; paint(lists); } },
-						h('div', { class: 'badge-ico' }, ico('box')),
-						h('div', null, h('b', null, l.code), h('span', { class: 'sub' }, l.open + ' von ' + l.items.length + ' Positionen offen' + (l.note ? ' · ' + l.note : '')))
-					));
-				});
-				box.appendChild(grid);
-				return;
-			}
-
+		// Eine Pickliste mit Scanfeld und Positionen. wide: Zweispalten-Ansicht (ohne „Alle Listen“, mit Tasten E, S, C).
+		function drawList(list, host, wide) {
 			var scanIn = h('input', { class: 'field scan-input', type: 'text', placeholder: 'Artikel scannen …', 'aria-label': 'Artikel scannen', autocomplete: 'off' });
 			var camHost = h('div');
 
@@ -1570,9 +1549,9 @@
 				}).catch(function () { toast('Code nicht erkannt.', true); });
 			}
 
-			box.appendChild(h('div', { class: 'card' },
+			host.appendChild(h('div', { class: 'card' },
 				h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px' },
-					h('button', { class: 'btn', type: 'button', 'data-tour': 'pick-zurueck', onclick: function () { open = 0; S.pickOpen = 0; paint(lists); } }, '← Alle Listen'),
+					wide ? null : h('button', { class: 'btn', type: 'button', 'data-tour': 'pick-zurueck', onclick: function () { open = 0; S.pickOpen = 0; paint(current); } }, '← Alle Listen'),
 					h('h3', { style: 'margin:0' }, list.code),
 					h('span', { class: 'muted' }, list.open + ' offen')
 				),
@@ -1594,8 +1573,72 @@
 					i.done ? h('span', { class: 'tag now' }, 'erledigt') : h('button', { class: 'btn primary', type: 'button', 'data-tour': 'pick-entnommen', onclick: function (e) { e.target.disabled = true; pick(i, ''); } }, 'Entnommen')
 				));
 			});
-			box.appendChild(rows);
+			host.appendChild(rows);
+
+			if (wide) {
+				var next = items.filter(function (i) { return !i.done; })[0];
+				var acts = [];
+				if (next) { acts.push(['E', 'Nächste entnommen', function () { pick(next, ''); }, true]); }
+				acts.push(['S', 'Scannen', function () { scanIn.focus(); }]);
+				acts.push(['C', 'Kamera', function () { startCamera(camHost, byScan); }]);
+				host.insertBefore(actionKeys(host, acts), host.firstChild);
+			}
 		}
+
+		var wideMq = window.matchMedia('(min-width: 1000px)');
+
+		function paint(lists) {
+			current = lists;
+			box.textContent = '';
+
+			if (!lists.length) {
+				box.appendChild(h('div', { class: 'notice' }, 'Keine offenen Picklisten. Oben erzeugst du eine aus den offenen Bestellungen; Fertigungsaufträge legen ihre Liste selbst an.'));
+				return;
+			}
+
+			// Ab 1000 px: links alle Listen, rechts die gewählte (J/K wählt; E entnimmt die nächste Position).
+			if (wideMq.matches) {
+				if (!lists.some(function (l) { return l.id === open; })) { open = lists[0].id; S.pickOpen = open; }
+				var pane = h('div', { class: 'vk-split-detail' });
+				var rowsEl = h('div', { class: 'rows' });
+				lists.forEach(function (l) {
+					var r = h('div', { class: 'row-card vk-c' + (l.id === open ? ' kb-sel' : ''), tabindex: '0', role: 'button', 'aria-label': 'Pickliste ' + l.code + ' öffnen' },
+						h('div', { class: 'row-main' }, h('b', null, l.code), h('small', null, l.note || (l.items.length + ' Positionen'))),
+						h('div', { class: 'row-num' }, l.open + ' / ' + l.items.length, h('small', { class: 'vk-st' }, l.open ? 'offen' : 'fertig')));
+					function choose() {
+						open = l.id; S.pickOpen = l.id;
+						Array.prototype.forEach.call(r.parentNode.children, function (n) { n.classList.toggle('kb-sel', n === r); });
+						pane.textContent = '';
+						drawList(l, pane, true);
+					}
+					r.addEventListener('click', choose);
+					r.addEventListener('kbsel', choose);
+					r.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); choose(); } });
+					rowsEl.appendChild(r);
+				});
+				box.appendChild(h('div', { class: 'vk-split' }, h('div', { class: 'vk-split-list' }, h('p', { class: 'muted vk-count' }, lists.length + (lists.length === 1 ? ' Pickliste' : ' Picklisten')), rowsEl), pane));
+				drawList(lists.filter(function (l) { return l.id === open; })[0], pane, true);
+				return;
+			}
+
+			var list = lists.filter(function (l) { return l.id === open; })[0];
+
+			if (!list) {
+				var grid = h('div', { class: 'grid cards', 'data-tour': 'pick-listen' });
+				lists.forEach(function (l) {
+					grid.appendChild(h('button', { class: 'link-card area-verkauf', type: 'button', 'data-tour': 'pick-liste', style: 'text-align:left;font:inherit;color:inherit;width:100%', onclick: function () { open = l.id; S.pickOpen = l.id; paint(lists); } },
+						h('div', { class: 'badge-ico' }, ico('box')),
+						h('div', null, h('b', null, l.code), h('span', { class: 'sub' }, l.open + ' von ' + l.items.length + ' Positionen offen' + (l.note ? ' · ' + l.note : '')))
+					));
+				});
+				box.appendChild(grid);
+				return;
+			}
+
+			drawList(list, box, false);
+		}
+
+		wideMq.addEventListener('change', function () { if (current.length && document.contains(box)) { paint(current); } });
 
 		box.appendChild(h('div', { class: 'card' }, 'Wird geladen …'));
 		load().catch(function (e) { box.textContent = ''; box.appendChild(h('div', { class: 'notice warn' }, e.message)); });
@@ -4335,8 +4378,14 @@
 		});
 		if (!pane._vkBound) {
 			pane._vkBound = true;
+			var lastKey = 0;
 			document.addEventListener('keydown', function onKey(e) {
 				if (!document.contains(pane)) { document.removeEventListener('keydown', onKey); return; }
+				// Scanner tippen sehr schnell: Tasten dicht hintereinander zählen nicht als Kürzel.
+				var now = Date.now();
+				var burst = now - lastKey < 40;
+				lastKey = now;
+				if (burst) { return; }
 				var a = document.activeElement || {};
 				if (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName || '') || a.isContentEditable || document.querySelector('dialog[open]')) { return; }
 				if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) { return; }
@@ -4349,6 +4398,7 @@
 
 	var gWait = 0;
 	var gHint = null;
+	var lastGlobalKey = 0;
 
 	function gEnd() {
 		clearTimeout(gWait);
@@ -4363,7 +4413,10 @@
 		var dlgOpen = !!document.querySelector('dialog[open]');
 		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!dlgOpen) { openPalette(); } return; }
 		if (e.key === 'Escape' && el.app) { el.app.classList.remove('drawer-open', 'kiosk'); }
-		if (typing || dlgOpen || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) { return; }
+		var nowKey = Date.now();
+		var burstKey = nowKey - lastGlobalKey < 40; // Scanner tippen schnell: dann keine Kürzel
+		lastGlobalKey = nowKey;
+		if (typing || dlgOpen || burstKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) { return; }
 		var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
 		if (gWait) {
 			gEnd();
