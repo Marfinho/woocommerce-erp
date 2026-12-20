@@ -297,6 +297,7 @@
 			var chipDefs = [['alle', 'Alle'], ['unter_soll', 'Unter Soll'], ['ohne_platz', 'Ohne Lagerplatz'], ['leer', 'Leer']];
 			var chipBox = h('div', { class: 'presets' });
 			var list = h('div', { class: 'rows' });
+			var wide = window.matchMedia('(min-width: 1000px)');
 
 			function paint() {
 				chipBox.textContent = '';
@@ -312,7 +313,32 @@
 				if (!rows.length) {
 					list.appendChild(h('div', { class: 'card muted' }, d.rows.length ? 'Nichts gefunden. Suche oder Filter lockern.' : 'Noch keine Bewegungen gebucht.'));
 				}
-				rows.forEach(function (r) { list.appendChild(stockRow(r)); });
+				if (!wide.matches) { rows.forEach(function (r) { list.appendChild(stockRow(r)); }); return; }
+				// Zweispalten: links kompakte Zeilen, rechts die volle Karte mit Aktionen.
+				if (rows.length) {
+					var key = function (r) { return r.article_id + '|' + r.color; };
+					if (!rows.some(function (r) { return key(r) === state.sel; })) { state.sel = key(rows[0]); }
+					var detail = h('div', { class: 'vk-split-detail' });
+					var rowEls = [];
+					var pick = function (r) {
+						state.sel = key(r);
+						rowEls.forEach(function (x) { x.el.classList.toggle('kb-sel', x.k === state.sel); });
+						detail.textContent = '';
+						detail.appendChild(stockRow(r));
+					};
+					var listEl = h('div', { class: 'vk-split-list' });
+					rows.forEach(function (r) {
+						var el = h('div', { class: 'row-card vk-c', tabindex: '0', onclick: function () { pick(r); } },
+							h('div', { class: 'row-main' }, h('b', null, r.sku), h('small', null, r.name + ' · ' + r.color_label)),
+							h('span', { class: 'row-num' }, num(r.lager)));
+						el.addEventListener('kbsel', function () { pick(r); });
+						el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { pick(r); } });
+						rowEls.push({ el: el, k: key(r) });
+						listEl.appendChild(el);
+					});
+					list.appendChild(h('div', { class: 'vk-split' }, listEl, detail));
+					pick(rows.filter(function (r) { return key(r) === state.sel; })[0]);
+				}
 			}
 
 			function stockRow(r) {

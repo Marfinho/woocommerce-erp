@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.161.0] – 2026-12-20
+
+### Neu
+- **Lager, Bestand als Zweispalten-Ansicht:** Ab 1000 px Breite steht links die kompakte Artikelliste, rechts die gewählte Karte mit Buchen, Soll und Journal. Klick oder J/K wählt. Suche und Filter bleiben darüber.
+
 ## [0.160.0] – 2026-12-20
 
 ### Geändert
