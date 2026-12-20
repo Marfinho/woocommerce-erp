@@ -51,7 +51,27 @@
 		};
 
 		// Detail als Dialog (Seitenblatt); build(body, close) füllt ihn.
+		// Zweispalten ab 1000 px: Details einer angeklickten Zeile erscheinen rechts statt im Fenster.
+		var mq = window.matchMedia('(min-width: 1000px)');
+		api.split = function (ul) {
+			if (!mq.matches) { return ul; }
+			var pane = h('div', { class: 'vk-split-detail bb-pane' }, h('p', { class: 'muted' }, 'Eintrag links wählen.'));
+			ul.classList.add('vk-split-list');
+			api._pane = pane;
+			return h('div', { class: 'vk-split' }, ul, pane);
+		};
 		api.sheet = function (title, build, wide) {
+			if (api._arm && Date.now() - api._arm < 15000 && api._pane && api._pane.isConnected) {
+				api._arm = 0;
+				var pane = api._pane;
+				pane.textContent = '';
+				var pbody = h('div', { class: 'bb-body' });
+				pane.appendChild(h('h3', { style: 'margin:0 0 12px' }, title));
+				pane.appendChild(pbody);
+				var pclose = function () { pane.textContent = ''; pane.appendChild(h('p', { class: 'muted' }, 'Eintrag links wählen.')); };
+				build(pbody, pclose);
+				return { close: pclose, open: true, classList: { add: function () {} } };
+			}
 			var body = h('div', { class: 'bb-body' });
 			var dlg = ui.dlg(title, body, wide);
 			build(body, function () { dlg.close(); });
@@ -76,10 +96,18 @@
 		};
 
 		api.item = function (title, sub, amount, small, off, onclick) {
-			return h('li', null, h('button', { class: 'bb-item' + (off ? ' off' : ''), type: 'button', onclick: onclick },
+			var btn = h('button', { class: 'bb-item' + (off ? ' off' : ''), type: 'button', 'data-kb': '1', onclick: function (e) {
+				api._arm = Date.now();
+				var cur = btn.closest('ul') && btn.closest('ul').querySelector('.kb-sel');
+				if (cur) { cur.classList.remove('kb-sel'); }
+				btn.classList.add('kb-sel');
+				onclick(e);
+			} },
 				h('span', { class: 't' }, title),
 				h('span', { class: 's' }, sub),
-				h('span', { class: 'a' }, amount, small ? h('small', null, small) : null)));
+				h('span', { class: 'a' }, amount, small ? h('small', null, small) : null));
+			btn.addEventListener('kbsel', function () { btn.click(); });
+			return h('li', null, btn);
 		};
 
 		api.pager = function (d, go) {
@@ -212,7 +240,7 @@
 				d.rows.forEach(function (r) {
 					ul.appendChild(B.item(r.nummer, 'Bestellung #' + r.bestellung + ' · ' + day(r.erstellt) + (r.storniert ? ' · storniert' : ''), B.eur(r.betrag), '', r.storniert, function () { detail(r.id); }));
 				});
-				box.appendChild(ul);
+				box.appendChild(B.split(ul));
 				var pg = B.pager(d, function (s) { f.seite = s; load(); });
 				if (pg) { box.appendChild(pg); }
 			}
@@ -336,7 +364,7 @@
 						h('span', { class: ein ? 'bb-in' : 'bb-out' }, (ein ? '+ ' : '− ') + B.eur(ein ? r.einnahme : r.ausgabe)),
 						'Stand ' + B.eur(r.saldo), r.storniert, function () { detail(r); }));
 				});
-				box.appendChild(ul);
+				box.appendChild(B.split(ul));
 				var pg = B.pager(d, function (s) { f.seite = s; load(); });
 				if (pg) { box.appendChild(pg); }
 			}
@@ -450,7 +478,7 @@
 					ul.appendChild(B.item(r.beschreibung || r.kategorie || r.nummer, r.nummer + ' · ' + day(r.datum) + ' · ' + r.typ + (r.kategorie ? ' · ' + r.kategorie : '') + (r.storniert ? ' · storniert' : ''),
 						h('span', { class: r.typ === 'einnahme' ? 'bb-in' : (r.typ === 'ausgabe' ? 'bb-out' : '') }, B.eur(r.betrag)), '', r.storniert, function () { detail(r); }));
 				});
-				box.appendChild(ul);
+				box.appendChild(B.split(ul));
 				var pg = B.pager(d, function (p) { f.seite = p; load(); });
 				if (pg) { box.appendChild(pg); }
 			}
@@ -564,7 +592,7 @@
 						ul.appendChild(B.item(r.bezeichnung, r.intervall_text + (r.auf_rechnung ? ' · mit Rechnung' : '') + (r.aktiv ? ' · nächste ' + day(r.naechste) : ' · deaktiviert') + (r.faellig ? ' · FÄLLIG' : ''),
 							B.eur(r.betrag), r.kategorie, !r.aktiv, function () { detail(r); }));
 					});
-					box.appendChild(ul);
+					box.appendChild(B.split(ul));
 				}
 				box.appendChild(h('h3', { style: 'margin:22px 0 8px;font-size:17px' }, 'Letzte Läufe und Änderungen'));
 				if (!d.protokoll.length) { box.appendChild(h('p', { class: 'muted' }, 'Noch nichts protokolliert.')); }

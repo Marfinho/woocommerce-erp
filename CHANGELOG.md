@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.165.0] – 2026-12-20
+
+### Neu
+- **Buchungen, Löhne und Support als Zweispalten-Ansicht:** In der Buchhaltung (Rechnungen, Kasse, Buchungen, Dauerbuchungen) erscheinen die Details einer Zeile ab 1000 px rechts statt im Fenster. Bei „Löhne & Protokoll“ steht links die Personenliste, rechts Lohn, Zeit und Protokoll der gewählten Person. Im Support steht links die Anfrage, rechts Antwort, Gutschrift und Status.
+
 ## [0.164.0] – 2026-12-20
 
 ### Neu

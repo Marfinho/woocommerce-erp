@@ -301,7 +301,24 @@
 						h('div', { class: 'row-num' }, lohn),
 						h('div', { class: 'muted vw-small' }, p.ops + ' Vorgänge · ' + (p.last ? ui.when(p.last) : 'nie'))));
 				});
-				box.appendChild(rows);
+				var wide = window.matchMedia('(min-width: 1000px)').matches;
+				if (wide && d.people.length) {
+					// Zweispalten: links die Personen, rechts Lohn, Zeit und Protokoll der gewählten Person.
+					var pane = h('div', { class: 'vk-split-detail' });
+					state.pane = pane;
+					rows.className = 'rows vk-split-list';
+					var btns = [].slice.call(rows.children);
+					btns.forEach(function (b, i) {
+						b.setAttribute('data-kb', '1');
+						var pick = function () { btns.forEach(function (x) { x.classList.toggle('kb-sel', x === b); }); state.user = d.people[i].id; detail(); };
+						b.onclick = pick;
+						b.addEventListener('kbsel', pick);
+					});
+					box.appendChild(h('div', { class: 'vk-split' }, rows, pane));
+					var first = d.people.filter(function (p) { return p.id === state.sel; })[0] || d.people[0];
+					var fi = d.people.indexOf(first);
+					btns[fi].classList.add('kb-sel'); state.user = first.id; detail();
+				} else { state.pane = null; box.appendChild(rows); }
 				box.appendChild(compareCard(d.compare));
 			}).catch(function (e) { box.textContent = ''; box.appendChild(problem(e.message)); });
 		}
@@ -320,13 +337,14 @@
 		}
 
 		function detail() {
-			box.textContent = '';
-			box.appendChild(loading());
+			var tgt = state.pane && state.pane.isConnected ? state.pane : box;
+			tgt.textContent = '';
+			tgt.appendChild(loading());
 			ui.api('loehne/nutzer/' + state.user + '?' + query()).then(function (d) {
 				state.von = d.von; state.bis = d.bis;
-				box.textContent = '';
-				box.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () { state.user = 0; list(); } }, '← Alle Benutzer'));
-				box.appendChild(h('section', { class: 'card' }, h('h3', null, d.user.name), h('p', { class: 'muted' }, d.user.email),
+				tgt.textContent = '';
+				if (tgt === box) { tgt.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () { state.user = 0; list(); } }, '← Alle Benutzer')); }
+				tgt.appendChild(h('section', { class: 'card' }, h('h3', null, d.user.name), h('p', { class: 'muted' }, d.user.email),
 					h('p', null, d.summary.total + ' protokollierte Vorgänge, vor allem: ' + (d.summary.areas || 'noch nichts'))));
 
 				// Lohn
@@ -345,7 +363,7 @@
 				wcard.appendChild(d.wages.length
 					? table(['Gültig ab', '€ je Stunde', 'Bemerkung'], d.wages.map(function (w) { return [dmy(w.from), fmt(w.rate, 2), w.note || '—']; }), [1])
 					: h('p', { class: 'muted' }, 'Für diesen Nutzer ist kein Stundenlohn hinterlegt. Seine Stunden erscheinen in den Auswertungen dann als unbewertet – nicht als kostenlos.'));
-				box.appendChild(wcard);
+				tgt.appendChild(wcard);
 
 				// Zeit
 				var tcard = h('section', { class: 'card' }, h('h3', null, 'Erfasste Zeit im Zeitraum'), periodForm(d, detail));
@@ -354,7 +372,7 @@
 					rows.push([h('b', null, 'Summe'), '', '', h('b', null, fmt(d.sum.hours, 2)), h('b', null, eur(d.sum.cost))]);
 					tcard.appendChild(table(['Datum', 'Kategorie', 'Beschreibung', 'Stunden', 'Kosten'], rows, [3, 4]));
 				} else { tcard.appendChild(h('p', { class: 'muted' }, 'In diesem Zeitraum hat dieser Nutzer keine Zeit erfasst.')); }
-				box.appendChild(tcard);
+				tgt.appendChild(tcard);
 
 				// Protokoll
 				var pcard = h('section', { class: 'card' }, h('h3', null, 'Protokoll'),
@@ -362,8 +380,8 @@
 				pcard.appendChild(d.log.length
 					? table(['Zeit', 'Vorgang', 'Begründung'], d.log.map(function (l) { return [ui.when(l.time), l.text, l.reason || '—']; }))
 					: h('p', { class: 'muted' }, 'Für diesen Nutzer ist nichts protokolliert.'));
-				box.appendChild(pcard);
-			}).catch(function (e) { box.textContent = ''; box.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () { state.user = 0; list(); } }, '← Alle Benutzer')); box.appendChild(problem(e.message)); });
+				tgt.appendChild(pcard);
+			}).catch(function (e) { tgt.textContent = ''; if (tgt === box) { tgt.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () { state.user = 0; list(); } }, '← Alle Benutzer')); } tgt.appendChild(problem(e.message)); });
 		}
 
 		list();

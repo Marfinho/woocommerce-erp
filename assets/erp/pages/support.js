@@ -74,6 +74,22 @@
 			bar.appendChild(h('button', { class: 'chip', type: 'button', 'aria-pressed': showAll ? 'true' : 'false', onclick: function () { showAll = true; load(); } }, 'Alle'));
 			box.textContent = '';
 			if (!d.tickets.length) { box.appendChild(h('div', { class: 'card muted' }, showAll ? 'Noch keine Anfragen.' : 'Keine offenen Anfragen.')); return; }
+			if (window.matchMedia('(min-width: 1000px)').matches) {
+				// Zweispalten: links die Anfragen, rechts die gewählte mit Antwort, Gutschrift und Status.
+				if (!d.tickets.some(function (t) { return t.id === open; })) { open = d.tickets[0].id; }
+				var list = h('div', { class: 'vk-split-list' });
+				var pane = h('div', { class: 'vk-split-detail' });
+				d.tickets.forEach(function (t) {
+					var b = h('button', { class: 'row-card vk-c' + (t.id === open ? ' kb-sel' : ''), type: 'button', 'data-kb': '1', onclick: function () { open = t.id; paint(lastData); } },
+						h('div', { class: 'row-main' }, h('b', null, '#' + t.id + ' · ' + t.subject), h('small', null, t.customer)),
+						h('span', { class: 'tag ' + (t.status === 'geloest' ? 'now' : (t.status === 'offen' ? 'later' : '')) }, t.label));
+					b.addEventListener('kbsel', function () { open = t.id; paint(lastData); });
+					list.appendChild(b);
+					if (t.id === open) { var w = card(t); pane.appendChild(h('h3', { style: 'margin:0 0 8px' }, '#' + t.id + ' · ' + t.subject)); pane.appendChild(h('p', { class: 'muted' }, t.customer + (t.order ? ' · Bestellung #' + t.order : ''))); pane.appendChild(w.lastChild); }
+				});
+				box.appendChild(h('div', { class: 'vk-split' }, list, pane));
+				return;
+			}
 			d.tickets.forEach(function (t) { box.appendChild(card(t)); });
 		}
 
