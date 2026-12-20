@@ -1,90 +1,69 @@
 /*
- * ERP-Oberfläche (/erp). Farben und Schriften folgen dem Shop-Theme
- * (block-theme/lindenweg16/theme.json), damit beides zusammengehört.
- * Mobil zuerst: Tabs unten, Seitenleiste als Schublade; ab Tablet-Breite
- * eine feste Seitenleiste.
+ * ERP-Oberfläche (/erp). Cockpit-Look: dunkel zuerst, dichte Listen, Zahlen in
+ * Monospace, Tastatur-Kürzel (siehe erp.js, „Tastatur“). Hell ist als Wahl
+ * über data-theme="light" weiter da. Mobil zuerst: Tabs unten; ab Tablet-Breite
+ * eine schmale Leiste links.
  */
 
 :root {
-	--bg: #f4f2ee;
+	--bg: #0f1419;
+	--surface: #141b22;
+	--surface-muted: #1c2733;
+	--text: #e6e8ea;
+	--text-muted: #8d98a3;
+	--line: #222a31;
+	--primary: #6ea8ff;
+	--on-primary: #0b1118;
+	--accent: #6ea8ff;
+	--accent-soft: #1c2733;
+	--ink: #0b1015;
+	--on-ink: #e6e8ea;
+	--success: #5fb88a;
+	--warning: #e0a45f;
+	--error: #f08a80;
+	--focus: #6ea8ff;
+	--a-verkauf: #e0a45f;
+	--a-fertigung: #7fb0d0;
+	--a-lager: #5fb88a;
+	--a-finanzen: #cf93d4;
+	--a-verwaltung: #8d98a3;
+	--shadow: 0 1px 2px rgb(0 0 0 / 40%);
+	--on-success: #0b1118;
+	--radius: 8px;
+	--rail: 56px;
+	--top: 52px;
+	--tabbar: 60px;
+	--font-head: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+	--font-body: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+	--font-mono: "JetBrains Mono", "DM Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+	color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+	--bg: #f3f5f7;
 	--surface: #ffffff;
-	--surface-muted: #eae6df;
-	--text: #22282f;
-	--text-muted: #59626c;
-	--line: #d9d4cb;
-	--primary: #3a424c;
+	--surface-muted: #e8edf2;
+	--text: #141a20;
+	--text-muted: #55606b;
+	--line: #d8dee4;
+	--primary: #1f5fbf;
 	--on-primary: #ffffff;
-	--accent: #a86f38;
-	--accent-soft: #e7c78f;
-	--ink: #2b323a;
-	--on-ink: #f4f2ee;
+	--accent: #1f5fbf;
+	--accent-soft: #dce8fa;
 	--success: #2f7550;
 	--warning: #94590a;
 	--error: #b3261e;
-	--focus: #a86f38;
-	--a-verkauf: #a86f38;
-	--a-fertigung: #4d6f82;
+	--focus: #1f5fbf;
+	--a-verkauf: #94590a;
+	--a-fertigung: #3f6a82;
 	--a-lager: #2f7550;
 	--a-finanzen: #8a4a8f;
-	--a-verwaltung: #59626c;
-	--shadow: 0 1px 2px rgb(34 40 47 / 8%), 0 6px 18px rgb(34 40 47 / 6%);
-	--radius: 18px;
-	--rail: 92px;
-	--top: 58px;
-	--tabbar: 64px;
-	--font-head: "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-	--font-body: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-	--font-mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+	--a-verwaltung: #55606b;
+	--shadow: 0 1px 2px rgb(20 26 32 / 10%);
+	--on-success: #ffffff;
 	color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-	:root:not([data-theme="light"]) {
-		--bg: #1b2025;
-		--surface: #242a31;
-		--surface-muted: #2d343c;
-		--text: #eceae5;
-		--text-muted: #a3acb5;
-		--line: #3a424b;
-		--primary: #e7c78f;
-		--on-primary: #22282f;
-		--accent: #e0a45f;
-		--accent-soft: #5a4527;
-		--ink: #14181c;
-		--success: #5fbf8a;
-		--warning: #e0a45f;
-		--error: #f08a80;
-		--a-fertigung: #7fb0c8;
-		--a-lager: #5fbf8a;
-		--a-finanzen: #cf93d4;
-		--a-verwaltung: #a3acb5;
-		--shadow: 0 1px 2px rgb(0 0 0 / 30%);
-		color-scheme: dark;
-	}
-}
-
-:root[data-theme="dark"] {
-	--bg: #1b2025;
-	--surface: #242a31;
-	--surface-muted: #2d343c;
-	--text: #eceae5;
-	--text-muted: #a3acb5;
-	--line: #3a424b;
-	--primary: #e7c78f;
-	--on-primary: #22282f;
-	--accent: #e0a45f;
-	--accent-soft: #5a4527;
-	--ink: #14181c;
-	--success: #5fbf8a;
-	--warning: #e0a45f;
-	--error: #f08a80;
-	--a-fertigung: #7fb0c8;
-	--a-lager: #5fbf8a;
-	--a-finanzen: #cf93d4;
-	--a-verwaltung: #a3acb5;
-	--shadow: 0 1px 2px rgb(0 0 0 / 30%);
-	color-scheme: dark;
-}
 
 * { box-sizing: border-box; }
 
@@ -736,3 +715,68 @@ details.adv[open] > summary::after { content: " ▴"; }
 details.adv[open] > summary { margin-bottom: 14px; }
 .pick-line.done { background: var(--surface-muted); }
 .pick-line.done .pick-txt b { text-decoration: line-through; text-decoration-color: var(--text-muted); }
+
+/* ---------- Cockpit-Schicht: schmale Leiste, dichte Listen, Kürzel ---------- */
+
+h1, h2, h3 { letter-spacing: 0; font-weight: 600; }
+.tnum, .tile .val, .row-num, .kv dd, td.num, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Leiste: nur Symbole, rechts oben am Symbol der Kürzel-Buchstabe. */
+.side { padding: 12px 0; background: var(--ink); border-right: 1px solid var(--line); }
+.brand-mark { width: 32px; height: 32px; border-radius: 8px; transform: none; font: 700 15px var(--font-mono); background: var(--primary); color: var(--on-primary); }
+.rail-link { position: relative; width: 40px; height: 40px; padding: 0; border-radius: 8px; justify-content: center; color: var(--text-muted); }
+.rail-link > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.rail-link:hover { background: var(--surface-muted); color: var(--text); }
+.rail-link.active { background: var(--surface-muted); color: var(--primary); box-shadow: inset 2px 0 0 var(--primary); border-radius: 4px 8px 8px 4px; }
+.rail-link[data-key]::after, .rail-mini[data-key]::after {
+	content: attr(data-key); position: absolute; right: 1px; bottom: 1px;
+	font: 600 9px/1 var(--font-mono); color: var(--text-muted); background: var(--bg); border: 1px solid var(--line); border-radius: 3px; padding: 1px 3px;
+}
+.rail-link.active[data-key]::after { color: var(--primary); }
+.rail-mini { width: 36px; height: 36px; border-radius: 8px; background: transparent; }
+.rail-mini:hover, .rail-mini.active { background: var(--surface-muted); }
+.avatar-btn, .avatar-btn img { width: 32px; height: 32px; }
+
+/* Kopfzeile */
+.top { border-bottom: 1px solid var(--line); background: var(--bg); }
+.top h1 { font-size: 16px; }
+.search-btn { border-radius: 6px; background: var(--surface); border: 1px solid var(--line); }
+.search-btn kbd, kbd { font: 500 11px var(--font-mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 1px 6px; background: var(--surface-muted); color: var(--text); }
+
+/* Flächen */
+.card, .tile, .row-card, .run-card, .stepcard, .task, .link-card, .col, .printer, .person, .mat, .pop, .sheet-body {
+	border-radius: var(--radius); box-shadow: none;
+}
+.card, .tile, .row-card { border: 1px solid var(--line); background: var(--surface); }
+.tile .lab { font-size: 11px; letter-spacing: .06em; }
+.tile .val { font-size: 24px; font-weight: 500; }
+.btn, .chip, input, select, textarea { border-radius: 6px; }
+.btn.primary { font-weight: 600; }
+.chip, .pill, .tag, .badge { border-radius: 999px; }
+.palette { border-radius: 10px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 24px 60px rgb(0 0 0 / 50%); }
+.palette li a { border-radius: 6px; }
+.palette li a .k { margin-left: auto; display: flex; gap: 4px; }
+.palette li a .k + small { margin-left: 8px; }
+
+/* Listen: dicht, Zeile per Tastatur wählbar (J / K). */
+.row-card { padding: 8px 12px; gap: 6px 14px; }
+.row-card.kb-sel, tr.kb-sel, .kb-sel { box-shadow: inset 3px 0 0 var(--primary); background: var(--surface-muted); }
+table { font-variant-numeric: tabular-nums; }
+tbody tr:hover { background: var(--surface-muted); }
+
+/* Hilfe mit allen Kürzeln (?) */
+.keyhelp { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); padding: 0; width: min(560px, 94vw); }
+.keyhelp::backdrop { background: rgb(5 8 10 / 72%); }
+.keyhelp h2 { font-size: 16px; padding: 16px 20px 8px; }
+.keyhelp dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; padding: 8px 20px 18px; align-items: center; font-size: 14px; }
+.keyhelp dt { display: flex; gap: 4px; justify-content: flex-end; }
+.keyhelp dd { margin: 0; color: var(--text-muted); }
+.keyhelp h3 { grid-column: 1 / -1; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); margin-top: 8px; }
+.key-hint { position: fixed; left: calc(var(--rail) + 12px); bottom: 12px; z-index: 60; font: 500 12px var(--font-mono); background: var(--surface-muted); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; color: var(--text); }
+@media (max-width: 899px) { .key-hint, .rail-link[data-key]::after { display: none; } }
+
+/* Kontrast-Korrekturen für die dunkle Grundfarbe */
+.savebar .btn.primary, .stepno.alt { background: var(--primary); color: var(--on-primary); }
+.stepno, .bigbtn.go, .okmark .ico, .phases .done .dot { color: var(--on-success); }
+.nav-link.active .ico { color: var(--primary); }
+.nav-top .ico { color: var(--primary); }

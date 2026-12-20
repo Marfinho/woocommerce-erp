@@ -7,6 +7,16 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.152.0] – 2026-12-20
+
+### Neu
+- ERP: neuer Cockpit-Look (Variante „2B“). Das ERP startet dunkel mit blauem Akzent, schmaler Seitenleiste
+  nur mit Symbolen, kleineren Rundungen, dichteren Listen und Zahlen in Monospace. Die helle Ansicht
+  bleibt über das Profilmenü wählbar.
+- ERP: Tastatur-Kürzel. `G`, dann ein Buchstabe, springt in einen Platz (H, V, F, L, Z, W, M); `J`/`K`
+  wählen eine Zeile in Listen, `Enter` öffnet sie, `/` öffnet die Suche, `?` zeigt alle Kürzel. Die
+  Buchstaben stehen an den Symbolen der Seitenleiste und in der Suche.
+
 ## [0.151.2] – 2026-12-20
 
 ### Behoben
