@@ -198,23 +198,64 @@
 					c.follow_up_on ? h('span', { class: 'tag' + (c.due ? ' later' : '') }, (c.due ? 'Nachfassen seit ' : 'Nachfassen ') + ymd(c.follow_up_on)) : null));
 		}
 
+		// Ab 1000 px: links die Kontakte (Fälliges zuerst), rechts der gewählte (J/K wählt; E, P, A handeln).
+		var wideMq = window.matchMedia('(min-width: 1000px)');
+		var lastList = null;
+		var selContact = 0;
+
+		function crow(c, pane, listEl) {
+			var r = h('div', { class: 'row-card vk-c' + (c.id === selContact ? ' kb-sel' : ''), 'data-id': c.id, tabindex: '0', role: 'button', 'aria-label': c.company + ' öffnen' },
+				h('div', { class: 'row-main' }, h('b', null, c.company), h('small', null, [meta.types[c.type] || c.type, c.city].filter(Boolean).join(' · '))),
+				h('div', { class: 'row-num' }, ui.money(c.revenue, 'EUR'),
+					c.due ? h('small', { class: 'vk-st' }, 'Nachfassen fällig') : (c.open > 0 ? h('small', { class: 'vk-st' }, ui.money(c.open, 'EUR') + ' offen') : null)));
+			function choose() {
+				selContact = c.id;
+				Array.prototype.forEach.call(listEl.querySelectorAll('.vk-c'), function (n) { n.classList.toggle('kb-sel', n === r); });
+				contactDetail(ui, pane, c.id, { split: true });
+			}
+			r.addEventListener('click', choose);
+			r.addEventListener('kbsel', choose);
+			r.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); choose(); } });
+			return r;
+		}
+
 		function paint(d) {
+			lastList = d;
 			box.textContent = '';
 			var due = d.contacts.filter(function (c) { return c.due; });
-
-			if (due.length) {
-				box.appendChild(h('div', { class: 'card' }, h('h3', null, 'Fällige Wiedervorlagen (' + due.length + ')'), h('div', { class: 'rows' }, due.map(row))));
-			}
-
-			box.appendChild(h('p', { class: 'muted vk-count' }, d.contacts.length === d.total ? d.total + ' Kontakte' : d.contacts.length + ' von ' + d.total + ' Kontakten'));
+			var countTxt = d.contacts.length === d.total ? d.total + ' Kontakte' : d.contacts.length + ' von ' + d.total + ' Kontakten';
 
 			if (!d.contacts.length) {
+				box.appendChild(h('p', { class: 'muted vk-count' }, countTxt));
 				box.appendChild(h('div', { class: 'notice' }, d.total ? 'Kein Kontakt passt zu dieser Suche.' : 'Noch kein Kontakt angelegt. Mit „Kontakt anlegen“ geht es los.'));
 				return;
 			}
 
+			if (wideMq.matches) {
+				var pane = h('div', { class: 'vk-split-detail' });
+				var listEl = h('div', { class: 'vk-split-list' });
+				var rest = d.contacts.filter(function (c) { return !c.due; });
+				if (!d.contacts.some(function (c) { return c.id === selContact; })) { selContact = (due[0] || d.contacts[0]).id; }
+				listEl.appendChild(h('p', { class: 'muted vk-count' }, countTxt));
+				if (due.length) {
+					listEl.appendChild(h('h3', { class: 'vk-grp' }, 'Fällige Wiedervorlagen ', h('span', { class: 'count' }, String(due.length))));
+					listEl.appendChild(h('div', { class: 'rows' }, due.map(function (c) { return crow(c, pane, listEl); })));
+					if (rest.length) { listEl.appendChild(h('h3', { class: 'vk-grp' }, 'Weitere Kontakte')); }
+				}
+				listEl.appendChild(h('div', { class: 'rows' }, rest.map(function (c) { return crow(c, pane, listEl); })));
+				box.appendChild(h('div', { class: 'vk-split' }, listEl, pane));
+				contactDetail(ui, pane, selContact, { split: true });
+				return;
+			}
+
+			if (due.length) {
+				box.appendChild(h('div', { class: 'card' }, h('h3', null, 'Fällige Wiedervorlagen (' + due.length + ')'), h('div', { class: 'rows' }, due.map(row))));
+			}
+			box.appendChild(h('p', { class: 'muted vk-count' }, countTxt));
 			box.appendChild(h('div', { class: 'rows' }, d.contacts.map(row)));
 		}
+
+		wideMq.addEventListener('change', function () { if (lastList && meta && document.contains(box)) { paint(lastList); } });
 
 		function paintExtra(d) {
 			extra.textContent = '';
@@ -375,16 +416,11 @@
 		}).catch(function (e) { errBox(ui, box, e); });
 	}
 
-	UI.routes['kontakt'] = function (r, ui) {
+	// opts.split: Zweispalten-Ansicht (Aktionsleiste mit Tasten E, P, A; Seitenkopf bleibt unberührt).
+	function contactDetail(ui, box, id, opts) {
 		var h = ui.h;
-		var id = parseInt(r.id, 10) || 0;
-		if (r.sub === 'preisliste') { return priceList(ui, id); }
-		ui.section('kontakte');
-		ui.setHead('Kontakt', 'Verkauf');
-
-		var box = h('div');
-		ui.view().appendChild(backLink(ui, '#/seite/kontakte', 'Alle Kontakte'));
-		ui.view().appendChild(box);
+		opts = opts || {};
+		box.textContent = '';
 		box.appendChild(loading(ui));
 
 		var fresh = null; // angezeigter Nachbestell-Link: nur in dieser Ansicht, nie im Browser gespeichert
@@ -395,19 +431,28 @@
 
 		function post(path, body) { return ui.api('kontakte/' + id + path, { method: 'POST', body: body }); }
 
+		function editContact(d) {
+			formDialog(ui, 'Stammdaten ändern', contactFields(ui, d.contact, d.types, d.status), 'Speichern', function (body) { return post('', body); }, load);
+		}
+
 		function paint(d) {
 			var c = d.contact;
 			box.textContent = '';
-			ui.setHead(c.company, 'Kontakte');
+			if (opts.split) {
+				box.appendChild(ui.actionKeys(box, [
+					['E', 'Stammdaten ändern', function () { editContact(d); }, true],
+					['P', 'Preisliste', function () { location.hash = '#/kontakt/' + id + '/preisliste'; }],
+					['A', 'Ganze Seite', function () { location.hash = '#/kontakt/' + id; }]
+				]));
+			}
+			if (!opts.split) { ui.setHead(c.company, 'Kontakte'); }
 
 			var classic = ui.config.adminUrl + 'admin.php?page=lw16-betrieb-kontakte&contact=' + id;
 			box.appendChild(h('div', { class: 'page-head' },
 				h('div', null, h('h2', null, c.company), h('p', { class: 'muted', style: 'margin:4px 0 0' }, [d.types[c.type] || c.type, d.status[c.status] || c.status].join(' · '))),
 				h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
 					h('a', { class: 'btn', href: '#/kontakt/' + id + '/preisliste' }, 'Preisliste'),
-					h('button', { class: 'btn primary', type: 'button', onclick: function () {
-						formDialog(ui, 'Stammdaten ändern', contactFields(ui, c, d.types, d.status), 'Speichern', function (body) { return post('', body); }, load);
-					} }, 'Stammdaten ändern'))));
+					h('button', { class: 'btn primary', type: 'button', onclick: function () { editContact(d); } }, 'Stammdaten ändern'))));
 
 			box.appendChild(h('div', { class: 'grid tiles' },
 				tile(ui, 'Gesamtumsatz', ui.money(d.tiles.revenue, 'EUR')),
@@ -774,6 +819,19 @@
 		}
 
 		load();
+	}
+
+	UI.routes['kontakt'] = function (r, ui) {
+		var h = ui.h;
+		var id = parseInt(r.id, 10) || 0;
+		if (r.sub === 'preisliste') { return priceList(ui, id); }
+		ui.section('kontakte');
+		ui.setHead('Kontakt', 'Verkauf');
+
+		var box = h('div');
+		ui.view().appendChild(backLink(ui, '#/seite/kontakte', 'Alle Kontakte'));
+		ui.view().appendChild(box);
+		contactDetail(ui, box, id);
 	};
 
 	/* ====================================================================
@@ -1106,6 +1164,7 @@
 	}
 
 	UI.shopOrder = shopOrder;
+	UI.contactDetail = contactDetail;
 
 	UI.routes['shop'] = function (r, ui) {
 		var h = ui.h;

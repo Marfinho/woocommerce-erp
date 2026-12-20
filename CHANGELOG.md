@@ -7,6 +7,13 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.158.0] – 2026-12-20
+
+### Neu
+- ERP, Kontakte / B2B: Zweispalten-Ansicht ab 1000 px Breite. Links die Kontakte (fällige Wiedervorlagen
+  zuerst), rechts die Akte des gewählten Kontakts. Tasten: E Stammdaten ändern, P Preisliste, A ganze Seite,
+  J/K wechselt den Kontakt. Auf dem Handy bleibt die Liste einspaltig.
+
 ## [0.157.0] – 2026-12-20
 
 ### Neu
