@@ -15,7 +15,25 @@ use Lindenweg16\Core\Pdf;
 
 class PickListGenerator {
 
+	/**
+	 * Ist der alte Pickweg des Inventory-Moduls eingeschaltet?
+	 *
+	 * Stillgelegt (E14): Einen Pickweg behalten – die automatische Pickliste des
+	 * Betriebs mit dem Auftragspicken. Wer den alten Weg dennoch braucht, setzt die
+	 * Option `lw16_inventory_pickweg` auf 1 oder nutzt den Filter. Bestehende
+	 * Listen bleiben unverändert lesbar.
+	 *
+	 * @return bool
+	 */
+	public static function aktiv() {
+		return (bool) apply_filters( 'lw16_inventory_pickweg_aktiv', (bool) get_option( 'lw16_inventory_pickweg', 0 ) );
+	}
+
 	public static function generate( $order_id ) {
+		if ( ! self::aktiv() ) {
+			return false;
+		}
+
 		$order = wc_get_order( $order_id );
 		if ( ! $order ) {
 			return false;

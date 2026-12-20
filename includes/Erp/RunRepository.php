@@ -62,6 +62,7 @@ class RunRepository {
 			array(
 				'batch'         => isset( $data['batch'] ) ? (string) $data['batch'] : '',
 				'status'        => RunFlow::FREIGEGEBEN,
+				'origin'        => ( isset( $data['origin'] ) && 'auto' === $data['origin'] ) ? 'auto' : 'hand',
 				'printer_id'    => ! empty( $data['printer_id'] ) ? (int) $data['printer_id'] : null,
 				'bambu_printer' => ! empty( $data['bambu_printer'] ) ? sanitize_key( (string) $data['bambu_printer'] ) : null,
 				'plate_job_id'  => ! empty( $data['plate_job_id'] ) ? (int) $data['plate_job_id'] : null,

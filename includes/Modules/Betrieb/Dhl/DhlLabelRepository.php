@@ -110,7 +110,7 @@ class DhlLabelRepository {
 
 		return (array) $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT * FROM ' . self::table() . ' WHERE order_id = %d AND storniert = 0 ORDER BY id ASC', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				'SELECT * FROM ' . self::table() . ' WHERE order_id = %d AND storniert = 0 AND status = \'erzeugt\' ORDER BY id ASC', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				(int) $order_id
 			)
 		);
@@ -129,11 +129,139 @@ class DhlLabelRepository {
 			'strval',
 			(array) $wpdb->get_col(
 				$wpdb->prepare(
-					'SELECT shipment_no FROM ' . self::table() . ' WHERE order_id = %d AND storniert = 1', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					'SELECT shipment_no FROM ' . self::table() . ' WHERE order_id = %d AND storniert = 1 AND status = \'erzeugt\'', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					(int) $order_id
 				)
 			)
 		);
+	}
+
+	/**
+	 * Reservierte Zeile (angefragt) zum fertigen Label machen.
+	 *
+	 * @param int   $id    Zeile aus DhlLabelStore::reservieren().
+	 * @param array $daten {shipment_no, product, billing_number, filename, weight_g, kosten_netto, kosten_info}
+	 * @return int Die Zeilen-ID.
+	 */
+	public static function complete( $id, array $daten ) {
+		global $wpdb;
+
+		$wpdb->update(
+			self::table(),
+			array(
+				'status'         => 'erzeugt',
+				'status_info'    => null,
+				'shipment_no'    => (string) $daten['shipment_no'],
+				'product'        => (string) $daten['product'],
+				'billing_number' => (string) $daten['billing_number'],
+				'filename'       => (string) $daten['filename'],
+				'weight_g'       => isset( $daten['weight_g'] ) ? (int) $daten['weight_g'] : 0,
+				'kosten_netto'   => isset( $daten['kosten_netto'] ) ? $daten['kosten_netto'] : null,
+				'kosten_info'    => isset( $daten['kosten_info'] ) ? (string) $daten['kosten_info'] : null,
+				'erstellt_am'    => current_time( 'mysql' ),
+			),
+			array( 'id' => (int) $id )
+		);
+
+		return (int) $id;
+	}
+
+	/**
+	 * Versuche eines Auftrags, die noch nicht abgeschlossen sind (angefragt oder unklar).
+	 *
+	 * @param int $order_id Auftrag.
+	 * @return object[]
+	 */
+	public static function open_attempts( $order_id ) {
+		global $wpdb;
+
+		return (array) $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT * FROM ' . self::table() . " WHERE order_id = %d AND status IN ('angefragt','unklar') ORDER BY id ASC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				(int) $order_id
+			)
+		);
+	}
+
+	/**
+	 * Unklaren Versuch freigeben, nachdem bei der DHL keine Sendung zur Referenz gefunden wurde.
+	 *
+	 * @param int $id Zeile.
+	 * @return bool
+	 */
+	public static function release_unclear( $id ) {
+		global $wpdb;
+
+		return (bool) $wpdb->query(
+			$wpdb->prepare(
+				'DELETE FROM ' . self::table() . " WHERE id = %d AND status IN ('angefragt','unklar')", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				(int) $id
+			)
+		);
+	}
+
+	/**
+	 * Label-Zustand mehrerer Aufträge in einer Abfrage.
+	 *
+	 * `unklar` (oder noch `angefragt`) geht vor `erzeugt`.
+	 *
+	 * @param int[] $order_ids Aufträge.
+	 * @return array Auftrag => 'unklar' | 'erzeugt'.
+	 */
+	public static function states_for( array $order_ids ) {
+		global $wpdb;
+
+		$ids = array_values( array_filter( array_map( 'intval', $order_ids ) ) );
+		$out = array();
+
+		if ( ! $ids ) {
+			return $out;
+		}
+
+		$rows = (array) $wpdb->get_results(
+			'SELECT order_id, status FROM ' . self::table() . ' WHERE storniert = 0 AND order_id IN (' . implode( ',', $ids ) . ')', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			ARRAY_A
+		);
+
+		foreach ( $rows as $row ) {
+			$id = (int) $row['order_id'];
+
+			if ( in_array( $row['status'], array( 'unklar', 'angefragt' ), true ) ) {
+				$out[ $id ] = 'unklar';
+			} elseif ( 'erzeugt' === $row['status'] && empty( $out[ $id ] ) ) {
+				$out[ $id ] = 'erzeugt';
+			}
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Anzahl gültiger Labels je Auftrag (Teillieferung: wie viele Pakete gibt es schon?).
+	 *
+	 * @param int[] $order_ids Aufträge.
+	 * @return array Auftrag => Anzahl.
+	 */
+	public static function count_valid( array $order_ids ) {
+		global $wpdb;
+
+		$ids = array_values( array_filter( array_map( 'intval', $order_ids ) ) );
+		$out = array();
+
+		if ( ! $ids ) {
+			return $out;
+		}
+
+		$rows = (array) $wpdb->get_results(
+			'SELECT order_id, COUNT(*) AS n FROM ' . self::table() . ' WHERE storniert = 0 AND status = \'erzeugt\' AND order_id IN (' . implode( ',', $ids ) . ') GROUP BY order_id', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			ARRAY_A
+		);
+
+		foreach ( $rows as $row ) {
+			$out[ (int) $row['order_id'] ] = (int) $row['n'];
+		}
+
+		return $out;
 	}
 
 	/**
@@ -147,7 +275,7 @@ class DhlLabelRepository {
 
 		return $wpdb->get_row(
 			$wpdb->prepare(
-				'SELECT * FROM ' . self::table() . ' WHERE order_id = %d AND storniert = 0 ORDER BY id DESC LIMIT 1', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				'SELECT * FROM ' . self::table() . ' WHERE order_id = %d AND storniert = 0 AND status = \'erzeugt\' ORDER BY id DESC LIMIT 1', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				(int) $order_id
 			)
 		);

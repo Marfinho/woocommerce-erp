@@ -54,6 +54,8 @@ class Schema {
 			postprocessing_min SMALLINT UNSIGNED NOT NULL DEFAULT 0,
 			load_rating_kg DECIMAL(10,3) NULL,
 			discountable TINYINT(1) NOT NULL DEFAULT 1,
+			assembly_before_ship TINYINT(1) NULL,
+			check_before_ship TINYINT(1) NULL,
 			default_bin_id BIGINT UNSIGNED NULL,
 			notes TEXT NULL,
 			created_at DATETIME NOT NULL,
@@ -508,11 +510,43 @@ class Schema {
 			article_id BIGINT UNSIGNED NOT NULL,
 			color VARCHAR(50) NOT NULL DEFAULT '',
 			target_qty DECIMAL(10,3) NOT NULL DEFAULT 0,
+			min_qty DECIMAL(10,3) NOT NULL DEFAULT 0,
 			created_at DATETIME NOT NULL,
 			updated_at DATETIME NULL,
 			created_by BIGINT UNSIGNED NULL,
 			PRIMARY KEY  (id),
 			UNIQUE KEY article_color (article_id, color)
+		) {$charset_collate};";
+
+		// „Platte frei“ als einmaliges Token (Etappe 4): eine Zeile je Meldung,
+		// verbraucht wird sie vom Claim der Bridge in einem bedingten UPDATE.
+		$t[] = "CREATE TABLE {$p}bambu_bed_releases (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			printer_id VARCHAR(50) NOT NULL,
+			created_at DATETIME NOT NULL,
+			consumed_by_job BIGINT UNSIGNED NULL,
+			consumed_at DATETIME NULL,
+			voided_at DATETIME NULL,
+			PRIMARY KEY  (id),
+			KEY printer_open (printer_id, consumed_by_job, voided_at)
+		) {$charset_collate};";
+
+		// Bedarfszeile je Artikel und Farbe: wird überschrieben, nie ergänzt (siehe SupplyDemand).
+		$t[] = "CREATE TABLE {$p}supply_demand (
+			article_id BIGINT UNSIGNED NOT NULL,
+			color VARCHAR(50) NOT NULL DEFAULT '',
+			stock_qty DECIMAL(10,3) NOT NULL DEFAULT 0,
+			order_need DECIMAL(10,3) NOT NULL DEFAULT 0,
+			stock_need DECIMAL(10,3) NOT NULL DEFAULT 0,
+			gross DECIMAL(10,3) NOT NULL DEFAULT 0,
+			planned DECIMAL(10,3) NOT NULL DEFAULT 0,
+			running DECIMAL(10,3) NOT NULL DEFAULT 0,
+			net DECIMAL(10,3) NOT NULL DEFAULT 0,
+			net_order DECIMAL(10,3) NOT NULL DEFAULT 0,
+			net_stock DECIMAL(10,3) NOT NULL DEFAULT 0,
+			updated_at DATETIME NOT NULL,
+			PRIMARY KEY  (article_id, color),
+			KEY net (net)
 		) {$charset_collate};";
 
 		$t[] = "CREATE TABLE {$p}supplies (
@@ -626,6 +660,7 @@ class Schema {
 			shipping_net DECIMAL(10,2) NOT NULL DEFAULT 0,
 			supplier VARCHAR(255) NULL,
 			order_ref VARCHAR(100) NULL,
+			order_ids VARCHAR(255) NULL,
 			ordered_on DATE NOT NULL,
 			expected_on DATE NULL,
 			received_on DATE NULL,
@@ -638,6 +673,20 @@ class Schema {
 			KEY item (item_type, item_id),
 			KEY status (status),
 			KEY expected_on (expected_on)
+		) {$charset_collate};";
+
+		// Teilwareneingänge (Etappe 5): eine Zeile je gebuchtem Eingang einer
+		// Bestellposition. Die Bestellung führt nur die Summe, hier steht,
+		// wann welche Teilmenge kam – Grundlage der Auftragsakte.
+		$t[] = "CREATE TABLE {$p}purchase_receipts (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			purchase_id BIGINT UNSIGNED NOT NULL,
+			qty DECIMAL(10,3) NOT NULL DEFAULT 0,
+			received_on DATE NOT NULL,
+			created_at DATETIME NOT NULL,
+			created_by BIGINT UNSIGNED NULL,
+			PRIMARY KEY  (id),
+			KEY purchase_id (purchase_id)
 		) {$charset_collate};";
 
 		// Stundenlöhne: nie überschrieben, immer mit Stichtag.

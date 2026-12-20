@@ -454,6 +454,12 @@ class BambuJobRepository {
 	/**
 	 * Job claimen: queued → claimed, mit Lock-Zeitstempel.
 	 *
+	 * Zusätzlich verbraucht der Claim die „Platte frei“-Freigabe des Druckers
+	 * (genau eine, siehe BedReleaseRepository). Fehlt sie, wird der Claim
+	 * zurückgenommen und es gibt keinen Job. Der Job-Claim selbst ist bedingt
+	 * (nur aus `queued`): ein doppelter oder wiederholter Claim scheitert dort
+	 * und verbraucht keine zweite Freigabe.
+	 *
 	 * @param int    $id         Job-ID.
 	 * @param string $printer_id Anfragende Bridge.
 	 * @return bool Erfolg.
@@ -474,7 +480,26 @@ class BambuJobRepository {
 			)
 		);
 
-		return (int) $updated > 0;
+		if ( (int) $updated < 1 ) {
+			return false;
+		}
+
+		if ( ! BedReleaseRepository::consume( $printer_id, $id ) ) {
+			// Keine Freigabe: Claim zurücknehmen, als wäre er nie passiert.
+			$wpdb->query(
+				$wpdb->prepare(
+					'UPDATE ' . self::table() . " SET status = 'queued', locked_at = NULL, started_at = NULL, attempts = GREATEST(attempts - 1, 0), updated_at = %s" // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					. " WHERE id = %d AND printer_id = %s AND status = 'claimed'",
+					current_time( 'mysql', true ),
+					(int) $id,
+					(string) $printer_id
+				)
+			);
+
+			return false;
+		}
+
+		return true;
 	}
 
 	/**
@@ -672,6 +697,11 @@ class BambuJobRepository {
 				(string) $printer_id
 			)
 		);
+
+		if ( (int) $updated > 0 && class_exists( \Lindenweg16\Modules\Betrieb\SupplyDemand::class ) ) {
+			// Ein fehlgeschlagener Druck liefert nichts: Restbedarf neu rechnen.
+			\Lindenweg16\Modules\Betrieb\SupplyDemand::mark();
+		}
 
 		return (int) $updated > 0;
 	}

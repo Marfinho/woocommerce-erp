@@ -122,6 +122,10 @@ class Workflow {
 			'setup_plan_min'       => 10.0,
 			// In der Kasse angelegte Produkte aus Bedarf, „Planen“ und Nachbestellen heraushalten.
 			'skip_pos'             => 1,
+			// Nachproduktion: aus dem Netto-Bedarf selbst Platten anordnen und slicen (siehe AutoPlanner).
+			'auto_plan'            => 1,
+			// Höchstens so viele offene automatische Platten (0 = unbegrenzt).
+			'auto_plan_cap'        => 4,
 		);
 	}
 
@@ -165,6 +169,8 @@ class Workflow {
 			'window_buffer_min'    => min( 120, max( 0, (int) ( isset( $in['window_buffer_min'] ) ? $in['window_buffer_min'] : $def['window_buffer_min'] ) ) ),
 			'setup_plan_min'       => min( 240.0, max( 0.0, round( (float) str_replace( ',', '.', (string) ( isset( $in['setup_plan_min'] ) ? $in['setup_plan_min'] : $def['setup_plan_min'] ) ), 1 ) ) ),
 			'skip_pos'             => ! array_key_exists( 'skip_pos', $in ) ? $def['skip_pos'] : ( ! empty( $in['skip_pos'] ) ? 1 : 0 ),
+			'auto_plan'            => ! array_key_exists( 'auto_plan', $in ) ? $def['auto_plan'] : ( ! empty( $in['auto_plan'] ) ? 1 : 0 ),
+			'auto_plan_cap'        => min( 50, max( 0, (int) ( isset( $in['auto_plan_cap'] ) ? $in['auto_plan_cap'] : $def['auto_plan_cap'] ) ) ),
 		);
 
 		// Ohne irgendeinen Inhalt wäre das Etikett leer.
@@ -1643,6 +1649,10 @@ class Workflow {
 		);
 
 		AuditLog::record( 'erp_platte_gemeldet', 'run', $run['id'], array( 'druckjobs' => $job_ids ) );
+
+		// Ausschuss und 0 gute Teile buchen nichts (kein Lagerereignis): Bedarf
+		// trotzdem neu rechnen, damit der Restbedarf einmal und ohne Doppelplanung entsteht.
+		\Lindenweg16\Modules\Betrieb\SupplyDemand::mark();
 
 		return array(
 			'ok'      => true,

@@ -7,6 +7,90 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.150.0] – 2026-12-19
+
+### Neu: Zukauf und Ausnahmen (Etappe 5)
+- **Zukauf mit Auftragsbezug:** „Bestellt ✓“ an einer Karte „für Auftrag …“ merkt die Kundenaufträge an der Lieferantenbestellung (`purchases.order_ids`). **Liefertermin pflegbar** (Einkauf → Unterwegs, `POST /erp/einkauf/{id}/termin`) und als erwartete Verfügbarkeit am Auftrag sichtbar.
+- **Teilwareneingänge:** jeder Eingang einer Bestellposition steht als eigene Zeile (`lw16_purchase_receipts`), die Restmenge bleibt offen; jeder Eingang läuft über `StockRepository::book` und damit über die Zuteilung (`OrderIntake`).
+- **Auftragsakte:** Block „Lieferantenbestellungen für diesen Auftrag“ mit Bestellung, Termin und den Teilmengen.
+- **Verspätung als Blockade:** Termin überschritten und Ware offen → Arbeitsliste „Aufträge“ zeigt „Lieferung #… ist … Tage überfällig“.
+- **Teillieferung (nur Ausnahme):** Akte → „Teilweise versenden“: Positionen und Mengen wählen, Gewicht, Label (zweites über „weiteres Label“). Lagerabgang nur für das Versendete (`WooIntegration::book_partial`), der Rest bleibt reserviert, auf der Pickliste und offen; abgeschlossen ist der Auftrag erst, wenn alles versendet ist. Die Rechnung bleibt eine Gesamtrechnung beim Abschluss (keine Doppelrechnung); eine Teilrechnung je Sendung gibt es nicht.
+- **Retoure am Auftrag:** je Position Menge und Prüfung (zurück ins Lager / Ausschuss), je Position ein Fall unter „Reklamationen“ mit Wareneingang (Zugang → Zuteilung greift). Die Gutschrift bleibt im Fall; keine neue Buchhaltung.
+- **Aufräumen (E14):** Pickweg des Lager-Hubs (`Lager\Picklisten`: Auftrags- und Sammellisten, Bestellbox) legt nur noch Listen an, wenn der Hub eingeschaltet ist (Standard aus); `Inventory\PickListGenerator` ist stillgelegt (Option `lw16_inventory_pickweg` / Filter `lw16_inventory_pickweg_aktiv`). Bestehende Daten bleiben unverändert.
+- Datenbank 82: `purchases.order_ids`, Tabelle `purchase_receipts`.
+- Etikettendruck, Druck-Warteschlange und Pi-Client unverändert.
+
+## [0.149.0] – 2026-12-19
+
+### Neu: Plattenfreigabe und Einbuchung (Etappe 4)
+- **„Platte frei“ ist eine einmalige Freigabe.** Jede Meldung legt eine Freigabe je Drucker an (`lw16_bambu_bed_releases`); der Claim der Bridge verbraucht sie in einem bedingten UPDATE. Ohne unverbrauchte Freigabe gibt es keinen Job. Doppelklick, doppelter Claim und wiederholter Request verbrauchen nichts doppelt; endet ein Job vor dem gemeldeten Druckstart (Upload-Abbruch), wird die Freigabe nicht zurückgegeben. Das alte Feld `bed_clear` bleibt als abgeleitete Anzeige. Die Bridge selbst ist unverändert.
+- **Fehlgeschlagene Drucke** zählen nicht mehr als „in Arbeit“: der Restbedarf wird sofort neu gerechnet. Die Platte bleibt bis zur Ist-Meldung (0 gut) offen.
+- **Ist-Meldung** (Gut/Ausschuss je Position) stößt die Neuberechnung des Restbedarfs an, auch ohne gebuchte Gutteile. Danach verteilt die Zuteilung den Zugang an wartende Aufträge.
+- **Arbeitsliste „Produktion“:** Restzeit und Fortschritt beim Druck, „klären“ bei unklarem Ausgang, Hinweis bei fehlgeschlagenem Druck.
+- **Abnahmeunterlage** `docs/konzept/abnahme-produktion.md` für den ersten echten Druck auf `x1c_1`.
+
+### Behoben
+- **Farben getrennt:** Der Bedarf eines Artikels in mehreren Farben wird nicht mehr gemeinsam in der Farbe der Revision gedruckt. Je Drucker und Farbe entsteht eine eigene Platte (eine Platte = ein Filament).
+
+## [0.148.0] – 2026-12-19
+
+### Neu: Automatische Nachproduktion (Etappe 3)
+- **Mindestbestand** an jedem Sollbestand (Lager → Bestand → Soll). Lagerbedarf entsteht nur, wenn der freie Bestand darunter fällt oder ein Auftrag Teile braucht, und füllt dann bis zum Sollbestand auf. Leer/0 = Sollbestand wie bisher.
+- **Bedarfszeile je Artikel/Farbe** (`lw16_supply_demand`): Auftragsmenge, Lagermenge, brutto, geplant, laufend, netto; wird überschrieben statt ergänzt. Neuberechnung nach jeder Bestands- und Auftragsänderung (am Ende der Anfrage) und stündlich. Platten der Werkstatt, Bambu-Warteschlange und Bambu-Aufträge werden abgezogen: keine Doppelplanung.
+- **Druckstammdaten** in der Produktakte: kompatible Drucker, fehlende Angaben (Datei, Material, Profil, Teile je Platte, Drucker) und aktueller Bedarf.
+- **Automatisch planen:** Bei Netto > 0 werden Platten dynamisch angeordnet, freigegeben und zum Slicen eingereiht. Auftragsmenge und Lagermenge laufen bis auf die Platte; Platten „gibt Kunden frei“ kommen vor „füllt auf“. Einstellungen: Schalter (Standard an) und Obergrenze offener automatischer Platten (Standard 4).
+- **Arbeitsliste „Produktion“:** Inhalt, Priorität mit betroffenen Aufträgen, Zustand, nächster Schritt und Blockade je Platte; nicht planbare Artikel erscheinen mit ihrer Blockade.
+- Datenbank 80: `stock_targets.min_qty`, Tabelle `supply_demand`, `runs.origin`.
+- Etikettendruck, Druck-Warteschlange und Pi-Client unverändert.
+
+## [0.147.0] – 2026-12-19
+
+### Neu: Fehlteile, Fehlmengen, Zuteilung und Storno (Etappe 2)
+- **Wartet auf Teile mit konkretem Bedarf:** Arbeitsliste und Akte nennen Teil, Farbe, Menge und die erwartete Verfügbarkeit – aus dem Plattenplan (Druck), dem Liefertermin offener Lieferantenbestellungen (Zukauf) oder offenen Fertigungsaufträgen (Montage). Ohne Quelle: „nicht eingeplant“. Mehrere Wartende teilen sich die Zugänge nach Vorrang (E6).
+- **Zukauf → Einkauf (E13):** Fehlende Zukaufartikel erscheinen unter „Bestellen“ mit „für Auftrag …“.
+- **Fehlmenge beim Picken:** Ist je Zeile melden; die fehlende Menge wird als Korrektur vom Lagerplatz gebucht (Bezug zur Bestellung), die Reservierung neu verteilt (andere Aufträge verlieren nichts), der Auftrag geht zurück auf pickbereit oder wartet auf Teile; der Restbedarf läuft in Planung und Einkauf. Regel „mindestens eine Zeile unter Soll“ aus dem Lager-Hub übernommen.
+- **Zuteilung beim Wareneingang:** Jede Zubuchung ins Lager (Ist-Meldung Druck, Fertigmeldung Montage, Wareneingang Einkauf) verteilt am Ende der Anfrage neu nach Vorrang; vollständig versorgte Aufträge werden von selbst pickbereit (Notiz in der Bestellung).
+- **Storno:** vor dem Picken Reservierung frei und Pickliste verfällt; nach dem Picken Klärfall mit der Aufgabe „Zurücklegen“ und Rückbuchung des Lagerabgangs. Geplante Platten bleiben und zählen als Lagermenge. „Geklärt“ / „Ware zurückgelegt“ schließt den Klärfall.
+- **Änderung nach Pickbeginn** (erste Position gescannt oder Auftrag übernommen) wird nie still umgeschrieben, sondern Klärfall; „Geklärt“ baut die Pickliste neu.
+- Neue Routen `auftrag/{id}/fehlmenge` und `auftrag/{id}/geklaert`; Hook `lw16_betrieb_stock_booked` trägt jetzt Menge und Ort mit.
+- Etikettendruck und Druck-Warteschlange unverändert.
+
+## [0.146.0] – 2026-12-19
+
+### Neu: Versand aus der Auftragsakte (Etappe 1b)
+- **Versand vorbereiten:** Versandart (Standard je Land in den Einstellungen), Karton (aus der Kartonliste, automatisch nach Inhalt) und Gewicht (Artikel + Karton) vorbelegt und änderbar; Label und Ablage über den gesicherten Weg. DHL-Ablehnung setzt *Label-Fehler*, unklare Antwort *Label unklar*. Kartonmaße gehen an die DHL.
+- **Mit DHL abgleichen** für unklare Labels (Abfrage nach der Referenz; ohne eindeutige Antwort bleibt der manuelle Weg „Freigeben“).
+- **Als versendet markieren:** Person, Zeitpunkt, Tracking; Abschluss, Rechnung, Tracking-Mail wie bisher. Ein Label allein schließt nichts ab.
+- Etikettendruck und Druck-Warteschlange unverändert.
+
+### Behoben (Review von 1a)
+- Bestehende Reservierungen werden auf den tatsächlichen Bestand gekappt, nachrangige Aufträge verlieren zuerst.
+- Gesunkener Bedarf und stornierte Aufträge verlassen die Reservierungstabelle (immer speichern).
+- Snapshot wird atomar geschrieben; fehlgeschlagener Eintrag hinterlässt keinen Teil-Snapshot.
+- Geänderte Positionen vor dem Picken erneuern Snapshot und Reservierung, danach `klären`.
+- Altaufträge aus der JSON-Zeit werden einmal nachgerechnet.
+
+## [0.145.0] – 2026-12-19
+
+### Neu: Auftragsablauf mit einer Zustandsregel (Etappe 1a)
+- **Snapshot beim Eingang:** Die aufgelösten Zeilen eines Auftrags (Artikel, Farbe, Menge, Herkunft Set/Einzeln, Stand der Stücklisten) liegen in `lw16_order_lines`. Reservierung, Pickliste, Bedarf und Versandgewicht lesen nur noch diese Zeilen; Altaufträge werden beim ersten Zugriff nachgezogen.
+- **Reservierung in eigener Tabelle** (`lw16_order_reservations`, bisher JSON in einer Option; wird beim ersten Zugriff übernommen). Vorrang: bezahlt vor unbezahlt, dann nach Eingang, dazu „Vorziehen“ je Auftrag. Unbezahlte Vorkasse gibt nach 7 Tagen frei (Filter `lw16_erp_vorkasse_tage`) und der Auftrag geht auf „Klären“. Die Auftragsakte zeigt je Artikel und Farbe physisch / reserviert / frei.
+- **`OrderFlow::state()`** ist die einzige Zustandsregel; Heute, Versandliste, Akte und Stapel nutzen sie. Heute beginnt mit den Arbeitslisten „Aufträge“ und „Produktion“ (nächster Schritt, Zuständigkeit, Blockade, Termin), alle offenen Aufträge ohne Stichprobe.
+- **Übernehmen** (Person, Zeitpunkt) und **Pickliste** mit Soll/gepickt/Rest in der Auftragsakte. **Kein Picken vor Vollständigkeit.**
+- **Montage/Prüfung vor Versand:** Merkmal je Artikel; ohne Pflege gelten Konfigurator-Haken als montagepflichtig, je Auftrag abschaltbar.
+- Etikettendruck bleibt unverändert. Datenbank 79 (`order_lines`, `order_reservations`, `order_flow`, zwei Artikelspalten).
+
+## [0.144.0] – 2026-12-19
+
+### Behoben: Mengenfehler im Bedarf
+- Der Sollbestand wurde gegen den Bestand gerechnet und danach wurde der Bestand noch einmal abgezogen; es fehlten Teile. Jetzt gilt je Artikel **und Farbe**: Auftragsbedarf = max(0, Aufträge − Bestand), Lagerbedarf = max(0, Soll − max(0, Bestand − Aufträge)), Netto = Brutto − geplant − laufend. Die Bedarfszeilen weisen Auftrags- und Lagermenge getrennt aus. Bestand einer Farbe deckt keine andere.
+
+### Behoben: Doppelte DHL-Sendung
+- Vor dem DHL-Aufruf legt das ERP einen Eintrag `angefragt` mit eindeutigem Schlüssel Bestellung-Paketnummer an (zugleich DHL-Referenz). Doppelklick und Stapel scheitern an diesem Schlüssel. Klare Ablehnung gibt den Eintrag frei; fehlende oder unlesbare Antwort setzt `unklar` und sperrt ein neues Label, bis der Versuch in der Versandliste freigegeben wird. Datenbank 78 (Spalten `status`, `status_info`, `ref_key`).
+
+### Behoben: Arbeitslisten ohne Stichprobe
+- Aufgaben „Bestellung bearbeiten“ und die Versandliste lasen nur die ersten 8 bzw. 100 Bestellungen. Jetzt laufen Zählung, Reihenfolge (älteste zuerst) und die Kennzahlen offen / ältester / überfällig über alle offenen Bestellungen; die Versandliste blättert seitenweise, Stapelaktionen erfassen alle.
+
 ## [0.143.0] – 2026-12-19
 
 ### Neu: Druckorientierung speichern

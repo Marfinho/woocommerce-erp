@@ -680,6 +680,46 @@
 		var ordersCard = h('div', { class: 'card' }, h('h3', null, 'Letzte Bestellungen'), h('p', { class: 'muted' }, 'Wird geladen …'));
 		var calCard = can('fertigung.kalender') ? h('div', { class: 'card' }) : null;
 
+		// Arbeitslisten zuerst, Statistiken darunter. Alle offenen Aufträge, keine Stichprobe.
+		var worklists = h('div', { class: 'grid cards worklists', 'data-tour': 'arbeitslisten' });
+		el.view.appendChild(worklists);
+
+		function listCard(title, data, cols, rowFn) {
+			var card = h('div', { class: 'card' }, h('h3', null, title + ' (' + data.total + ')'));
+			if (!data.rows.length) { card.appendChild(h('p', { class: 'muted' }, 'Nichts offen.')); return card; }
+			var head = h('tr');
+			cols.forEach(function (c) { head.appendChild(h('th', null, c)); });
+			var body = h('tbody');
+			data.rows.forEach(function (r) { body.appendChild(rowFn(r)); });
+			card.appendChild(h('table', { class: 'tbl' }, h('thead', null, head), body));
+			return card;
+		}
+
+		function paintWorklists(d) {
+			worklists.textContent = '';
+			if (d.auftraege) {
+				var a = d.auftraege;
+				worklists.appendChild(listCard('Aufträge', a, ['Auftrag', 'Nächster Schritt', 'Zuständig', 'Blockade', 'Termin'], function (r) {
+					return h('tr', { class: r.ueberfaellig ? 'late' : '' },
+						h('td', null, h('a', { href: r.href }, '#' + r.number), r.vorgezogen ? ' ↑' : ''),
+						h('td', null, r.schritt || r.label),
+						h('td', null, r.wer),
+						h('td', null, r.blockade),
+						h('td', null, r.termin + (r.ueberfaellig ? ' · überfällig' : '')));
+				}));
+			}
+			if (d.produktion) {
+				worklists.appendChild(listCard('Produktion', d.produktion, ['Platte / Inhalt', 'Priorität', 'Zustand · nächster Schritt', 'Blockade', 'Termin'], function (r) {
+					return h('tr', { class: r.blockade ? 'late' : '' },
+						h('td', null, h('a', { href: r.href }, r.job), r.auto ? h('span', { class: 'muted small' }, ' · automatisch') : null),
+						h('td', null, r.prioritaet),
+						h('td', null, h('b', null, r.zustand || r.label), r.schritt ? ' · ' + r.schritt : '', r.klaeren ? [' · ', h('a', { href: r.klaeren }, 'klären')] : null),
+						h('td', null, r.blockade),
+						h('td', null, r.termin));
+				}));
+			}
+		}
+
 		el.view.appendChild(h('div', { class: 'today' },
 			h('div', { class: 'today-main' }, next, list,
 				h('a', { class: 'muted', href: '#/ueberblick', style: 'display:inline-block;margin-top:10px' }, 'Alle offenen Punkte im Überblick (Mahnungen, Angebote, Reklamationen …) →')),
@@ -730,6 +770,7 @@
 
 		function load() {
 			return Promise.all([
+				api('arbeitslisten').then(paintWorklists).catch(function () { worklists.textContent = ''; }),
 				api('aufgaben').then(paintTasks).catch(function (e) { next.textContent = ''; next.appendChild(h('div', { class: 'notice warn' }, e.message)); }),
 				api('dashboard').then(paint)
 			]);
@@ -2085,8 +2126,10 @@
 		var box = h('div');
 		el.view.appendChild(box);
 
+		var shipPage = 1;
+
 		function load() {
-			return api('versand').then(paint).catch(function (e) { box.textContent = ''; box.appendChild(h('div', { class: 'notice warn' }, e.message)); });
+			return api('versand?page=' + shipPage).then(paint).catch(function (e) { box.textContent = ''; box.appendChild(h('div', { class: 'notice warn' }, e.message)); });
 		}
 
 		var selected = new Set();
@@ -2134,6 +2177,17 @@
 		function paint(d) {
 			box.textContent = '';
 			if (d.dhl.sandbox) { box.appendChild(h('div', { class: 'notice warn', style: 'margin-bottom:12px' }, 'DHL-Sandbox aktiv: Die Labels sehen echt aus, sind aber keine gültige Frankierung.')); }
+
+			if (d.kpi && d.kpi.open > 0) {
+				box.appendChild(h('p', { class: 'muted', style: 'margin-bottom:12px' },
+					d.kpi.open + ' offen' + (d.kpi.oldest_ts ? ' · ältester wartet ' + d.kpi.oldest_days + ' Tage' : '') + (d.kpi.overdue ? ' · ' + d.kpi.overdue + ' überfällig' : '')));
+			}
+			if (d.paging && d.paging.pages > 1) {
+				box.appendChild(h('p', null,
+					h('button', { class: 'btn', type: 'button', disabled: shipPage <= 1 ? 'disabled' : null, onclick: function () { shipPage--; load(); } }, '‹ Zurück'),
+					' Seite ' + d.paging.page + ' von ' + d.paging.pages + ' ',
+					h('button', { class: 'btn', type: 'button', disabled: shipPage >= d.paging.pages ? 'disabled' : null, onclick: function () { shipPage++; load(); } }, 'Weiter ›')));
+			}
 
 			var board = h('div', { class: 'board ship-board', 'data-tour': 'versand-board' });
 			if (focus) { box.appendChild(h('a', { class: 'btn', href: '#/seite/versand' }, 'Alle Versandschritte')); }
@@ -2187,8 +2241,189 @@
 			var next = data.order && data.order.action ? data.order.action : 'Zum Vorgang';
 			if (data.order && data.order.shortages.length) { next = 'Bestellung prüfen'; }
 			box.appendChild(h('div', { class: 'card' }, h('h2', null, data.context.title),
-				data.order ? h('p', { class: 'muted' }, labels[data.order.stage]) : null,
+				data.order ? h('p', { class: 'muted' }, (data.order.state_label || labels[data.order.stage]) + (data.order.assigned_to ? ' · ' + data.order.assigned_to + (data.order.assigned_at ? ' seit ' + data.order.assigned_at : '') : '')) : null,
+				data.order && data.order.next_step ? h('p', null, 'Nächster Schritt: ' + data.order.next_step) : null,
 				h('a', { class: 'btn primary', href: data.context.href }, next)));
+
+			if (data.order) {
+				var o = data.order;
+				var act = function (verb, body, message) {
+					return function (e) {
+						e.currentTarget.disabled = true;
+						api('auftrag/' + id + '/' + verb, { method: 'POST', body: body || {} })
+							.then(function () { toast(message); load(); })
+							.catch(function (error) { e.currentTarget.disabled = false; toast(error.message, true); });
+					};
+				};
+				var flowCard = h('div', { class: 'card' }, h('h3', null, 'Ablauf'));
+				if (o.can_claim) {
+					flowCard.appendChild(h('button', { type: 'button', class: 'btn primary', onclick: act('uebernehmen', {}, 'Auftrag übernommen') }, 'Übernehmen'));
+				}
+				if (o.assigned_to && (o.assigned_me || can('verkauf.versand'))) {
+					flowCard.appendChild(h('button', { type: 'button', class: 'btn', onclick: act('freigeben', {}, 'Zurückgegeben') }, 'Zurückgeben'));
+				}
+				if (o.state === 'wartet_teile' && o.teile && o.teile.length) {
+					flowCard.appendChild(h('p', null, 'Dieser Auftrag wartet auf Teile. Nichts zu tun, bis sie eintreffen; dann wird er automatisch pickbereit.'));
+					var tt = h('tbody');
+					o.teile.forEach(function (t) {
+						tt.appendChild(h('tr', { class: t.quelle === 'keine' ? 'warn' : '' }, h('td', null, qty(t.missing) + ' × ' + t.name + (t.color ? ' ' + t.color : '')), h('td', null, t.text), h('td', { class: 'muted' }, t.label || '')));
+					});
+					flowCard.appendChild(h('table', { class: 'tbl' }, tt));
+				}
+				if (o.state === 'klaeren') {
+					flowCard.appendChild(h('div', { class: 'notice warn' }, o.klaeren || 'Unbezahlte Vorkasse abgelaufen'));
+					if (o.klaeren) {
+						flowCard.appendChild(h('button', { type: 'button', class: 'btn primary', onclick: act('geklaert', {}, 'Erledigt') }, o.state_label === 'Klären' && /zurücklegen/i.test(o.klaeren) ? 'Ware zurückgelegt' : 'Geklärt'));
+					}
+				}
+				if (o.state === 'montage') {
+					flowCard.appendChild(h('p', null, 'Montage und Prüfung vor dem Versand.'));
+					flowCard.appendChild(h('button', { type: 'button', class: 'btn primary', onclick: act('montage', { aktion: 'erledigt' }, 'Montage bestätigt') }, 'Montage/Prüfung erledigt'));
+					flowCard.appendChild(h('button', { type: 'button', class: 'btn', onclick: act('montage', { aktion: 'abschalten' }, 'Für diesen Auftrag abgeschaltet') }, 'Für diesen Auftrag abschalten'));
+				}
+				if (o.label_fehler && o.state === 'label_fehler') {
+					flowCard.appendChild(h('div', { class: 'notice warn' }, 'DHL: ' + o.label_fehler));
+				}
+				if (o.versand && (o.state === 'versandbereit' || o.state === 'label_fehler')) {
+					var vs = o.versand;
+					var selArt = h('select', null);
+					Object.keys(vs.produkte).forEach(function (k) { selArt.appendChild(h('option', { value: k, selected: k === vs.versandart }, vs.produkte[k])); });
+					var selKarton = h('select', null, h('option', { value: '' }, 'ohne Karton'));
+					vs.kartons.forEach(function (k) { selKarton.appendChild(h('option', { value: k, selected: k === vs.karton }, k)); });
+					var gew = h('input', { type: 'number', min: '1', value: String(vs.gewicht_g) });
+					flowCard.appendChild(h('p', { class: 'muted small' }, 'Versandart, Karton und Gewicht sind vorbelegt und änderbar.'));
+					flowCard.appendChild(h('label', null, 'Versandart ', selArt));
+					flowCard.appendChild(h('label', null, ' Karton ', selKarton));
+					flowCard.appendChild(h('label', null, ' Gewicht (g) ', gew));
+					flowCard.appendChild(h('button', { type: 'button', class: 'btn primary', onclick: function (e) {
+						e.currentTarget.disabled = true;
+						api('auftrag/' + id + '/versand-vorbereiten', { method: 'POST', body: { versandart: selArt.value, karton: selKarton.value, gewicht_g: parseInt(gew.value, 10) || 0 } })
+							.then(function (r) { toast(r.message); load(); })
+							.catch(function (error) { toast(error.message, true); load(); });
+					} }, 'Versand vorbereiten (Label erzeugen)'));
+				}
+				if (o.state === 'label_unklar') {
+					flowCard.appendChild(h('p', null, 'Die Antwort der DHL fehlte. Neues Label ist gesperrt, bis abgeglichen ist.'));
+					flowCard.appendChild(h('button', { type: 'button', class: 'btn primary', onclick: function (e) {
+						e.currentTarget.disabled = true;
+						api('auftrag/' + id + '/abgleichen', { method: 'POST', body: {} })
+							.then(function (r) { toast(r.message); load(); })
+							.catch(function (error) { toast(error.message, true); load(); });
+					} }, 'Mit DHL abgleichen'));
+				}
+				if (o.state === 'wartet_uebergabe') {
+					flowCard.appendChild(h('button', { type: 'button', class: 'btn primary', onclick: act('versendet', {}, 'Als versendet markiert') }, 'Als versendet markieren'));
+				}
+				if (o.montage_off) {
+					flowCard.appendChild(h('button', { type: 'button', class: 'btn', onclick: act('montage', { aktion: 'einschalten' }, 'Montage wieder verlangt') }, 'Montage wieder verlangen'));
+				}
+				if (['wartet_teile', 'neu', 'pickbereit', 'wartet_zahlung'].indexOf(o.state) >= 0) {
+					flowCard.appendChild(h('button', { type: 'button', class: 'btn', onclick: act('vorziehen', { an: !o.pull }, o.pull ? 'Wieder eingereiht' : 'Vorgezogen') }, o.pull ? 'Nicht mehr vorziehen' : 'Vorziehen'));
+				}
+				box.appendChild(flowCard);
+
+				// Zukauf: welche Bestellung, welcher Termin, welche Teilmengen kamen.
+				if (o.bestellungen && o.bestellungen.length) {
+					var bc = h('div', { class: 'card' }, h('h3', null, 'Lieferantenbestellungen für diesen Auftrag'));
+					o.bestellungen.forEach(function (b) {
+						var kopf = '#' + b.id + ' · ' + b.label + (b.supplier ? ' · ' + b.supplier : '') + ' · bestellt ' + qty(b.qty) + ', da ' + qty(b.received) + (b.remaining ? ', offen ' + qty(b.remaining) : '');
+						bc.appendChild(h('p', null, kopf));
+						if (b.status === 'bestellt') {
+							bc.appendChild(h('p', { class: b.late ? 'notice warn' : 'muted small' }, b.expected_on ? (b.late ? 'Seit ' + b.late + ' Tag(en) überfällig – erwartet war ' + b.expected_on : 'Erwartet am ' + b.expected_on) : 'Noch kein Liefertermin eingetragen'));
+						}
+						b.eingaenge.forEach(function (e) { bc.appendChild(h('p', { class: 'muted small' }, 'Teileingang ' + e.received_on + ': ' + qty(e.qty))); });
+					});
+					box.appendChild(bc);
+				}
+
+				// Teillieferung (Ausnahme): zweites Label, Lagerabgang nur für das Versendete.
+				var tv = o.teilversand;
+				if (tv && (tv.moeglich || tv.sendungen.length)) {
+					var tc = h('details', { class: 'card' }, h('summary', null, 'Teilweise versenden'));
+					tc.appendChild(h('p', { class: 'muted small' }, 'Nur als Ausnahme. Gewählte Positionen gehen mit eigenem Label hinaus; der Rest bleibt reserviert und offen. Der Auftrag ist erst abgeschlossen, wenn alles versendet ist; die Rechnung kommt dann einmal für den ganzen Auftrag.'));
+					tv.sendungen.forEach(function (sd) { tc.appendChild(h('p', null, sd.am + ': ' + sd.positionen + (sd.sendung ? ' · Sendung ' + sd.sendung : '') + ' · ' + sd.gewicht_g + ' g')); });
+					if (tv.moeglich) {
+						var felder = {};
+						var tt2 = h('tbody');
+						tv.zeilen.forEach(function (z) {
+							if (!z.rest) { return; }
+							felder[z.id] = h('input', { type: 'number', min: '0', max: String(z.rest), step: '1', value: '0', style: 'width:4.5em', 'aria-label': 'Menge ' + z.name });
+							tt2.appendChild(h('tr', null, h('td', null, z.name), h('td', null, 'offen ' + qty(z.rest)), h('td', null, felder[z.id])));
+						});
+						tc.appendChild(h('table', { class: 'tbl' }, tt2));
+						var tg = h('input', { type: 'number', min: '1', placeholder: 'g', style: 'width:6em', 'aria-label': 'Gewicht dieses Pakets in Gramm' });
+						tc.appendChild(h('label', null, 'Gewicht dieses Pakets (g) ', tg));
+						tc.appendChild(h('button', { type: 'button', class: 'btn', onclick: function (e) {
+							var pos = {};
+							Object.keys(felder).forEach(function (k) { pos[k] = felder[k].value; });
+							if (!window.confirm('Die gewählten Positionen jetzt teilweise versenden (Label wird erzeugt, Lagerabgang gebucht)?')) { return; }
+							e.currentTarget.disabled = true;
+							api('auftrag/' + id + '/teilversand', { method: 'POST', body: { positionen: pos, gewicht_g: parseInt(tg.value, 10) || 0 } })
+								.then(function (r) { toast(r.message); load(); })
+								.catch(function (error) { e.target.disabled = false; toast(error.message, true); });
+						} }, 'Teilweise versenden'));
+					}
+					box.appendChild(tc);
+				}
+
+				// Retoure: je Position prüfen, zurück ins Lager oder Ausschuss.
+				var rt = o.retoure;
+				if (rt && (rt.moeglich || rt.faelle.length)) {
+					var rc = h('details', { class: 'card' }, h('summary', null, 'Retoure erfassen'));
+					rt.faelle.forEach(function (f) { rc.appendChild(h('p', { class: 'muted small' }, f.nummer + ' · ' + f.text)); });
+					if (rt.moeglich) {
+						var rf = {};
+						var rb = h('tbody');
+						rt.zeilen.forEach(function (z) {
+							var q = h('input', { type: 'number', min: '0', max: String(z.max), step: '1', value: '0', style: 'width:4.5em', 'aria-label': 'Menge ' + z.name });
+							var bf = h('select', null, Object.keys(rt.befunde).map(function (k) { return h('option', { value: k }, rt.befunde[k]); }));
+							rf[z.id] = { q: q, bf: bf };
+							rb.appendChild(h('tr', null, h('td', null, z.name), h('td', null, 'max. ' + qty(z.max)), h('td', null, q), h('td', null, bf)));
+						});
+						rc.appendChild(h('table', { class: 'tbl' }, rb));
+						var grund = h('select', null, Object.keys(rt.gruende).map(function (k) { return h('option', { value: k }, rt.gruende[k]); }));
+						var rn = h('input', { class: 'field', maxlength: 500, placeholder: 'Anmerkung', 'aria-label': 'Anmerkung' });
+						rc.appendChild(h('label', null, 'Grund ', grund));
+						rc.appendChild(rn);
+						rc.appendChild(h('button', { type: 'button', class: 'btn', onclick: function (e) {
+							var pos = {};
+							Object.keys(rf).forEach(function (k) { pos[k] = { qty: rf[k].q.value, befund: rf[k].bf.value }; });
+							e.currentTarget.disabled = true;
+							api('auftrag/' + id + '/retoure', { method: 'POST', body: { positionen: pos, grund: grund.value, note: rn.value } })
+								.then(function (r) { toast(r.message); load(); })
+								.catch(function (error) { e.target.disabled = false; toast(error.message, true); });
+						} }, 'Retoure buchen'));
+					}
+					box.appendChild(rc);
+				}
+
+				if (o.pickliste && o.pickliste.length) {
+					var pl = h('div', { class: 'card' }, h('h3', null, 'Pickliste'),
+						h('p', { class: 'muted small' }, 'Soll, gepickt und Rest je Position. Gescannt wird im Versand oder am Handy.'));
+					var tb = h('tbody');
+					var istFelder = {};
+					o.pickliste.forEach(function (z) {
+						var cells = [h('td', null, z.name), h('td', null, 'Soll ' + z.soll), h('td', null, 'gepickt ' + z.gepickt), h('td', null, z.fertig ? 'fertig' : 'Rest ' + z.rest)];
+						if (o.can_fehlmenge) {
+							istFelder[z.id] = h('input', { type: 'number', min: '0', max: String(z.soll), value: String(z.soll), style: 'width:4.5em', title: 'Gefunden (Ist)' });
+							cells.push(h('td', null, h('label', { class: 'small' }, 'Ist ', istFelder[z.id])));
+						}
+						tb.appendChild(h('tr', null, cells));
+					});
+					pl.appendChild(h('table', { class: 'tbl' }, tb));
+					if (o.can_fehlmenge) {
+						pl.appendChild(h('button', { type: 'button', class: 'btn', onclick: function (e) {
+							var ist = {};
+							o.pickliste.forEach(function (z) { ist[z.id] = parseFloat(istFelder[z.id].value); });
+							e.currentTarget.disabled = true;
+							api('auftrag/' + id + '/fehlmenge', { method: 'POST', body: { ist: ist } })
+								.then(function (r) { toast(r.message); load(); })
+								.catch(function (error) { e.target.disabled = false; toast(error.message, true); });
+						} }, 'Fehlmenge melden (Ist kleiner als Soll)'));
+					}
+					box.appendChild(pl);
+				}
+			}
 
 			if (data.order) {
 				var order = data.order;
@@ -2199,11 +2434,11 @@
 					var shortages = h('div', { class: 'card' }, h('h3', null, 'Bestandslage'),
 						h('p', { class: 'muted small' }, 'Reservierte Mengen bleiben diesem Auftrag zugeordnet. Neue Ware deckt offene Mengen nach Bestellreihenfolge.'));
 					order.shortages.forEach(function (item) {
-						var row = h('div', null, h('p', null, qty(item.missing) + ' × ' + item.name + ' fehlen' + (item.color ? ' · ' + item.color : '')));
+						var row = h('div', null, h('p', null, qty(item.missing) + ' × ' + item.name + ' fehlen' + (item.color ? ' · ' + item.color : '') + ' · physisch ' + qty(item.physical) + ' / reserviert ' + qty(item.reserved) + ' / frei ' + qty(item.free)));
 						item.links.forEach(function (link) { row.appendChild(h('a', { class: 'btn', href: link.href }, link.title)); });
 						shortages.appendChild(row);
 					});
-					order.available.forEach(function (item) { shortages.appendChild(h('p', { class: 'muted' }, qty(item.qty) + ' × ' + item.name + ' reserviert' + (item.color ? ' · ' + item.color : ''))); });
+					order.available.forEach(function (item) { shortages.appendChild(h('p', { class: 'muted' }, qty(item.qty) + ' × ' + item.name + ' reserviert' + (item.color ? ' · ' + item.color : '') + ' · physisch ' + qty(item.physical) + ' / reserviert ' + qty(item.reserved) + ' / frei ' + qty(item.free))); });
 					order.unmapped.forEach(function (name) { shortages.appendChild(h('p', { class: 'muted' }, 'Zuordnung prüfen: ' + name)); });
 					if (!order.shortages.length && !order.unmapped.length) { shortages.appendChild(h('p', null, 'Für diese Bestellung ist aktuell kein Fehlbestand erkennbar.')); }
 					box.appendChild(shortages);
@@ -2395,7 +2630,7 @@
 				e.preventDefault();
 				var btn = e.target.querySelector('button[type=submit]');
 				btn.disabled = true;
-				api('einkauf/bestellt', { method: 'POST', body: { type: o.type, item_id: o.item_id, item_ref: o.item_ref, qty: qtyIn.value, price: price.value, supplier: sup.value, expected_on: due.value } })
+				api('einkauf/bestellt', { method: 'POST', body: { type: o.type, item_id: o.item_id, item_ref: o.item_ref, qty: qtyIn.value, price: price.value, supplier: sup.value, expected_on: due.value, order_ids: o.order_ids || [] } })
 					.then(function (r) { toast(r.message); reload(); })
 					.catch(function (er) { btn.disabled = false; toast(er.message, true); });
 			}
@@ -2435,20 +2670,31 @@
 			return h('div', { class: 'row-card ship' },
 				h('div', { class: 'row-main' },
 					h('b', null, o.label),
-					h('small', null, o.kind + ' · Bestand ' + num(o.stock) + ' ' + o.unit + (o.coverage === null ? '' : ' · reicht noch ' + Math.floor(o.coverage) + ' Tage (Grenze ' + o.threshold + ')'))
+					h('small', null, o.kind + ' · Bestand ' + num(o.stock) + ' ' + o.unit + (o.coverage === null ? '' : ' · reicht noch ' + Math.floor(o.coverage) + ' Tage (Grenze ' + o.threshold + ')') + (o.bezug ? ' · ' + o.bezug : ''))
 				),
 				orderForm(o, load)
 			);
+		}
+
+		// Liefertermin pflegen: Der Auftrag zeigt ihn als erwartete Verfügbarkeit.
+		function dueForm(p) {
+			var d = h('input', { class: 'field', type: 'date', value: p.expected_on || '', 'aria-label': 'Liefertermin' });
+			return h('div', { class: 'label-area' }, h('small', null, 'Liefertermin'), d, h('button', { class: 'btn', type: 'button', onclick: function (e) {
+				var b = e.currentTarget; b.disabled = true;
+				api('einkauf/' + p.id + '/termin', { method: 'POST', body: { expected_on: d.value } })
+					.then(function (r) { toast(r.message); load(); })
+					.catch(function (er) { b.disabled = false; toast(er.message, true); });
+			} }, 'Termin speichern'));
 		}
 
 		function openCard(p) {
 			return h('div', { class: 'row-card ship' },
 				h('div', { class: 'row-main' },
 					h('b', null, p.label),
-					h('small', null, num(p.qty) + ' ' + p.unit + (p.supplier ? ' · ' + p.supplier : '') + ' · bestellt ' + p.ordered_on),
+					h('small', null, num(p.qty) + ' ' + p.unit + (p.supplier ? ' · ' + p.supplier : '') + ' · bestellt ' + p.ordered_on + (p.bezug ? ' · ' + p.bezug : '') + (p.received ? ' · schon da: ' + num(p.received) : '')),
 					p.expected_on ? h('small', { class: p.late ? 'tag later' : 'muted' }, p.late ? p.late + ' Tage überfällig (erwartet ' + p.expected_on + ')' : 'erwartet ' + p.expected_on) : null
 				),
-				h('div', null, receiveForm(p, load), h('a', { class: 'btn', href: '#/prozess/purchase/' + p.id }, 'Lieferstand und Klärfälle'))
+				h('div', null, receiveForm(p, load), dueForm(p), h('a', { class: 'btn', href: '#/prozess/purchase/' + p.id }, 'Lieferstand und Klärfälle'))
 			);
 		}
 
@@ -2470,7 +2716,7 @@
 				holder.textContent = '';
 				if (sel.value === '') { return; }
 				var x = items[parseInt(sel.value, 10)];
-				holder.appendChild(orderForm({ type: x.type, item_id: x.item_id, item_ref: '', unit: x.unit, qty: x.qty, supplier: x.supplier, price: x.price, order_url: x.order_url }, load));
+				holder.appendChild(orderForm({ type: x.type, item_id: x.item_id, item_ref: '', unit: x.unit, qty: x.qty, supplier: x.supplier, price: x.price, order_url: x.order_url, order_ids: x.order_ids }, load));
 			});
 			return h('details', { class: 'card', style: 'margin-bottom:12px' },
 				h('summary', null, 'Bestellung vermerken – auch ohne Meldebestand'),
@@ -2857,6 +3103,17 @@
 				));
 			} else {
 				rev.appendChild(h('p', { class: 'muted' }, 'Noch keine aktive Revision.'));
+			}
+			if (d.druck) {
+				rev.appendChild(h('div', { class: 'kv' },
+					h('span', null, 'Kompatible Drucker'), h('b', null, d.druck.printers.length ? d.druck.printers.join(', ') : 'keiner')
+				));
+				d.druck.blockers.forEach(function (t) { rev.appendChild(h('div', { class: 'notice warn', style: 'margin-top:8px' }, 'Nicht automatisch planbar: ' + t)); });
+				d.druck.demand.forEach(function (z) {
+					if (z.gross > 0 || z.planned > 0 || z.running > 0) {
+						rev.appendChild(h('p', { class: 'muted small', style: 'margin:6px 0 0' }, (z.color || 'ohne Farbe') + ': Aufträge ' + num(z.order_need) + ' · Lager ' + num(z.stock_need) + ' · brutto ' + num(z.gross) + ' · geplant ' + num(z.planned) + ' · laufend ' + num(z.running) + ' · netto ' + num(z.net)));
+					}
+				});
 			}
 			cards.appendChild(rev);
 
@@ -3427,6 +3684,8 @@
 			var setupPlan = h('input', { class: 'field', type: 'number', id: 'ws-setup-plan', min: '0', max: '240', step: '0.5', value: String(s.setup_plan_min) });
 			var cover = h('input', { class: 'field', type: 'number', id: 'ws-cover', min: '0', max: '12', step: '0.5', value: String(s.cover_weeks) });
 			var skipPos = h('input', { type: 'checkbox', id: 'ws-skip-pos', checked: !!s.skip_pos });
+			var autoPlan = h('input', { type: 'checkbox', id: 'ws-auto-plan', checked: !!s.auto_plan });
+			var autoCap = h('input', { class: 'field', type: 'number', id: 'ws-auto-cap', min: '0', max: '50', value: String(s.auto_plan_cap) });
 			var dayNames = ['', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 			var winInputs = {};
 			var winGrid = h('div', { class: 'form-grid' });
@@ -3475,6 +3734,13 @@
 			body.appendChild(h('label', { class: 'chk', for: 'ws-skip-pos', style: 'margin-top:10px' }, skipPos, ' In der Kasse angelegte Produkte ausklammern'));
 			body.appendChild(h('div', { class: 'muted small', style: 'margin-top:4px' }, 'Sie erzeugen dann keinen Bedarf, keine Karte „Platte planen“ auf „Heute“ und keinen Nachbestell-Alarm im Einkauf – auch wenn ihr Bestand unter dem Soll liegt.'));
 
+			body.appendChild(h('h4', { class: 'sec' }, 'Nachproduktion'));
+			body.appendChild(h('label', { class: 'chk', for: 'ws-auto-plan' }, autoPlan, ' Automatisch planen (Platten anordnen und slicen)'));
+			body.appendChild(h('div', { class: 'form-grid' },
+				h('div', null, h('label', { for: 'ws-auto-cap' }, 'Höchstens so viele offene automatische Platten (0 = unbegrenzt)'), autoCap)
+			));
+			body.appendChild(h('div', { class: 'muted small', style: 'margin-top:4px' }, 'Aus dem Netto-Bedarf je Artikel entstehen Platten, sobald Aufträge oder der Mindestbestand es verlangen. Platten für Aufträge kommen vor Platten fürs Lager. Ist die Obergrenze erreicht, wartet der Rest, bis Platten fertig sind.'));
+
 			body.appendChild(h('h4', { class: 'sec' }, 'Filament nachbestellen'));
 			body.appendChild(h('div', { class: 'form-grid' },
 				h('div', null, h('label', { for: 'ws-flead' }, 'Lieferzeit (Tage)'), fLead),
@@ -3497,6 +3763,8 @@
 					filament_lead_days: parseInt(fLead.value, 10), filament_safety_days: parseInt(fSafe.value, 10),
 					shift_end: shiftEnd.value, shift_lead_h: parseFloat(shiftLead.value), long_h: parseFloat(longH.value), setup_plan_min: parseFloat(setupPlan.value) || 0,
 					skip_pos: skipPos.checked ? 1 : 0,
+					auto_plan: autoPlan.checked ? 1 : 0,
+					auto_plan_cap: parseInt(autoCap.value, 10) || 0,
 					print_windows: Object.keys(winInputs).reduce(function (o, k) { o[k] = winInputs[k].value; return o; }, {}),
 					window_buffer_min: parseInt(winBuffer.value, 10) || 0
 				} }).then(function () { toast('Gespeichert'); d.close(); }).catch(function (e) { save.disabled = false; toast(e.message, true); });

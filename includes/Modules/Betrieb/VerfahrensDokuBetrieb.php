@@ -107,7 +107,8 @@ class VerfahrensDokuBetrieb {
 
 			// Lagerort und Kommissionierung.
 			'storage_bins'      => __( 'Lagerplätze; der Platz hängt an der Bewegung, nicht als zweites Bestandsfeld', 'lindenweg16' ),
-			'stock_targets'     => __( 'Sollbestände je Artikel und Farbe', 'lindenweg16' ),
+			'stock_targets'     => __( 'Sollbestände und Mindestbestände je Artikel und Farbe', 'lindenweg16' ),
+			'supply_demand'     => __( 'Bedarfszeile je Artikel und Farbe (Auftrags- und Lagermenge, geplant, laufend, netto)', 'lindenweg16' ),
 			'picklists'         => __( 'Picklisten aus Bestellungen oder Fertigungsaufträgen', 'lindenweg16' ),
 			'picklist_items'    => __( 'Positionen einer Pickliste; das Abhaken bucht nicht, es hält den Ort fest', 'lindenweg16' ),
 
@@ -136,6 +137,8 @@ class VerfahrensDokuBetrieb {
 			'bambu_printers'      => __( 'Registrierte Bambu-Lab-3D-Drucker der LAN-Anbindung samt Live-Status; gespeichert wird nur der Hash des Bearer-Tokens, nie das Token selbst', 'lindenweg16' ),
 			'bambu_filament_catalog' => __( 'Katalog echter Bambu-Lab-Filamente (RFID-Filament-ID je Farbe), automatisch gesammelt aus AMS-Meldungen und hochgeladenen Slicing-Profilen; Grundlage der Farbauswahl bei Artikelrevision und Slicing-Profil', 'lindenweg16' ),
 			'bambu_jobs'          => __( '3MF-Druckaufträge der Bambu-Lab-Anbindung; referenziert die vorhandene Modelldatei statt sie zu kopieren, außer bei einem manuell hochgeladenen Einzeldruck', 'lindenweg16' ),
+			'purchase_receipts' => __( 'Teilwareneingänge je Bestellposition (Menge, Datum, Person); die Bestellung führt nur die Summe, hier steht, was wann ankam', 'lindenweg16' ),
+			'bambu_bed_releases'  => __( '„Platte frei“ als einmalige Freigabe je Drucker; der Claim der Bridge verbraucht sie, genau ein Druck je Freigabe', 'lindenweg16' ),
 			'bambu_plate_jobs'    => __( 'Automatisch angeordnete Druckplatten (mehrere Bauteile auf einem virtuellen Druckbett), samt der zusammengesetzten, noch ungeslicten Projekt-3MF', 'lindenweg16' ),
 			'bambu_free_prints'   => __( 'Drucke ohne Werkstatt-Platte (aus Bambu-App oder Bambu Studio gestartet) mit Datei, Zeitraum und Dauer; Grundlage der mitgezählten Betriebsstunden', 'lindenweg16' ),
 			'slicing_profiles'    => __( 'OrcaSlicer-Profildateien (Drucker/Filament/Prozess) je Material und Druckermodell für den Headless-Slicing-Worker', 'lindenweg16' ),

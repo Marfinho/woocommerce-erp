@@ -265,4 +265,43 @@ class DhlResponse {
 
 		return '';
 	}
+
+	/**
+	 * Antwort der Suche nach einer Referenz einordnen.
+	 *
+	 * „keine“ gilt nur bei einer lesbaren Erfolgsantwort ohne Sendung. Alles
+	 * andere (404, 4xx/5xx, unlesbar, Sendung ohne Nummer) ist „unbekannt“:
+	 * Der Mensch gleicht im Portal ab, es wird nichts freigegeben.
+	 *
+	 * @param string $body Rumpf.
+	 * @param int    $http Statuscode.
+	 * @return array {status, shipment_no, messages}
+	 */
+	public static function lookup( $body, $http ) {
+		$data = json_decode( (string) $body, true );
+		$out  = array( 'status' => 'unbekannt', 'shipment_no' => '', 'messages' => array() );
+
+		if ( $http < 200 || $http >= 300 || ! is_array( $data ) || ! isset( $data['items'] ) || ! is_array( $data['items'] ) ) {
+			return $out;
+		}
+
+		if ( ! $data['items'] ) {
+			$out['status'] = 'keine';
+
+			return $out;
+		}
+
+		foreach ( $data['items'] as $item ) {
+			$nr = is_array( $item ) && isset( $item['shipmentNo'] ) ? trim( (string) $item['shipmentNo'] ) : '';
+
+			if ( '' !== $nr ) {
+				$out['status']      = 'gefunden';
+				$out['shipment_no'] = $nr;
+
+				return $out;
+			}
+		}
+
+		return $out;
+	}
 }

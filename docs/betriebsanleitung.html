@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.143.0">
+<meta name="anleitung-stand" content="0.150.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.143.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.150.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.143.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.150.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -282,26 +282,28 @@ svg.sv{display:block;width:100%;height:auto}
 		<li><a href="#prod-anmelden"><span class="nr">A.1</span> Anmelden und die Oberfläche finden</a></li>
 		<li><a href="#prod-heute"><span class="nr">A.2</span> Heute: der Blick am Morgen</a></li>
 		<li><a href="#prod-workflow"><span class="nr">A.3</span> Workflow: vom Bedarf zur Platte zum Bestand</a></li>
-		<li><a href="#prod-bedarf"><span class="nr">A.4</span> Bedarf: was heute entstehen muss</a></li>
-		<li><a href="#prod-auftrag"><span class="nr">A.5</span> Fertigungsaufträge: Sets montieren und Aufträge anlegen</a></li>
-		<li><a href="#prod-drucken"><span class="nr">A.6</span> Druckjournal: einen Druck nachtragen</a></li>
-		<li><a href="#prod-handy"><span class="nr">A.7</span> Am Drucker mit dem Handy buchen</a></li>
-		<li><a href="#prod-montage"><span class="nr">A.8</span> Montieren und fertigmelden</a></li>
-		<li><a href="#prod-material"><span class="nr">A.9</span> Material: Filament und Kleinteile</a></li>
-		<li><a href="#prod-drucker"><span class="nr">A.10</span> Drucker und Wartung</a></li>
-		<li><a href="#prod-bambu"><span class="nr">A.11</span> Bambu-Lab-Drucker und Druckfarm</a></li>
-		<li><a href="#prod-artikel"><span class="nr">A.12</span> Produkte: Stammdaten, Revisionen und Stückliste</a></li>
-		<li><a href="#prod-lager"><span class="nr">A.13</span> Lager: Bestand und Korrekturen</a></li>
-		<li><a href="#prod-setlager"><span class="nr">A.14</span> Sets: aus Modulen oder mit eigenem Bestand</a></li>
-		<li><a href="#prod-inventur"><span class="nr">A.15</span> Inventur und Bestandswert</a></li>
-		<li><a href="#prod-einkauf"><span class="nr">A.16</span> Einkauf: Nachbestellen, Bestellscheine, Wareneingang</a></li>
-		<li><a href="#prod-qualitaet"><span class="nr">A.17</span> Qualität: Chargen und Rückverfolgung</a></li>
-		<li><a href="#prod-kapazitaet"><span class="nr">A.18</span> Kapazität und Soll gegen Ist: schaffe ich das?</a></li>
-		<li><a href="#prod-tagesplan"><span class="nr">A.19</span> Tagesplan und Nachtschicht</a></li>
-		<li><a href="#prod-reihenfolge"><span class="nr">A.20</span> Reihenfolge der Druck-Warteschlange</a></li>
-		<li><a href="#prod-kalender"><span class="nr">A.21</span> Kalender: To-dos, Wiedervorlagen und Druckplatten</a></li>
-		<li><a href="#prod-fehler"><span class="nr">A.22</span> Wenn etwas nicht geht</a></li>
-		<li><a href="#prod-spickzettel"><span class="nr">A.23</span> Spickzettel für den Tag</a></li>
+		<li><a href="#prod-nachproduktion"><span class="nr">A.4</span> Nachproduktion: Mindestbestand, Bedarf und automatische Platten</a></li>
+		<li><a href="#prod-plattenfreigabe"><span class="nr">A.5</span> Plattenfreigabe und Einbuchung</a></li>
+		<li><a href="#prod-bedarf"><span class="nr">A.6</span> Bedarf: was heute entstehen muss</a></li>
+		<li><a href="#prod-auftrag"><span class="nr">A.7</span> Fertigungsaufträge: Sets montieren und Aufträge anlegen</a></li>
+		<li><a href="#prod-drucken"><span class="nr">A.8</span> Druckjournal: einen Druck nachtragen</a></li>
+		<li><a href="#prod-handy"><span class="nr">A.9</span> Am Drucker mit dem Handy buchen</a></li>
+		<li><a href="#prod-montage"><span class="nr">A.10</span> Montieren und fertigmelden</a></li>
+		<li><a href="#prod-material"><span class="nr">A.11</span> Material: Filament und Kleinteile</a></li>
+		<li><a href="#prod-drucker"><span class="nr">A.12</span> Drucker und Wartung</a></li>
+		<li><a href="#prod-bambu"><span class="nr">A.13</span> Bambu-Lab-Drucker und Druckfarm</a></li>
+		<li><a href="#prod-artikel"><span class="nr">A.14</span> Produkte: Stammdaten, Revisionen und Stückliste</a></li>
+		<li><a href="#prod-lager"><span class="nr">A.15</span> Lager: Bestand und Korrekturen</a></li>
+		<li><a href="#prod-setlager"><span class="nr">A.16</span> Sets: aus Modulen oder mit eigenem Bestand</a></li>
+		<li><a href="#prod-inventur"><span class="nr">A.17</span> Inventur und Bestandswert</a></li>
+		<li><a href="#prod-einkauf"><span class="nr">A.18</span> Einkauf: Nachbestellen, Bestellscheine, Wareneingang</a></li>
+		<li><a href="#prod-qualitaet"><span class="nr">A.19</span> Qualität: Chargen und Rückverfolgung</a></li>
+		<li><a href="#prod-kapazitaet"><span class="nr">A.20</span> Kapazität und Soll gegen Ist: schaffe ich das?</a></li>
+		<li><a href="#prod-tagesplan"><span class="nr">A.21</span> Tagesplan und Nachtschicht</a></li>
+		<li><a href="#prod-reihenfolge"><span class="nr">A.22</span> Reihenfolge der Druck-Warteschlange</a></li>
+		<li><a href="#prod-kalender"><span class="nr">A.23</span> Kalender: To-dos, Wiedervorlagen und Druckplatten</a></li>
+		<li><a href="#prod-fehler"><span class="nr">A.24</span> Wenn etwas nicht geht</a></li>
+		<li><a href="#prod-spickzettel"><span class="nr">A.25</span> Spickzettel für den Tag</a></li>
 	</ol>
 	<p class="teilkopf"><a href="#teil-versand">Teil B – Versand</a> <span class="fuer">Für den Packtisch</span></p>
 	<ol class="flach">
@@ -313,24 +315,28 @@ svg.sv{display:block;width:100%;height:auto}
 		<li><a href="#vers-packen"><span class="nr">B.6</span> Schritt 4: Packen</a></li>
 		<li><a href="#vers-lieferschein"><span class="nr">B.7</span> Schritt 5: Lieferschein drucken</a></li>
 		<li><a href="#vers-label"><span class="nr">B.8</span> Schritt 6: Versandlabel und „Versendet“</a></li>
-		<li><a href="#vers-versandmonitor"><span class="nr">B.9</span> Versandmonitor: Labels und Sendungsstatus im Blick</a></li>
-		<li><a href="#vers-bestellungen"><span class="nr">B.10</span> Bestellungen: Shop-Bestellungen und Aufträge</a></li>
-		<li><a href="#vers-manuell"><span class="nr">B.11</span> Verkauf ohne Shop: Barverkauf und manuelle Aufträge</a></li>
-		<li><a href="#vers-nachbestellung"><span class="nr">B.12</span> Nachbestellungen von Händlern bestätigen</a></li>
-		<li><a href="#vers-kunden"><span class="nr">B.13</span> Kunden und Händler: die Kundenakte</a></li>
-		<li><a href="#vers-angebote"><span class="nr">B.14</span> Angebote schreiben und in Aufträge umwandeln</a></li>
-		<li><a href="#vers-reklamation"><span class="nr">B.15</span> Reklamationen und Retouren</a></li>
-		<li><a href="#vers-nachkauf"><span class="nr">B.16</span> Nachkauf: wer bald wieder bestellt</a></li>
-		<li><a href="#vers-affiliates"><span class="nr">B.17</span> Affiliates: Influencer mit eigenem Rabattcode</a></li>
-		<li><a href="#vers-newsletter"><span class="nr">B.18</span> Newsletter: schreiben und in Paketen versenden</a></li>
-		<li><a href="#vers-plaetze"><span class="nr">B.19</span> Lagerplätze, Etiketten und Scannen</a></li>
-		<li><a href="#vers-bestand"><span class="nr">B.20</span> Bestand prüfen und korrigieren</a></li>
-		<li><a href="#vers-lagerhub"><span class="nr">B.21</span> Picken mit dem Lager-Hub (LED-Regal)</a></li>
-		<li><a href="#vers-fehler"><span class="nr">B.22</span> Wenn etwas nicht geht</a></li>
-		<li><a href="#vers-spickzettel"><span class="nr">B.23</span> Spickzettel für den Packtisch</a></li>
-		<li><a href="#vers-preisliste"><span class="nr">B.24</span> Preisliste an Händler: drucken, speichern, per Mail senden</a></li>
-		<li><a href="#vers-verpackung"><span class="nr">B.25</span> Verpackungsetiketten A6 drucken</a></li>
-		<li><a href="#vers-direktverkauf"><span class="nr">B.26</span> Verkauf vor Ort mit Rechnung</a></li>
+		<li><a href="#vers-auftragsablauf"><span class="nr">B.9</span> Auftragsablauf: Zustände, Übernehmen und Pickliste</a></li>
+		<li><a href="#vers-fehlteile"><span class="nr">B.10</span> Fehlteile, Fehlmengen und Storno</a></li>
+		<li><a href="#vers-zukauf-ausnahmen"><span class="nr">B.11</span> Zukauf, Teillieferung und Retoure</a></li>
+		<li><a href="#vers-versand-vorbereiten"><span class="nr">B.12</span> Versand vorbereiten, abgleichen und als versendet markieren</a></li>
+		<li><a href="#vers-versandmonitor"><span class="nr">B.13</span> Versandmonitor: Labels und Sendungsstatus im Blick</a></li>
+		<li><a href="#vers-bestellungen"><span class="nr">B.14</span> Bestellungen: Shop-Bestellungen und Aufträge</a></li>
+		<li><a href="#vers-manuell"><span class="nr">B.15</span> Verkauf ohne Shop: Barverkauf und manuelle Aufträge</a></li>
+		<li><a href="#vers-nachbestellung"><span class="nr">B.16</span> Nachbestellungen von Händlern bestätigen</a></li>
+		<li><a href="#vers-kunden"><span class="nr">B.17</span> Kunden und Händler: die Kundenakte</a></li>
+		<li><a href="#vers-angebote"><span class="nr">B.18</span> Angebote schreiben und in Aufträge umwandeln</a></li>
+		<li><a href="#vers-reklamation"><span class="nr">B.19</span> Reklamationen und Retouren</a></li>
+		<li><a href="#vers-nachkauf"><span class="nr">B.20</span> Nachkauf: wer bald wieder bestellt</a></li>
+		<li><a href="#vers-affiliates"><span class="nr">B.21</span> Affiliates: Influencer mit eigenem Rabattcode</a></li>
+		<li><a href="#vers-newsletter"><span class="nr">B.22</span> Newsletter: schreiben und in Paketen versenden</a></li>
+		<li><a href="#vers-plaetze"><span class="nr">B.23</span> Lagerplätze, Etiketten und Scannen</a></li>
+		<li><a href="#vers-bestand"><span class="nr">B.24</span> Bestand prüfen und korrigieren</a></li>
+		<li><a href="#vers-lagerhub"><span class="nr">B.25</span> Picken mit dem Lager-Hub (LED-Regal)</a></li>
+		<li><a href="#vers-fehler"><span class="nr">B.26</span> Wenn etwas nicht geht</a></li>
+		<li><a href="#vers-spickzettel"><span class="nr">B.27</span> Spickzettel für den Packtisch</a></li>
+		<li><a href="#vers-preisliste"><span class="nr">B.28</span> Preisliste an Händler: drucken, speichern, per Mail senden</a></li>
+		<li><a href="#vers-verpackung"><span class="nr">B.29</span> Verpackungsetiketten A6 drucken</a></li>
+		<li><a href="#vers-direktverkauf"><span class="nr">B.30</span> Verkauf vor Ort mit Rechnung</a></li>
 	</ol>
 	<p class="teilkopf"><a href="#teil-personal">Teil C – Personal</a> <span class="fuer">Für Personal &amp; Zeit</span></p>
 	<ol class="flach">
@@ -734,7 +740,7 @@ svg.sv{display:block;width:100%;height:auto}
 </figure>
 <!-- /schaubild:prod-heute|Wenn etwas fehlt: Platte planen -->
 
-<p>Liegt ein Artikel im Lager <strong>unter seinem Sollbestand</strong> (Kapitel A.13, „Sollbestand“) oder ist er <strong>bestellt und nicht da</strong>, erscheint auf „Heute“ die Karte <em>„3 Artikel fehlen – Platten planen“</em>. Darunter stehen die ersten zwei Artikel mit Menge und Grund, zum Beispiel <em>5× Vase (unter Soll), 2× Schale (bestellt)</em>; Bestelltes steht vorn. Was montiert statt gedruckt wird, bekommt eine eigene Karte <em>„… Montage planen“</em>. Der Knopf führt in den <span class="weg">Workflow</span>, wo du den Plan aus dem Bedarf freigibst (Kapitel A.3).</p>
+<p>Liegt ein Artikel im Lager <strong>unter seinem Sollbestand</strong> (Kapitel A.15, „Sollbestand“) oder ist er <strong>bestellt und nicht da</strong>, erscheint auf „Heute“ die Karte <em>„3 Artikel fehlen – Platten planen“</em>. Darunter stehen die ersten zwei Artikel mit Menge und Grund, zum Beispiel <em>5× Vase (unter Soll), 2× Schale (bestellt)</em>; Bestelltes steht vorn. Was montiert statt gedruckt wird, bekommt eine eigene Karte <em>„… Montage planen“</em>. Der Knopf führt in den <span class="weg">Workflow</span>, wo du den Plan aus dem Bedarf freigibst (Kapitel A.3).</p>
 <ul>
 	<li>Gezählt wird, was nach Abzug von Lagerbestand und dem, was schon auf Platten oder in Montageaufträgen steckt, noch fehlt. Sobald die Menge eingeplant ist, verschwindet die Karte.</li>
 	<li>Die Karte rechnet ohne die Hochrechnung aus dem Verkauf; die siehst du nur im Workflow selbst.</li>
@@ -810,7 +816,7 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Das ERP rechnet ihn selbst aus drei Quellen:</p>
 <ul>
 	<li>offene <strong>Bestellungen</strong> – das Verbindlichste, was es gibt,</li>
-	<li>die Unterdeckung gegenüber dem <strong>Sollbestand</strong> (Kapitel A.13),</li>
+	<li>die Unterdeckung gegenüber dem <strong>Sollbestand</strong> (Kapitel A.15),</li>
 	<li>was in der <strong>Stückliste</strong> eines Sets steckt, das gebaut werden soll.</li>
 </ul>
 <p>Davon zieht es ab, was schon im Lager liegt oder in laufenden Aufträgen steckt. Was übrig bleibt, steht als Karte da. Artikel ohne hinterlegte Projektdatei (3MF) lassen sich nicht in einen Plan aufnehmen; an der Karte steht dann ein Hinweis (Kapitel A.12).</p>
@@ -1001,7 +1007,91 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Neben <em>Workflow</em> gibt es unter <span class="weg">Produktion → Plan und Board → Produktion</span> die ältere Produktionsplanung mit Druckaufträgen des Produktionsmoduls. Für die tägliche Arbeit brauchst du sie nicht; der Workflow ersetzt sie.</p>
 </div>
 
-<h2 id="prod-bedarf"><span class="nr">A.4</span> Bedarf: was heute entstehen muss</h2>
+<h2 id="prod-nachproduktion"><span class="nr">A.4</span> Nachproduktion: Mindestbestand, Bedarf und automatische Platten</h2>
+
+<p><span class="weg">Lager → Bestand → Soll · Heute → Arbeitslisten → Produktion · Produkte → Produktakte</span></p>
+<!-- schaubild:prod-nachproduktion -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Nachproduktion: vom Bedarf zur automatischen Platte">
+<div class="sb-kopf">Schaubild · Nachproduktion: vom Bedarf zur automatischen Platte</div>
+<ol class="fluss c3">
+	<li class="erp"><b>Bestand oder Auftrag ändert sich</b><span>Neuberechnung am Ende der Anfrage und stündlich</span></li>
+	<li class="erp"><b>Bedarfszeile je Artikel und Farbe</b><span>Auftragsmenge + Lagermenge = brutto; geplante und laufende Platten gehen ab = netto</span></li>
+	<li class="erp"><b>Platte anordnen und slicen</b><span>nur bei netto &gt; 0, Teile dynamisch auf der Platte angeordnet</span></li>
+	<li class="warn"><b>Druckstammdaten fehlen?</b><span>Blockade in der Arbeitsliste „Produktion“: Datei, Material, Profil, Drucker ergänzen</span></li>
+	<li class="erp"><b>Priorität „gibt Kunden frei“ vor „füllt auf“</b><span>Auftragsplatten kommen in der Warteschlange zuerst</span></li>
+	<li class="du"><b>Platte frei melden und drucken</b><span>wie bisher am Drucker</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="warn">Pflicht oder Ausnahme</span></p>
+<p class="sb-unter">Zweimal rechnen plant nichts doppelt: was schon geplant ist oder läuft, wird abgezogen.</p>
+</figure>
+<!-- /schaubild:prod-nachproduktion -->
+
+<h3>Sollbestand und Mindestbestand</h3>
+<p>Je Artikel und Farbe legst du in <em>Lager → Bestand</em> (Knopf <em>Soll</em>) zwei Zahlen fest. Der <strong>Sollbestand</strong> ist die Menge, bis zu der aufgefüllt wird. Der <strong>Mindestbestand</strong> bestimmt, ab wann: Erst wenn der <em>freie</em> Bestand (Regal minus für Aufträge Vorgesehenes) darunter fällt, entsteht Lagerbedarf. Lässt du den Mindestbestand leer oder auf 0, gilt der Sollbestand, so wie bisher. Braucht ein offener Auftrag Teile, die fehlen, wird ebenfalls bis zum Sollbestand aufgefüllt, auch über dem Mindestbestand.</p>
+
+<h3>Die Bedarfszeile</h3>
+<p>Das ERP führt je Artikel und Farbe <strong>eine</strong> Zeile mit Auftragsmenge, Lagermenge, brutto, geplant, laufend und netto. Die Zeile wird bei jeder Neuberechnung <em>überschrieben</em>, nie ergänzt. Gerechnet wird nach jeder Bestandsänderung und nach jeder Änderung an offenen Aufträgen (gesammelt am Ende der Anfrage) und zusätzlich stündlich.</p>
+<ul>
+<li><strong>Auftragsmenge:</strong> was offene Aufträge brauchen und das Regal nicht deckt.</li>
+<li><strong>Lagermenge:</strong> was bis zum Sollbestand fehlt, wenn der Mindestbestand unterschritten ist oder ein Auftrag Teile braucht.</li>
+<li><strong>Netto:</strong> brutto abzüglich dessen, was schon auf einer Platte der Werkstatt, in der Bambu-Warteschlange oder im Druck steckt. Geplantes deckt zuerst die Auftragsmenge, dann die Lagermenge.</li>
+</ul>
+<p>Beispiel: Aufträge 3, Regal 2, Sollbestand 5. Auftragsmenge 1, Lagermenge 5, brutto 6, netto 6. Ist eine Platte mit 6 eingeplant, ist netto 0. Kommt ein weiterer Auftrag dazu, steigt netto nur um dessen Menge. Zweimal rechnen plant nie doppelt.</p>
+<p>In der Produktakte (Karte „Druckdaten“) und in der Lagerliste (Marke „Nachproduktion“) siehst du die Zahlen je Farbe.</p>
+
+<h3>Druckstammdaten je Artikel</h3>
+<p>Damit eine Platte automatisch entstehen kann, braucht der Druckartikel in der aktiven Revision: die <strong>Projektdatei</strong>, das <strong>Material</strong> samt Farbe, <strong>Teile je Platte</strong> (Richtwert) und ein <strong>Slicing-Profil</strong> für Material und Druckermodell. Als <strong>kompatibel</strong> gilt ein aktiver Drucker mit bekanntem Druckbett und passendem Profil. Gepflegt wird alles dort, wo es schon liegt: Revision in der Produktakte, Profile unter Slicing, Drucker unter Bambu. Die Produktakte nennt die kompatiblen Drucker und was fehlt.</p>
+
+<h3>Automatisch planen</h3>
+<p>Ist <em>Automatisch planen</em> eingeschaltet (Einstellungen, Standard an), ordnet das ERP bei Netto &gt; 0 die Teile dynamisch auf der Platte an, gibt sie frei und legt sie zum Slicen in die Warteschlange. Auftrags- und Lagermenge laufen bis auf die Platte mit; Platten für Aufträge („gibt Kunden frei“) kommen in der Warteschlange vor Platten fürs Lager („füllt auf“). Die <strong>Obergrenze offener automatischer Platten</strong> (Standard 4, 0 = unbegrenzt) verhindert, dass sich Platten stauen. Etiketten werden dabei nicht gedruckt.</p>
+
+<h3>Arbeitsliste „Produktion“</h3>
+<p>Je Platte stehen dort der Inhalt, die Priorität (mit den betroffenen Aufträgen), der Zustand (geplant, slicing, Slice-Fehler, bereit, druckt, unklar …) und der nächste Schritt. Artikel, die nicht planbar sind, erscheinen als Zeile „Nicht planbar“ mit der Blockade, zum Beispiel „Keine Druckdatei hinterlegt“. Beheben, dann plant das ERP beim nächsten Lauf von selbst.</p>
+
+<div class="kasten tipp">
+	<span class="titel">Noch von Hand</span>
+	<p>„Platte frei“ melden und das Abräumen mit Gut und Ausschuss laufen wie bisher am Drucker bzw. im Workflow.</p>
+</div>
+
+<h2 id="prod-plattenfreigabe"><span class="nr">A.5</span> Plattenfreigabe und Einbuchung</h2>
+
+<p><span class="weg">Heute → Arbeitslisten → Produktion · Produktion → Bambu-Lab-Drucker</span></p>
+<!-- schaubild:prod-plattenfreigabe -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Plattenfreigabe und Einbuchung">
+<div class="sb-kopf">Schaubild · Plattenfreigabe und Einbuchung</div>
+<ol class="fluss c4">
+	<li class="du"><b>Platte frei melden</b><span>nach dem Abräumen; ein zweiter Klick ändert nichts</span></li>
+	<li class="erp"><b>Freigabe anlegen</b><span>eine Freigabe je Drucker, noch unverbraucht</span></li>
+	<li class="ext"><b>Bridge holt den Job</b><span>der Claim verbraucht die Freigabe, ohne Freigabe kein Job</span></li>
+	<li class="ext"><b>Drucker druckt</b><span>Restzeit steht in der Arbeitsliste „Produktion“</span></li>
+	<li class="warn"><b>Fehlgeschlagen oder unklar?</b><span>Restbedarf wird neu gerechnet; unklar sperrt den Drucker bis „klären“</span></li>
+	<li class="du"><b>Abräumen: Gut und Ausschuss melden</b><span>je Plattenposition; nur Gutteile buchen den Zugang</span></li>
+	<li class="erp"><b>Zuteilung</b><span>wartende Aufträge nach Vorrang, Rest ins Lager; vollständige Aufträge werden pickbereit</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span> <span class="warn">Pflicht oder Ausnahme</span></p>
+<p class="sb-unter">Eine Freigabe erlaubt genau einen Druck. Nach Abbruch vor dem Druckstart braucht es eine neue.</p>
+</figure>
+<!-- /schaubild:prod-plattenfreigabe -->
+
+<h3>„Platte frei“ erlaubt genau einen Druck</h3>
+<p>Meldest du am Drucker „Platte frei“, legt das ERP eine <strong>Freigabe</strong> für diesen Drucker an. Die Bridge bekommt nur dann einen Job, wenn sie beim Abholen diese Freigabe verbraucht. Damit gilt: ohne Freigabe kein Job, und eine Freigabe reicht für genau einen Druck.</p>
+<ul>
+<li><strong>Doppelklick:</strong> Es gibt je Drucker höchstens eine offene Freigabe, ein zweiter Klick ändert nichts.</li>
+<li><strong>Doppelter oder wiederholter Abruf:</strong> Der Job wird nur einmal übergeben, die Freigabe nur einmal verbraucht.</li>
+<li><strong>Abbruch vor dem Druckstart</strong> (zum Beispiel beim Hochladen): Die Freigabe wird <em>nicht</em> zurückgegeben. Die Platte ist dann unbekannt, bitte am Drucker nachsehen und neu „Platte frei“ melden.</li>
+<li>Beginnt am Drucker ein Druck (auch von Hand), verfällt eine noch offene Freigabe.</li>
+</ul>
+
+<h3>Druckstatus in der Arbeitsliste „Produktion“</h3>
+<p>Beim Druck stehen Restzeit und Fortschritt dabei. <em>Unklar</em> hat den Link „klären“: Der Drucker bleibt gesperrt, bis jemand am Gerät nachgesehen und den Auftrag geklärt hat. <em>Fehlgeschlagen</em> heißt: Der Druck liefert nichts, der Restbedarf ist sofort neu gerechnet. Räume die Platte ab und melde sie mit 0 gut.</p>
+
+<h3>Abräumen und Einbuchen</h3>
+<p>Beim Abräumen meldest du je Plattenposition die <strong>Gutteile</strong> und den <strong>Ausschuss</strong>. Nur Gutteile buchen den Zugang. Ausschuss und fehlgeschlagene Drucke erhöhen den Bedarf; er wird einmal neu gerechnet und nicht doppelt geplant. Direkt danach verteilt das ERP den Zugang: zuerst an wartende Aufträge nach Vorrang, der Rest geht ins Lager. Ist ein Auftrag damit vollständig, wird er <em>pickbereit</em>.</p>
+
+<h3>Farben</h3>
+<p>Eine Platte druckt ein Filament. Braucht ein Artikel mehrere Farben, entsteht je Farbe eine eigene Platte.</p>
+
+<h2 id="prod-bedarf"><span class="nr">A.6</span> Bedarf: was heute entstehen muss</h2>
 
 <p><span class="weg">Lager → Einkauf → Bedarf</span></p>
 <!-- schaubild:prod-bedarf -->
@@ -1042,12 +1132,14 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Mit den beiden Knöpfen oben wählst du, ob die <strong>Wunschliste</strong> (Artikel, die Kunden sich gemerkt haben) mitzählt oder nur <strong>Bestellungen und Sollbestand</strong>.</p>
 
+<p>Bestand wird genau einmal abgezogen und je Farbe gerechnet: Bedarf aus Aufträgen und Auffüllbedarf für den Sollbestand werden getrennt ausgewiesen. Beispiel: 3 Aufträge, 2 im Regal, Soll 5 frei ergibt 6 (1 für den Auftrag, 5 fürs Lager), abzüglich dem, was schon eingeplant ist oder läuft.</p>
+
 <div class="kasten merke">
 	<span class="titel">Die wichtigste Regel dieser Seite</span>
 	<p>Arbeite <strong>von oben nach unten</strong> ab. Was in der Stückliste am tiefsten steckt, steht oben: Ein Set kannst du erst montieren, wenn Haken und Schiene gedruckt sind – deshalb stehen Haken und Schiene über dem Set. Der Abschnitt <em>Kleinteile</em> sagt dir außerdem, ob Schrauben, Dübel und Kartons für die geplante Arbeit reichen. Steht dort etwas, sag der Betriebsleitung Bescheid, bevor du anfängst.</p>
 </div>
 
-<h2 id="prod-auftrag"><span class="nr">A.5</span> Fertigungsaufträge: Sets montieren und Aufträge anlegen</h2>
+<h2 id="prod-auftrag"><span class="nr">A.7</span> Fertigungsaufträge: Sets montieren und Aufträge anlegen</h2>
 
 <p><span class="weg">Lager → Bestand → Lagerplätze &amp; Picklisten → Fertigungsaufträge</span></p>
 <!-- schaubild:prod-auftrag -->
@@ -1114,7 +1206,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Musst du zwischendurch etwas anderes tun, klick auf <strong>Pausieren</strong> (so heißt der Knopf, solange die Uhr läuft). Die Uhr hält an und läuft beim nächsten <strong>Starten</strong> weiter. Die Zeit summiert sich – sie fängt nicht von vorn an. In der Zeile steht rechts neben dem Status die bisherige <em>Zeit</em>.</p>
 </div>
 
-<h2 id="prod-drucken"><span class="nr">A.6</span> Druckjournal: einen Druck nachtragen</h2>
+<h2 id="prod-drucken"><span class="nr">A.8</span> Druckjournal: einen Druck nachtragen</h2>
 
 <p><span class="weg">Produktion → Journal → Druckjournal</span></p>
 <!-- schaubild:prod-drucken -->
@@ -1188,7 +1280,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Es gibt keinen Löschknopf, und das ist Absicht. Klick in der Zeile auf <strong>Stornieren</strong>, trag eine <strong>Begründung</strong> ein (zum Beispiel „Stückzahl vertippt, waren 12 statt 21“) und bestätige. Der Lagerzugang wird gegengebucht, die Kleinteile kommen zurück, die Charge wird storniert. Der Job selbst bleibt im Journal stehen, und du buchst danach neu. So ist die Bestandsrechnung wieder richtig, und man sieht trotzdem, was passiert ist.</p>
 </div>
 
-<h2 id="prod-handy"><span class="nr">A.7</span> Am Drucker mit dem Handy buchen</h2>
+<h2 id="prod-handy"><span class="nr">A.9</span> Am Drucker mit dem Handy buchen</h2>
 <!-- schaubild:prod-handy -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Am Drucker mit dem Handy buchen">
 <div class="sb-kopf">Schaubild · Am Drucker mit dem Handy buchen</div>
@@ -1236,7 +1328,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Jede Buchung wandert zuerst in eine Warteschlange im Browser und verschwindet erst, wenn der Server sie bestätigt hat. Fällt im Keller das WLAN aus, bleibt die Eingabe stehen und wird später gesendet. Das gilt auch für die Platten-Seite aus A.3.</p>
 </div>
 
-<h2 id="prod-montage"><span class="nr">A.8</span> Montieren und fertigmelden</h2>
+<h2 id="prod-montage"><span class="nr">A.10</span> Montieren und fertigmelden</h2>
 <!-- schaubild:prod-montage -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Ein Set montieren und fertigmelden">
 <div class="sb-kopf">Schaubild · Ein Set montieren und fertigmelden</div>
@@ -1271,7 +1363,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Trag die wirkliche Menge ein, nicht die geplante. Der Auftrag bleibt dann mit dem Rest offen, und der Bedarf zeigt weiterhin an, was fehlt. Wer die Sollmenge einträgt, um „den Haken zu setzen“, erzeugt Bestand, der nicht existiert – und der fällt erst beim Packen auf, wenn der Kunde schon wartet.</p>
 </div>
 
-<h2 id="prod-material"><span class="nr">A.9</span> Material: Filament und Kleinteile</h2>
+<h2 id="prod-material"><span class="nr">A.11</span> Material: Filament und Kleinteile</h2>
 
 <p><span class="weg">Lager → Material</span></p>
 <!-- schaubild:prod-material -->
@@ -1324,7 +1416,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Das hilft, wenn mehrere Rollen derselben Farbe offen sind: Die Restmenge jeder Rolle stimmt, weil du bestimmst, von welcher gerade gedruckt wird.</p>
 
-<h2 id="prod-drucker"><span class="nr">A.10</span> Drucker und Wartung</h2>
+<h2 id="prod-drucker"><span class="nr">A.12</span> Drucker und Wartung</h2>
 
 <p><span class="weg">Produktion → Drucker → 3D-Drucker &amp; Wartung</span></p>
 <!-- schaubild:prod-drucker -->
@@ -1399,7 +1491,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Die Betriebsstunden eines Druckers entstanden früher nur aus dem Druckjournal, also erst, wenn jemand eine Platte meldete. Heute misst die Bambu-Bridge jeden Druck von Beginn bis Ende, auch Drucke von Hand, aus Bambu Studio oder der App und nie gemeldete Platten. Läuft dazu keine Werkstatt-Platte, wird die Laufzeit am Drucker gesammelt und zu den Betriebsstunden des verknüpften Geräts addiert (Wartungsfälligkeit, Düsentausch, Anzeige). Platten werden dabei nicht doppelt gezählt.</p>
 
-<h2 id="prod-bambu"><span class="nr">A.11</span> Bambu-Lab-Drucker und Druckfarm</h2>
+<h2 id="prod-bambu"><span class="nr">A.13</span> Bambu-Lab-Drucker und Druckfarm</h2>
 
 <p><span class="weg">Produktion → Drucker → Druckfarm</span> · <span class="weg">Produktion → Drucker → Bambu-Lab-Drucker</span></p>
 <!-- schaubild:prod-bambu -->
@@ -1482,7 +1574,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Früher fragten die Programme auf dem Raspberry Pi laufend bei WordPress nach, ob es etwas zu tun gibt. Heute <strong>klingelt WordPress</strong>, wenn es etwas gibt (neuer Druck, Slicing- oder Etikettenauftrag, Kamerabild geöffnet). Ein Auftrag startet dann nach ein bis zwei Sekunden. Wie das eingerichtet wird, steht im Kapitel D.20.</p>
 
-<h2 id="prod-artikel"><span class="nr">A.12</span> Produkte: Stammdaten, Revisionen und Stückliste</h2>
+<h2 id="prod-artikel"><span class="nr">A.14</span> Produkte: Stammdaten, Revisionen und Stückliste</h2>
 
 <p><span class="weg">Katalog → Produkte → Alle Produkte</span></p>
 <!-- schaubild:prod-artikel -->
@@ -1616,7 +1708,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Die Reiter <strong>Kalkulation</strong> und <strong>Shop</strong> behandelt Kapitel D.9: Herstellkosten, Preisebenen und die Übertragung des Preises in den Shop.</p>
 
-<h2 id="prod-lager"><span class="nr">A.13</span> Lager: Bestand und Korrekturen</h2>
+<h2 id="prod-lager"><span class="nr">A.15</span> Lager: Bestand und Korrekturen</h2>
 
 <p><span class="weg">Lager → Bestand → Lager</span></p>
 <!-- schaubild:prod-lager -->
@@ -1698,13 +1790,13 @@ svg.sv{display:block;width:100%;height:auto}
 
 <figure class="handy">
 	<img src="bilder/m-lager.png" alt="Der Reiter Lager der Handy-Erfassung mit den Knöpfen Scannen für Lagerplatz und Artikel, Code eintippen, Vorgang, Farbe, Menge und Buchen">
-	<figcaption>Der Reiter <strong>Lager</strong>. Lagerplatz und Artikel kannst du auch scannen, statt sie zu suchen (<a href="#vers-plaetze">Kapitel B.19</a>).</figcaption>
+	<figcaption>Der Reiter <strong>Lager</strong>. Lagerplatz und Artikel kannst du auch scannen, statt sie zu suchen (<a href="#vers-plaetze">Kapitel B.23</a>).</figcaption>
 </figure>
 
 <h3>„Buchungen ohne eindeutige Farbe“</h3>
 <p>Steht diese Meldung oben auf der Seite, hat der Shop bei einer Bestellung keine Farbe mitgeliefert. Die Buchung ist trotzdem gemacht worden – sie hängt nur an keiner Farbe. Sag der Betriebsleitung Bescheid, damit das Farbattribut am Produkt ergänzt wird; anschließend lässt sich die Bewegung per Korrektur auf die richtige Farbe umbuchen.</p>
 
-<h2 id="prod-setlager"><span class="nr">A.14</span> Sets: aus Modulen oder mit eigenem Bestand</h2>
+<h2 id="prod-setlager"><span class="nr">A.16</span> Sets: aus Modulen oder mit eigenem Bestand</h2>
 
 <p><span class="weg">Fertigung → Produkte → Set öffnen → Stückliste</span></p>
 <!-- schaubild:prod-setlager -->
@@ -1762,7 +1854,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Für Sets gilt dieselbe Einstellung wie für alle Produkte (Kapitel D.6, „Bestand 0 im Shop“).</p>
 </div>
 
-<h2 id="prod-inventur"><span class="nr">A.15</span> Inventur und Bestandswert</h2>
+<h2 id="prod-inventur"><span class="nr">A.17</span> Inventur und Bestandswert</h2>
 <p><span class="weg">Lager → Bestand → Inventur</span></p>
 <!-- schaubild:prod-inventur -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Eine Inventur von der Zählliste bis zur Korrektur">
@@ -1806,7 +1898,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Die Differenz sagt, <em>dass</em> etwas fehlt, nicht <em>warum</em>. Bevor du abschließt, lohnt ein Blick ins Lagerprotokoll (A.13) bei den größten Abweichungen: Oft steht dort der vergessene Zugang oder die doppelt gebuchte Platte.</p>
 </div>
 
-<h2 id="prod-einkauf"><span class="nr">A.16</span> Einkauf: Nachbestellen, Bestellscheine, Wareneingang</h2>
+<h2 id="prod-einkauf"><span class="nr">A.18</span> Einkauf: Nachbestellen, Bestellscheine, Wareneingang</h2>
 <p><span class="weg">Lager → Einkauf → Einkauf</span> · <span class="weg">Lager → Einkauf → Bedarf</span> · <span class="weg">Lager → Einkauf → Bestellungen an Lieferanten</span></p>
 <!-- schaubild:prod-einkauf -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Vom Vorschlag zur Lieferung">
@@ -1848,7 +1940,7 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Im Lager, Ansicht <strong>Kleinteile &amp; Kartons</strong>, gibt es <strong>Kleinteil anlegen</strong>, <strong>Karton anlegen</strong> und je Zeile <strong>Bearbeiten</strong>: Code, Bezeichnung, Kategorie, Lieferant, Gebinde und Preis, Bestell-Link, Lieferzeit, Standardplatz. Der Bestand wird nur beim Anlegen gesetzt; danach ändert ihn ausschließlich <strong>Korrigieren</strong> mit Begründung. Beim Bearbeiten lässt ein leeres Feld den gespeicherten Wert stehen. Kleinteile verlangen dasselbe Recht wie <em>Artikel &amp; Revisionen</em>, Kartons wie <em>Material</em>.</p>
 
 
-<h2 id="prod-qualitaet"><span class="nr">A.17</span> Qualität: Chargen und Rückverfolgung</h2>
+<h2 id="prod-qualitaet"><span class="nr">A.19</span> Qualität: Chargen und Rückverfolgung</h2>
 
 <p><span class="weg">Produktion → Journal → Qualität</span></p>
 <!-- schaubild:prod-qualitaet -->
@@ -1890,7 +1982,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Das ist der Weg, wenn eine Rolle Material sich als schlecht herausstellt: Du siehst in einem Schritt, welche Kunden betroffen sind – und musst nicht raten.</p>
 
-<h2 id="prod-kapazitaet"><span class="nr">A.18</span> Kapazität und Soll gegen Ist: schaffe ich das?</h2>
+<h2 id="prod-kapazitaet"><span class="nr">A.20</span> Kapazität und Soll gegen Ist: schaffe ich das?</h2>
 
 <p><span class="weg">Produktion → Soll gegen Ist → Kapazität</span></p>
 <!-- schaubild:prod-kapazitaet -->
@@ -1944,7 +2036,7 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Die Seite wurde neu aufgebaut. Gemessen wird die Druckzeit <strong>je Teil</strong> aus <strong>reinen</strong> Platten (nur ein Artikel darauf), und zwar als <strong>Median</strong> statt Mittelwert, damit ein einzelner Ausreißer das Bild nicht verzerrt. Gemischte Platten zählen nur, wenn es für den Artikel keine reine gibt, und sind als <em>geschätzt</em> markiert. Fehlgeschlagene Drucke und Platten ohne Druckzeit werden nicht gewertet, aber unter <strong>Datenqualität</strong> gezählt – so siehst du, wie belastbar die Zahl ist.</p>
 <p>Für das Rüsten gibt es das <strong>Rüst-Soll</strong>: Die Einstellung <em>Geplante Rüstzeit je Platte</em> (Workflow → Einstellungen → Rüsten) steht neben dem Ist (Median) und der Abweichung, auch je Drucker. Alte Platten ohne Herkunftsangabe zählen für das Rüsten nicht.</p>
 
-<h2 id="prod-tagesplan"><span class="nr">A.19</span> Tagesplan und Nachtschicht</h2>
+<h2 id="prod-tagesplan"><span class="nr">A.21</span> Tagesplan und Nachtschicht</h2>
 <p><span class="weg">Produktion → Tagesplan → Tagesplan</span> · <span class="weg">Produktion → Tagesplan → Nachtschicht</span></p>
 <!-- schaubild:prod-tagesplan -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Wie der Plan für die Nacht entsteht">
@@ -1983,7 +2075,7 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 
-<h2 id="prod-reihenfolge"><span class="nr">A.20</span> Reihenfolge der Druck-Warteschlange</h2>
+<h2 id="prod-reihenfolge"><span class="nr">A.22</span> Reihenfolge der Druck-Warteschlange</h2>
 <p><span class="weg">Produktion → Workflow → Einstellungen → Plattenwechsel (Zeitfenster)</span></p>
 <!-- schaubild:prod-reihenfolge -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Welche Platte als Nächstes druckt">
@@ -2022,7 +2114,7 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 
-<h2 id="prod-kalender"><span class="nr">A.21</span> Kalender: To-dos, Wiedervorlagen und Druckplatten</h2>
+<h2 id="prod-kalender"><span class="nr">A.23</span> Kalender: To-dos, Wiedervorlagen und Druckplatten</h2>
 <p><span class="weg">Produktion → Kalender → Kalender</span></p>
 <!-- schaubild:prod-kalender -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Was im Kalender steht und wie es aufs Handy kommt">
@@ -2076,7 +2168,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Die Seite braucht das Recht <em>Kalender</em>. Die Rollen Fertigung und Betriebsleitung haben es von selbst.</p>
 
-<h2 id="prod-fehler"><span class="nr">A.22</span> Wenn etwas nicht geht</h2>
+<h2 id="prod-fehler"><span class="nr">A.24</span> Wenn etwas nicht geht</h2>
 <!-- schaubild:prod-fehler -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Wenn etwas nicht geht">
 <div class="sb-kopf">Schaubild · Wenn etwas nicht geht</div>
@@ -2097,14 +2189,14 @@ svg.sv{display:block;width:100%;height:auto}
 <thead><tr><th>Meldung oder Beobachtung</th><th>Was wirklich los ist</th><th>Was du tust</th></tr></thead>
 <tbody>
 <tr><td>„Bei Ausschuss ist eine Fehlerursache Pflicht“</td><td>Du hast weniger gute als geplante Teile eingetragen, aber keine Ursache gewählt</td><td>Fehlerursache auswählen, nochmal buchen</td></tr>
-<tr><td>„Für diesen Artikel ist keine Revision hinterlegt“</td><td>Der Artikel hat kein freigegebenes Druckprofil</td><td>Kapitel A.12 – oder die Betriebsleitung fragen</td></tr>
+<tr><td>„Für diesen Artikel ist keine Revision hinterlegt“</td><td>Der Artikel hat kein freigegebenes Druckprofil</td><td>Kapitel A.14 – oder die Betriebsleitung fragen</td></tr>
 <tr><td>„Dieser Artikel wird nicht gedruckt“</td><td>Du hast im Druckjournal ein Set oder einen Zukaufartikel gewählt</td><td>Sets über einen Fertigungsauftrag (Kapitel A.8)</td></tr>
 <tr><td>„Die Wartung ist noch nicht vollständig“</td><td>In der Checkliste fehlen Haken</td><td>Die genannten Punkte machen und abhaken</td></tr>
 <tr><td>„Es können nicht mehr Teile gut sein als geplant waren“</td><td>Zahlendreher in einem der beiden Felder</td><td>Beide Zahlen prüfen</td></tr>
 <tr><td>„Der Chargencode ist bereits vergeben“</td><td>Diesen Code gibt es schon</td><td>Laufende Nummer erhöhen</td></tr>
 <tr><td>Ein Platz oder Reiter fehlt</td><td>Dein Rechteprofil deckt ihn nicht ab</td><td>Person mit Vollzugriff fragen</td></tr>
-<tr><td>Der Bestand stimmt nicht mit dem Regal überein</td><td>Eine Buchung fehlt oder ist doppelt</td><td>Kapitel A.13, Korrektur mit Begründung</td></tr>
-<tr><td>Im Workflow fehlt für einen Artikel der Knopf <em>In Plan aufnehmen</em></td><td>An der aktiven Revision hängt keine Projektdatei (3MF)</td><td>Datei anhängen (Kapitel A.12)</td></tr>
+<tr><td>Der Bestand stimmt nicht mit dem Regal überein</td><td>Eine Buchung fehlt oder ist doppelt</td><td>Kapitel A.15, Korrektur mit Begründung</td></tr>
+<tr><td>Im Workflow fehlt für einen Artikel der Knopf <em>In Plan aufnehmen</em></td><td>An der aktiven Revision hängt keine Projektdatei (3MF)</td><td>Datei anhängen (Kapitel A.14)</td></tr>
 <tr><td>Beim Plan steht „Kein Bambu-Drucker angelegt“</td><td>Platten lassen sich nur auf einen angelegten und mit einem Gerät verknüpften Bambu-Drucker einplanen</td><td>Betriebsleitung: Kapitel A.11 und D.20</td></tr>
 <tr><td>Ein Drucker steht auf <em>offline</em></td><td>Die Bridge meldet sich nicht</td><td>Pi und Netz prüfen lassen (Kapitel D.20)</td></tr>
 <tr><td>Eine Platte steht auf <em>Wird gesliced</em> und „wartet seit … auf den Slicing-Worker“</td><td>Kein Worker holt den Auftrag ab</td><td>Nach ein paar Minuten der Verwaltung Bescheid sagen</td></tr>
@@ -2114,7 +2206,7 @@ svg.sv{display:block;width:100%;height:auto}
 </table>
 </div>
 
-<h2 id="prod-spickzettel"><span class="nr">A.23</span> Spickzettel für den Tag</h2>
+<h2 id="prod-spickzettel"><span class="nr">A.25</span> Spickzettel für den Tag</h2>
 <!-- schaubild:prod-spickzettel -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Ein Tag in der Werkstatt">
 <div class="sb-kopf">Schaubild · Ein Tag in der Werkstatt</div>
@@ -2338,7 +2430,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <div class="kasten achtung">
 	<span class="titel">Ware nicht da? Nicht einfach überspringen</span>
-	<p>Wenn im Fach weniger liegt, als auf der Liste steht, nimm mit, was da ist, und sag es weiter. Der Bestand ist dann falsch und muss korrigiert werden – wie das geht, steht in Kapitel A.13. Wer stillschweigend weiterpickt, hinterlässt einen Fehler, der beim nächsten Mal wieder zuschlägt.</p>
+	<p>Wenn im Fach weniger liegt, als auf der Liste steht, nimm mit, was da ist, und sag es weiter. Der Bestand ist dann falsch und muss korrigiert werden – wie das geht, steht in Kapitel A.15. Wer stillschweigend weiterpickt, hinterlässt einen Fehler, der beim nächsten Mal wieder zuschlägt.</p>
 </div>
 
 <h2 id="vers-kommissionieren"><span class="nr">B.5</span> Schritt 3: Kommissionieren</h2>
@@ -2675,6 +2767,11 @@ svg.sv{display:block;width:100%;height:auto}
 </ul>
 <p>Eine Bestellung ohne Gewicht oder mit einem Fehler der DHL bleibt in ihrer Spalte. Die Meldung nennt sie mit Bestellnummer und Grund.</p>
 
+<div class="kasten warn">
+	<span class="titel">Antwort der DHL fehlt: Label gesperrt</span>
+	<p>Bevor das ERP die DHL fragt, legt es für das Paket einen Eintrag mit der Referenz <em>Bestellnummer-Paketnummer</em> an (zum Beispiel <em>1234-1</em>). Ein zweiter Klick, auch im Stapel, kommt daran nicht vorbei. Lehnt die DHL klar ab, ist der Eintrag wieder frei. Kommt keine oder keine lesbare Antwort (Zeitüberschreitung, Störung), steht in der Spalte <em>Antwort fehlt</em>: Die Sendung ist womöglich gebucht und ein neues Label gesperrt. Suche im DHL-Portal nach der angezeigten Referenz. Findest du eine Sendung, nimm sie von Hand wie üblich auf. Findest du keine, klicke <em>freigeben</em>.</p>
+</div>
+
 <h3>Versandmail mit Sendungsnummer</h3>
 <p>Nach <em>Versendet ✓</em> (einzeln oder im Stapel) bekommt der Kunde einmal eine Mail mit jeder Sendungsnummer und einem Link zur Sendungsverfolgung der DHL. Ohne Sendungsnummer geht keine Mail raus. In der Bestellung steht danach eine Notiz. Den Text änderst du unter den E-Mail-Vorlagen (Vorlage „Versandbestätigung mit Sendungsnummer“), abschalten kannst du sie in den Einstellungen bei der DHL („Nach ‚Versendet‘ eine Versandbestätigung … schicken“).</p>
 
@@ -2683,7 +2780,189 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Ist im Shop die WooCommerce-Mail „Bestellung abgeschlossen“ eingeschaltet, kommt sie zusätzlich. Ist bei der DHL „Kunden per E-Mail vorab benachrichtigen“ an, schickt auch die DHL eine Mail. Entscheide, welche Mails der Kunde bekommen soll, und schalte die anderen ab.</p>
 </div>
 
-<h2 id="vers-versandmonitor"><span class="nr">B.9</span> Versandmonitor: Labels und Sendungsstatus im Blick</h2>
+<h2 id="vers-auftragsablauf"><span class="nr">B.9</span> Auftragsablauf: Zustände, Übernehmen und Pickliste</h2>
+
+<p><span class="weg">Heute → Arbeitslisten · Verkauf → Auftragsakte</span></p>
+<!-- schaubild:vers-auftragsablauf -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Ein Auftrag, ein Zustand: vom Eingang bis zur Übernahme">
+<div class="sb-kopf">Schaubild · Ein Auftrag, ein Zustand: vom Eingang bis zur Übernahme</div>
+<ol class="fluss c3">
+	<li class="erp"><b>Eingang</b><span>Zeilen werden eingefroren, Ware nach Vorrang reserviert</span></li>
+	<li class="warn"><b>Wartet auf Teile oder Zahlung</b><span>Fehlteile stehen als Blockade in der Arbeitsliste</span></li>
+	<li class="du"><b>Übernehmen</b><span>ab jetzt ist der Auftrag deiner</span></li>
+	<li class="du"><b>Picken und scannen</b><span>Pickliste: Soll · gepickt · Rest</span></li>
+	<li class="du"><b>Montage/Prüfung bestätigen</b><span>nur bei Artikeln mit Merkmal und bei Konfigurator-Haken</span></li>
+	<li class="erp"><b>Versandbereit</b><span>weiter mit „Versand vorbereiten“</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="warn">Pflicht oder Ausnahme</span></p>
+<p class="sb-unter">Kein Picken vor Vollständigkeit: erst wenn alles reserviert ist, wird der Auftrag pickbereit.</p>
+</figure>
+<!-- /schaubild:vers-auftragsablauf -->
+
+<p>Jeder offene Auftrag hat <strong>genau einen Zustand</strong>, den das ERP aus den Tatsachen berechnet. Die Startseite „Heute“, die Versandliste, die Auftragsakte und die Sammelaktionen fragen alle dieselbe Regel. Die Zustände: <em>Neu</em>, <em>Wartet auf Zahlung</em>, <em>Wartet auf Teile</em>, <em>Pickbereit</em>, <em>In Kommissionierung</em>, <em>Fehlmenge</em>, <em>Montage / Prüfung</em>, <em>Versandbereit</em>, <em>Label-Fehler</em>, <em>Label unklar</em>, <em>Wartet auf Übergabe</em>, <em>Versendet</em> und <em>Klären</em>.</p>
+
+<h3>Arbeitslisten auf „Heute“</h3>
+<p>Ganz oben stehen zwei Listen: <strong>Aufträge</strong> und <strong>Produktion</strong>. Jede Zeile zeigt den Auftrag oder die Platte, den nächsten Schritt, wer zuständig ist, was blockiert und den Termin. Die Listen zählen <em>alle</em> offenen Aufträge, nicht nur die ältesten. Wer vorgezogen ist, steht oben (↑); „überfällig“ heißt älter als 3 Tage. Die Kennzahlen stehen darunter.</p>
+
+<h3>Reservieren und Vorrang</h3>
+<p>Beim Eingang friert das ERP die aufgelösten Zeilen ein (Artikel, Farbe, Menge, ob aus einem Set). Ändert sich später eine Stückliste, bleibt ein offener Auftrag, wie er war. Reserviert wird für bezahlte Aufträge und für Vorkasse. Bei Knappheit gilt: <strong>bezahlt vor unbezahlt, dann nach Eingang</strong>. „Vorziehen“ in der Auftragsakte stellt einen Auftrag an die Spitze, wenn neue Ware verteilt wird; was einem anderen Auftrag schon zugesagt ist, bleibt dort. Unbezahlte Vorkasse gibt ihre Ware nach 7 Tagen frei und der Auftrag geht auf <em>Klären</em>. In der Auftragsakte steht je Artikel und Farbe nebeneinander: <em>physisch</em>, <em>reserviert</em> und <em>frei</em>.</p>
+
+<h3>Übernehmen und Pickliste</h3>
+<ol>
+<li>Ein pickbereiter Auftrag hat keine Person. In der Auftragsakte auf <strong>Übernehmen</strong> tippen: Person und Zeitpunkt werden festgehalten, die Pickliste mit <em>Soll</em>, <em>gepickt</em> und <em>Rest</em> je Position steht darunter.</li>
+<li>Gescannt wird wie bisher im Versand oder am Handy. Wer scannt, übernimmt den Auftrag, wenn ihn noch niemand hat. Hat ihn jemand anderes, bleibt er dort (Vollzugriff ausgenommen). „Zurückgeben“ löst die Übernahme.</li>
+<li><strong>Kein Picken vor Vollständigkeit:</strong> Fehlt noch etwas, steht der Auftrag auf <em>Wartet auf Teile</em> und lässt sich nicht scannen. Er wird von selbst pickbereit, sobald alles reserviert ist.</li>
+</ol>
+
+<h3>Montage und Prüfung vor dem Versand</h3>
+<p>Am Artikel steht unter „Montage vor Versand“ und „Prüfung vor Versand“: <em>Ja</em>, <em>Nein</em> oder <em>nicht gepflegt</em>. Ohne Pflege gilt für Konfigurator-Haken die Annahme „braucht Montage“. Nach dem Picken steht der Auftrag dann auf <em>Montage / Prüfung</em>, bis du in der Auftragsakte „Montage/Prüfung erledigt“ drückst. Für einen einzelnen Auftrag lässt sich das mit „Für diesen Auftrag abschalten“ aufheben.</p>
+
+<div class="kasten tipp">
+	<span class="titel">Etiketten drucken wie bisher</span>
+	<p>Am Etikettendruck ändert sich nichts: Etiketten laufen über den eingerichteten Drucker, es gibt keinen eigenen Druckzustand am Auftrag.</p>
+</div>
+
+<h2 id="vers-fehlteile"><span class="nr">B.10</span> Fehlteile, Fehlmengen und Storno</h2>
+
+<p><span class="weg">Heute → Arbeitslisten → Aufträge · Auftragsakte · Einkauf → Bestellen</span></p>
+<!-- schaubild:vers-fehlteile -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Fehlteile und Fehlmengen: der Auftrag wartet, dann wird er von selbst pickbereit">
+<div class="sb-kopf">Schaubild · Fehlteile und Fehlmengen: der Auftrag wartet, dann wird er von selbst pickbereit</div>
+<ol class="fluss c3">
+	<li class="warn"><b>Wartet auf Teile</b><span>Blockade zeigt Teil, Menge und erwartete Verfügbarkeit</span></li>
+	<li class="erp"><b>Ware trifft ein</b><span>Druck gezählt · Montage fertig · Lieferung gebucht</span></li>
+	<li class="erp"><b>Zuteilung nach Vorrang</b><span>vorgezogen, bezahlt, dann nach Eingang; der Rest bleibt im Lager</span></li>
+	<li class="erp"><b>Pickbereit</b><span>die Pickliste ist sofort da</span></li>
+	<li class="du"><b>Picken – findest du weniger?</b><span>Ist je Zeile eintragen, „Fehlmenge melden“</span></li>
+	<li class="erp"><b>Bestand korrigiert, neu verteilt</b><span>zurück auf pickbereit oder wartet auf Teile; Restbedarf an Planung und Einkauf</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="warn">Pflicht oder Ausnahme</span></p>
+<p class="sb-unter">Storno vor dem Picken gibt die Ware frei; nach dem Picken bleibt die Aufgabe „Zurücklegen“.</p>
+</figure>
+<!-- /schaubild:vers-fehlteile -->
+
+<h3>Wartet auf Teile</h3>
+<p>Ein Auftrag, für den nicht alles reserviert werden konnte, steht auf <em>Wartet auf Teile</em>. In der Arbeitsliste „Aufträge“ und in der Akte steht genau, was fehlt: Teil, Farbe, Menge und <strong>wann es voraussichtlich da ist</strong>. Das ERP nimmt dafür die erste verlässliche Quelle:</p>
+<ul>
+<li><strong>Druckteile:</strong> der Plattenplan. Das Datum ist das geplante Ende der Platte, auf der das Teil liegt.</li>
+<li><strong>Zukauf:</strong> der Liefertermin der offenen Lieferantenbestellung. Fehlt ein bestellter Artikel noch ganz, erscheint er im Einkauf unter <em>Bestellen</em> mit dem Hinweis „für Auftrag …“.</li>
+<li><strong>Montage:</strong> ein offener Fertigungsauftrag (ohne Termin: „Termin offen“).</li>
+<li><strong>Keine Quelle:</strong> „nicht eingeplant“. Das ist die Blockade, um die du dich kümmern musst: Platte planen oder bestellen.</li>
+</ul>
+<p>Warten mehrere Aufträge auf dasselbe Teil, teilen sie sich die Zugänge nach Vorrang: vorgezogen, dann bezahlt, dann nach Eingang. Der erste bekommt die frühesten Mengen.</p>
+
+<h3>Ware trifft ein: Zuteilung von selbst</h3>
+<p>Sobald Ware ins Lager gebucht wird (Ist-Meldung einer Platte, Fertigmeldung einer Montage, Wareneingang einer Bestellung), verteilt das ERP sie nach Vorrang an wartende Aufträge; der Rest bleibt frei im Lager. Aufträge, die damit vollständig versorgt sind, werden <em>Pickbereit</em>, mit Notiz in der Bestellung. Bereits zugesagte Ware bleibt bei ihrem Auftrag. Du musst nichts anstoßen.</p>
+
+<h3>Beim Picken fehlt etwas</h3>
+<ol>
+<li>In der Pickliste der Akte bei jeder Zeile eintragen, wie viel du <strong>gefunden</strong> hast (Ist), und <strong>Fehlmenge melden</strong> drücken. Mindestens eine Zeile muss unter dem Soll liegen.</li>
+<li>Das ERP bucht die fehlende Menge als <em>Korrektur</em> vom Lagerplatz ab (mit Bezug zur Bestellung, nachvollziehbar im Bestandsjournal) und verteilt die Reservierung neu. Andere Aufträge verlieren dadurch nichts.</li>
+<li>Liegt das Teil noch anderswo frei, bleibt der Auftrag <em>Pickbereit</em>. Sonst wird er <em>Wartet auf Teile</em>: Gepicktes zurücklegen, der Restbedarf erscheint in Planung und Einkauf.</li>
+</ol>
+
+<h3>Storno und Änderung</h3>
+<ul>
+<li><strong>Storno vor dem Picken:</strong> die Reservierung wird frei, die Pickliste verfällt. Geplante Platten bleiben und zählen später als Lagermenge.</li>
+<li><strong>Storno nach dem Picken:</strong> der Auftrag steht auf <em>Klären</em> mit der Aufgabe <strong>Zurücklegen</strong>; der Lagerabgang ist zurückgebucht. Nach dem Zurücklegen <strong>Ware zurückgelegt</strong> drücken.</li>
+<li><strong>Änderung vor dem Picken:</strong> Snapshot und Reservierung werden neu gerechnet. <strong>Nach Pickbeginn</strong> (erste Position gescannt oder Auftrag übernommen) wird nie still umgeschrieben: der Auftrag steht auf <em>Klären</em>. <strong>Geklärt</strong> baut die Pickliste neu aus den aktuellen Positionen.</li>
+<li><strong>Schon versendet:</strong> das ist eine Retoure und läuft nicht über diesen Weg.</li>
+</ul>
+
+<div class="kasten tipp">
+	<span class="titel">Etiketten drucken wie bisher</span>
+	<p>Am Etikettendruck ändert sich nichts.</p>
+</div>
+
+<h2 id="vers-zukauf-ausnahmen"><span class="nr">B.11</span> Zukauf, Teillieferung und Retoure</h2>
+
+<p><span class="weg">Heute → Arbeitslisten → Aufträge · Auftragsakte · Einkauf</span></p>
+<!-- schaubild:vers-zukauf-ausnahmen -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Zukauf, Teillieferung und Retoure: die drei Ausnahmen am Auftrag">
+<div class="sb-kopf">Schaubild · Zukauf, Teillieferung und Retoure: die drei Ausnahmen am Auftrag</div>
+<ol class="fluss c3">
+	<li class="warn"><b>Zukauf fehlt</b><span>Karte im Einkauf „für Auftrag …“; Liefertermin pflegen</span></li>
+	<li class="erp"><b>Teileingang gebucht</b><span>jeder Eingang geht über die Zuteilung; Restmenge bleibt offen</span></li>
+	<li class="warn"><b>Termin überschritten, nichts da</b><span>Blockade in der Arbeitsliste</span></li>
+	<li class="du"><b>Teilweise versenden (Ausnahme)</b><span>Positionen und Mengen wählen, Gewicht, weiteres Label</span></li>
+	<li class="erp"><b>Lagerabgang nur fürs Versendete</b><span>der Rest bleibt reserviert; abgeschlossen erst, wenn alles raus ist</span></li>
+	<li class="du"><b>Retoure: je Position prüfen</b><span>einwandfrei zurück ins Lager oder Ausschuss; Gutschrift im Fall</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="warn">Pflicht oder Ausnahme</span></p>
+<p class="sb-unter">Die Rechnung entsteht einmal beim Abschluss des ganzen Auftrags – eine Teillieferung löst keine aus.</p>
+</figure>
+<!-- /schaubild:vers-zukauf-ausnahmen -->
+
+<h3>Zukauf: Bestellung mit Bezug zum Auftrag</h3>
+<ol>
+<li>Fehlt ein Zukaufartikel für einen Auftrag, steht im Einkauf unter <em>Bestellen</em> die Karte mit „für Auftrag …“. <strong>Bestellt ✓</strong> merkt sich diese Aufträge an der Lieferantenbestellung.</li>
+<li>Unter <em>Unterwegs</em> pflegst du den <strong>Liefertermin</strong> (Feld „Liefertermin“, <em>Termin speichern</em>). Er gilt als erwartete Verfügbarkeit am Auftrag.</li>
+<li><strong>Teilwareneingang:</strong> Du kannst die Lieferung in mehreren Eingängen buchen. Jeder Eingang bucht seine Menge ins Lager und wird sofort nach Vorrang an wartende Aufträge verteilt; die Restmenge bleibt offen, bis du sie buchst oder mit „Ausstehenden Rest schließen“ beendest.</li>
+<li><strong>Verspätung:</strong> Ist der Termin überschritten und noch Ware offen, steht in der Arbeitsliste „Aufträge“ bei dem wartenden Auftrag die Blockade „Lieferung #… ist … Tage überfällig“. Dann beim Lieferanten nachfragen und den Termin neu eintragen.</li>
+<li>In der <strong>Auftragsakte</strong> steht der Block <em>Lieferantenbestellungen für diesen Auftrag</em>: welche Bestellung, welcher Termin, welche Teilmengen wann kamen.</li>
+</ol>
+
+<h3>Teilweise versenden (nur als Ausnahme)</h3>
+<p>Normalerweise geht ein Auftrag in einem Paket hinaus; das Picken beginnt erst, wenn alles reserviert ist. Ausnahme: Du willst einen Teil vorab schicken.</p>
+<ol>
+<li>In der Akte <strong>Teilweise versenden</strong> aufklappen (nur vor dem Kommissionieren: wartet auf Teile, pickbereit, in Kommissionierung).</li>
+<li>Je Position die Menge eintragen und das <strong>Gewicht dieses Pakets</strong> in Gramm. Mindestens etwas muss offen bleiben; sonst den normalen Versand nehmen.</li>
+<li><strong>Teilweise versenden</strong> erzeugt das Label (für ein zweites Paket das „weitere Label“) und bucht den Lagerabgang <strong>nur für das Versendete</strong>. Der Rest bleibt reserviert und auf der Pickliste.</li>
+<li>Den Rest versendest du später auf dem gewohnten Weg; dort gibt es dann das weitere Label mit dem Restgewicht. Erst „Als versendet markieren“ schließt den Auftrag ab.</li>
+</ol>
+<div class="kasten tipp">
+	<span class="titel">Rechnung bei Teillieferung</span>
+	<p>Die Rechnung entsteht wie bisher einmal beim Abschluss des ganzen Auftrags. Eine Teillieferung löst keine aus, es gibt keine Doppelrechnung. Eine Teilrechnung je Sendung gibt es noch nicht.</p>
+</div>
+
+<h3>Retoure: je Position prüfen</h3>
+<ol>
+<li>In der Akte eines versendeten Auftrags <strong>Retoure erfassen</strong> aufklappen.</li>
+<li>Je Position Menge und <strong>Prüfergebnis</strong> wählen: <em>Einwandfrei – zurück ins Lager</em> oder <em>Defekt – Ausschuss</em>. Dazu den Grund der Rücksendung.</li>
+<li><strong>Retoure buchen</strong> legt je Position einen Fall unter <em>Reklamationen</em> an und bucht die Ware ein. Zurück ins Lager ist ein Zugang: wartende Aufträge bekommen die Ware nach Vorrang.</li>
+<li>Die <strong>Gutschrift</strong> legst du wie bisher im Fall fest (Lösung „Gutschrift / Erstattung“). Die Retoure selbst erzeugt keine Buchung in der Buchhaltung.</li>
+</ol>
+
+<h3>Ein Pickweg</h3>
+<p>Gepickt wird nur noch im Betrieb (automatische Pickliste und Auftragspicken). Der Pickweg des Lager-Hubs legt keine Listen mehr an, solange der Hub ausgeschaltet ist; auch der alte Pickweg des Inventory-Moduls ist stillgelegt. Bestehende Listen bleiben lesbar, es wird nichts gelöscht.</p>
+
+<h2 id="vers-versand-vorbereiten"><span class="nr">B.12</span> Versand vorbereiten, abgleichen und als versendet markieren</h2>
+
+<p><span class="weg">Heute → Arbeitslisten · Verkauf → Auftragsakte</span></p>
+<!-- schaubild:vers-versand-vorbereiten -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Versand vorbereiten, abgleichen und als versendet markieren">
+<div class="sb-kopf">Schaubild · Versand vorbereiten, abgleichen und als versendet markieren</div>
+<ol class="fluss c3">
+	<li class="du"><b>Versand vorbereiten</b><span>Versandart, Karton, Gewicht sind vorbelegt und änderbar</span></li>
+	<li class="erp"><b>Label erzeugen und ablegen</b><span>gesichert gegen Doppelklick</span></li>
+	<li class="warn"><b>Label-Fehler oder unklar</b><span>Fehler: Daten korrigieren · unklar: mit DHL abgleichen</span></li>
+	<li class="du"><b>Etikett kleben</b><span>der Auftrag wartet auf Übergabe</span></li>
+	<li class="du"><b>Als versendet markieren</b><span>Person und Zeitpunkt werden festgehalten</span></li>
+	<li class="erp"><b>Schließt ab</b><span>Lagerabgang · Rechnung · Tracking-Mail</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="warn">Pflicht oder Ausnahme</span></p>
+<p class="sb-unter">Ein Label allein schließt nichts ab: erst „Als versendet markieren“.</p>
+</figure>
+<!-- /schaubild:vers-versand-vorbereiten -->
+
+<p>Ist ein Auftrag <em>Versandbereit</em>, steht in der Auftragsakte <strong>Versand vorbereiten</strong>. Drei Angaben sind vorbelegt und änderbar:</p>
+<ol>
+<li><strong>Versandart:</strong> der Standard für das Zielland aus den Einstellungen (Zeilen wie <code>AT=V54EPAK</code>); fehlt ein Eintrag, wählt das ERP nach Land und Gewicht.</li>
+<li><strong>Karton:</strong> aus der Liste der Kartons in den Einstellungen (Name;Länge;Breite;Höhe in mm;Leergewicht g;max. Inhalt g). Vorgeschlagen wird der kleinste Karton, in den der Inhalt dem Gewicht nach passt. Die Maße gehen an die DHL.</li>
+<li><strong>Gewicht:</strong> Artikelgewichte plus Leergewicht des Kartons (ohne Karton: der Verpackungszuschlag).</li>
+</ol>
+<p>Ein Klick erzeugt das Label und legt es ab. Der Schutz gegen Doppelklick und Zeitüberschreitung bleibt unverändert; gedruckt wird wie bisher über den eingerichteten Drucker.</p>
+
+<h3>Wenn etwas schiefgeht</h3>
+<ul>
+<li><strong>Label-Fehler:</strong> die DHL hat abgelehnt (zum Beispiel Adresse). Die Meldung steht am Auftrag; Daten korrigieren und neu versuchen.</li>
+<li><strong>Label unklar:</strong> die Antwort fehlte, die Sendung ist womöglich gebucht, ein neues Label ist gesperrt. <strong>Mit DHL abgleichen</strong> fragt die DHL nach der Referenz: Wird die Sendung gefunden, übernimmt das ERP sie; meldet die DHL eindeutig „keine Sendung“, gibt das ERP den Versuch frei. Antwortet die DHL anders oder gar nicht, bleibt alles gesperrt: im DHL-Portal nach der Referenz suchen und nur dann „Freigeben“ wählen. Die Abfrage nach der Referenz ist gegen die Sandbox zu prüfen, bevor man sich darauf verlässt.</li>
+</ul>
+
+<h3>Als versendet markieren</h3>
+<p>Erst dieser Schritt schließt den Auftrag ab: Person, Zeitpunkt und Sendungsnummer werden festgehalten, der Auftrag wird <em>Abgeschlossen</em>, die Rechnung und die Tracking-Mail laufen wie bisher. Ein Label allein schließt nichts ab.</p>
+
+<h2 id="vers-versandmonitor"><span class="nr">B.13</span> Versandmonitor: Labels und Sendungsstatus im Blick</h2>
 
 <p><span class="weg">Verkauf → Bestellungen → Versandmonitor</span></p>
 <!-- schaubild:vers-versandmonitor -->
@@ -2731,7 +3010,7 @@ svg.sv{display:block;width:100%;height:auto}
 </table>
 </div>
 
-<h2 id="vers-bestellungen"><span class="nr">B.10</span> Bestellungen: Shop-Bestellungen und Aufträge</h2>
+<h2 id="vers-bestellungen"><span class="nr">B.14</span> Bestellungen: Shop-Bestellungen und Aufträge</h2>
 <!-- schaubild:vers-bestellungen -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Zwei Listen, zwei Zwecke">
 <div class="sb-kopf">Schaubild · Zwei Listen, zwei Zwecke</div>
@@ -2786,7 +3065,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Die Minuten, die das Packen einer Bestellung dauert, landen in der Kennzahl „Ø Handlingzeit“ unter <span class="weg">Zahlen → Berichte</span>. Aus ihr wird sichtbar, welche Bestellart wirklich Arbeit macht – und daran hängt später der Preis. Eingetragen wird sie in der klassischen Ansicht der Bestellungen; eine grobe Schätzung ist besser als ein leeres Feld.</p>
 </div>
 
-<h2 id="vers-manuell"><span class="nr">B.11</span> Verkauf ohne Shop: Barverkauf und manuelle Aufträge</h2>
+<h2 id="vers-manuell"><span class="nr">B.15</span> Verkauf ohne Shop: Barverkauf und manuelle Aufträge</h2>
 <!-- schaubild:vers-manuell -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Verkauf ohne Shop">
 <div class="sb-kopf">Schaubild · Verkauf ohne Shop</div>
@@ -2809,7 +3088,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<li><strong>Telefon, Abholung, Händler ohne Link:</strong> ein <strong>manueller Auftrag</strong>. Den legst du in der klassischen Ansicht von <span class="weg">Verkauf → Bestellungen → Aufträge</span> an (<strong>Klassische Ansicht</strong>, unten das Formular <em>Bestellung manuell erfassen</em>): Kontakt wählen (bei Barverkauf <em>– ohne Kontakt –</em>), Datum prüfen, Kanal wählen und bei jedem Artikel die Menge eintragen.</li>
 </ul>
 
-<p>Brauchst du für einen Verkauf vor Ort eine Rechnung, nimm den Weg über ein Angebot (<a href="#vers-direktverkauf">Kapitel B.26</a>).</p>
+<p>Brauchst du für einen Verkauf vor Ort eine Rechnung, nimm den Weg über ein Angebot (<a href="#vers-direktverkauf">Kapitel B.30</a>).</p>
 
 <p>Der Rabatt für Händler wird dabei automatisch aus der Rabattstaffel zum Bestelldatum aufgelöst und an der Bestellung <strong>festgeschrieben</strong>. Ändert sich die Staffel später, bleibt diese Bestellung, wie sie war (Kapitel D.7).</p>
 
@@ -2818,7 +3097,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Eine manuelle Bestellung bucht genauso Ware aus dem Lager wie eine Shop-Bestellung. Erfasse deshalb nur, was wirklich über den Tisch gegangen ist – und nicht zur Übung.</p>
 </div>
 
-<h2 id="vers-nachbestellung"><span class="nr">B.12</span> Nachbestellungen von Händlern bestätigen</h2>
+<h2 id="vers-nachbestellung"><span class="nr">B.16</span> Nachbestellungen von Händlern bestätigen</h2>
 <!-- schaubild:vers-nachbestellung -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Eine Händler-Nachbestellung bestätigen">
 <div class="sb-kopf">Schaubild · Eine Händler-Nachbestellung bestätigen</div>
@@ -2852,7 +3131,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Ein Händler hat genau einen gültigen Link. Mit <strong>Link anzeigen</strong> in der Akte siehst du ihn jederzeit wieder; das ERP speichert ihn verschlüsselt. <strong>Link ersetzen</strong> macht den alten ungültig. Links, die vor Version 0.118.0 entstanden sind, kennt das ERP nur als Prüfsumme: Ersetze sie einmal, dann lassen sie sich wieder anzeigen. Der Link funktioniert ohne Anmeldung, ist nicht indexierbar, gedrosselt und zeigt weder Bestände noch Umsätze noch fremde Konditionen.</p>
 </div>
 
-<h2 id="vers-kunden"><span class="nr">B.13</span> Kunden und Händler: die Kundenakte</h2>
+<h2 id="vers-kunden"><span class="nr">B.17</span> Kunden und Händler: die Kundenakte</h2>
 
 <p><span class="weg">Verkauf → Kunden → Kontakte / B2B</span></p>
 <!-- schaubild:vers-kunden -->
@@ -2912,7 +3191,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Neben den Aktivitäten zeigt die Akte eine Karte <strong>Angebote, Mahnungen, Reklamationen</strong> des Kontakts (je nach Recht). Die Schritte dahinter stehen in den Kapiteln B.13, D.12 und B.14; das Nachfassen bei Stammkunden in Kapitel B.15.</p>
 
-<h2 id="vers-angebote"><span class="nr">B.14</span> Angebote schreiben und in Aufträge umwandeln</h2>
+<h2 id="vers-angebote"><span class="nr">B.18</span> Angebote schreiben und in Aufträge umwandeln</h2>
 <p><span class="weg">Verkauf → Angebote</span></p>
 <!-- schaubild:vers-angebote -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Vom Angebot zum Auftrag">
@@ -2942,7 +3221,7 @@ svg.sv{display:block;width:100%;height:auto}
 </ol>
 
 <h3>„Angenommen → Auftrag“</h3>
-<p>Ein Angebot ohne Kontakt ist ein Verkauf an einen Endkunden. Mit <strong>Verkaufen + Rechnung</strong> entstehen Auftrag und Rechnung in einem Schritt (<a href="#vers-direktverkauf">Kapitel B.26</a>).</p>
+<p>Ein Angebot ohne Kontakt ist ein Verkauf an einen Endkunden. Mit <strong>Verkaufen + Rechnung</strong> entstehen Auftrag und Rechnung in einem Schritt (<a href="#vers-direktverkauf">Kapitel B.30</a>).</p>
 <p>Nimmt der Kunde an, legst du mit einem Klick einen <strong>bestätigten Auftrag</strong> an. Zahlungsziel kommt aus der Kondition, der Lagerabgang wird gebucht, der Auftrag erscheint unter <span class="weg">Verkauf → Bestellungen → Aufträge</span> (B.9). Die Angebotsnummer hat den Nummernkreis <code>AN-JJJJ-0001</code>.</p>
 
 <div class="kasten merke">
@@ -2950,7 +3229,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Angebote kurz vor Ablauf stehen in der täglichen Übersichtsmail (D.14). In der Kundenakte zeigt eine Karte <strong>Angebote, Mahnungen, Reklamationen</strong> alles, was zu diesem Kontakt gehört.</p>
 </div>
 
-<h2 id="vers-reklamation"><span class="nr">B.15</span> Reklamationen und Retouren</h2>
+<h2 id="vers-reklamation"><span class="nr">B.19</span> Reklamationen und Retouren</h2>
 <p><span class="weg">Verkauf → Kunden → Reklamationen</span></p>
 <!-- schaubild:vers-reklamation -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Eine Reklamation durchlaufen">
@@ -2985,7 +3264,7 @@ svg.sv{display:block;width:100%;height:auto}
 <h3>Auswertung</h3>
 <p>Das ERP zählt die Gründe und die häufigsten Artikel. Das ist der Teil, der sich auszahlt: Taucht ein Artikel immer wieder auf, liegt es an Material, Druckprofil oder Verpackung (A.16). Fälle, die länger als 14 Tage offen sind, stehen in der täglichen Übersichtsmail.</p>
 
-<h2 id="vers-nachkauf"><span class="nr">B.16</span> Nachkauf: wer bald wieder bestellt</h2>
+<h2 id="vers-nachkauf"><span class="nr">B.20</span> Nachkauf: wer bald wieder bestellt</h2>
 <p><span class="weg">Verkauf → Kunden → Nachkauf</span></p>
 <!-- schaubild:vers-nachkauf -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Wer bald wieder bestellt">
@@ -3019,7 +3298,7 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 
-<h2 id="vers-affiliates"><span class="nr">B.17</span> Affiliates: Influencer mit eigenem Rabattcode</h2>
+<h2 id="vers-affiliates"><span class="nr">B.21</span> Affiliates: Influencer mit eigenem Rabattcode</h2>
 <p><span class="weg">Verkauf → Marketing → Affiliates</span></p>
 <!-- schaubild:vers-affiliates -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Vom Influencer zur Auszahlung">
@@ -3130,7 +3409,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Die Zahlungsangabe der Ambassadors (PayPal-Adresse oder IBAN) steht in der Anforderung. Gib sie nicht weiter und lösche die Mail, wenn du sie nicht mehr brauchst. Der Beleg hat keine Datei: Nimm die <strong>Rechnung oder Gutschrift des Influencers</strong> zum Beleg und bewahre sie auf. Ob der Influencer Gewerbetreibender ist und Umsatzsteuer ausweisen muss, klärst du mit deiner Steuerberatung, bevor die erste Provision fließt.</p>
 	</div>
 
-<h2 id="vers-newsletter"><span class="nr">B.18</span> Newsletter: schreiben und in Paketen versenden</h2>
+<h2 id="vers-newsletter"><span class="nr">B.22</span> Newsletter: schreiben und in Paketen versenden</h2>
 <p><span class="weg">Newsletter (eigener Bereich in der linken Leiste)</span></p>
 <!-- schaubild:vers-newsletter -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Vom Entwurf zur Auswertung">
@@ -3183,7 +3462,7 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Die Seite <strong>Auswertung</strong> zeigt je Sendung: gesendet, Fehler, seither abgemeldet, Bestellungen, Umsatz und Umsatz je 100 Mails. Links auf deine Website bekommen automatisch die Angaben <code>utm_source=newsletter</code>, <code>utm_medium=email</code> und eine eigene <code>utm_campaign</code> je Sendung. Der Umsatz zählt bezahlte Bestellungen, bei denen WooCommerce diese Kampagne als Herkunft gespeichert hat, nach Erstattungen. Öffnungen und Klicks werden bewusst nicht verfolgt.</p>
 <p>Die Liste der Empfänger je Sendung löscht das ERP 90 Tage nach dem Ende der Sendung.</p>
 
-<h2 id="vers-plaetze"><span class="nr">B.19</span> Lagerplätze, Etiketten und Scannen</h2>
+<h2 id="vers-plaetze"><span class="nr">B.23</span> Lagerplätze, Etiketten und Scannen</h2>
 
 <p><span class="weg">Lager → Bestand → Lagerplätze &amp; Picklisten → Lagerplätze</span></p>
 <!-- schaubild:vers-plaetze -->
@@ -3246,7 +3525,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Ein Lagerplatz zeigt dir, was dort liegt. Ein Artikel zeigt Bestand und springt auf die Buchung. Ein Kleinteil oder Artikel mit offener Bestellung zeigt darunter den Block <strong>Wareneingang</strong> mit der Menge und dem Knopf <strong>Eingegangen ✓</strong>.</p>
 
-<h2 id="vers-bestand"><span class="nr">B.20</span> Bestand prüfen und korrigieren</h2>
+<h2 id="vers-bestand"><span class="nr">B.24</span> Bestand prüfen und korrigieren</h2>
 
 <p><span class="weg">Lager → Bestand → Lager</span></p>
 <!-- schaubild:vers-bestand -->
@@ -3263,9 +3542,9 @@ svg.sv{display:block;width:100%;height:auto}
 <!-- /schaubild:vers-bestand -->
 
 
-<p>Wenn beim Picken im Fach weniger lag als auf der Liste: Klick beim Artikel auf <strong>Buchen</strong>, wähle <strong>Korrektur</strong>, trag die Differenz ein – lagen 18 statt 20 Stück da, trägst du <code>-2</code> ein –, schreib eine <strong>Begründung</strong> (Pflicht: „Fach A-01-01 nachgezählt, zwei Stück fehlten“) und klick auf <strong>Buchen</strong>. Die Einzelheiten stehen in Kapitel A.13.</p>
+<p>Wenn beim Picken im Fach weniger lag als auf der Liste: Klick beim Artikel auf <strong>Buchen</strong>, wähle <strong>Korrektur</strong>, trag die Differenz ein – lagen 18 statt 20 Stück da, trägst du <code>-2</code> ein –, schreib eine <strong>Begründung</strong> (Pflicht: „Fach A-01-01 nachgezählt, zwei Stück fehlten“) und klick auf <strong>Buchen</strong>. Die Einzelheiten stehen in Kapitel A.15.</p>
 
-<h2 id="vers-lagerhub"><span class="nr">B.21</span> Picken mit dem Lager-Hub (LED-Regal)</h2>
+<h2 id="vers-lagerhub"><span class="nr">B.25</span> Picken mit dem Lager-Hub (LED-Regal)</h2>
 
 <p><span class="weg">Lager → Lager-Hub</span></p>
 <!-- schaubild:vers-lagerhub -->
@@ -3349,7 +3628,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Die Schnittstelle zum Hub ist in <code>docs/lager-api.md</code> beschrieben. Der Shop merkt davon nichts: Das Modul lädt nur, wenn der Hub anfragt.</p>
 </div>
 
-<h2 id="vers-fehler"><span class="nr">B.22</span> Wenn etwas nicht geht</h2>
+<h2 id="vers-fehler"><span class="nr">B.26</span> Wenn etwas nicht geht</h2>
 <!-- schaubild:vers-fehler -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Wenn am Packtisch etwas nicht geht">
 <div class="sb-kopf">Schaubild · Wenn am Packtisch etwas nicht geht</div>
@@ -3381,7 +3660,7 @@ svg.sv{display:block;width:100%;height:auto}
 </table>
 </div>
 
-<h2 id="vers-spickzettel"><span class="nr">B.23</span> Spickzettel für den Packtisch</h2>
+<h2 id="vers-spickzettel"><span class="nr">B.27</span> Spickzettel für den Packtisch</h2>
 <!-- schaubild:vers-spickzettel -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Eine Runde Versand">
 <div class="sb-kopf">Schaubild · Eine Runde Versand</div>
@@ -3416,7 +3695,7 @@ svg.sv{display:block;width:100%;height:auto}
 	Nichts abhaken, was nicht wirklich im Karton liegt.<br>
 	Vor <strong>Label erzeugen</strong> das Gewicht anschauen – ab da ist das Paket frankiert.</p>
 </div>
-<h2 id="vers-preisliste"><span class="nr">B.24</span> Preisliste an Händler: drucken, speichern, per Mail senden</h2>
+<h2 id="vers-preisliste"><span class="nr">B.28</span> Preisliste an Händler: drucken, speichern, per Mail senden</h2>
 
 <p><span class="weg">Verkauf → Kunden → Kontakte / B2B → Kontakt → Preisliste</span></p>
 <!-- schaubild:vers-preisliste -->
@@ -3477,7 +3756,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Als Kleinunternehmer steht auf der Liste: „Alle Preise sind Endpreise. Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“</p>
 
-<h2 id="vers-verpackung"><span class="nr">B.25</span> Verpackungsetiketten A6 drucken</h2>
+<h2 id="vers-verpackung"><span class="nr">B.29</span> Verpackungsetiketten A6 drucken</h2>
 
 <p><span class="weg">Katalog → Produkte → Verpackungsetiketten</span></p>
 <!-- schaubild:vers-verpackung -->
@@ -3526,7 +3805,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Gib 13 Ziffern ein. Mit 12 Ziffern rechnet das ERP die Prüfziffer selbst aus. Eine falsche Prüfziffer lehnt das ERP ab. Ohne EAN bleibt die Stelle auf dem Etikett leer.</p>
 </div>
 
-<h2 id="vers-direktverkauf"><span class="nr">B.26</span> Verkauf vor Ort mit Rechnung</h2>
+<h2 id="vers-direktverkauf"><span class="nr">B.30</span> Verkauf vor Ort mit Rechnung</h2>
 <p><span class="weg">Verkauf → Angebote</span></p>
 <!-- schaubild:vers-direktverkauf -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Verkauf vor Ort mit Rechnung">
@@ -3554,7 +3833,7 @@ svg.sv{display:block;width:100%;height:auto}
 <li><strong>Drucken, PDF öffnen oder per Mail senden.</strong> <em>Drucken</em> schickt die Rechnung als A4-Blatt an den ERP-Drucker. Alles geht auch später in der Auftragsliste.</li>
 </ol>
 
-<p>Das ERP legt dabei einen Auftrag an und bucht die Ware aus dem Lager aus. Der Auftrag steht unter <span class="weg">Verkauf → Bestellungen → Aufträge</span> (<a href="#vers-bestellungen">Kapitel B.10</a>). Es entsteht kein Kontakt und kein Benutzerkonto.</p>
+<p>Das ERP legt dabei einen Auftrag an und bucht die Ware aus dem Lager aus. Der Auftrag steht unter <span class="weg">Verkauf → Bestellungen → Aufträge</span> (<a href="#vers-bestellungen">Kapitel B.14</a>). Es entsteht kein Kontakt und kein Benutzerkonto.</p>
 
 <h3>Zahlungsart</h3>
 <table>
@@ -4713,7 +4992,7 @@ svg.sv{display:block;width:100%;height:auto}
 <!-- /schaubild:adm-stammdaten -->
 
 
-<p>Der ausführliche Weg steht in Teil A, <a href="#prod-artikel">Kapitel A.12</a>. Hier nur, was aus Verwaltungssicht wichtig ist.</p>
+<p>Der ausführliche Weg steht in Teil A, <a href="#prod-artikel">Kapitel A.14</a>. Hier nur, was aus Verwaltungssicht wichtig ist.</p>
 
 <figure>
 	<img src="bilder/produktakte.png" alt="Die Produktakte mit den Reitern Übersicht, Stammdaten, 3MF und Revisionen, Stückliste, Kalkulation, Beschaffung und Shop">
@@ -6574,7 +6853,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.143.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.150.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

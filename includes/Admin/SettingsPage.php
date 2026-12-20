@@ -124,6 +124,8 @@ class SettingsPage {
 				'dhl_versand_profil'       => array( __( 'Abrechnungsprofil', 'lindenweg16' ), 'text' ),
 				'dhl_versand_printformat'  => array( __( 'Labelformat (910-300-610 für das 103×199-mm-Rollenetikett, A4 für Papier)', 'lindenweg16' ), 'text' ),
 				'dhl_versand_verpackung_g' => array( __( 'Verpackungszuschlag je Sendung (g)', 'lindenweg16' ), 'number' ),
+				'versand_land_standard'    => array( __( 'Versandart je Land, eine Zeile je Land, z. B. AT=V54EPAK (leer = automatisch nach Land und Gewicht)', 'lindenweg16' ), 'textarea' ),
+				'versand_kartons'          => array( __( 'Kartons, eine Zeile je Karton: Name;Länge;Breite;Höhe (mm);Leergewicht g;max. Inhalt g', 'lindenweg16' ), 'textarea' ),
 				'dhl_versand_warenpost'    => array( __( 'Warenpost/Kleinpaket ist gebucht', 'lindenweg16' ), 'checkbox' ),
 				'dhl_versand_vorabmeldung' => array( __( 'Kunden per E-Mail vorab benachrichtigen', 'lindenweg16' ), 'checkbox' ),
 				'dhl_versand_sandbox'      => array( __( 'Sandbox-Modus (erzeugt keine echten Labels)', 'lindenweg16' ), 'checkbox' ),

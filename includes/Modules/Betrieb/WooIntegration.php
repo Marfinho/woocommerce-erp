@@ -32,16 +32,28 @@ class WooIntegration {
 	const META_BOOKED = '_lw16_betrieb_stock_booked';
 
 	/**
+	 * Vorgezogene Aufträge, während open_order_lines() läuft.
+	 *
+	 * @var int[]|null
+	 */
+	protected static $pulled = null;
+
+	/**
 	 * Hooks registrieren.
 	 */
 	public function register() {
+		add_action( 'woocommerce_order_status_processing', array( $this, 'capture_snapshot' ), 5, 1 );
+		add_action( 'woocommerce_order_status_on-hold', array( $this, 'capture_snapshot' ), 5, 1 );
 		add_action( 'woocommerce_order_status_processing', array( $this, 'ensure_record' ), 20, 1 );
 		// Der Lagerabgang passiert beim Kommissionieren; „abgeschlossen“ bucht nur nach,
 		// wenn jemand im Shop ohne Kommissionieren abschließt (die Marke verhindert Doppelbuchung).
 		add_action( 'woocommerce_order_status_' . OrderPicking::STATUS, array( $this, 'book_stock' ), 30, 1 );
 		add_action( 'woocommerce_order_status_completed', array( $this, 'book_stock' ), 30, 1 );
 		add_action( 'woocommerce_order_status_changed', array( $this, 'refresh_reservations' ), 40, 0 );
+		add_action( 'woocommerce_saved_order_items', array( $this, 'items_changed' ), 20, 1 );
 		( new OrderPicking() )->register();
+		OrderIntake::register();
+		SupplyDemand::register();
 		add_action( 'woocommerce_order_status_cancelled', array( $this, 'reverse_stock' ), 30, 1 );
 		add_action( 'woocommerce_order_status_refunded', array( $this, 'reverse_stock' ), 30, 1 );
 
@@ -114,6 +126,121 @@ class WooIntegration {
 				$order->add_order_note( __( 'Betrieb: Lagerbuchung fehlgeschlagen und zurückgerollt - bitte den Status erneut auf „abgeschlossen" setzen oder die Bestellung im Lager prüfen.', 'lindenweg16' ) );
 				$order->save();
 			}
+			return false;
+		} finally {
+			Lock::release( 'wc_stock_' . (int) $order_id );
+		}
+	}
+
+	/**
+	 * Lagerabgang nur für den versendeten Teil einer Bestellung (Teillieferung).
+	 *
+	 * Wie `book_stock()`, aber für Teilmengen der Zeilen; das Kennzeichen „gebucht“
+	 * bleibt aus. Der spätere Abgang des Rests rechnet gegen das Lagerjournal
+	 * (`StockLedger::unbooked`) und bucht deshalb nur noch, was nicht schon
+	 * hinausgegangen ist. Die Reservierung wird danach vom Aufrufer neu verteilt.
+	 *
+	 * @param int   $order_id Bestellung.
+	 * @param array $parts    Liste {item_id, article_id, color, qty} (OrderPartial::lines_for()).
+	 * @return bool
+	 */
+	public function book_partial( $order_id, array $parts ) {
+		if ( ! StockOwnership::is_active() ) {
+			return true;
+		}
+
+		if ( ! function_exists( 'wc_get_order' ) || ! Lock::acquire( 'wc_stock_' . (int) $order_id, 10 ) ) {
+			return false;
+		}
+
+		try {
+			Db::transaction(
+				function () use ( $order_id, $parts ) {
+					$previous = OrderAllocation::lock();
+					$order    = wc_get_order( (int) $order_id );
+
+					if ( ! $order || $order->get_meta( self::META_BOOKED ) || ! in_array( $order->get_status(), array( 'processing', 'on-hold' ), true ) ) {
+						throw new \RuntimeException( 'Bestellung ist für einen Teilabgang nicht offen.' );
+					}
+
+					$ctx      = OrderLines::context();
+					$bins     = PicklistRepository::bins_for_order( (int) $order_id );
+					$state    = OrderAllocation::state_locked( $previous, $order );
+					$assigned = $state[ (int) $order_id ] ?? array();
+					$balances = StockRepository::balances( 0, true );
+					$need     = array();
+					$full     = array();
+
+					foreach ( OrderLineRepository::lines_for_order( $order, $ctx ) as $line ) {
+						$full[ (int) $line['item_id'] . '|' . (int) $line['article_id'] . '|' . (string) $line['color'] ] = $line;
+					}
+
+					foreach ( $parts as $part ) {
+						$need[ (int) $part['article_id'] ][ (string) $part['color'] ] = ( $need[ (int) $part['article_id'] ][ (string) $part['color'] ] ?? 0.0 ) + (float) $part['qty'];
+					}
+
+					foreach ( $need as $article => $colors ) {
+						foreach ( $colors as $color => $qty ) {
+							$held    = (float) ( $assigned[ $article ][ $color ]['assigned'] ?? 0 );
+							$on_hand = (float) ( $balances[ $article ][ $color ]['lager'] ?? 0 );
+							$other   = OrderAllocation::other_holds( $state, $article, $color, (int) $order_id );
+
+							if ( min( $held, $on_hand - $other ) + 0.0005 < $qty ) {
+								throw new \RuntimeException( 'Teilmenge ist nicht reserviert oder nicht im Lager (Artikel ' . (int) $article . ').' );
+							}
+						}
+					}
+
+					foreach ( $parts as $part ) {
+						$article_id = (int) $part['article_id'];
+						$qty        = (float) $part['qty'];
+						$key        = (int) $part['item_id'] . '|' . $article_id . '|' . (string) $part['color'];
+						$line       = $full[ $key ] ?? array( 'qty' => $qty, 'components' => array(), 'color' => $part['color'], 'resolved' => '' );
+
+						$id = StockRepository::book(
+							array(
+								'article_id'    => $article_id,
+								'color'         => (string) $part['color'],
+								'qty'           => -1 * $qty,
+								'movement_type' => 'verkauf',
+								'location'      => 'lager',
+								'bin_id'        => isset( $bins[ $article_id ] ) ? $bins[ $article_id ] : 0,
+								'ref_type'      => 'wc_order',
+								'ref_id'        => (int) $order_id,
+								'note'          => __( 'Teillieferung', 'lindenweg16' ) . ' · ' . self::line_note( $line + array( 'resolved' => '' ), $ctx ),
+							),
+							true
+						);
+
+						if ( ! $id ) {
+							throw new \RuntimeException( 'Bewegung konnte nicht geschrieben werden (Artikel ' . $article_id . ').' );
+						}
+
+						ComponentConsumption::consume_for_sale( $article_id, $qty, 'wc_order', (int) $order_id );
+
+						if ( ! empty( $line['components'] ) && (float) $line['qty'] > 0 ) {
+							$share = $qty / (float) $line['qty'];
+							$comps = array();
+							foreach ( $line['components'] as $component_id => $need_qty ) {
+								$comps[ (int) $component_id ] = (float) $need_qty * $share;
+							}
+							ComponentConsumption::book_components( $comps, 'wc_order', (int) $order_id );
+						}
+
+						ComponentConsumption::book_assemblies(
+							ComponentConsumption::assemblies_at_sale( $article_id, $qty, $ctx ),
+							(string) $part['color'],
+							'wc_order',
+							(int) $order_id
+						);
+					}
+				}
+			);
+
+			return true;
+		} catch ( \Throwable $e ) {
+			Log::error( 'lager', 'Teilabgang einer Bestellung fehlgeschlagen: ' . $e->getMessage(), array( 'order_id' => (int) $order_id ) );
+
 			return false;
 		} finally {
 			Lock::release( 'wc_stock_' . (int) $order_id );
@@ -241,15 +368,13 @@ class WooIntegration {
 
 		$unclear = 0;
 
-		foreach ( $order->get_items() as $item ) {
-			// Kein Betrieb-Artikel: keine Zeile, das Lager-Modul ist zuständig.
-			// Ein Set mit wählbaren Modulen ergibt eine Zeile je Modul.
-			foreach ( OrderLines::for_item( $item, $ctx ) as $line ) {
-				$lines[] = $line;
+		// Aus dem Snapshot beim Eingang: Ein Set mit wählbaren Modulen ergibt
+		// eine Zeile je Modul, ein Nicht-Betrieb-Artikel keine.
+		foreach ( OrderLineRepository::lines_for_order( $order, $ctx ) as $line ) {
+			$lines[] = $line;
 
-				if ( empty( $line['exact'] ) ) {
-					$unclear++;
-				}
+			if ( empty( $line['exact'] ) ) {
+				$unclear++;
 			}
 		}
 
@@ -423,15 +548,23 @@ class WooIntegration {
 		// mehrere hundert Abfragen für eine einzige Pickliste. Die Variante
 		// entscheidet den Artikel, ein Set mit wählbaren Modulen reserviert
 		// und pickt seine Module.
-		$ctx = OrderLines::context();
+		$ctx          = OrderLines::context();
+		self::$pulled = OrderFlowRepository::pulled_ids();
 
 		foreach ( (array) $orders as $order ) {
 			if ( $order->get_meta( self::META_BOOKED ) ) {
 				continue;
 			}
 
-			$lines = array_merge( $lines, self::order_lines( $order, $ctx ) );
+			foreach ( self::order_lines( $order, $ctx ) as $line ) {
+				// Abgelaufene unbezahlte Vorkasse hält keine Ware mehr und steht nicht auf der Pickliste.
+				if ( empty( $line['expired'] ) ) {
+					$lines[] = $line;
+				}
+			}
 		}
+
+		self::$pulled = null;
 
 		return $lines;
 	}
@@ -447,22 +580,97 @@ class WooIntegration {
 	 * @return array Zeilen mit article_id, color, qty, wc_order_id, set_id.
 	 */
 	public static function order_lines( $order, array $ctx ) {
-		$lines = array();
+		// Aus dem Snapshot beim Eingang, nicht aus dem heutigen Katalog.
+		$lines = OrderSnapshot::order_lines( (int) $order->get_id(), self::snapshot_rows( $order, $ctx ) );
 
-		foreach ( $order->get_items() as $item ) {
-			foreach ( OrderLines::for_item( $item, $ctx ) as $line ) {
-				$lines[] = array(
-					'article_id'  => (int) $line['article_id'],
-					'color'       => $line['color'],
-					'qty'         => (float) $line['qty'],
-					'wc_order_id' => (int) $order->get_id(),
-					'set_id'      => (int) $line['set_id'],
-					'exact'       => ! empty( $line['exact'] ),
-				);
-			}
+		// Teillieferung: Das Versendete ist weder reserviert noch zu picken.
+		$lines = \Lindenweg16\Erp\OrderPartial::reduce_lines( $lines, \Lindenweg16\Erp\OrderPartialService::records( $order ) );
+
+		return self::mark_priority( $lines, $order, in_array( (int) $order->get_id(), null !== self::$pulled ? self::$pulled : OrderFlowRepository::pulled_ids(), true ) );
+	}
+
+	/**
+	 * Zeilen mit den Angaben für die Rangfolge versehen (E6).
+	 *
+	 * @param array     $lines  Zeilen.
+	 * @param \WC_Order $order  Bestellung.
+	 * @param bool      $pulled Ob der Auftrag vorgezogen ist.
+	 * @return array
+	 */
+	protected static function mark_priority( array $lines, $order, $pulled ) {
+		$status  = (string) $order->get_status();
+		$created = $order->get_date_created() ? $order->get_date_created()->getTimestamp() : 0;
+		$expired = OrderAllocation::vorkasse_abgelaufen( $status, $created, time(), OrderAllocation::vorkasse_tage() );
+
+		foreach ( $lines as $i => $line ) {
+			$lines[ $i ]['paid']    = 'on-hold' !== $status;
+			$lines[ $i ]['pull']    = $pulled;
+			$lines[ $i ]['expired'] = $expired;
 		}
 
 		return $lines;
+	}
+
+	/**
+	 * Datensätze des Snapshots; Altaufträge werden beim ersten Zugriff nachgezogen.
+	 *
+	 * @param \WC_Order $order Bestellung.
+	 * @param array|null $ctx   Kontext.
+	 * @return array
+	 */
+	public static function snapshot_rows( $order, $ctx = null ) {
+		$rows = OrderLineRepository::rows( (int) $order->get_id() );
+
+		return $rows ? $rows : OrderLineRepository::capture( $order, $ctx );
+	}
+
+	/**
+	 * Snapshot beim Eingang schreiben (nur wenn es noch keinen gibt).
+	 *
+	 * @param int $order_id Bestellung.
+	 */
+	public function capture_snapshot( $order_id ) {
+		$order = function_exists( 'wc_get_order' ) ? wc_get_order( (int) $order_id ) : null;
+
+		if ( ! $order || OrderLineRepository::rows( (int) $order_id ) ) {
+			return;
+		}
+
+		try {
+			OrderLineRepository::capture( $order );
+		} catch ( \Throwable $e ) {
+			Log::error( 'lager', 'Auftragszeilen konnten nicht festgehalten werden: ' . $e->getMessage() );
+		}
+	}
+
+	/**
+	 * Positionen einer offenen Bestellung geändert (E2): vor dem Picken Snapshot neu und neu reservieren,
+	 * danach den Inhaber fragen (`klaeren`).
+	 *
+	 * @param int $order_id Bestellung.
+	 */
+	public function items_changed( $order_id ) {
+		$order = function_exists( 'wc_get_order' ) ? wc_get_order( (int) $order_id ) : null;
+
+		if ( ! $order || ! in_array( $order->get_status(), array( 'processing', 'on-hold', 'kommissioniert' ), true ) || ! OrderLineRepository::rows( (int) $order_id ) ) {
+			return;
+		}
+
+		try {
+			$flow    = OrderFlowRepository::get( (int) $order_id );
+			$started = (int) $flow['assigned_to'] > 0 || (bool) OrderPicking::scans( $order );
+
+			// Nach Pickbeginn nie still umschreiben (E2): Klärfall. Die Klärung baut die Pickliste neu.
+			if ( $order->get_meta( self::META_BOOKED ) || 'kommissioniert' === $order->get_status() || $started ) {
+				OrderFlowRepository::update( (int) $order_id, array( 'klaeren' => __( 'Positionen nach Pickbeginn geändert', 'lindenweg16' ) ) );
+				return;
+			}
+
+			OrderLineRepository::capture( $order );
+			OrderAllocation::refresh();
+		} catch ( \Throwable $e ) {
+			Log::error( 'lager', 'Geänderte Positionen nicht übernommen: ' . $e->getMessage() );
+		}
 	}
 
 	/**

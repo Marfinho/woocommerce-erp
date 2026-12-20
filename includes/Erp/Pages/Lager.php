@@ -369,7 +369,7 @@ class Lager {
 	 * @param int   $weeks    Länge des Zeitraums.
 	 * @return array
 	 */
-	public static function build_rows( array $balances, array $targets, array $located, array $articles, array $usage, $weeks = 4 ) {
+	public static function build_rows( array $balances, array $targets, array $located, array $articles, array $usage, $weeks = 4, array $mins = array(), array $demand = array() ) {
 		$keys = array();
 
 		foreach ( array( $balances, $targets ) as $source ) {
@@ -411,6 +411,8 @@ class Lager {
 					'unterwegs'  => round( $sums['unterwegs'], 3 ),
 					'gesamt'     => round( $gesamt, 3 ),
 					'soll'       => $soll,
+					'min'        => isset( $mins[ $article_id ][ $color ] ) && (float) $mins[ $article_id ][ $color ] > 0 ? (float) $mins[ $article_id ][ $color ] : null,
+					'nachproduktion' => isset( $demand[ $article_id ][ $color ] ) ? round( (float) $demand[ $article_id ][ $color ], 3 ) : 0.0,
 					'diff'       => null === $soll ? null : round( $gesamt - $soll, 3 ),
 					'reach'      => null === $reach ? null : round( $reach, 1 ),
 					'unplaced'   => self::unplaced( $sums['lager'], $here ),
@@ -746,6 +748,7 @@ class Lager {
 		$color  = isset( $in['color'] ) ? trim( (string) $in['color'] ) : '';
 		$remove = ! empty( $in['remove'] );
 		$qty    = self::parse_qty( isset( $in['target_qty'] ) ? $in['target_qty'] : '' );
+		$min    = isset( $in['min_qty'] ) && '' !== trim( (string) $in['min_qty'] ) ? self::parse_qty( $in['min_qty'] ) : 0.0;
 
 		if ( empty( $ctx['article'] ) ) {
 			$errors[] = __( 'Bitte einen Artikel wählen.', 'lindenweg16' );
@@ -763,6 +766,12 @@ class Lager {
 			} elseif ( $qty > self::MAX_QTY ) {
 				$errors[] = __( 'Diese Sollmenge ist zu groß – vermutlich ein Tippfehler.', 'lindenweg16' );
 			}
+
+			if ( null === $min || $min < 0 ) {
+				$errors[] = __( 'Bitte den Mindestbestand als Zahl eintragen (leer oder 0 = der Sollbestand gilt).', 'lindenweg16' );
+			} elseif ( null !== $qty && $min > $qty ) {
+				$errors[] = __( 'Der Mindestbestand darf nicht über dem Sollbestand liegen.', 'lindenweg16' );
+			}
 		}
 
 		return array(
@@ -770,6 +779,7 @@ class Lager {
 			'data'   => array(
 				'color'  => $color,
 				'qty'    => (float) $qty,
+				'min'    => (float) $min,
 				'remove' => $remove,
 			),
 		);
@@ -1031,8 +1041,15 @@ class Lager {
 		}
 
 		$targets = array();
+		$mins    = array();
 		foreach ( $stock::targets() as $target ) {
 			$targets[ (int) $target['article_id'] ][ (string) $target['color'] ] = (float) $target['target_qty'];
+			$mins[ (int) $target['article_id'] ][ (string) $target['color'] ]    = isset( $target['min_qty'] ) ? (float) $target['min_qty'] : 0.0;
+		}
+
+		$demand = array();
+		foreach ( \Lindenweg16\Modules\Betrieb\SupplyDemand::all() as $line ) {
+			$demand[ (int) $line['article_id'] ][ (string) $line['color'] ] = (float) $line['net'];
 		}
 
 		$usage = array();
@@ -1041,7 +1058,7 @@ class Lager {
 			$usage[ (int) $article_id ] = $stock::consumption( (int) $article_id, 4 );
 		}
 
-		$rows = self::build_rows( $balances, $targets, $located, $articles, $usage, 4 );
+		$rows = self::build_rows( $balances, $targets, $located, $articles, $usage, 4, $mins, $demand );
 
 		foreach ( $rows as $i => $row ) {
 			$rows[ $i ]['color_label'] = \Lindenweg16\Modules\Betrieb\ColorRegistry::label( $row['color'] );
@@ -1632,6 +1649,7 @@ class Lager {
 				'article_id' => $article_id,
 				'color'      => self::text( $request, 'color' ),
 				'target_qty' => self::text( $request, 'target_qty' ),
+				'min_qty'    => self::text( $request, 'min_qty' ),
 				'remove'     => (bool) $request->get_param( 'remove' ),
 			),
 			array(
@@ -1652,7 +1670,7 @@ class Lager {
 			return new WP_REST_Response( array( 'ok' => true, 'message' => __( 'Sollbestand entfernt.', 'lindenweg16' ) ) );
 		}
 
-		\Lindenweg16\Modules\Betrieb\StockRepository::set_target( $article_id, $data['color'], $data['qty'] );
+		\Lindenweg16\Modules\Betrieb\StockRepository::set_target( $article_id, $data['color'], $data['qty'], $data['min'] );
 
 		return new WP_REST_Response( array( 'ok' => true, 'message' => __( 'Sollbestand gespeichert.', 'lindenweg16' ) ) );
 	}

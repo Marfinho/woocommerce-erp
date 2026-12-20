@@ -328,4 +328,62 @@ class BetriebDemandTest extends TestCase {
 
 		$this->assertSame( $sorted, $tiefe );
 	}
+
+	/* ================================================================
+	 * Mengenformel je Farbe (Etappe 0)
+	 * ============================================================== */
+
+	public function test_beispiel_3_auftraege_2_im_regal_soll_5() {
+		$ctx                = $this->ctx( array( 3 => 2 ) );
+		$ctx['stock_color'] = array( 3 => array( 'rot' => 2.0 ) );
+		$plan               = DemandPlanner::plan(
+			array(
+				array( 'article_id' => 3, 'qty' => 3, 'source' => 'bestellung', 'label' => '#1', 'color' => 'rot' ),
+				array( 'article_id' => 3, 'qty' => 5, 'source' => 'sollbestand', 'label' => 'rot', 'color' => 'rot' ),
+			),
+			$ctx
+		);
+		$row = $this->row( $plan, 'ROH-ABST' );
+		$this->assertEquals( 6, $row['brutto'] );
+		$this->assertEquals( 6, $row['net'] );
+		$this->assertEquals( 1, $row['auftragsmenge'] );
+		$this->assertEquals( 5, $row['lagermenge'] );
+	}
+
+	public function test_eingeplantes_deckt_erst_auftraege_dann_lager() {
+		$ctx                = $this->ctx( array( 3 => 2 ), array( 3 => 3 ) );
+		$ctx['stock_color'] = array( 3 => array( 'rot' => 2.0 ) );
+		$plan               = DemandPlanner::plan(
+			array(
+				array( 'article_id' => 3, 'qty' => 3, 'source' => 'bestellung', 'color' => 'rot' ),
+				array( 'article_id' => 3, 'qty' => 5, 'source' => 'sollbestand', 'color' => 'rot' ),
+			),
+			$ctx
+		);
+		$row = $this->row( $plan, 'ROH-ABST' );
+		$this->assertEquals( 3, $row['net'] );
+		$this->assertEquals( 0, $row['auftragsmenge'] );
+		$this->assertEquals( 3, $row['lagermenge'] );
+	}
+
+	public function test_bestand_wird_nicht_doppelt_abgezogen() {
+		// Soll 5, im Regal 2, keine Aufträge: es fehlen 3, nicht 1.
+		$ctx                = $this->ctx( array( 3 => 2 ) );
+		$ctx['stock_color'] = array( 3 => array( 'rot' => 2.0 ) );
+		$plan               = DemandPlanner::plan(
+			array( array( 'article_id' => 3, 'qty' => 5, 'source' => 'sollbestand', 'color' => 'rot' ) ),
+			$ctx
+		);
+		$this->assertEquals( 3, $this->row( $plan, 'ROH-ABST' )['net'] );
+	}
+
+	public function test_bestand_einer_farbe_deckt_andere_farbe_nicht() {
+		$ctx                = $this->ctx( array( 3 => 4 ) );
+		$ctx['stock_color'] = array( 3 => array( 'blau' => 4.0 ) );
+		$plan               = DemandPlanner::plan(
+			array( array( 'article_id' => 3, 'qty' => 4, 'source' => 'bestellung', 'color' => 'rot' ) ),
+			$ctx
+		);
+		$this->assertEquals( 4, $this->row( $plan, 'ROH-ABST' )['net'] );
+	}
 }

@@ -305,3 +305,35 @@ Jede Etappe ist ein eigener PR mit Versionssprung, CHANGELOG und Kapitel in der 
 - Aufräumen: zweiten Pickweg (Hub) und `Inventory/PickListGenerator` stilllegen.
 
 **Später:** zweite Person (die Felder `assigned_to` sind ab Etappe 1 da, die Oberfläche braucht dann nur einen Filter „meine / alle“).
+
+---
+
+## 5. Umsetzungsstand
+
+Stand: Etappe 0–5 umgesetzt, als gestapelte Pull Requests (jeder gegen den Vorgänger). Version 0.150.0, Datenbank 82.
+
+| Etappe | PR | Version | Inhalt |
+|---|---|---|---|
+| 0 | #273 | 0.144.0 | Mengenformel je Farbe, DHL-Sperre gegen Doppelsendung, Arbeitslisten ohne Stichprobe |
+| 1a | #274 | 0.145.0 | Snapshot `lw16_order_lines`, Reservierung mit Vorrang, `OrderFlow`, Übernehmen, Pickliste |
+| 1b | #275 | 0.146.0 | Versand vorbereiten, Abgleich unklarer Labels, „Als versendet markieren“ |
+| 2 | #276 | 0.147.0 | Fehlteile mit Erwartung, Fehlmenge beim Picken, Zuteilung beim Wareneingang (`OrderIntake`), Storno mit Zurücklegen |
+| 3 | #277 | 0.148.0 | Mindestbestand, Bedarfszeile (`SupplyDemand`), Druckstammdaten, automatisch planen (`AutoPlanner`), Arbeitsliste Produktion |
+| 4 | #278 | 0.149.0 | „Platte frei“ als einmalige Freigabe, Farbtrennung, Restbedarf nach Ausschuss, Abnahmeunterlage |
+| 5 | siehe PR der Etappe 5 | 0.150.0 | Zukauf mit Auftragsbezug und Teilwareneingängen, Verspätung als Blockade, Teillieferung, Retoure, ein Pickweg |
+
+### Etappe 5 im Einzelnen
+
+- **E13 Zukauf:** Bestellung merkt die Kundenaufträge (`purchases.order_ids`), Liefertermin pflegbar, Teileingänge als Zeilen (`purchase_receipts`), Auftragsakte zeigt Bestellung, Termin und Teilmengen; überfällige Lieferung ist eine Blockade in der Arbeitsliste.
+- **E5 Teillieferung:** nur als Ausnahme und nur vor dem Kommissionieren (der Lagerabgang entsteht beim Kommissionieren für den ganzen Auftrag; vorher lässt er sich auf das Versendete beschränken). Reservierung und Pickliste rechnen das Versendete heraus; abgeschlossen ist der Auftrag erst mit dem Rest. Rechnung: `AccountingModule` erzeugt sie beim Status „abgeschlossen“, also einmal für den ganzen Auftrag; keine Doppelrechnung.
+- **Retoure:** je Position Prüfung (Lager / Ausschuss) als Fall unter „Reklamationen“ mit Wareneingang über den vorhandenen Weg; die Gutschrift bleibt im Fall.
+- **E14 Aufräumen:** Pickweg des Lager-Hubs legt nur Listen an, wenn der Hub eingeschaltet ist (Standard aus); `Inventory\PickListGenerator` ist stillgelegt (Option/Filter). Nichts gelöscht.
+
+### Offen
+
+- **Teilrechnung je Sendung** (Rechnung pro Teillieferung) ist nicht umgesetzt; wäre eine Änderung der Buchhaltungslogik (GoBD, Rechnungsnummern) und gehört in eine eigene Etappe.
+- **Teillieferung nach dem Kommissionieren** (Ware ist schon gebucht) und für Aufträge mit Montage ist nicht vorgesehen.
+- **Abnahme am realen Artikel** (Etappe 4, `abnahme-produktion.md`) steht aus; ebenso ein Probelauf der Teillieferung, der Retoure und des Teilwareneingangs mit echtem Shop (die Tests decken die reinen Regeln ab, nicht die Datenbank-Buchungen).
+- Etikettendruck bewusst ausgeklammert (`a4`, `PrintQueueService`, Pi-Client unverändert).
+- Alte Hub-Listen und Inventory-Picklisten bleiben als Daten erhalten; Tabellen und Code können nach einer Beobachtungszeit entfernt werden.
+- Zweite Person: Filter „meine / alle“ in der Arbeitsliste (Felder `assigned_to` sind da).

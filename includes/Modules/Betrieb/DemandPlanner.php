@@ -136,10 +136,11 @@ class DemandPlanner {
 		$depth = self::depths( $bom );
 
 		// Bruttobedarf je Artikel sammeln, Herkunft mitführen.
-		$gross   = array();
-		$sources = array();
+		$gross    = array();
+		$sources  = array();
+		$by_color = array();
 
-		$add = static function ( $article_id, $qty, $source, $label ) use ( &$gross, &$sources ) {
+		$add = static function ( $article_id, $qty, $source, $label, $color = '', $min = 0.0 ) use ( &$gross, &$sources, &$by_color ) {
 			$article_id = (int) $article_id;
 			$qty        = (float) $qty;
 
@@ -153,6 +154,23 @@ class DemandPlanner {
 			}
 
 			$gross[ $article_id ] += $qty;
+
+			// Auftrags- und Sollbestandsbedarf je Farbe getrennt führen (Formel
+			// in self::net_split()). Alles andere (Stückliste, Wunschliste)
+			// hat keine Farbe und rechnet gegen den freien Rest.
+			if ( 'bestellung' === $source || 'sollbestand' === $source ) {
+				$key = (string) $color;
+				if ( ! isset( $by_color[ $article_id ][ $key ] ) ) {
+					$by_color[ $article_id ][ $key ] = array( 'order' => 0.0, 'target' => 0.0 );
+				}
+				$by_color[ $article_id ][ $key ]['bestellung' === $source ? 'order' : 'target'] += $qty;
+
+				// Mindestbestand (optional): bei mehreren Angaben gilt die größte.
+				if ( 'sollbestand' === $source && (float) $min > 0 ) {
+					$prev = isset( $by_color[ $article_id ][ $key ]['min'] ) ? (float) $by_color[ $article_id ][ $key ]['min'] : 0.0;
+					$by_color[ $article_id ][ $key ]['min'] = max( $prev, (float) $min );
+				}
+			}
 
 			if ( ! isset( $sources[ $article_id ][ $source ] ) ) {
 				$sources[ $article_id ][ $source ] = array(
@@ -173,7 +191,9 @@ class DemandPlanner {
 				isset( $demand['article_id'] ) ? $demand['article_id'] : 0,
 				isset( $demand['qty'] ) ? $demand['qty'] : 0,
 				isset( $demand['source'] ) ? (string) $demand['source'] : 'bestellung',
-				isset( $demand['label'] ) ? (string) $demand['label'] : ''
+				isset( $demand['label'] ) ? (string) $demand['label'] : '',
+				isset( $demand['color'] ) ? (string) $demand['color'] : '',
+				isset( $demand['min'] ) ? (float) $demand['min'] : 0.0
 			);
 		}
 
@@ -222,7 +242,14 @@ class DemandPlanner {
 
 				$have    = isset( $stock[ $article_id ] ) ? (float) $stock[ $article_id ] : 0.0;
 				$in_work = isset( $planned[ $article_id ] ) ? (float) $planned[ $article_id ] : 0.0;
-				$need    = max( 0.0, $gross[ $article_id ] - $have - $in_work );
+				$split   = self::net_split(
+					isset( $by_color[ $article_id ] ) ? $by_color[ $article_id ] : array(),
+					$gross[ $article_id ],
+					isset( $ctx['stock_color'][ $article_id ] ) ? (array) $ctx['stock_color'][ $article_id ] : null,
+					$have,
+					$in_work
+				);
+				$need    = $split['net'];
 
 				$rows[] = array(
 					'article_id'    => $article_id,
@@ -235,6 +262,10 @@ class DemandPlanner {
 					'stock'         => round( $have, 3 ),
 					'in_work'       => round( $in_work, 3 ),
 					'net'           => round( $need, 3 ),
+					'brutto'        => round( $split['brutto'], 3 ),
+					'auftragsmenge' => round( $split['auftrag_net'], 3 ),
+					'lagermenge'    => round( $split['lager_net'], 3 ),
+					'colors'        => $split['colors'],
 					'sources'       => $sources[ $article_id ],
 				);
 
@@ -325,6 +356,106 @@ class DemandPlanner {
 	}
 
 	/**
+	 * Mengenformel je Artikel und Farbe (Konzept Auftragssteuerung 3.2).
+	 *
+	 * Auftragsbedarf = max(0, Aufträge − physisch)
+	 * frei           = max(0, physisch − Aufträge)
+	 * Lagerbedarf    = max(0, Soll − frei), nur wenn frei < Mindestbestand
+	 *                  oder Auftragsbedarf > 0 (sonst 0)
+	 * Brutto         = Auftragsbedarf + Lagerbedarf
+	 * Netto          = max(0, Brutto − geplant − laufend)
+	 *
+	 * Der Bestand wird genau einmal abgezogen. Farblose Restbedarfe
+	 * (Stückliste, Wunschliste) rechnen gegen den Bestand, der nach Aufträgen
+	 * und Sollbestand übrig bleibt. Eingeplantes deckt zuerst den
+	 * Auftragsbedarf, dann den Lagerbedarf.
+	 *
+	 * Fehlt der Mindestbestand (oder ist er 0), gilt er als gleich dem
+	 * Sollbestand – dann wird wie bisher bei jeder Lücke aufgefüllt.
+	 *
+	 * @param array      $colors      Farbe => {order, target, min?} (Sollbestand voll, nicht Lücke;
+	 *                                min = Mindestbestand, optional).
+	 * @param float      $gross       Summe aller Bedarfe des Artikels.
+	 * @param array|null $stock_color Farbe => physischer Bestand; null = nur Gesamtbestand.
+	 * @param float      $have        Gesamtbestand.
+	 * @param float      $in_work     Bereits Eingeplantes.
+	 * @return array {brutto, net, auftrag_net, lager_net, colors}
+	 */
+	public static function net_split( array $colors, $gross, $stock_color, $have, $in_work ) {
+		if ( null === $stock_color ) {
+			$sum = array( 'order' => 0.0, 'target' => 0.0, 'min' => 0.0 );
+			foreach ( $colors as $c ) {
+				$sum['order']  += $c['order'];
+				$sum['target'] += $c['target'];
+				$sum['min']    += self::min_of( $c );
+			}
+			$colors      = $colors ? array( '' => $sum ) : array();
+			$stock_color = array( '' => (float) $have );
+		}
+
+		$demanded = 0.0;
+		$auftrag  = 0.0;
+		$lager    = 0.0;
+		$free     = 0.0;
+		$detail   = array();
+
+		foreach ( $colors as $color => $c ) {
+			$s = isset( $stock_color[ $color ] ) ? max( 0.0, (float) $stock_color[ $color ] ) : 0.0;
+			$a    = max( 0.0, $c['order'] - $s );
+			$frei = max( 0.0, $s - $c['order'] );
+			$l    = ( $frei < self::min_of( $c ) || $a > 0 ) ? max( 0.0, $c['target'] - $frei ) : 0.0;
+
+			$auftrag  += $a;
+			$lager    += $l;
+			$demanded += $c['order'] + $c['target'];
+			$free     += max( 0.0, $s - $c['order'] - $c['target'] );
+
+			$detail[ (string) $color ] = array(
+				'stock'   => round( $s, 3 ),
+				'auftrag' => round( $a, 3 ),
+				'lager'   => round( $l, 3 ),
+			);
+		}
+
+		// Farben ohne eigenen Bedarf liefern freien Bestand für Farblose.
+		foreach ( $stock_color as $color => $s ) {
+			if ( ! isset( $colors[ $color ] ) ) {
+				$free += max( 0.0, (float) $s );
+			}
+		}
+
+		$other_need = max( 0.0, ( $gross - $demanded ) - $free );
+		$brutto     = $auftrag + $lager + $other_need;
+
+		$rest      = max( 0.0, (float) $in_work );
+		$auftrag_n = max( 0.0, $auftrag - $rest );
+		$rest      = max( 0.0, $rest - $auftrag );
+		$lager_n   = max( 0.0, $lager - $rest );
+		$rest      = max( 0.0, $rest - $lager );
+		$other_n   = max( 0.0, $other_need - $rest );
+
+		return array(
+			'brutto'      => $brutto,
+			'net'         => $auftrag_n + $lager_n + $other_n,
+			'auftrag_net' => $auftrag_n,
+			'lager_net'   => $lager_n,
+			'colors'      => $detail,
+		);
+	}
+
+	/**
+	 * Wirksamer Mindestbestand einer Farbe: fehlt er oder ist er 0, gilt der
+	 * Sollbestand.
+	 *
+	 * @param array $c Farbe {order, target, min?}.
+	 * @return float
+	 */
+	protected static function min_of( array $c ) {
+		$min = isset( $c['min'] ) ? (float) $c['min'] : 0.0;
+		return $min > 0 ? $min : (float) $c['target'];
+	}
+
+	/**
 	 * Welche Handlung folgt aus dem Beschaffungsweg?
 	 *
 	 * @param string $sourcing Beschaffungsweg.
@@ -393,22 +524,24 @@ class DemandPlanner {
 				'qty'        => (float) $line['qty'],
 				'source'     => 'bestellung',
 				'label'      => '#' . (int) $line['wc_order_id'],
+				'color'      => isset( $line['color'] ) ? (string) $line['color'] : '',
 			);
 		}
 
 		// 2. Unterdeckung gegenüber dem Sollbestand.
 		$balances = StockRepository::balances();
 
+		// Der volle Sollbestand geht als Bedarf hinein; der physische Bestand
+		// wird erst in plan()/net_split() abgezogen, und zwar genau einmal.
 		foreach ( StockRepository::targets() as $target ) {
-			$have = StockLedger::pick( $balances, (int) $target['article_id'], (string) $target['color'] );
-			$gap  = (float) $target['target_qty'] - $have['lager'];
-
-			if ( $gap > 0 && $noch_aktiv( $target['article_id'] ) && ! isset( $skip[ (int) $target['article_id'] ] ) ) {
+			if ( (float) $target['target_qty'] > 0 && $noch_aktiv( $target['article_id'] ) && ! isset( $skip[ (int) $target['article_id'] ] ) ) {
 				$demands[] = array(
 					'article_id' => (int) $target['article_id'],
-					'qty'        => $gap,
+					'qty'        => (float) $target['target_qty'],
 					'source'     => 'sollbestand',
 					'label'      => (string) $target['color'],
+					'color'      => (string) $target['color'],
+					'min'        => isset( $target['min_qty'] ) ? (float) $target['min_qty'] : 0.0,
 				);
 			}
 		}
@@ -539,11 +672,14 @@ class DemandPlanner {
 	public static function context() {
 		$balances = StockRepository::balances();
 
-		$stock = array();
+		$stock       = array();
+		$stock_color = array();
 		foreach ( $balances as $article_id => $colors ) {
 			$sum = 0.0;
-			foreach ( $colors as $locations ) {
-				$sum += isset( $locations['lager'] ) ? (float) $locations['lager'] : 0.0;
+			foreach ( $colors as $color => $locations ) {
+				$qty = isset( $locations['lager'] ) ? (float) $locations['lager'] : 0.0;
+				$sum += $qty;
+				$stock_color[ (int) $article_id ][ (string) $color ] = $qty;
 			}
 			$stock[ (int) $article_id ] = $sum;
 		}
@@ -559,6 +695,7 @@ class DemandPlanner {
 			'articles'        => ArticleRepository::all_by_id(),
 			'bom'             => BomRepository::all_by_parent(),
 			'stock'           => $stock,
+			'stock_color'     => $stock_color,
 			'planned'         => self::in_work(),
 			'components'      => $components,
 			'component_stock' => $component_stock,

@@ -413,6 +413,62 @@ sb('vers-label', 'Label erzeugen und „Versendet“',
    erp('Schließt ab', 'Bestellung fertig · Lagerabgang · Rechnung'),
    hinweis='Falsches Label? Solange nicht abgeholt: Stornieren.')
 
+sb('vers-auftragsablauf', 'Ein Auftrag, ein Zustand: vom Eingang bis zur Übernahme',
+   erp('Eingang', 'Zeilen werden eingefroren, Ware nach Vorrang reserviert'),
+   warn('Wartet auf Teile oder Zahlung', 'Fehlteile stehen als Blockade in der Arbeitsliste'),
+   du('Übernehmen', 'ab jetzt ist der Auftrag deiner'),
+   du('Picken und scannen', 'Pickliste: Soll · gepickt · Rest'),
+   du('Montage/Prüfung bestätigen', 'nur bei Artikeln mit Merkmal und bei Konfigurator-Haken'),
+   erp('Versandbereit', 'weiter mit „Versand vorbereiten“'),
+   hinweis='Kein Picken vor Vollständigkeit: erst wenn alles reserviert ist, wird der Auftrag pickbereit.')
+
+sb('prod-nachproduktion', 'Nachproduktion: vom Bedarf zur automatischen Platte',
+   erp('Bestand oder Auftrag ändert sich', 'Neuberechnung am Ende der Anfrage und stündlich'),
+   erp('Bedarfszeile je Artikel und Farbe', 'Auftragsmenge + Lagermenge = brutto; geplante und laufende Platten gehen ab = netto'),
+   erp('Platte anordnen und slicen', 'nur bei netto > 0, Teile dynamisch auf der Platte angeordnet'),
+   warn('Druckstammdaten fehlen?', 'Blockade in der Arbeitsliste „Produktion“: Datei, Material, Profil, Drucker ergänzen'),
+   erp('Priorität „gibt Kunden frei“ vor „füllt auf“', 'Auftragsplatten kommen in der Warteschlange zuerst'),
+   du('Platte frei melden und drucken', 'wie bisher am Drucker'),
+   hinweis='Zweimal rechnen plant nichts doppelt: was schon geplant ist oder läuft, wird abgezogen.')
+
+sb('prod-plattenfreigabe', 'Plattenfreigabe und Einbuchung',
+   du('Platte frei melden', 'nach dem Abräumen; ein zweiter Klick ändert nichts'),
+   erp('Freigabe anlegen', 'eine Freigabe je Drucker, noch unverbraucht'),
+   ext('Bridge holt den Job', 'der Claim verbraucht die Freigabe, ohne Freigabe kein Job'),
+   ext('Drucker druckt', 'Restzeit steht in der Arbeitsliste „Produktion“'),
+   warn('Fehlgeschlagen oder unklar?', 'Restbedarf wird neu gerechnet; unklar sperrt den Drucker bis „klären“'),
+   du('Abräumen: Gut und Ausschuss melden', 'je Plattenposition; nur Gutteile buchen den Zugang'),
+   erp('Zuteilung', 'wartende Aufträge nach Vorrang, Rest ins Lager; vollständige Aufträge werden pickbereit'),
+   hinweis='Eine Freigabe erlaubt genau einen Druck. Nach Abbruch vor dem Druckstart braucht es eine neue.')
+
+
+sb('vers-fehlteile', 'Fehlteile und Fehlmengen: der Auftrag wartet, dann wird er von selbst pickbereit',
+   warn('Wartet auf Teile', 'Blockade zeigt Teil, Menge und erwartete Verfügbarkeit'),
+   erp('Ware trifft ein', 'Druck gezählt · Montage fertig · Lieferung gebucht'),
+   erp('Zuteilung nach Vorrang', 'vorgezogen, bezahlt, dann nach Eingang; der Rest bleibt im Lager'),
+   erp('Pickbereit', 'die Pickliste ist sofort da'),
+   du('Picken – findest du weniger?', 'Ist je Zeile eintragen, „Fehlmenge melden“'),
+   erp('Bestand korrigiert, neu verteilt', 'zurück auf pickbereit oder wartet auf Teile; Restbedarf an Planung und Einkauf'),
+   hinweis='Storno vor dem Picken gibt die Ware frei; nach dem Picken bleibt die Aufgabe „Zurücklegen“.')
+
+sb('vers-zukauf-ausnahmen', 'Zukauf, Teillieferung und Retoure: die drei Ausnahmen am Auftrag',
+   warn('Zukauf fehlt', 'Karte im Einkauf „für Auftrag …“; Liefertermin pflegen'),
+   erp('Teileingang gebucht', 'jeder Eingang geht über die Zuteilung; Restmenge bleibt offen'),
+   warn('Termin überschritten, nichts da', 'Blockade in der Arbeitsliste'),
+   du('Teilweise versenden (Ausnahme)', 'Positionen und Mengen wählen, Gewicht, weiteres Label'),
+   erp('Lagerabgang nur fürs Versendete', 'der Rest bleibt reserviert; abgeschlossen erst, wenn alles raus ist'),
+   du('Retoure: je Position prüfen', 'einwandfrei zurück ins Lager oder Ausschuss; Gutschrift im Fall'),
+   hinweis='Die Rechnung entsteht einmal beim Abschluss des ganzen Auftrags – eine Teillieferung löst keine aus.')
+
+sb('vers-versand-vorbereiten', 'Versand vorbereiten, abgleichen und als versendet markieren',
+   du('Versand vorbereiten', 'Versandart, Karton, Gewicht sind vorbelegt und änderbar'),
+   erp('Label erzeugen und ablegen', 'gesichert gegen Doppelklick'),
+   warn('Label-Fehler oder unklar', 'Fehler: Daten korrigieren · unklar: mit DHL abgleichen'),
+   du('Etikett kleben', 'der Auftrag wartet auf Übergabe'),
+   du('Als versendet markieren', 'Person und Zeitpunkt werden festgehalten'),
+   erp('Schließt ab', 'Lagerabgang · Rechnung · Tracking-Mail'),
+   hinweis='Ein Label allein schließt nichts ab: erst „Als versendet markieren“.')
+
 sb('vers-versandmonitor', 'Versandmonitor: was ist mit den Paketen?',
    erp('Label erzeugt', 'steht in der Liste „Erzeugte Labels“'),
    ext('DHL', 'Sendungsverfolgung'),

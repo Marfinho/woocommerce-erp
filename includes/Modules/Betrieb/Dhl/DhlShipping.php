@@ -110,32 +110,41 @@ class DhlShipping {
 	public static function weight_g( $order ) {
 		$gramm = 0.0;
 
-		foreach ( $order->get_items() as $item ) {
-			$menge      = (float) $item->get_quantity();
-			$product_id = (int) $item->get_product_id();
-			$einzeln    = 0.0;
+		// Gewogenes Bauteilgewicht je Zeile des Snapshots; fehlt es bei einer
+		// Position, zählt das Shop-Gewicht dieser Position.
+		$lines   = \Lindenweg16\Modules\Betrieb\OrderLineRepository::lines_for_order( $order );
+		$by_item = array();
 
-			$article_id = \Lindenweg16\Modules\Betrieb\OrderLines::article_for_item( $item );
+		foreach ( $lines as $line ) {
+			$weight = 0.0;
+			$article = ArticleRepository::find( (int) $line['article_id'] );
 
-			if ( $article_id ) {
-				$article = ArticleRepository::find( $article_id );
-
-				if ( $article && ! empty( $article['weight_g'] ) ) {
-					$einzeln = (float) $article['weight_g'];
-				}
+			if ( $article && ! empty( $article['weight_g'] ) ) {
+				$weight = (float) $article['weight_g'];
 			}
 
-			if ( $einzeln <= 0 && function_exists( 'wc_get_product' ) ) {
-				$product = wc_get_product( $product_id );
+			$by_item[ (int) $line['item_id'] ][] = $weight * (float) $line['qty'];
+		}
+
+		foreach ( $order->get_items() as $item_id => $item ) {
+			$parts  = $by_item[ (int) $item_id ] ?? array();
+			$summe  = array_sum( $parts );
+			$einzeln = 0.0;
+
+			if ( $parts && $summe > 0 && ! in_array( 0.0, $parts, true ) ) {
+				$gramm += $summe;
+				continue;
+			}
+
+			if ( function_exists( 'wc_get_product' ) ) {
+				$product = wc_get_product( (int) $item->get_product_id() );
 
 				if ( $product && $product->get_weight() ) {
-					// WooCommerce führt das Gewicht in der Shop-Einheit;
-					// gerechnet wird hier in Gramm.
 					$einzeln = self::to_grams( (float) $product->get_weight() );
 				}
 			}
 
-			$gramm += $einzeln * $menge;
+			$gramm += $einzeln > 0 ? $einzeln * (float) $item->get_quantity() : $summe;
 		}
 
 		return $gramm + (float) Settings::get( 'dhl_versand_verpackung_g', 150 );
@@ -215,13 +224,14 @@ class DhlShipping {
 					$product,
 					$zugang['teilnahme']
 				),
-				'refNo'         => (string) $order->get_order_number(),
+				'refNo'         => ! empty( $wunsch['ref_no'] ) ? (string) $wunsch['ref_no'] : (string) $order->get_order_number(),
 				'shipper'       => self::shipper(),
 				'consignee'     => $consignee,
 				'weight_g'      => $gewicht,
 				'email'         => $order->get_billing_email(),
 				'notify'        => 1 === (int) Settings::get( 'dhl_versand_vorabmeldung', 1 ),
 				'bulky'         => ! empty( $wunsch['bulky'] ),
+				'dim'           => isset( $wunsch['dim'] ) ? $wunsch['dim'] : null,
 			)
 		);
 	}
@@ -282,9 +292,26 @@ class DhlShipping {
 			return self::fehler( sprintf( __( 'So kann kein Label entstehen – es fehlt: %s.', 'lindenweg16' ), implode( '; ', $fehlt ) ) );
 		}
 
-		$antwort = DhlClient::create( $auftrag );
+		// Sperre vor dem Aufruf: Zeile „angefragt“ mit eindeutigem Schlüssel
+		// (Auftrag-Paketnummer), der zugleich die DHL-Referenz ist.
+		$lauf = DhlIdempotenz::run(
+			new DhlLabelStore(),
+			(int) $order_id,
+			static function ( $key ) use ( $order, $wunsch, &$auftrag ) {
+				$wunsch['ref_no'] = $key;
+				$auftrag          = self::order_request( $order, $wunsch );
 
-		if ( ! $antwort['ok'] ) {
+				return DhlClient::create( $auftrag );
+			}
+		);
+
+		if ( DhlIdempotenz::GESPERRT === $lauf['status'] || DhlIdempotenz::UNKLAR === $lauf['status'] ) {
+			return self::fehler( $lauf['message'], $lauf['status'] );
+		}
+
+		$antwort = $lauf['antwort'];
+
+		if ( DhlIdempotenz::FEHLER === $lauf['status'] ) {
 			return self::fehler(
 				$antwort['messages']
 					? implode( ' ', $antwort['messages'] )
@@ -295,7 +322,11 @@ class DhlShipping {
 		$datei = self::store_pdf( $order_id, $antwort );
 
 		if ( '' === $datei ) {
-			return self::fehler( __( 'Das Label kam an, ließ sich aber nicht ablegen. Prüfe die Schreibrechte im Dokumentenverzeichnis.', 'lindenweg16' ) );
+			// Die Sendung ist gebucht, die Datei fehlt: nicht freigeben, sonst
+			// entstünde beim nächsten Klick ein zweites, bezahltes Label.
+			( new DhlLabelStore() )->unklar( $lauf['id'], 'Label gebucht (' . $antwort['shipment_no'] . '), Ablage fehlgeschlagen' );
+
+			return self::fehler( __( 'Das Label kam an, ließ sich aber nicht ablegen. Prüfe die Schreibrechte im Dokumentenverzeichnis. Die Sendung ist bei der DHL gebucht; der Auftrag bleibt gesperrt, bis abgeglichen ist.', 'lindenweg16' ), 'unklar' );
 		}
 
 		$shipment = $auftrag['shipments'][0];
@@ -304,7 +335,8 @@ class DhlShipping {
 		$land    = $order->get_shipping_country() ? $order->get_shipping_country() : $order->get_billing_country();
 		$porto   = DhlCost::estimate( DhlCost::config(), (string) $shipment['product'], (string) $land, (float) $shipment['details']['weight']['value'], ! empty( $wunsch['bulky'] ), current_time( 'Y-m-d' ) );
 
-		$label_id = DhlLabelRepository::create(
+		$label_id = DhlLabelRepository::complete(
+			$lauf['id'],
 			array(
 				'order_id'       => (int) $order_id,
 				'shipment_no'    => $antwort['shipment_no'],
@@ -337,12 +369,34 @@ class DhlShipping {
 
 		return array(
 			'ok'          => true,
+			'status'      => 'erzeugt',
 			'shipment_no' => $antwort['shipment_no'],
 			'message'     => sprintf(
 				/* translators: %s: Sendungsnummer. */
 				__( 'Label erzeugt. Sendungsnummer %s – die Sendungsverfolgung kennt sie bereits.', 'lindenweg16' ),
 				$antwort['shipment_no']
 			),
+		);
+	}
+
+	/**
+	 * Unklaren Versuch freigeben (neues Label wieder möglich).
+	 *
+	 * Gilt nur nach dem Abgleich: Die DHL kennt zur Referenz keine Sendung.
+	 *
+	 * @param int $label_id Zeile im Zustand angefragt/unklar.
+	 * @return array {ok, message}
+	 */
+	public static function release_unclear( $label_id ) {
+		if ( ! DhlLabelRepository::release_unclear( (int) $label_id ) ) {
+			return self::fehler( __( 'Kein offener Versuch zum Freigeben.', 'lindenweg16' ) );
+		}
+
+		AuditLog::record( 'dhl_versuch_freigegeben', 'dhl_label', (int) $label_id, array() );
+
+		return array(
+			'ok'      => true,
+			'message' => __( 'Versuch freigegeben. Ein neues Label ist wieder möglich.', 'lindenweg16' ),
 		);
 	}
 
@@ -566,9 +620,10 @@ class DhlShipping {
 	 * @param string $message Meldung.
 	 * @return array
 	 */
-	protected static function fehler( $message ) {
+	protected static function fehler( $message, $status = 'fehler' ) {
 		return array(
 			'ok'          => false,
+			'status'      => $status,
 			'shipment_no' => '',
 			'message'     => $message,
 		);

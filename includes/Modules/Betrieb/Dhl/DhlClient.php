@@ -357,6 +357,42 @@ class DhlClient {
 	}
 
 	/**
+	 * Sendung zu einer Referenz suchen (Abgleich eines unklaren Versuchs).
+	 *
+	 * Ruft GET /orders mit `refNo`. Ob die Schnittstelle der Umgebung diesen
+	 * Filter kennt, ist nur gegen die Sandbox prüfbar; bei jeder Antwort, die
+	 * nicht eindeutig ist, bleibt es bei „unbekannt“ und dem manuellen Weg.
+	 *
+	 * @param string $ref     Referenz (ref_key der Label-Zeile).
+	 * @param string $profile Abrechnungsprofil.
+	 * @return array {status: gefunden|keine|unbekannt, shipment_no, messages}
+	 */
+	public static function find_by_reference( $ref, $profile ) {
+		$url = add_query_arg(
+			array(
+				'profile' => rawurlencode( (string) $profile ),
+				'refNo'   => rawurlencode( DhlRequest::reference( $ref ) ),
+			),
+			self::base() . '/orders'
+		);
+
+		$lauf = self::mit_anmeldung(
+			static function ( $token ) use ( $url ) {
+				return wp_remote_get( $url, array( 'timeout' => 30, 'headers' => self::headers( $token ) ) );
+			}
+		);
+
+		if ( null === $lauf['antwort'] || is_wp_error( $lauf['antwort'] ) ) {
+			return array( 'status' => 'unbekannt', 'shipment_no' => '', 'messages' => null === $lauf['antwort'] ? $lauf['messages'] : array( $lauf['antwort']->get_error_message() ) );
+		}
+
+		return DhlResponse::lookup(
+			wp_remote_retrieve_body( $lauf['antwort'] ),
+			(int) wp_remote_retrieve_response_code( $lauf['antwort'] )
+		);
+	}
+
+	/**
 	 * Nur die Anmeldung prüfen, ohne etwas zu frankieren.
 	 *
 	 * Das Erste, was man wissen will, wenn ein Label nicht entsteht: Liegt

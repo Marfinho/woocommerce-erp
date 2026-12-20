@@ -236,6 +236,7 @@ class Purchase {
 				'shipping_net'   => isset( $input['shipping_net'] ) ? (float) str_replace( ',', '.', (string) $input['shipping_net'] ) : 0.0,
 				'supplier'       => isset( $input['supplier'] ) ? (string) $input['supplier'] : '',
 				'order_ref'      => isset( $input['order_ref'] ) ? (string) $input['order_ref'] : '',
+				'order_ids'      => \Lindenweg16\Erp\PurchaseTrail::join( isset( $input['order_ids'] ) ? $input['order_ids'] : null ),
 				'ordered_on'     => $ordered_on,
 				'expected_on'    => '' === $expected ? null : $expected,
 				'note'           => isset( $input['note'] ) ? (string) $input['note'] : '',

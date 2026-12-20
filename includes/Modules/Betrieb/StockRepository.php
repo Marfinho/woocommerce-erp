@@ -127,7 +127,7 @@ class StockRepository {
 		BetriebAudit::record( 'create', 'stock_movements', $id, null, $row, isset( $data['void_reason'] ) ? $data['void_reason'] : '' );
 
 		// Der Shop zieht nach (siehe WooStockSync).
-		do_action( 'lw16_betrieb_stock_booked', (int) $row['article_id'], $row['color'] );
+		do_action( 'lw16_betrieb_stock_booked', (int) $row['article_id'], $row['color'], (float) $row['qty'], (string) $row['location'] );
 
 		self::maybe_announce_replenished( (int) $row['article_id'], (float) $row['qty'] );
 
@@ -635,9 +635,10 @@ class StockRepository {
 	 * @param int    $article_id Artikel.
 	 * @param string $color      Farbe.
 	 * @param float  $qty        Sollmenge.
+	 * @param float|null $min    Mindestbestand (0 = nicht gesetzt, dann gilt der Sollbestand); null lässt den Wert unverändert.
 	 * @return bool
 	 */
-	public static function set_target( $article_id, $color, $qty ) {
+	public static function set_target( $article_id, $color, $qty, $min = null ) {
 		global $wpdb;
 
 		$table = self::targets_table();
@@ -657,6 +658,10 @@ class StockRepository {
 			'color'      => $color,
 			'target_qty' => (float) $qty,
 		);
+
+		if ( null !== $min ) {
+			$data['min_qty'] = min( max( 0.0, (float) $min ), (float) $qty );
+		}
 
 		if ( $existing ) {
 			$data['updated_at'] = current_time( 'mysql', true );
