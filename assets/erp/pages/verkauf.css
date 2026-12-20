@@ -83,3 +83,4 @@
 .vm-kpis .tile { padding: 10px 12px; }
 .vm-kpis .tile .val { font-size: 20px; }
 .vm-kpis .tile.warn { border-color: var(--warning); }
+.vk-split-detail .back { display: none; }

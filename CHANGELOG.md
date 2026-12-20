@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.159.0] – 2026-12-20
+
+### Neu
+- **Zweispalten-Ansicht für weitere Listen:** Listen, deren Zeilen auf einen Händler, eine Shop-Bestellung, eine Kampagne oder eine Montage verweisen (z. B. Mahnwesen, Nachkauf, Reklamationen), zeigen ab 1000 px Breite links die Liste und rechts sofort das Detail. J/K wählt, ein Klick öffnet rechts. Schmale Bildschirme bleiben unverändert.
+
 ## [0.158.0] – 2026-12-20
 
 ### Neu

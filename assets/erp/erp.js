@@ -4475,6 +4475,62 @@
 		return bar;
 	}
 
+	/*
+	 * Automatische Zweispalten-Ansicht für Listen, deren Zeilen auf eine eigene Adresse mit Detailseite
+	 * zeigen (#/kontakt/<id>, #/shop/<id>, #/kampagne/<id>, #/montage/<id>): ab 1000 px Breite steht die
+	 * Liste links und die Detailseite rechts, statt die Seite zu verlassen. J/K und Enter wirken wie
+	 * sonst (Zeile wählen, öffnen). Eigene Zweispalten-Ansichten der Seiten (.vk-split) bleiben unberührt.
+	 */
+	var SPLIT_ROUTES = { kontakt: 1, shop: 1, kampagne: 1, montage: 1 };
+	var splitMq = window.matchMedia('(min-width: 1000px)');
+	var HREF = /^#\/([a-z-]+)\/([^/]+)(?:\/([^/]*))?\/?$/;
+
+	// Die Seite der Detail-Adresse in den rechten Bereich zeichnen: Kopf und Bereichswahl gehören der Liste.
+	function paneUi(pane) {
+		var u = Object.create(UI);
+		u.view = function () { return pane; };
+		u.section = function () {};
+		u.setHead = function () {};
+		u.pageHead = function () { pageHead.apply(null, arguments); pane.appendChild(el.view.lastChild); };
+		return u;
+	}
+
+	function autoSplit() {
+		if (!splitMq.matches || !el.view) { return; }
+		Array.prototype.forEach.call(el.view.querySelectorAll('.rows'), function (rows) {
+			if (rows.dataset.split || rows.closest('.card, details, .vk-split, dialog')) { return; }
+			var first = rows.querySelector(':scope > a.row-card[href^="#/"]');
+			var m = first && HREF.exec(first.getAttribute('href'));
+			if (!m || !SPLIT_ROUTES[m[1]] || !UI.routes[m[1]]) { return; }
+
+			rows.dataset.split = '1';
+			var wrap = h('div', { class: 'vk-split' });
+			var list = h('div', { class: 'vk-split-list' });
+			var pane = h('div', { class: 'vk-split-detail' });
+			rows.parentNode.insertBefore(wrap, rows);
+			list.appendChild(rows);
+			wrap.appendChild(list);
+			wrap.appendChild(pane);
+
+			function open(a) {
+				var mm = HREF.exec(a.getAttribute('href'));
+				if (!mm || !UI.routes[mm[1]]) { return; }
+				Array.prototype.forEach.call(rows.children, function (n) { n.classList.toggle('kb-sel', n === a); });
+				pane.textContent = '';
+				UI.routes[mm[1]]({ name: mm[1], id: mm[2], sub: mm[3] || '' }, paneUi(pane));
+			}
+
+			rows.addEventListener('click', function (e) {
+				var a = e.target.closest('a.row-card');
+				if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) { return; }
+				e.preventDefault();
+				open(a);
+			});
+			rows.addEventListener('kbsel', function (e) { var a = e.target.closest('a.row-card'); if (a) { open(a); } });
+			open(first);
+		});
+	}
+
 	var gWait = 0;
 	var gHint = null;
 	var lastGlobalKey = 0;
@@ -4589,6 +4645,7 @@
 	api('bootstrap', { cache: true }).then(function (boot) {
 		S.boot = boot;
 		buildShell();
+		new MutationObserver(function () { setTimeout(autoSplit, 0); }).observe(el.view, { childList: true, subtree: true });
 		mailBadge();
 		clockSync();
 		poll(function () { mailBadge(); clockSync(); }, 120000);
