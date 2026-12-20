@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.165.2] – 2026-12-20
+
+### Behoben
+- **Versandmonitor: Link „Sendung aktualisieren“:** Der Link nutzte `wp_nonce_url` und lieferte „&#038;“ in der Adresse. Er baut die Adresse jetzt ohne diese Kodierung. Der Test `ErpDownloadLinkTest` ist wieder grün.
+
 ## [0.165.0] – 2026-12-20
 
 ### Neu
