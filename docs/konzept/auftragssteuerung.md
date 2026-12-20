@@ -320,7 +320,12 @@ Stand: Etappe 0–5 umgesetzt, als gestapelte Pull Requests (jeder gegen den Vor
 | 2 | #276 | 0.147.0 | Fehlteile mit Erwartung, Fehlmenge beim Picken, Zuteilung beim Wareneingang (`OrderIntake`), Storno mit Zurücklegen |
 | 3 | #277 | 0.148.0 | Mindestbestand, Bedarfszeile (`SupplyDemand`), Druckstammdaten, automatisch planen (`AutoPlanner`), Arbeitsliste Produktion |
 | 4 | #278 | 0.149.0 | „Platte frei“ als einmalige Freigabe, Farbtrennung, Restbedarf nach Ausschuss, Abnahmeunterlage |
-| 5 | siehe PR der Etappe 5 | 0.150.0 | Zukauf mit Auftragsbezug und Teilwareneingängen, Verspätung als Blockade, Teillieferung, Retoure, ein Pickweg |
+| 5 | #279 | 0.150.0 | Zukauf mit Auftragsbezug und Teilwareneingängen, Verspätung als Blockade, Teillieferung, Retoure, ein Pickweg |
+
+### Vom Nutzer bestätigt (20.12.2026)
+
+- „Überfällig“ heißt: Eingang älter als 3 Tage (Filter `lw16_erp_versand_frist_tage`).
+- Vorrang E6 wirkt nur auf freie Ware. Was einem Auftrag zugesagt ist, bleibt dort, auch wenn später ein bezahlter Auftrag dieselbe Ware braucht.
 
 ### Etappe 5 im Einzelnen
 
