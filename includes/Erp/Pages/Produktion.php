@@ -1314,7 +1314,7 @@ class Produktion {
 				'remaining'   => $online && null !== $printer->remaining_minutes ? (int) $printer->remaining_minutes : null,
 				'nozzle_temp' => $online && null !== $printer->nozzle_temp ? (float) $printer->nozzle_temp : null,
 				'bed_temp'    => $online && null !== $printer->bed_temp ? (float) $printer->bed_temp : null,
-				'last_error'  => (string) $printer->last_error,
+				'last_error'  => \Lindenweg16\Modules\Betrieb\Bambu\BambuFehlertexte::anzeige( (string) $printer->last_error ),
 				'model'       => (string) $printer->printer_model,
 				'queued'      => BambuJobRepository::count_queued( $printer->printer_id ),
 				'bed_clear'   => BambuPrinterRepository::bed_is_clear( $printer ),

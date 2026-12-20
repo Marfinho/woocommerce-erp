@@ -141,7 +141,7 @@ class Screens {
 				'nozzle'    => $online && null !== $printer->nozzle_temp ? (float) $printer->nozzle_temp : null,
 				'bed'       => $online && null !== $printer->bed_temp ? (float) $printer->bed_temp : null,
 				'trays'     => $online ? self::ams_trays( BambuPrinterRepository::ams_units( $printer ) ) : array(),
-				'error'     => (string) $printer->last_error,
+				'error'     => \Lindenweg16\Modules\Betrieb\Bambu\BambuFehlertexte::anzeige( (string) $printer->last_error ),
 				'queue'     => (int) BambuJobRepository::count_queued( $printer->printer_id ),
 				'seen'      => $printer->last_seen_at ? strtotime( $printer->last_seen_at . ' UTC' ) : 0,
 				'snapshot'  => $snapshot,

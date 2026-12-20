@@ -480,7 +480,21 @@ class BambuPrinterRepository {
 			}
 		}
 
+		$alter_fehler = array_key_exists( 'last_error', $update ) ? (string) $wpdb->get_var( $wpdb->prepare( 'SELECT last_error FROM ' . self::table() . ' WHERE id = %d', (int) $id ) ) : ''; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
 		$wpdb->update( self::table(), $update, array( 'id' => (int) $id ) );
+
+		// Neuer Fehler am Drucker: einmal melden (nicht bei jedem Heartbeat).
+		if ( ! empty( $update['last_error'] ) && $update['last_error'] !== $alter_fehler && class_exists( '\\Lindenweg16\\Erp\\Push' ) ) {
+			$drucker = self::find( $id );
+			\Lindenweg16\Erp\Push::notify(
+				'drucker_fehler',
+				/* translators: %s: Drucker */
+				sprintf( __( 'Fehler am Drucker %s', 'lindenweg16' ), $drucker && ! empty( $drucker->name ) ? $drucker->name : '' ),
+				BambuFehlertexte::anzeige( $update['last_error'] ),
+				'#/seite/druckfarm'
+			);
+		}
 
 		// Das von der Bridge gemeldete Modell (aus der Seriennummer
 		// abgeleitet) füllt nur ein leeres Feld: Ein von Hand eingetragenes
