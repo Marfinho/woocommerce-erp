@@ -274,6 +274,20 @@ class Installer {
 			update_option( 'lw16_flush_rewrite', 1 );
 		}
 
+		// „Platte frei“ als Freigabe (seit DB 81): Drucker, die beim Update schon als
+		// frei markiert waren, bekommen ihre eine Freigabe nachgereicht.
+		if ( '1' !== (string) get_option( 'lw16_bed_release_nachgezogen', '' ) ) {
+			try {
+				$n = \Lindenweg16\Modules\Betrieb\Bambu\BedReleaseRepository::backfill_from_display();
+				update_option( 'lw16_bed_release_nachgezogen', '1' );
+				if ( $n > 0 ) {
+					\Lindenweg16\Core\Log::normal( 'produktion', sprintf( '„Platte frei“ für %d Drucker nach dem Update nachgereicht.', $n ) );
+				}
+			} catch ( \Throwable $e ) {
+				\Lindenweg16\Core\Log::error( 'produktion', '„Platte frei“ nach dem Update nicht nachgereicht: ' . $e->getMessage() );
+			}
+		}
+
 		// Altaufträge aus der JSON-Zeit: Reservierung einmal sauber nachrechnen, sonst
 		// stünden teil- oder unreservierte Altaufträge fälschlich auf „pickbereit“.
 		// Erst wenn WooCommerce seine Bestelltypen angemeldet hat (init): maybe_upgrade()

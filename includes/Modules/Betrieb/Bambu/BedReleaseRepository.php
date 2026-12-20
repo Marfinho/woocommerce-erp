@@ -147,6 +147,30 @@ class BedReleaseRepository {
 	}
 
 	/**
+	 * Altbestand nach dem Update auf die Freigaben (DB 81): Ein Drucker, der
+	 * schon vorher als „Platte frei“ markiert war, bekommt genau eine offene
+	 * Freigabe. Sonst holte die Bridge nie wieder einen Druck ab, und der
+	 * Knopf „Platte ist frei“ erschien nicht, weil die Anzeige „frei“ sagte.
+	 *
+	 * @return int Wie viele Drucker eine Freigabe bekommen haben.
+	 */
+	public static function backfill_from_display() {
+		global $wpdb;
+
+		$ids = $wpdb->get_col( 'SELECT printer_id FROM ' . BambuPrinterRepository::table() . ' WHERE bed_clear = 1' ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$n   = 0;
+
+		foreach ( (array) $ids as $printer_id ) {
+			if ( ! self::open_for( (string) $printer_id ) ) {
+				self::issue( (string) $printer_id );
+				++$n;
+			}
+		}
+
+		return $n;
+	}
+
+	/**
 	 * Abgeleitete Anzeige `bambu_printers.bed_clear` nachziehen.
 	 *
 	 * @param string $printer_id Drucker.
