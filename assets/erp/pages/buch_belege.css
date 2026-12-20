@@ -91,3 +91,5 @@ dialog.bb-sheet { width: min(720px, calc(100vw - 12px)); }
 	dialog.bb-sheet { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; margin: 0; }
 	.bb-cap { padding-left: 12px; padding-right: 12px; }
 }
+.bb-row.kb-sel { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.vk-split-detail.bb-detail { padding: 14px 16px; }

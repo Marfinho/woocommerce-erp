@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.164.0] – 2026-12-20
+
+### Neu
+- **Belege als Zweispalten-Ansicht:** Ab 1000 px Breite steht links die Belegliste, rechts der gewählte Beleg mit allen Angaben und Aktionen (statt eines Fensters). Klick oder J/K wählt, Suche und Filter bleiben darüber. Schmal öffnet der Beleg wie bisher als Fenster.
+
 ## [0.163.0] – 2026-12-20
 
 ### Neu

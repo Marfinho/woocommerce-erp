@@ -261,6 +261,7 @@
 		var h = H();
 		var q = { suche: '', status: '', von: '', bis: '', konto: '', quelle: '', seite: 1 };
 		var write = canWrite(ctx);
+		var wide = window.matchMedia('(min-width: 1000px)');
 		var box = h('div');
 		host.textContent = '';
 		host.appendChild(box);
@@ -328,8 +329,29 @@
 					: 'Noch keine Belege. Mit „Beleg fotografieren“ legst du den ersten an.')));
 			} else {
 				var list = h('div', { class: 'bb-list' });
-				d.rows.forEach(function (b) { list.appendChild(rowCard(b)); });
-				box.appendChild(list);
+				if (wide.matches) {
+					if (!d.rows.some(function (b) { return b.id === q.sel; })) { q.sel = d.rows[0].id; }
+					var detail = h('div', { class: 'vk-split-detail bb-detail' });
+					var els = [];
+					var pick = function (b) {
+						q.sel = b.id;
+						els.forEach(function (x) { x.el.classList.toggle('kb-sel', x.id === b.id); });
+						openDetail(b.id, ctx, load, detail);
+					};
+					d.rows.forEach(function (b) {
+						var el = rowCard(b, pick);
+						el.setAttribute('data-kb', '1');
+						el.addEventListener('kbsel', function () { pick(b); });
+						els.push({ el: el, id: b.id });
+						list.appendChild(el);
+					});
+					list.className = 'bb-list vk-split-list';
+					box.appendChild(h('div', { class: 'vk-split' }, list, detail));
+					pick(d.rows.filter(function (b) { return b.id === q.sel; })[0]);
+				} else {
+					d.rows.forEach(function (b) { list.appendChild(rowCard(b)); });
+					box.appendChild(list);
+				}
 			}
 
 			if (d.seiten > 1) {
@@ -340,8 +362,8 @@
 			}
 		}
 
-		function rowCard(b) {
-			return h('button', { class: 'bb-row' + (b.status === 'storniert' ? ' storno' : ''), type: 'button', onclick: function () { openDetail(b.id, ctx, load); } },
+		function rowCard(b, pick) {
+			return h('button', { class: 'bb-row' + (b.status === 'storniert' ? ' storno' : ''), type: 'button', onclick: function () { if (pick) { pick(b); } else { openDetail(b.id, ctx, load); } } },
 				h('div', { class: 't' }, (b.haendler || 'ohne Händler')),
 				h('div', { class: 'v' }, eur(b.betrag)),
 				h('div', { class: 's' }, b.nummer + ' · ' + fmtDate(b.datum) + ' · ' + b.kategorie + (b.hat_datei ? ' · Foto' : '')),
@@ -397,11 +419,12 @@
 		return g;
 	}
 
-	function openDetail(id, ctx, onChange) {
+	function openDetail(id, ctx, onChange, into) {
 		var h = H();
-		var body = h('div', { class: 'bb-detail' }, h('div', { class: 'bb-busy' }, h('span', { class: 'bb-spin' }), 'Wird geladen …'));
-		var dlg = UI.dlg('Beleg', body, true);
-		dlg.classList.add('bb-sheet');
+		var body = into || h('div', { class: 'bb-detail' });
+		body.textContent = '';
+		body.appendChild(h('div', { class: 'bb-busy' }, h('span', { class: 'bb-spin' }), 'Wird geladen …'));
+		if (!into) { var dlg = UI.dlg('Beleg', body, true); dlg.classList.add('bb-sheet'); }
 		var write = canWrite(ctx);
 
 		function load() {
