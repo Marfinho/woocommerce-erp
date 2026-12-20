@@ -689,8 +689,10 @@
 		el.view.appendChild(worklists);
 
 		function listCard(title, data, cols, rowFn) {
-			var card = h('div', { class: 'card' }, h('h3', null, title + ' (' + data.total + ')'));
-			if (!data.rows.length) { card.appendChild(h('p', { class: 'muted' }, 'Nichts offen.')); return card; }
+			if (!data.rows.length) {
+				return h('div', { class: 'card wl-empty' }, h('h3', null, title), h('span', { class: 'muted' }, '· nichts offen'));
+			}
+			var card = h('div', { class: 'card' }, h('h3', null, title, ' ', h('span', { class: 'wl-count' }, String(data.total))));
 			var head = h('tr');
 			cols.forEach(function (c) { head.appendChild(h('th', null, c)); });
 			var body = h('tbody');
@@ -713,15 +715,67 @@
 				}));
 			}
 			if (d.produktion) {
-				worklists.appendChild(listCard('Produktion', d.produktion, ['Platte / Inhalt', 'Priorität', 'Zustand · nächster Schritt', 'Blockade', 'Termin'], function (r) {
-					return h('tr', { class: r.blockade ? 'late' : '' },
-						h('td', null, h('a', { href: r.href }, r.job), r.auto ? h('span', { class: 'muted small' }, ' · automatisch') : null),
-						h('td', null, r.prioritaet),
-						h('td', null, h('b', null, r.zustand || r.label), r.schritt ? ' · ' + r.schritt : '', r.klaeren ? [' · ', h('a', { href: r.klaeren }, 'klären')] : null),
-						h('td', null, r.blockade),
-						h('td', null, r.termin));
-				}));
+				worklists.appendChild(productionCard(d.produktion));
 			}
+		}
+
+		// Produktion: Platte mit Inhalt, Zustand als Etikett, Fortschritt als Balken,
+		// nächster Schritt rechts. Der laufende Druck ist hinterlegt. Blockade und
+		// Termin erscheinen nur, wenn mindestens eine Zeile etwas darin hat.
+		function productionCard(data) {
+			if (!data.rows.length) {
+				return h('div', { class: 'card wl-empty' }, h('h3', null, 'Produktion'), h('span', { class: 'muted' }, '· nichts offen'));
+			}
+			var hasBlock = data.rows.some(function (r) { return !!r.blockade; });
+			var hasDate = data.rows.some(function (r) { return !!r.termin; });
+			var cols = ['Platte / Inhalt', 'Zustand', 'Fortschritt', 'Nächster Schritt'];
+			if (hasBlock) { cols.push('Blockade'); }
+			if (hasDate) { cols.push('Termin'); }
+
+			var head = h('tr');
+			cols.forEach(function (c, i) { head.appendChild(h('th', i === 3 ? { class: 'num' } : null, c)); });
+			var body = h('tbody');
+
+			data.rows.forEach(function (r) {
+				var state = r.state || '';
+				var running = state === 'druckt';
+				var problem = !!r.blockade || state === 'unklar' || state === 'slice_fehler' || state === 'fehlgeschlagen' || state === 'blockiert';
+				var tone = running ? 'run' : (problem ? 'bad' : (state === 'bereit' || state === 'abraeumen' ? 'ready' : 'idle'));
+				var title = r.id ? 'Platte ' + r.id : r.job;
+				var sub = [r.inhalt, r.prioritaet].filter(Boolean).join(' · ');
+				var hasProg = running && r.fortschritt !== null && r.fortschritt !== undefined;
+
+				var next;
+				if (hasProg && r.rest) {
+					next = [h('b', { class: 'mono' }, 'noch ' + r.rest), r.fertig_um ? h('div', { class: 'muted small' }, 'fertig ca. ' + r.fertig_um) : null];
+				} else if (running) {
+					next = h('span', { class: 'muted' }, r.schritt_kurz || r.schritt);
+				} else if (r.klaeren) {
+					next = h('a', { class: 'btn small', href: r.klaeren }, 'Klären');
+				} else if (r.href && (r.schritt_kurz || r.schritt)) {
+					next = h('a', { class: 'btn small', href: r.href }, r.schritt_kurz || r.schritt);
+				} else {
+					next = r.schritt_kurz || r.schritt || '';
+				}
+
+				var tr = h('tr', { class: 'pw-' + tone },
+					h('td', null,
+						r.href ? h('a', { class: 'pw-plate', href: r.href }, title) : h('b', null, title),
+						r.auto ? h('span', { class: 'pw-tag' }, 'automatisch') : null,
+						sub ? h('span', { class: 'pw-sub' }, sub) : null),
+					h('td', null, h('span', { class: 'pw-state pw-' + tone }, h('i'), r.zustand || r.label)),
+					h('td', null, hasProg
+						? h('div', { class: 'pw-prog' }, h('div', { class: 'pw-bar', role: 'progressbar', 'aria-valuenow': String(r.fortschritt), 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', { style: 'width:' + r.fortschritt + '%' })), h('span', { class: 'mono small' }, r.fortschritt + ' %'))
+						: h('span', { class: 'muted' }, '–')),
+					h('td', { class: 'num' }, next));
+				if (hasBlock) { tr.appendChild(h('td', { class: 'pw-block' }, r.blockade || '')); }
+				if (hasDate) { tr.appendChild(h('td', null, r.termin || '')); }
+				body.appendChild(tr);
+			});
+
+			var card = h('div', { class: 'card' }, h('h3', null, 'Produktion ', h('span', { class: 'wl-count' }, String(data.total))));
+			card.appendChild(h('div', { class: 'tbl-scroll' }, h('table', { class: 'pw-tbl' }, h('thead', null, head), body)));
+			return card;
 		}
 
 		el.view.appendChild(h('div', { class: 'today' },

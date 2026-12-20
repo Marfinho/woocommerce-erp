@@ -7,6 +7,17 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.166.1] – 2026-12-21
+
+### Geändert
+- Dashboard „Heute“: Die Produktionskarte ist eine aufgeräumte Tabelle mit getrennten Spalten. Der laufende
+  Druck ist hinterlegt und zeigt einen Fortschrittsbalken, die Restzeit und die ungefähre Fertig-Uhrzeit. Der
+  Zustand steht als farbiges Etikett da, der Inhalt gedämpft unter der Plattennummer, und der nächste Schritt
+  ist ein Knopf zur Platte. Die Spalten „Blockade“ und „Termin“ erscheinen nur, wenn eine Zeile etwas darin hat.
+  Leere Karten (etwa „Aufträge“) schrumpfen auf eine Zeile.
+- Die Produktionszeilen der Schnittstelle liefern zusätzlich `state`, `schritt_kurz`, `fortschritt`, `rest`
+  und `fertig_um`.
+
 ## [0.166.0] – 2026-12-20
 
 ### Geändert
