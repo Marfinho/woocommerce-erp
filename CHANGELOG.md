@@ -7,6 +7,14 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.154.0] – 2026-12-20
+
+### Neu
+- ERP, Aufträge: Zweispalten-Ansicht ab 1000 px Breite wie bei den Shop-Bestellungen. Links die Liste,
+  rechts der gewählte Auftrag mit Aktionsleiste (B Bestätigen, R Rechnung schreiben, S Stornieren,
+  O Shop-Bestellung). Bei Shop-Aufträgen steht die Bestellung mit Positionen und Adressen gleich darunter.
+  Auf dem Handy bleibt die Liste einspaltig.
+
 ## [0.153.0] – 2026-12-20
 
 ### Neu

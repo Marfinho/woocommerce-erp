@@ -1799,49 +1799,129 @@
 			return api('auftraege' + (filter ? '?status=' + filter : '')).then(function (d) { paint(d); }).catch(function (e) { box.textContent = ''; box.appendChild(h('div', { class: 'notice warn' }, e.message)); });
 		}
 
+		function confirmOrder(o, btn) {
+			if (!window.confirm('Entwurf bestätigen? Erst dadurch entstehen Lagerabgang und offener Posten.')) { return; }
+			if (btn) { btn.disabled = true; }
+			api('auftraege/' + o.id + '/bestaetigen', { method: 'POST' }).then(function (r) { toast(r.message); load(); }).catch(function (er) { if (btn) { btn.disabled = false; } toast(er.message, true); });
+		}
+
+		function cancelOrder(o, btn) {
+			var why = window.prompt('Auftrag stornieren? Die Lagerabgänge werden zurückgebucht, bei Sets „aus Modulen“ die Module. Grund:');
+			if (why === null) { return; }
+			if (!why.trim()) { toast('Bitte einen Grund angeben.', true); return; }
+			if (btn) { btn.disabled = true; }
+			api('auftraege/' + o.id + '/stornieren', { method: 'POST', body: { reason: why } }).then(function (r) { toast(r.message); load(); }).catch(function (er) { if (btn) { btn.disabled = false; } toast(er.message, true); });
+		}
+
+		function invoiceNew(o) { UI.rechnung(UI).invoiceDialog(o.id, (o.contact || 'Auftrag #' + o.id) + ' · ' + money(o.value, 'EUR'), load); }
+
+		// Was sich mit diesem Auftrag tun lässt (gilt für Zeile und Detail).
+		function can(o, d) {
+			return {
+				confirm: o.status === 'entwurf' && d.confirm,
+				cancel: o.manual && o.status !== 'storniert' && !o.invoice_number && d.confirm,
+				invoice: o.manual && o.status === 'bestaetigt' && !!UI.rechnung
+			};
+		}
+
+		function titleOf(o) { return o.contact || (o.wc ? 'Shop-Bestellung #' + o.wc : 'Auftrag #' + o.id); }
+
+		function row(o, d) {
+			var chip = o.status === 'entwurf' ? 'later' : (o.status === 'storniert' ? '' : 'now');
+			var c = can(o, d);
+			return h('div', { class: 'row-card' },
+				h('div', { class: 'row-main' },
+					h('b', null, titleOf(o)),
+					h('small', null, '#' + o.id + (o.wc ? ' · Shop #' + o.wc : ' · manuell') + ' · ' + o.date)
+				),
+				h('div', { class: 'row-num' }, money(o.value, 'EUR')),
+				h('div', { class: 'row-tags' },
+					h('span', { class: 'tag ' + chip }, o.status),
+					h('span', { class: 'tag' + (o.overdue ? ' later' : '') }, o.overdue ? 'Rechnung überfällig' : 'Rechnung ' + o.invoice)
+				),
+				o.manual && o.status === 'bestaetigt' && o.invoice_number ? h('span', { class: 'tag' }, 'Rechnung ' + o.invoice_number) : null,
+				c.invoice ? (o.invoice_number
+					? UI.rechnung(UI).buttons(o.id)
+					: h('button', { class: 'btn', type: 'button', onclick: function () { invoiceNew(o); } }, 'Rechnung schreiben')) : null,
+				c.cancel ? h('button', { class: 'btn', type: 'button', onclick: function (e) { cancelOrder(o, e.target); } }, 'Stornieren') : null,
+				c.confirm ? h('button', { class: 'btn primary', type: 'button', onclick: function (e) { confirmOrder(o, e.target); } }, 'Bestätigen') : null
+			);
+		}
+
+		// Ab 1000 px: links die Liste, rechts der gewählte Auftrag. J/K wählt; B, S, R, O handeln.
+		var wideMq = window.matchMedia('(min-width: 1000px)');
+		var lastData = null;
+		var selId = 0;
+
+		function detail(o, d, pane) {
+			var c = can(o, d);
+			var chip = o.status === 'entwurf' ? 'later' : (o.status === 'storniert' ? '' : 'now');
+			pane.textContent = '';
+			var acts = [];
+			if (c.confirm) { acts.push(['B', 'Bestätigen', function () { confirmOrder(o); }, true]); }
+			if (c.invoice && !o.invoice_number) { acts.push(['R', 'Rechnung schreiben', function () { invoiceNew(o); }]); }
+			if (c.cancel) { acts.push(['S', 'Stornieren', function () { cancelOrder(o); }]); }
+			if (o.wc) { acts.push(['O', 'Shop-Bestellung', function () { location.hash = '#/shop/' + o.wc; }]); }
+			if (acts.length) { pane.appendChild(UI.actionKeys(pane, acts)); } else { pane._vkKeys = {}; }
+
+			pane.appendChild(h('div', { class: 'page-head' },
+				h('div', null, h('h2', null, titleOf(o)), h('p', { class: 'muted', style: 'margin:4px 0 0' }, 'Auftrag #' + o.id + (o.wc ? ' · Shop #' + o.wc : ' · manuell') + ' · ' + o.date)),
+				h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' },
+					h('span', { class: 'tag ' + chip }, o.status),
+					h('span', { class: 'tag' + (o.overdue ? ' later' : '') }, o.overdue ? 'Rechnung überfällig' : 'Rechnung ' + o.invoice))));
+
+			var inv = c.invoice && o.invoice_number ? UI.rechnung(UI).buttons(o.id) : null;
+			pane.appendChild(h('div', { class: 'card', style: 'margin-bottom:14px' },
+				h('div', { class: 'kv' },
+					h('span', null, 'Wert'), h('b', null, money(o.value, 'EUR')),
+					h('span', null, 'Herkunft'), h('b', null, o.wc ? 'Shop-Bestellung #' + o.wc : 'von Hand erfasst'),
+					h('span', null, 'Datum'), h('b', null, o.date),
+					o.invoice_number ? h('span', null, 'Rechnung') : null, o.invoice_number ? h('b', null, o.invoice_number) : null),
+				inv ? h('div', { style: 'margin-top:12px' }, inv) : null));
+
+			// Shop-Aufträge: die Bestellung dazu (Positionen, Adressen, Erstatten) gleich mit.
+			if (o.wc && UI.shopOrder) {
+				var sub = h('div');
+				pane.appendChild(sub);
+				UI.shopOrder(UI, sub, o.wc, {});
+			}
+		}
+
+		function crow(o, d, pane) {
+			var chip = o.status === 'entwurf' ? 'later' : (o.status === 'storniert' ? '' : 'now');
+			var r = h('div', { class: 'row-card vk-c' + (o.id === selId ? ' kb-sel' : ''), tabindex: '0', role: 'button', 'aria-label': titleOf(o) + ' öffnen' },
+				h('div', { class: 'row-main' }, h('b', null, titleOf(o)), h('small', { class: 'tnum' }, '#' + o.id + ' · ' + o.date)),
+				h('div', { class: 'row-num' }, money(o.value, 'EUR'), h('small', { class: 'vk-st' }, o.status + (o.overdue ? ' · überfällig' : ''))));
+			function pick() {
+				selId = o.id;
+				Array.prototype.forEach.call(r.parentNode.children, function (n) { n.classList.toggle('kb-sel', n === r); });
+				detail(o, d, pane);
+			}
+			r.addEventListener('click', pick);
+			r.addEventListener('kbsel', pick);
+			r.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); pick(); } });
+			return r;
+		}
+
 		function paint(d) {
+			lastData = d;
 			box.textContent = '';
 			if (!d.orders.length) { box.appendChild(h('div', { class: 'notice' }, 'Keine Aufträge in dieser Ansicht.')); return; }
 
-			var list = h('div', { class: 'rows' });
-			d.orders.forEach(function (o) {
-				var chip = o.status === 'entwurf' ? 'later' : (o.status === 'storniert' ? '' : 'now');
-				list.appendChild(h('div', { class: 'row-card' },
-					h('div', { class: 'row-main' },
-						h('b', null, o.contact || (o.wc ? 'Shop-Bestellung #' + o.wc : 'Auftrag #' + o.id)),
-						h('small', null, '#' + o.id + (o.wc ? ' · Shop #' + o.wc : ' · manuell') + ' · ' + o.date)
-					),
-					h('div', { class: 'row-num' }, money(o.value, 'EUR')),
-					h('div', { class: 'row-tags' },
-						h('span', { class: 'tag ' + chip }, o.status),
-						h('span', { class: 'tag' + (o.overdue ? ' later' : '') }, o.overdue ? 'Rechnung überfällig' : 'Rechnung ' + o.invoice)
-					),
-					o.manual && o.status === 'bestaetigt' && o.invoice_number ? h('span', { class: 'tag' }, 'Rechnung ' + o.invoice_number) : null,
-					o.manual && o.status === 'bestaetigt' && UI.rechnung ? (o.invoice_number
-						? UI.rechnung(UI).buttons(o.id)
-						: h('button', { class: 'btn', type: 'button', onclick: function () { UI.rechnung(UI).invoiceDialog(o.id, (o.contact || 'Auftrag #' + o.id) + ' · ' + money(o.value, 'EUR'), load); } }, 'Rechnung schreiben')) : null,
-					o.manual && o.status !== 'storniert' && !o.invoice_number && d.confirm ? h('button', {
-						class: 'btn', type: 'button',
-						onclick: function (e) {
-							var why = window.prompt('Auftrag stornieren? Die Lagerabgänge werden zurückgebucht, bei Sets „aus Modulen“ die Module. Grund:');
-							if (why === null) { return; }
-							if (!why.trim()) { toast('Bitte einen Grund angeben.', true); return; }
-							e.target.disabled = true;
-							api('auftraege/' + o.id + '/stornieren', { method: 'POST', body: { reason: why } }).then(function (r) { toast(r.message); load(); }).catch(function (er) { e.target.disabled = false; toast(er.message, true); });
-						}
-					}, 'Stornieren') : null,
-					o.status === 'entwurf' && d.confirm ? h('button', {
-						class: 'btn primary', type: 'button',
-						onclick: function (e) {
-							if (!window.confirm('Entwurf bestätigen? Erst dadurch entstehen Lagerabgang und offener Posten.')) { return; }
-							e.target.disabled = true;
-							api('auftraege/' + o.id + '/bestaetigen', { method: 'POST' }).then(function (r) { toast(r.message); load(); }).catch(function (er) { e.target.disabled = false; toast(er.message, true); });
-						}
-					}, 'Bestätigen') : null
-				));
-			});
-			box.appendChild(list);
+			if (wideMq.matches) {
+				var pane = h('div', { class: 'vk-split-detail' });
+				var rowsEl = h('div', { class: 'rows' });
+				if (!d.orders.some(function (o) { return o.id === selId; })) { selId = d.orders[0].id; }
+				d.orders.forEach(function (o) { rowsEl.appendChild(crow(o, d, pane)); });
+				box.appendChild(h('div', { class: 'vk-split' }, h('div', { class: 'vk-split-list' }, h('p', { class: 'muted vk-count' }, d.orders.length + ' Aufträge'), rowsEl), pane));
+				detail(d.orders.filter(function (o) { return o.id === selId; })[0], d, pane);
+				return;
+			}
+
+			box.appendChild(h('div', { class: 'rows' }, d.orders.map(function (o) { return row(o, d); })));
 		}
+
+		wideMq.addEventListener('change', function () { if (lastData && document.contains(box)) { paint(lastData); } });
 
 		drawChips();
 		load();
@@ -4243,6 +4323,30 @@
 		d.showModal();
 	}
 
+	// Aktionsleiste mit Tasten für eine Seite mit Zweispalten-Ansicht. acts: [[Taste, Beschriftung, Funktion, hervorgehoben?]].
+	// Die Tasten gelten, solange `pane` im Dokument steht und kein Eingabefeld den Fokus hat.
+	function actionKeys(pane, acts) {
+		var keymap = {};
+		pane._vkKeys = keymap;
+		var bar = h('div', { class: 'vk-bar', role: 'toolbar', 'aria-label': 'Aktionen' });
+		acts.forEach(function (x) {
+			keymap[x[0].toLowerCase()] = x[2];
+			bar.appendChild(h('button', { class: 'btn' + (x[3] ? ' primary' : ''), type: 'button', onclick: x[2] }, h('kbd', null, x[0]), x[1]));
+		});
+		if (!pane._vkBound) {
+			pane._vkBound = true;
+			document.addEventListener('keydown', function onKey(e) {
+				if (!document.contains(pane)) { document.removeEventListener('keydown', onKey); return; }
+				var a = document.activeElement || {};
+				if (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName || '') || a.isContentEditable || document.querySelector('dialog[open]')) { return; }
+				if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) { return; }
+				var fn = (pane._vkKeys || {})[String(e.key).toLowerCase()];
+				if (fn) { e.preventDefault(); fn(); }
+			});
+		}
+		return bar;
+	}
+
 	var gWait = 0;
 	var gHint = null;
 
@@ -4295,7 +4399,7 @@
 
 	Object.assign(UI, {
 		h: h, api: api, toast: toast, ico: ico, money: money, when: when, ago: ago, qty: qty, num: num, minTxt: minTxt,
-		dlg: dlg, pageHead: pageHead, classicBtn: classicBtn, setHead: setHead, can: can, findItem: findItem,
+		actionKeys: actionKeys, dlg: dlg, pageHead: pageHead, classicBtn: classicBtn, setHead: setHead, can: can, findItem: findItem,
 		store: store, config: C,
 		view: function () { return el.view; },
 		app: function () { return el.app; },

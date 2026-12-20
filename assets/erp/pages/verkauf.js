@@ -1105,6 +1105,8 @@
 		ui.api('shop-bestellung?id=' + id).then(show).catch(function (e) { errBox(ui, box, e); });
 	}
 
+	UI.shopOrder = shopOrder;
+
 	UI.routes['shop'] = function (r, ui) {
 		var h = ui.h;
 		var id = parseInt(r.id, 10) || 0;
