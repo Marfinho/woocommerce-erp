@@ -48,6 +48,7 @@ class ShippingPage {
 		add_action( 'lw16_betrieb_render_lw16_betrieb_versand', array( $this, 'render' ) );
 		add_action( 'admin_post_lw16_betrieb_dhl_label', array( $this, 'handle_label' ) );
 		add_action( 'admin_post_lw16_betrieb_dhl_void', array( $this, 'handle_void' ) );
+		add_action( 'admin_post_lw16_betrieb_dhl_release', array( $this, 'handle_release' ) );
 		add_action( 'admin_post_lw16_betrieb_dhl_pdf', array( $this, 'handle_pdf' ) );
 		add_action( 'admin_post_lw16_betrieb_dhl_test', array( $this, 'handle_test' ) );
 	}
@@ -99,6 +100,18 @@ class ShippingPage {
 		check_admin_referer( self::NONCE );
 
 		$ergebnis = DhlShipping::void_label( isset( $_POST['label_id'] ) ? (int) $_POST['label_id'] : 0 );
+
+		$this->back( $ergebnis['message'], $ergebnis['ok'] ? 'success' : 'error' );
+	}
+
+	/**
+	 * Unklaren Versuch freigeben, nachdem im DHL-Portal keine Sendung zur Referenz gefunden wurde.
+	 */
+	public function handle_release() {
+		$this->require_cap();
+		check_admin_referer( self::NONCE );
+
+		$ergebnis = DhlShipping::release_unclear( isset( $_POST['label_id'] ) ? (int) $_POST['label_id'] : 0 );
 
 		$this->back( $ergebnis['message'], $ergebnis['ok'] ? 'success' : 'error' );
 	}
@@ -501,6 +514,12 @@ class ShippingPage {
 			return $this->label_done_cell( $label );
 		}
 
+		$offen = DhlLabelRepository::open_attempts( $order_id );
+
+		if ( $offen ) {
+			return $this->label_unclear_cell( $offen[0] );
+		}
+
 		if ( DhlClient::configured() ) {
 			return $this->label_form_cell( $order );
 		}
@@ -516,6 +535,34 @@ class ShippingPage {
 			esc_url( $this->order_url( $order_id ) ),
 			esc_html__( 'Label erstellen', 'lindenweg16' )
 		);
+	}
+
+	/**
+	 * Versuch ohne Antwort: Neues Label ist gesperrt, bis abgeglichen ist.
+	 *
+	 * @param object $label Datensatz im Zustand angefragt/unklar.
+	 * @return string HTML.
+	 */
+	protected function label_unclear_cell( $label ) {
+		$html  = '<strong>' . esc_html__( 'Antwort fehlt', 'lindenweg16' ) . '</strong><br /><small>';
+		$html .= esc_html(
+			sprintf(
+				/* translators: %s: Referenz. */
+				__( 'Erst im DHL-Portal nach der Referenz %s suchen. Keine Sendung gefunden: freigeben.', 'lindenweg16' ),
+				(string) $label->ref_key
+			)
+		);
+		$html .= '</small><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="lw16-inline-form">';
+		$html .= '<input type="hidden" name="action" value="lw16_betrieb_dhl_release">';
+		$html .= sprintf( '<input type="hidden" name="label_id" value="%d">', (int) $label->id );
+		$html .= wp_nonce_field( self::NONCE, '_wpnonce', true, false );
+		$html .= sprintf(
+			'<button type="submit" class="button-link" style="color:#dc3232" onclick="return confirm(\'%s\')">%s</button>',
+			esc_attr__( 'Wirklich freigeben? Nur, wenn die DHL zu dieser Referenz keine Sendung kennt – sonst entsteht ein zweites bezahltes Label.', 'lindenweg16' ),
+			esc_html__( 'freigeben', 'lindenweg16' )
+		);
+
+		return $html . '</form>';
 	}
 
 	/**

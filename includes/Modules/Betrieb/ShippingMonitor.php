@@ -77,6 +77,7 @@ class ShippingMonitor {
 			        l.weight_g, l.kosten_netto, l.erstellt_am, l.storniert_am
 			 FROM {$l} l
 			 LEFT JOIN {$t} t ON t.tracking_nummer = l.shipment_no
+			 WHERE l.status = 'erzeugt'
 			 ORDER BY l.id DESC",
 			ARRAY_A
 		);

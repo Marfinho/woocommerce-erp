@@ -455,28 +455,110 @@ class Screens {
 	/**
 	 * Versand-Workflow: offene Bestellungen und heute Versendetes.
 	 *
-	 * @return array {orders, dhl}
+	 * Die Kennzahlen (`kpi`) zählen alle offenen Bestellungen per Abfrage,
+	 * nicht nur die angezeigte Seite. Angezeigt wird seitenweise, älteste
+	 * zuerst; die Seitenzahl steht in `paging`.
+	 *
+	 * @param int $page     Seite, ab 1.
+	 * @param int $per_page Einträge je Seite.
+	 * @return array {orders, dhl, kpi, paging}
 	 */
-	public static function shipping() {
+	public static function shipping( $page = 1, $per_page = 100 ) {
 		$dhl = self::dhl_info();
 
 		if ( ! function_exists( 'wc_get_orders' ) ) {
-			return array( 'orders' => array(), 'dhl' => $dhl );
+			return array( 'orders' => array(), 'dhl' => $dhl, 'kpi' => self::shipping_kpi( array( 'total' => 0, 'oldest' => 0, 'overdue' => 0 ) ), 'paging' => array( 'page' => 1, 'per_page' => (int) $per_page, 'total' => 0, 'pages' => 1 ) );
 		}
 
-		$orders = array();
-		$since  = ( new \DateTimeImmutable( 'today', wp_timezone() ) )->getTimestamp();
+		$page     = max( 1, (int) $page );
+		$per_page = max( 1, min( 500, (int) $per_page ) );
+		$orders   = array();
+		$since    = ( new \DateTimeImmutable( 'today', wp_timezone() ) )->getTimestamp();
+		$status   = array( 'wc-processing', 'wc-on-hold', 'wc-' . OrderPicking::STATUS );
 
 		// Älteste zuerst: Wer am längsten wartet, steht oben.
-		foreach ( wc_get_orders( array( 'status' => array( 'wc-processing', 'wc-on-hold', 'wc-' . OrderPicking::STATUS ), 'limit' => 100, 'orderby' => 'date', 'order' => 'ASC' ) ) as $order ) {
+		$open = wc_get_orders( array( 'status' => $status, 'limit' => $per_page, 'paged' => $page, 'paginate' => true, 'orderby' => 'date', 'order' => 'ASC' ) );
+
+		OrderProcess::prime( (array) $open->orders );
+
+		foreach ( (array) $open->orders as $order ) {
 			$orders[] = self::ship_entry( $order, $dhl );
 		}
 
-		foreach ( wc_get_orders( array( 'status' => array( 'wc-completed' ), 'limit' => 50, 'orderby' => 'date', 'order' => 'DESC', 'date_completed' => '>=' . $since ) ) as $order ) {
-			$orders[] = self::ship_entry( $order, $dhl );
+		OrderProcess::unprime();
+
+		// Heute Versendetes steht nur auf der ersten Seite.
+		if ( 1 === $page ) {
+			foreach ( wc_get_orders( array( 'status' => array( 'wc-completed' ), 'limit' => 50, 'orderby' => 'date', 'order' => 'DESC', 'date_completed' => '>=' . $since ) ) as $order ) {
+				$orders[] = self::ship_entry( $order, $dhl );
+			}
 		}
 
-		return array( 'orders' => $orders, 'dhl' => $dhl );
+		return array(
+			'orders' => $orders,
+			'dhl'    => $dhl,
+			'kpi'    => self::shipping_kpi( self::open_figures( $status, (int) $open->total ) ),
+			'paging' => array( 'page' => $page, 'per_page' => $per_page, 'total' => (int) $open->total, 'pages' => max( 1, (int) $open->max_num_pages ) ),
+		);
+	}
+
+	/**
+	 * Alle offenen Bestellungen (alle Seiten) – für Stapelaktionen, die nichts auslassen dürfen.
+	 *
+	 * @return array {orders, dhl}
+	 */
+	public static function shipping_all() {
+		$page   = 1;
+		$orders = array();
+
+		do {
+			$data   = self::shipping( $page, 100 );
+			$orders = array_merge( $orders, $data['orders'] );
+			++$page;
+		} while ( $page <= $data['paging']['pages'] );
+
+		return array( 'orders' => $orders, 'dhl' => $data['dhl'] );
+	}
+
+	/**
+	 * Zahlen über alle offenen Bestellungen: Anzahl, ältester Eingang, überfällige.
+	 *
+	 * Überfällig heißt: Eingang länger als `lw16_erp_versand_frist_tage` (Standard 3) her.
+	 *
+	 * @param array $status Offene Status.
+	 * @param int   $total  Anzahl aller offenen.
+	 * @return array {total, oldest, overdue}
+	 */
+	protected static function open_figures( array $status, $total ) {
+		$oldest = 0;
+		$late   = 0;
+
+		if ( $total > 0 ) {
+			$first = wc_get_orders( array( 'status' => $status, 'limit' => 1, 'orderby' => 'date', 'order' => 'ASC' ) );
+			$date  = $first ? $first[0]->get_date_created() : null;
+			$oldest = $date ? (int) $date->getTimestamp() : 0;
+
+			$days   = max( 1, (int) apply_filters( 'lw16_erp_versand_frist_tage', 3 ) );
+			$cut    = wc_get_orders( array( 'status' => $status, 'limit' => 1, 'paginate' => true, 'return' => 'ids', 'date_created' => '<' . ( time() - $days * DAY_IN_SECONDS ) ) );
+			$late   = (int) $cut->total;
+		}
+
+		return array( 'total' => (int) $total, 'oldest' => $oldest, 'overdue' => $late );
+	}
+
+	/**
+	 * Kennzahlen für die Anzeige.
+	 *
+	 * @param array $f {total, oldest, overdue}
+	 * @return array {open, oldest_ts, oldest_days, overdue}
+	 */
+	public static function shipping_kpi( array $f ) {
+		return array(
+			'open'        => (int) $f['total'],
+			'oldest_ts'   => (int) $f['oldest'],
+			'oldest_days' => $f['oldest'] ? (int) floor( ( time() - (int) $f['oldest'] ) / DAY_IN_SECONDS ) : 0,
+			'overdue'     => (int) $f['overdue'],
+		);
 	}
 
 	/**
@@ -520,13 +602,21 @@ class Screens {
 			if ( $orders[ $id ]['short'] ) {
 				continue;
 			}
-			$items = $order->get_items();
+			// Nur was nach der einen Regel pickbar ist; die Zeilen kommen aus dem Snapshot.
+			if ( ! OrderFlow::may_pick( OrderFlowService::one( $order )['state'] ) ) {
+				$orders[ $id ]['short'] = true;
+				continue;
+			}
+			$snapshot = array();
+			foreach ( \Lindenweg16\Modules\Betrieb\OrderLineRepository::lines_for_order( $order, $ctx ) as $snap ) {
+				$snapshot[ (int) $snap['item_id'] ][] = $snap;
+			}
 			foreach ( OrderPicking::lines( $order ) as $line ) {
 				if ( $line['scanned'] >= $line['qty'] ) {
 					continue;
 				}
 				$orders[ $id ]['remaining']++;
-				$mapped = OrderLines::for_item( $items[ $line['id'] ], $ctx );
+				$mapped = $snapshot[ (int) $line['id'] ] ?? array();
 				$part = reset( $mapped );
 				if ( count( $mapped ) > 1 || ( $part && ( empty( $part['exact'] ) || abs( (float) $part['qty'] - $line['qty'] ) > 0.0005 || ColorRegistry::UNRESOLVED === $part['color'] ) ) ) {
 					$orders[ $id ]['individual'] = true;
@@ -848,7 +938,7 @@ class Screens {
 	 * @return array {ok, message, erzeugt, fehler}
 	 */
 	public static function labels_stapel() {
-		$data = self::shipping();
+		$data = self::shipping_all();
 
 		if ( empty( $data['dhl']['configured'] ) ) {
 			return array( 'ok' => false, 'message' => __( 'Der DHL-Zugang ist nicht eingerichtet.', 'lindenweg16' ) );
@@ -903,7 +993,7 @@ class Screens {
 	 * @return array {ok, message, versendet, fehler}
 	 */
 	public static function versendet_stapel() {
-		$data = self::shipping();
+		$data = self::shipping_all();
 		$wahl = self::stapel_auswahl( $data['orders'], 'versendet' );
 
 		if ( ! $wahl['ids'] ) {
@@ -1038,6 +1128,52 @@ class Screens {
 		}
 	}
 
+	/**
+	 * Darf dieser Auftrag jetzt gepickt werden (E4: nie vor Vollständigkeit)?
+	 *
+	 * Wer scannt, übernimmt den Auftrag, wenn ihn noch niemand hat. Hat ihn
+	 * eine andere Person, bleibt er bei ihr (außer mit Vollzugriff).
+	 *
+	 * @param \WC_Order $order Auftrag.
+	 * @param bool      $claim Beim Scannen übernehmen.
+	 * @return string Meldung, wenn nicht erlaubt; sonst leer.
+	 */
+	public static function pick_gate( $order, $claim = true ) {
+		$info  = OrderFlowService::one( $order );
+		$state = $info['state'];
+
+		if ( OrderFlow::WARTET_TEILE === $state || OrderFlow::NEU === $state ) {
+			return __( 'Kein Picken vor Vollständigkeit: Es ist noch nicht alles für diese Bestellung reserviert.', 'lindenweg16' );
+		}
+
+		if ( OrderFlow::WARTET_ZAHLUNG === $state ) {
+			return __( 'Diese Bestellung ist noch nicht bezahlt.', 'lindenweg16' );
+		}
+
+		if ( OrderFlow::KLAEREN === $state ) {
+			return __( 'Diese Bestellung muss erst geklärt werden.', 'lindenweg16' );
+		}
+
+		if ( OrderFlow::FEHLMENGE === $state ) {
+			return __( 'Bei dieser Bestellung fehlt Ware (Fehlmenge). Erst klären.', 'lindenweg16' );
+		}
+
+		$me    = get_current_user_id();
+		$owner = (int) $info['facts']['assigned_to'];
+
+		if ( $owner && $me && $owner !== $me && ! Access::is_full() ) {
+			$user = get_userdata( $owner );
+			/* translators: %s: Name. */
+			return sprintf( __( 'Diese Bestellung hat %s übernommen.', 'lindenweg16' ), $user ? $user->display_name : '#' . $owner );
+		}
+
+		if ( $claim && ! $owner && $me ) {
+			\Lindenweg16\Modules\Betrieb\OrderFlowRepository::claim( (int) $order->get_id(), $me );
+		}
+
+		return '';
+	}
+
 	private static function scan_item_locked( $order_id, $code, $item_id, $target ) {
 		$order = function_exists( 'wc_get_order' ) ? wc_get_order( (int) $order_id ) : null;
 
@@ -1047,6 +1183,12 @@ class Screens {
 
 		if ( ! in_array( $order->get_status(), array( 'processing', 'on-hold' ), true ) ) {
 			return array( 'ok' => false, 'message' => __( 'Diese Bestellung wird nicht mehr kommissioniert.', 'lindenweg16' ) );
+		}
+
+		$gate = self::pick_gate( $order );
+
+		if ( $gate ) {
+			return array( 'ok' => false, 'message' => $gate );
 		}
 
 		$lines = OrderPicking::lines( $order );
@@ -1112,6 +1254,12 @@ class Screens {
 
 		if ( ! in_array( $order->get_status(), array( 'processing', 'on-hold' ), true ) ) {
 			return array( 'ok' => false, 'message' => __( 'Diese Bestellung lässt sich nicht kommissionieren (Status: ', 'lindenweg16' ) . wc_get_order_status_name( $order->get_status() ) . ').' );
+		}
+
+		$gate = self::pick_gate( $order, false );
+
+		if ( $gate ) {
+			return array( 'ok' => false, 'message' => $gate );
 		}
 
 		if ( ! OrderPicking::is_complete( OrderPicking::lines( $order ), OrderPicking::scans( $order ) ) ) {

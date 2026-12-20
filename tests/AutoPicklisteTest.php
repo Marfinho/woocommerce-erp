@@ -60,4 +60,10 @@ class AutoPicklisteTest extends TestCase {
 
 		$this->assertSame( array( 3 ), $folge['ids'], 'Komponente 3 ist nicht Artikel 3.' );
 	}
+
+	public function test_abschluss_beim_kommissionieren_und_versenden() {
+		$this->assertSame( 'abschliessen', AutoPickliste::entscheiden( 'kommissioniert', true, false, true, true ) );
+		$this->assertSame( 'abschliessen', AutoPickliste::entscheiden( 'wc-completed', true, false, true, true ) );
+		$this->assertSame( 'nichts', AutoPickliste::entscheiden( 'completed', true, false, false, true ), 'Ohne Liste nichts zu tun.' );
+	}
 }

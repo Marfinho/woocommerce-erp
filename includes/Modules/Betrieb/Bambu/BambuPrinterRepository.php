@@ -64,6 +64,7 @@ class BambuPrinterRepository {
 	public static function mark_bed_busy( $printer_id ) {
 		global $wpdb;
 
+		BedReleaseRepository::void_open( $printer_id );
 		$wpdb->update( self::table(), array( 'bed_clear' => 0 ), array( 'printer_id' => (string) $printer_id ) );
 	}
 
@@ -87,6 +88,9 @@ class BambuPrinterRepository {
 		if ( self::is_online( $printer ) && self::is_printing_status( $printer->status ) ) {
 			return array( 'ok' => false, 'error' => 'printing' );
 		}
+
+		// Eine offene Freigabe je Drucker: ein zweiter Klick ändert nichts.
+		BedReleaseRepository::issue( (string) $printer->printer_id );
 
 		$wpdb->update(
 			self::table(),
@@ -433,6 +437,10 @@ class BambuPrinterRepository {
 			// Gerät, aus Bambu Studio oder der App gestartet wurde.
 			if ( self::is_printing_status( $update['status'] ) ) {
 				$update['bed_clear'] = 0;
+				$known = self::find( $id );
+				if ( $known ) {
+					BedReleaseRepository::void_open( (string) $known->printer_id );
+				}
 			}
 		}
 		if ( array_key_exists( 'progress_percent', $data ) && null !== $data['progress_percent'] ) {

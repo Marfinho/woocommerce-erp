@@ -278,6 +278,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .grid { display: grid; gap: 12px; }
 .tiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .cards { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.worklists { grid-template-columns: 1fr; }
+.worklists .card { min-width: 0; }
+.worklists .tbl-scroll { overflow-x: auto; }
 
 .tile { display: block; text-decoration: none; padding: 14px 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
 a.tile:hover { border-color: var(--accent); }

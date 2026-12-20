@@ -80,6 +80,92 @@ class PurchaseRepository {
 	}
 
 	/**
+	 * Tabelle der Teileingänge.
+	 *
+	 * @return string
+	 */
+	public static function receipts_table() {
+		global $wpdb;
+
+		return $wpdb->prefix . 'lw16_purchase_receipts';
+	}
+
+	/**
+	 * Teileingänge mehrerer Bestellungen.
+	 *
+	 * @param int[] $ids Bestellungen.
+	 * @return array Bestellung => Liste {qty, received_on}, älteste zuerst.
+	 */
+	public static function receipts_for( array $ids ) {
+		global $wpdb;
+
+		$ids = array_values( array_filter( array_map( 'intval', $ids ) ) );
+		$out = array();
+
+		if ( ! $ids ) {
+			return $out;
+		}
+
+		$rows = (array) $wpdb->get_results(
+			'SELECT purchase_id, qty, received_on FROM ' . self::receipts_table() . ' WHERE purchase_id IN (' . implode( ',', $ids ) . ') ORDER BY received_on ASC, id ASC', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			ARRAY_A
+		);
+
+		foreach ( $rows as $row ) {
+			$out[ (int) $row['purchase_id'] ][] = array( 'qty' => (float) $row['qty'], 'received_on' => (string) $row['received_on'] );
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Bestellungen, die für einen Kundenauftrag aufgegeben wurden.
+	 *
+	 * @param int $order_id Auftrag.
+	 * @return array
+	 */
+	public static function for_order( $order_id ) {
+		global $wpdb;
+
+		return (array) $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT * FROM ' . self::table() . ' WHERE order_ids LIKE %s ORDER BY ordered_on DESC, id DESC', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				'%,' . (int) $order_id . ',%'
+			),
+			ARRAY_A
+		);
+	}
+
+	/**
+	 * Liefertermin einer offenen Bestellung pflegen.
+	 *
+	 * @param int    $id   Bestellung.
+	 * @param string $date Termin (Y-m-d) oder leer.
+	 * @return array {success, message}
+	 */
+	public static function set_expected( $id, $date ) {
+		global $wpdb;
+
+		$purchase = self::find( $id );
+
+		if ( ! $purchase || ! Purchase::is_open( $purchase ) ) {
+			return array( 'success' => false, 'message' => __( 'Bei dieser Bestellung lässt sich der Termin nicht mehr ändern.', 'lindenweg16' ) );
+		}
+
+		$clean = \Lindenweg16\Erp\PurchaseTrail::clean_date( $date, (string) $purchase['ordered_on'] );
+
+		if ( ! $clean['ok'] ) {
+			return array( 'success' => false, 'message' => $clean['error'] );
+		}
+
+		$data = array( 'expected_on' => $clean['value'], 'updated_at' => current_time( 'mysql', true ) );
+		$wpdb->update( self::table(), $data, array( 'id' => (int) $id ) );
+		BetriebAudit::record( 'update', 'purchases', (int) $id, $purchase, $data, __( 'Liefertermin geändert.', 'lindenweg16' ) );
+
+		return array( 'success' => true, 'message' => __( 'Liefertermin gespeichert. Der Auftrag zeigt ihn als erwartete Verfügbarkeit.', 'lindenweg16' ) );
+	}
+
+	/**
 	 * Bestellung anlegen.
 	 *
 	 * @param array $input Eingaben.
@@ -212,6 +298,18 @@ class PurchaseRepository {
 		}
 
 		BetriebAudit::record( 'update', 'purchases', (int) $id, $purchase, $data, __( 'Wareneingang gebucht.', 'lindenweg16' ) );
+
+		// Jeder Teileingang bleibt als eigene Zeile stehen (Auftragsakte: was wann ankam).
+		$wpdb->insert(
+			self::receipts_table(),
+			array(
+				'purchase_id' => (int) $id,
+				'qty'         => $qty,
+				'received_on' => $datum,
+				'created_at'  => current_time( 'mysql', true ),
+				'created_by'  => get_current_user_id(),
+			)
+		);
 
 		if ( $lot ) {
 			if ( ! FilamentRepository::insert( $lot['data'] ) ) {

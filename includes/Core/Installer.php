@@ -139,6 +139,20 @@ class Installer {
 	 * DB_VERSION 59: Tabelle article_images (Fotos je Artikel für die Galerie der Shop-Variante, siehe
 	 * Modules\Betrieb\ArticleImages); articles um shop_short und shop_description (Texte der Shop-Variante).
 	 *
+	 * DB_VERSION 82: purchases um order_ids (Kundenaufträge, für die bestellt wurde), Tabelle purchase_receipts
+	 * (Teilwareneingänge je Bestellposition, Etappe 5).
+	 *
+	 * DB_VERSION 81: Tabelle bambu_bed_releases („Platte frei“ als einmaliges Token, Etappe 4).
+	 *
+	 * DB_VERSION 80: Nachproduktion (Etappe 3): stock_targets um min_qty (Mindestbestand), Tabelle supply_demand
+	 * (Bedarfszeile je Artikel/Farbe) und runs um origin (hand/auto).
+	 *
+	 * DB_VERSION 79: Auftragsablauf (Etappe 1): order_lines (eingefrorene Zeilen je Auftrag), order_reservations
+	 * (Reservierung je Auftrag/Artikel/Farbe mit Vorrang) und order_flow (Übernahme, Versandwahl, Versandmeldung).
+	 *
+	 * DB_VERSION 78: shipping_labels um status (erzeugt/angefragt/unklar), status_info und ref_key (eindeutiger
+	 * Schlüssel Auftrag-Paketnummer, zugleich DHL-Referenz), siehe Modules\Betrieb\Dhl\DhlIdempotenz.
+	 *
 	 * DB_VERSION 62: shipping_labels um kosten_netto und kosten_info (berechnetes Porto je Label, siehe
 	 * Modules\Betrieb\Dhl\DhlCost).
 	 *
@@ -192,7 +206,7 @@ class Installer {
 	 * DB_VERSION 76: cart_tracking speichert Wiederherstellungsdaten und Mystery-Rabatt je Warenkorb.
 	 * DB_VERSION 77: article_revisions speichert die Kippwinkel der Projekt-3MF.
 	 */
-	const DB_VERSION = '77';
+	const DB_VERSION = '82';
 
 	/**
 	 * Aktivierungsroutine.
@@ -258,6 +272,37 @@ class Installer {
 			// blieben Rewrite-Regeln, die erst in der neuen Fassung dazukommen,
 			// unbekannt – die Adressen liefen dann dauerhaft auf 404.
 			update_option( 'lw16_flush_rewrite', 1 );
+		}
+
+		// Altaufträge aus der JSON-Zeit: Reservierung einmal sauber nachrechnen, sonst
+		// stünden teil- oder unreservierte Altaufträge fälschlich auf „pickbereit“.
+		// Erst wenn WooCommerce seine Bestelltypen angemeldet hat (init): maybe_upgrade()
+		// läuft beim Laden der Plugins, da findet wc_get_orders() noch nichts.
+		if ( '1' !== (string) get_option( 'lw16_alloc_nachgezogen', '' ) ) {
+			if ( did_action( 'init' ) ) {
+				self::backfill_reservations();
+			} else {
+				add_action( 'init', array( __CLASS__, 'backfill_reservations' ), 20 );
+			}
+		}
+	}
+
+	/**
+	 * Reservierung der Altaufträge einmal nachrechnen (nach dem Update auf 0.145).
+	 *
+	 * Gelingt es nicht, steht genau ein Logeintrag da; der nächste Versuch kommt
+	 * frühestens nach einer Stunde, damit das Log nicht bei jedem Aufruf wächst.
+	 */
+	public static function backfill_reservations() {
+		if ( '1' === (string) get_option( 'lw16_alloc_nachgezogen', '' ) || ! function_exists( 'wc_get_orders' ) || get_transient( 'lw16_alloc_nachziehen_pause' ) ) {
+			return;
+		}
+		try {
+			\Lindenweg16\Modules\Betrieb\OrderAllocation::refresh();
+			update_option( 'lw16_alloc_nachgezogen', '1' );
+		} catch ( \Throwable $e ) {
+			set_transient( 'lw16_alloc_nachziehen_pause', 1, HOUR_IN_SECONDS );
+			\Lindenweg16\Core\Log::error( 'lager', 'Reservierung nach dem Update nicht nachgerechnet: ' . $e->getMessage() );
 		}
 	}
 
@@ -628,12 +673,69 @@ class Installer {
 			storniert TINYINT(1) NOT NULL DEFAULT 0,
 			kosten_netto DECIMAL(10,2) NULL,
 			kosten_info VARCHAR(255) NULL,
+			status VARCHAR(12) NOT NULL DEFAULT 'erzeugt',
+			status_info VARCHAR(255) NULL,
+			ref_key VARCHAR(40) NULL,
 			erstellt_am DATETIME NOT NULL,
 			storniert_am DATETIME NULL,
 			PRIMARY KEY  (id),
+			UNIQUE KEY ref_key (ref_key),
 			KEY order_id (order_id),
 			KEY shipment_no (shipment_no),
 			KEY storniert (storniert)
+		) {$charset_collate};";
+
+		// --- Auftragsablauf (Etappe 1) -------------------------------------
+		$tables[] = "CREATE TABLE {$p}order_lines (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			order_id BIGINT UNSIGNED NOT NULL,
+			line_no INT UNSIGNED NOT NULL,
+			item_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+			article_id BIGINT UNSIGNED NOT NULL,
+			color VARCHAR(60) NOT NULL DEFAULT '',
+			qty DECIMAL(12,3) NOT NULL DEFAULT 0,
+			set_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+			exact TINYINT(1) NOT NULL DEFAULT 1,
+			source VARCHAR(10) NOT NULL DEFAULT 'einzeln',
+			bom_stand VARCHAR(20) NOT NULL DEFAULT '',
+			data LONGTEXT NULL,
+			created_at DATETIME NOT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY order_line (order_id, line_no),
+			KEY article_color (article_id, color)
+		) {$charset_collate};";
+
+		$tables[] = "CREATE TABLE {$p}order_reservations (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			order_id BIGINT UNSIGNED NOT NULL,
+			article_id BIGINT UNSIGNED NOT NULL,
+			color VARCHAR(60) NOT NULL DEFAULT '',
+			qty_needed DECIMAL(12,3) NOT NULL DEFAULT 0,
+			qty_reserved DECIMAL(12,3) NOT NULL DEFAULT 0,
+			updated_at DATETIME NOT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY order_article_color (order_id, article_id, color),
+			KEY article_color (article_id, color)
+		) {$charset_collate};";
+
+		$tables[] = "CREATE TABLE {$p}order_flow (
+			order_id BIGINT UNSIGNED NOT NULL,
+			assigned_to BIGINT UNSIGNED NULL,
+			assigned_at DATETIME NULL,
+			vorziehen TINYINT(1) NOT NULL DEFAULT 0,
+			montage_aus TINYINT(1) NOT NULL DEFAULT 0,
+			montage_am DATETIME NULL,
+			montage_von BIGINT UNSIGNED NULL,
+			versandart VARCHAR(20) NOT NULL DEFAULT '',
+			karton VARCHAR(60) NOT NULL DEFAULT '',
+			gewicht_g INT UNSIGNED NOT NULL DEFAULT 0,
+			shipped_at DATETIME NULL,
+			shipped_by BIGINT UNSIGNED NULL,
+			tracking VARCHAR(80) NOT NULL DEFAULT '',
+			label_fehler VARCHAR(255) NOT NULL DEFAULT '',
+			klaeren VARCHAR(255) NOT NULL DEFAULT '',
+			PRIMARY KEY  (order_id),
+			KEY assigned_to (assigned_to)
 		) {$charset_collate};";
 
 		// --- Modul 6: Kundenbindung ---------------------------------------
@@ -1179,7 +1281,7 @@ class Installer {
 			 SELECT DISTINCT l.order_id, l.shipment_no, '', '[]', NULL
 			 FROM {$l} l
 			 LEFT JOIN {$t} t ON t.order_id = l.order_id AND t.tracking_nummer = l.shipment_no
-			 WHERE l.storniert = 0 AND l.shipment_no <> '' AND t.id IS NULL"
+			 WHERE l.storniert = 0 AND l.status = 'erzeugt' AND l.shipment_no <> '' AND t.id IS NULL"
 		);
 	}
 

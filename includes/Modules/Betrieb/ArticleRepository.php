@@ -452,6 +452,8 @@ class ArticleRepository {
 			'sourcing_type'      => $sourcing,
 			'sellable'           => self::flag( $input, 'sellable' ),
 			'discountable'       => self::flag( $input, 'discountable' ),
+			'assembly_before_ship' => self::tri_state( $input, 'assembly_before_ship' ),
+			'check_before_ship'  => self::tri_state( $input, 'check_before_ship' ),
 			'default_bin_id'     => self::bin_or_null( $input ),
 			'wc_product_id'      => self::decimal( $input, 'wc_product_id' ) ? (int) self::decimal( $input, 'wc_product_id' ) : null,
 			'legacy_produkt_id'  => self::decimal( $input, 'legacy_produkt_id' ) ? (int) self::decimal( $input, 'legacy_produkt_id' ) : null,

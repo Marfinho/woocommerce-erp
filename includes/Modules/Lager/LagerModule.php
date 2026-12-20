@@ -63,7 +63,7 @@ class LagerModule {
 			Lazy::rest( RestApi::class );
 		}
 
-		if ( is_admin() && self::admin_gebraucht() ) {
+		if ( is_admin() && Einstellungen::aktiv() && self::admin_gebraucht() ) {
 			Lazy::instance( Admin\OrderBox::class )->register();
 		}
 	}

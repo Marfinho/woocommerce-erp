@@ -86,6 +86,10 @@ class ResetTool {
 					'picklists',
 					'picklist_items',
 					'order_ops',
+					'order_lines',
+					'order_reservations',
+					'supply_demand',
+					'order_flow',
 					'order_op_items',
 					'time_entries',
 					'maintenance_log',
@@ -93,6 +97,7 @@ class ResetTool {
 					'kpi_snapshots',
 					'supplies',
 					'purchases',
+					'purchase_receipts',
 				),
 			),
 			'buchhaltung'  => array(
@@ -149,6 +154,7 @@ class ResetTool {
 					// Dasselbe gilt für die Bambu-Warteschlange: reine
 					// Warteschlangen-Buchhaltung, kein Beleg.
 					'bambu_jobs',
+					'bambu_bed_releases',
 					// Angeordnete Platten und Slicing-Aufträge sind ebenfalls
 					// reine Warteschlangen-Buchhaltung, kein Beleg - die
 					// tatsächlichen Druckdateien/Ergebnisse hängen ohnehin
