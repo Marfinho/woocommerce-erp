@@ -31,6 +31,7 @@ use Lindenweg16\Core\Installer;
 use Lindenweg16\Core\Lock;
 use Lindenweg16\Erp\RestApi;
 use Lindenweg16\Modules\Accounting\BelegOcr;
+use Lindenweg16\Modules\Accounting\BelegRegeln;
 use Lindenweg16\Modules\Accounting\BelegRepository;
 use Lindenweg16\Modules\Accounting\BuchungRepository;
 use Lindenweg16\Modules\Accounting\DauerbuchungRepository;
@@ -723,6 +724,23 @@ class BuchBelege {
 			);
 		}
 
+		// Konto: erst was bei diesem Händler schon gebucht wurde, dann die Regeln.
+		if ( '' === $felder['konto'] ) {
+			$felder['konto'] = self::konto_gelernt( $felder['haendler'] );
+			if ( '' === $felder['konto'] ) {
+				$felder['konto'] = BelegRegeln::konto_vorschlag( $felder['haendler'], $text );
+			}
+			if ( '' !== $felder['konto'] && Kontenrahmen::exists( $felder['konto'] ) ) {
+				$hinweise[] = sprintf(
+					/* translators: %s: Konto. */
+					__( 'Konto vorgeschlagen: %s. Bitte prüfen.', 'lindenweg16' ),
+					Kontenrahmen::label( $felder['konto'] )
+				);
+			} else {
+				$felder['konto'] = '';
+			}
+		}
+
 		$gefunden = array();
 		foreach ( $felder as $key => $wert ) {
 			if ( '' !== $wert ) {
@@ -735,6 +753,31 @@ class BuchBelege {
 			'gefunden' => $gefunden,
 			'hinweise' => $hinweise,
 		);
+	}
+
+	/**
+	 * Konto, das bei diesem Händler zuletzt gebucht wurde.
+	 *
+	 * @param string $haendler Händlername.
+	 * @return string Kontonummer oder '' (auch ohne Datenbank).
+	 */
+	public static function konto_gelernt( $haendler ) {
+		global $wpdb;
+
+		$haendler = trim( (string) $haendler );
+		if ( '' === $haendler || ! isset( $wpdb ) || ! is_object( $wpdb ) || ! method_exists( $wpdb, 'get_var' ) ) {
+			return '';
+		}
+
+		$t     = BelegRepository::table();
+		$konto = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT konto FROM {$t} WHERE REPLACE(LOWER(haendler), ' ', '') = %s AND konto <> '' AND storniert = 0 AND quelle = 'manuell' ORDER BY id DESC LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				str_replace( ' ', '', mb_strtolower( $haendler ) )
+			)
+		);
+
+		return is_string( $konto ) && Kontenrahmen::exists( $konto ) ? $konto : '';
 	}
 
 	/**
