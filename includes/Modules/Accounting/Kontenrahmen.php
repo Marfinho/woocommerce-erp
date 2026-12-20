@@ -95,6 +95,7 @@ class Kontenrahmen {
 			array( 4300, 'Versicherungen und Beiträge' ),
 			array( 4500, 'Fahrzeugkosten' ),
 			array( 4600, 'Werbe- und Reisekosten' ),
+			array( 4700, 'Kosten der Warenabgabe' ),
 			array( 4800, 'Abschreibungen und Instandhaltung' ),
 			array( 4900, 'Verwaltungskosten' ),
 			array( 7000, 'Bestände' ),
@@ -110,6 +111,9 @@ class Kontenrahmen {
 		}
 		if ( 'ausgabe' === $typ && $n >= 2000 && $n < 3000 ) {
 			return 'Neutrale und außerordentliche Aufwendungen';
+		}
+		if ( 'einnahme' === $typ && $n >= 2600 && $n < 3000 ) {
+			return 'Sonstige Erträge';
 		}
 		if ( 'einnahme' === $typ && $n >= 8000 ) {
 			return $n >= 8700 ? 'Erlösschmälerungen und Bestandsveränderungen' : 'Erlöse';
@@ -176,6 +180,19 @@ class Kontenrahmen {
 			'4830' => array( 'Abschreibungen auf Sachanlagen (AfA)', 'Abschreibungen', 'ausgabe', 100, '' ),
 			'4855' => array( 'Sofortabschreibung geringwertiger Wirtschaftsgüter', 'Abschreibungen', 'ausgabe', 100, '' ),
 
+			// --- Einkauf, Verpackung, Versand ------------------------------
+			'3000' => array( 'Einkauf Roh-, Hilfs- und Betriebsstoffe', 'Wareneinsatz', 'ausgabe', 100, 'Filament und Rohmaterial für Produkte, die du verkaufst.' ),
+			'4710' => array( 'Verpackungsmaterial', 'Kosten der Warenabgabe', 'ausgabe', 100, 'Kartons, Füllmaterial, Klebeband, Etiketten für den Versand.' ),
+			'4730' => array( 'Ausgangsfrachten', 'Kosten der Warenabgabe', 'ausgabe', 100, 'Versandkosten für Pakete an Kunden (DHL, Hermes, DPD).' ),
+			'4800' => array( 'Reparaturen und Instandhaltung Maschinen', 'Abschreibungen und Instandhaltung', 'ausgabe', 100, 'Ersatzteile und Wartung für Drucker und Werkzeuge.' ),
+			'4964' => array( 'Lizenzen und Konzessionen', 'Verwaltungskosten', 'ausgabe', 100, 'Befristete Software- oder Nutzungslizenzen.' ),
+
+			// --- Sonstige Erträge (Einnahmen ohne Verkauf) -----------------
+			'2650' => array( 'Sonstige Zinsen und ähnliche Erträge', 'Sonstige Erträge', 'einnahme', 100, 'Zinsen vom Bankkonto.' ),
+			'2700' => array( 'Sonstige neutrale Erträge', 'Sonstige Erträge', 'einnahme', 100, '' ),
+			'2742' => array( 'Versicherungsentschädigungen und Schadenersatz', 'Sonstige Erträge', 'einnahme', 100, 'Erstattung nach einem Schaden.' ),
+			'2750' => array( 'Sonstige Erträge aus Vermietung', 'Sonstige Erträge', 'einnahme', 100, '' ),
+
 			// --- Rest ------------------------------------------------------
 			'4900' => array( 'Sonstige betriebliche Aufwendungen', 'Sonstiges', 'ausgabe', 100, '' ),
 		);
@@ -183,6 +200,10 @@ class Kontenrahmen {
 		$out = array();
 		$voll = require __DIR__ . '/KontenrahmenSkr03.php';
 		foreach ( $voll as $nr => $row ) {
+			// Erträge (2600–2794) stehen in der Vorlage als Aufwand; sie sind Einnahmen.
+			if ( 'ausgabe' === $row[1] && (int) $nr >= 2600 && (int) $nr <= 2794 ) {
+				$row[1] = 'einnahme';
+			}
 			$out[ (string) $nr ] = array(
 				'konto'        => (string) $nr,
 				'label'        => $row[0],
