@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.162.0] – 2026-12-20
+
+### Neu
+- **Fertigung als Zweispalten-Ansicht:** Druckjournal, Drucker (Geräte), Chargen in der Qualität und die offenen Druckaufträge zeigen ab 1000 px Breite links eine kompakte Liste und rechts die gewählte Karte mit allen Aktionen (Stornieren, Wartung, Akte, Weiter …). Klick oder J/K wählt.
+
 ## [0.161.0] – 2026-12-20
 
 ### Neu

@@ -103,6 +103,43 @@
 	 * Druckjournal
 	 * ================================================================== */
 
+	/* Zweispalten ab 1000 px: Die fertigen Karten (.row-card) werden gesammelt; links steht je Karte eine
+	 * kompakte Zeile (Titel, erste Zeile, Tags), rechts die gewählte Karte komplett mit allen Aktionen.
+	 * Schmal bleibt es bei der Kartenliste. Aufruf: host = splitHost(); host.appendChild(card); box.appendChild(host.el()). */
+	function splitHost() {
+		var cards = [];
+		var wide = window.matchMedia('(min-width: 1000px)');
+		return {
+			appendChild: function (c) { cards.push(c); return c; },
+			el: function () {
+				if (!wide.matches || cards.length < 2) { var r = UI.h('div', { class: 'rows' }); cards.forEach(function (c) { r.appendChild(c); }); return r; }
+				var detail = UI.h('div', { class: 'vk-split-detail' });
+				var list = UI.h('div', { class: 'vk-split-list' });
+				var els = [];
+				var pick = function (i) {
+					els.forEach(function (e, k) { e.classList.toggle('kb-sel', k === i); });
+					detail.textContent = '';
+					detail.appendChild(cards[i]);
+				};
+				cards.forEach(function (c, i) {
+					var main = c.querySelector('.row-main');
+					var title = main && main.querySelector('b');
+					var sub = main && main.querySelector('small');
+					var tags = c.querySelector('.row-tags');
+					var e = UI.h('div', { class: 'row-card vk-c', tabindex: '0', onclick: function () { pick(i); } },
+						UI.h('div', { class: 'row-main' }, UI.h('b', null, title ? title.textContent : '–'), sub ? UI.h('small', null, sub.textContent) : null),
+						tags ? tags.cloneNode(true) : null);
+					e.addEventListener('kbsel', function () { pick(i); });
+					e.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { pick(i); } });
+					els.push(e);
+					list.appendChild(e);
+				});
+				pick(0);
+				return UI.h('div', { class: 'vk-split' }, list, detail);
+			}
+		};
+	}
+
 	UI.pages['druckjournal'] = function (item) {
 		head(item, 'Druckjournal', 'Jeder Druck mit guten Teilen und Ausschuss. Beim Erfassen werden Lagerzugang und Charge gebucht.');
 		var view = UI.view();
@@ -176,7 +213,7 @@
 			if (!d.jobs.length) { listBox.appendChild(UI.h('div', { class: 'notice' }, 'Keine Druckjobs für diese Auswahl.')); return; }
 			if (d.total > d.jobs.length) { listBox.appendChild(UI.h('div', { class: 'notice', style: 'margin-bottom:10px' }, 'Gezeigt werden die neuesten ' + d.jobs.length + ' von ' + d.total + '. Zeitraum eingrenzen, um mehr zu sehen.')); }
 
-			var rows = UI.h('div', { class: 'rows' });
+			var rows = splitHost();
 			d.jobs.forEach(function (j) {
 				var tags = UI.h('div', { class: 'row-tags' });
 				if (j.voided) { tags.appendChild(UI.h('span', { class: 'tag later' }, 'storniert')); }
@@ -193,7 +230,7 @@
 					!j.voided && d.can_void ? UI.h('button', { class: 'btn', type: 'button', onclick: function () { voidDialog(j); } }, 'Stornieren') : null);
 				rows.appendChild(card);
 			});
-			listBox.appendChild(rows);
+			listBox.appendChild(rows.el());
 		}
 
 		function voidDialog(j) {
@@ -308,7 +345,7 @@
 				})))
 				: UI.h('div', { class: 'notice', style: 'margin-bottom:12px' }, 'Keine Wartung fällig.'));
 
-			var rows = UI.h('div', { class: 'rows' });
+			var rows = splitHost();
 			data.devices.forEach(function (x) {
 				var tags = UI.h('div', { class: 'row-tags' }, UI.h('span', { class: 'tag ' + (x.productive ? 'now' : 'later') }, x.status_text));
 				if (x.reasons.length) { tags.appendChild(UI.h('span', { class: 'tag later' }, x.reasons.length + ' Wartungshinweis' + (x.reasons.length > 1 ? 'e' : ''))); }
@@ -323,7 +360,7 @@
 						x.bambu ? UI.h('a', { class: 'btn', href: '#/drucker/' + encodeURIComponent(x.bambu) }, 'Akte') : null,
 						data.can_edit ? UI.h('button', { class: 'btn', type: 'button', onclick: function () { editDialog(x.id); } }, 'Bearbeiten') : null)));
 			});
-			box.appendChild(rows);
+			box.appendChild(rows.el());
 			box.appendChild(UI.h('p', { class: 'muted', style: 'margin-top:12px' }, 'Flottenmittel für die Artikelkalkulation: ' + nf(data.fleet.rate, 4) + ' €/h aus ' + data.fleet.count + ' produzierenden Geräten (in Betrieb oder Wartung).'));
 		}
 
@@ -617,14 +654,14 @@
 		function batches() {
 			UI.api('qualitaet/chargen').then(function (d) {
 				if (!d.batches.length) { box.appendChild(UI.h('div', { class: 'notice' }, 'Noch keine Chargen.')); return; }
-				var rows = UI.h('div', { class: 'rows' });
+				var rows = splitHost();
 				d.batches.forEach(function (b) {
 					rows.appendChild(UI.h('div', { class: 'row-card pj' },
 						UI.h('div', { class: 'row-main' }, UI.h('b', { style: 'font-family:var(--font-mono)' }, b.code), UI.h('small', null, day(b.date) + ' · ' + b.sku + ' – ' + b.article + ' · ' + nf(b.qty, 0) + ' Stück')),
 						UI.h('div', { class: 'row-tags' }, UI.h('span', { class: 'tag ' + (b.inspected ? 'now' : '') }, b.inspected ? 'geprüft' : 'nicht geprüft')),
 						UI.h('button', { class: 'btn', type: 'button', onclick: function () { dossier(b.id); } }, 'Akte')));
 				});
-				box.appendChild(rows);
+				box.appendChild(rows.el());
 			}).catch(function (e) { errBox(box, e); });
 		}
 
@@ -721,7 +758,7 @@
 
 		function jobs() {
 			if (!data.jobs.length) { box.appendChild(UI.h('div', { class: 'notice' }, 'Keine offenen Druckaufträge.')); return; }
-			var rows = UI.h('div', { class: 'rows' });
+			var rows = splitHost();
 			data.jobs.forEach(function (j) {
 				var action = null;
 				if (j.next) {
@@ -739,7 +776,7 @@
 					UI.h('div', { class: 'row-tags' }, UI.h('span', { class: 'tag' }, j.text)),
 					action));
 			});
-			box.appendChild(rows);
+			box.appendChild(rows.el());
 		}
 
 		function plan() {
