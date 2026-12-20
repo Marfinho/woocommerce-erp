@@ -1289,4 +1289,28 @@ class NestingTest extends TestCase {
 
 		$this->assertTrue( $result['ok'], $result['error'] );
 	}
+
+	/**
+	 * Harte Zeitgrenze: Reisst sie mitten im ersten Lauf, kommt keine halbe
+	 * Anordnung, sondern aborted = true. Ohne Grenze läuft alles durch.
+	 */
+	public function test_bin_packer_bricht_bei_harter_grenze_ab() {
+		$circle = array();
+		for ( $i = 0; $i < 48; $i++ ) {
+			$a        = 2 * M_PI * $i / 48;
+			$circle[] = array( round( 15 * cos( $a ), 3 ), round( 15 * sin( $a ), 3 ) );
+		}
+		$parts = array();
+		for ( $i = 0; $i < 12; $i++ ) {
+			$parts[] = array( 'key' => "c$i", 'hull' => $circle );
+		}
+
+		$cut = BinPacker::arrange( $parts, 120, 120, 3, BinPacker::DEFAULT_ROTATIONS, array(), 4.0, 0.000001 );
+		$this->assertTrue( $cut['aborted'] );
+		$this->assertSame( array(), $cut['bins'] );
+
+		$full = BinPacker::arrange( $parts, 120, 120, 3 );
+		$this->assertFalse( $full['aborted'] );
+		$this->assertNotEmpty( $full['bins'] );
+	}
 }

@@ -34,6 +34,17 @@ class PlateService {
 	const CONVEX_BUDGET_S = 4.0;
 
 	/**
+	 * Harte Grenze der Gegenprobe in Sekunden, auch mitten im ersten Lauf.
+	 * Ohne sie lief die Vorschau mit vielen Teilen über die PHP-Laufzeit.
+	 */
+	const CONVEX_HARD_S = 8.0;
+
+	/**
+	 * PHP-Laufzeit in Sekunden, die eine Plattenberechnung mit vielen Teilen anfordert.
+	 */
+	const TIME_LIMIT_S = 120;
+
+	/**
 	 * Eine oder mehrere Platten aus einer Artikel-/Mengen-Liste anlegen.
 	 *
 	 * @param string $bambu_printer_id Stabiler Schlüssel des Bambu-Druckers
@@ -308,6 +319,15 @@ class PlateService {
 	 * @return array {bins, errors}
 	 */
 	public static function arrange( array $expanded, $width_mm, $height_mm, $margin_mm, array $exclusion_zones ) {
+		// Viele Teile brauchen mehr als die üblichen 30 s PHP-Laufzeit.
+		// Hebt das Limit nur an, wo der Hoster es erlaubt (sonst bleibt es).
+		if ( count( $expanded ) > 20 && function_exists( 'set_time_limit' ) ) {
+			$limit = (int) ini_get( 'max_execution_time' );
+			if ( $limit > 0 && $limit < self::TIME_LIMIT_S ) {
+				@set_time_limit( self::TIME_LIMIT_S ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			}
+		}
+
 		// Der Packer dreht nur um Z. Der Umriss enthält bereits die gewählte
 		// Kippung und damit einen anderen Auflagepunkt. Wer gar keine
 		// Drehung will, gibt array( 0 ) zurück.
@@ -344,8 +364,15 @@ class PlateService {
 			$margin_mm,
 			$rotations,
 			$exclusion_zones,
-			self::CONVEX_BUDGET_S
+			self::CONVEX_BUDGET_S,
+			self::CONVEX_HARD_S
 		);
+
+		// Die Gegenprobe ist zu teuer geworden (viele Teile, fein aufgelöste
+		// Hüllen): Die Rasteranordnung steht schon, also gilt sie.
+		if ( ! empty( $convex['aborted'] ) ) {
+			return $raster;
+		}
 
 		if ( count( $convex['errors'] ) < count( $raster['errors'] ) || ( count( $convex['errors'] ) === count( $raster['errors'] ) && count( $convex['bins'] ) < count( $raster['bins'] ) ) ) {
 			return $convex;
