@@ -10,7 +10,7 @@ und im Abschnitt „Umsetzungsstand“ der README.
 ## [0.165.2] – 2026-12-20
 
 ### Behoben
-- **Versandmonitor: Link „Sendung aktualisieren“:** Der Link nutzte `wp_nonce_url` und lieferte „&#038;“ in der Adresse. Er baut die Adresse jetzt ohne diese Kodierung. Der Test `ErpDownloadLinkTest` ist wieder grün.
+- **Versandmonitor: Link „Sendung aktualisieren“:** Der Link nutzte die WordPress-Nonce-Funktion für Adressen und lieferte „&#038;“ in der Adresse. Er baut die Adresse jetzt ohne diese Kodierung. Der Test `ErpDownloadLinkTest` ist wieder grün.
 
 ## [0.165.0] – 2026-12-20
 

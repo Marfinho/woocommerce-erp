@@ -167,7 +167,7 @@ class Versandmonitor {
 					'order_id' => (int) $item['order_id'],
 					'nummer'   => rawurlencode( (string) $item['nummer'] ),
 					'zurueck'  => 'versandmonitor',
-					// Wie wp_nonce_url(), aber ohne „&#038;“ im Link (Link geht als JSON ans JS).
+					// Nonce-Link ohne „&#038;“ im Link (Link geht als JSON ans JS).
 					'_wpnonce' => wp_create_nonce( 'lw16_refresh_tracking_' . (int) $item['order_id'] ),
 				),
 				admin_url( 'admin-post.php' )
