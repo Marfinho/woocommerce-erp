@@ -77,3 +77,9 @@
 .vk-grp { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: 10px 14px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); background: var(--surface-muted); border-bottom: 1px solid var(--line); }
 .vk-grp-act { padding: 8px 14px; border-bottom: 1px solid var(--line); }
 .vk-empty { padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 13px; }
+
+/* Versandmonitor: Kennzahlen in einer Reihe */
+.vm-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.vm-kpis .tile { padding: 10px 12px; }
+.vm-kpis .tile .val { font-size: 20px; }
+.vm-kpis .tile.warn { border-color: var(--warning); }

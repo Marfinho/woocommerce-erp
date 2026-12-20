@@ -236,7 +236,7 @@ class Navigation {
 			self::item( 'auftraege', 'verkauf', __( 'Aufträge', 'lindenweg16' ), 'verkauf.orders', '', 'native', '', 'lw16-betrieb-bestellungen' ),
 			self::item( 'picken', 'verkauf', __( 'Picklisten', 'lindenweg16' ), 'verkauf.picken', '', 'native' ),
 			self::item( 'versand', 'verkauf', __( 'Versand', 'lindenweg16' ), 'verkauf.versand', '', 'native', '', 'lw16-betrieb-versand' ),
-			self::item( 'versandmonitor', 'verkauf', __( 'Versandmonitor', 'lindenweg16' ), 'verkauf.versandmonitor', 'lw16-betrieb-versandmonitor' ),
+			self::item( 'versandmonitor', 'verkauf', __( 'Versandmonitor', 'lindenweg16' ), 'verkauf.versandmonitor', '', 'native', '', 'lw16-betrieb-versandmonitor' ),
 			self::item( 'kontakte', 'verkauf', __( 'Kontakte / B2B', 'lindenweg16' ), 'verkauf.kontakte', '', 'native', '', 'lw16-betrieb-kontakte' ),
 			self::item( 'shop-produkte', 'verkauf', __( 'Shop-Produkte', 'lindenweg16' ), 'verkauf.shop_products', 'edit.php?post_type=product', 'legacy', 'edit_products' ),
 			self::item( 'loyalty', 'verkauf', __( 'Loyalty', 'lindenweg16' ), 'verkauf.loyalty', '', 'native', '', 'lw16-loyalty' ),
