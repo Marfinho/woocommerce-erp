@@ -47,6 +47,16 @@ class Lw16FreigabeDb { // phpcs:ignore
 		);
 	}
 
+	public function get_col( $sql ) {
+		$out = array();
+		foreach ( $this->display as $printer_id => $clear ) {
+			if ( 1 === (int) $clear ) {
+				$out[] = $printer_id;
+			}
+		}
+		return $out;
+	}
+
 	public function get_row( $sql ) {
 		if ( false !== strpos( $sql, 'bed_releases' ) ) {
 			preg_match( "/printer_id = '([^']*)'/", $sql, $m );
@@ -289,5 +299,21 @@ class PlattenfreigabeTest extends TestCase {
 		$this->assertSame( array( 11 ), OrderIntake::newly_complete( $before, $after ) );
 		$this->assertTrue( OrderIntake::is_intake( 4, 'lager' ) );
 		$this->assertFalse( OrderIntake::is_intake( 0, 'lager' ) );
+	}
+
+	/**
+	 * Nach dem Update: Ein schon als frei markierter Drucker bekommt genau
+	 * eine Freigabe, ein belegter keine; ein zweiter Lauf legt nichts nach.
+	 */
+	public function test_update_reicht_freigabe_fuer_freie_drucker_nach() {
+		$this->db->display = array( 'x1c_1' => 1, 'p1s_1' => 0 );
+		$this->db->jobs[7] = array( 'printer_id' => 'x1c_1', 'status' => 'queued', 'attempts' => 0 );
+
+		$this->assertSame( 1, BedReleaseRepository::backfill_from_display() );
+		$this->assertNotNull( BedReleaseRepository::open_for( 'x1c_1' ) );
+		$this->assertNull( BedReleaseRepository::open_for( 'p1s_1' ) );
+		$this->assertSame( 0, BedReleaseRepository::backfill_from_display() );
+		$this->assertCount( 1, $this->db->releases );
+		$this->assertTrue( BambuJobRepository::claim( 7, 'x1c_1' ), 'Der wartende Druck startet wieder.' );
 	}
 }

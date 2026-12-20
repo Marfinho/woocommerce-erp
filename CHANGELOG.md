@@ -7,6 +7,15 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.151.2] – 2026-12-20
+
+### Behoben
+- Drucke starteten nach dem Update auf 0.150 nicht mehr automatisch. Seit 0.150 holt die Bridge einen
+  Druck nur mit einer einmaligen Freigabe „Platte frei“ ab. Drucker, die beim Update schon als frei
+  markiert waren, hatten keine solche Freigabe, und der Knopf „Platte ist frei“ erschien nicht, weil
+  die Anzeige „frei“ sagte. Das Update reicht die fehlende Freigabe jetzt einmal nach (genau eine je
+  Drucker), danach startet der wartende Druck.
+
 ## [0.151.1] – 2026-12-20
 
 ### Behoben
