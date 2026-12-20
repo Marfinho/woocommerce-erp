@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.165.3] – 2026-12-20
+
+### Geändert
+- **Kontenauswahl im Beleg vervollständigt:** Sonstige Erträge (Konten 2600–2794, z. B. Zinsen, Schadenersatz) zählen jetzt als Einnahmen statt als Ausgaben. Neu beschriftet mit Hinweis: 3000 Roh-, Hilfs- und Betriebsstoffe (Filament), 4710 Verpackungsmaterial, 4730 Ausgangsfrachten (Versand an Kunden), 4800 Reparaturen Maschinen, 4964 Lizenzen. Die Konten 4700–4799 stehen in der eigenen Gruppe „Kosten der Warenabgabe“.
+
 ## [0.165.2] – 2026-12-20
 
 ### Behoben
