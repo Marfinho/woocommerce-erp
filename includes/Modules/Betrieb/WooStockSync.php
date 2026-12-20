@@ -292,7 +292,7 @@ class WooStockSync {
 	 * @param array $ctx Kontext.
 	 * @return array article_id => color => Menge.
 	 */
-	protected static function free_units( array $ctx ) {
+	public static function free_units( array $ctx ) {
 		$balances = StockRepository::balances();
 		$lines    = WooIntegration::open_order_lines();
 		$free     = array();

@@ -7,6 +7,17 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.151.0] – 2026-12-20
+
+### Neu
+- Lager → Bestand: Abschnitt „Sets aus Modulen“ unter der Bestandsliste. Jedes aktive Set mit der
+  Lagerführung „Aus Modulen“ steht dort mit der Zahl, die sich aus den freien Modulen packen lässt
+  (dieselbe Rechnung wie der Shop-Bestand), mit den Modulen und dem knappsten Modul als Engpass.
+  Vorher standen diese Sets gar nicht im Lager, außer durch alte Buchungen mit „0 im Lager“.
+
+### Geändert
+- Sets „aus Modulen“ ohne eigenen Bestand erscheinen nicht mehr mit „0 im Lager“ in der Bestandsliste.
+
 ## [0.150.1] – 2026-12-20
 
 ### Behoben

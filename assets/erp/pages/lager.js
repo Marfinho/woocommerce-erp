@@ -351,8 +351,30 @@
 			box.appendChild(h('div', { class: 'lg-bar' }, search));
 			box.appendChild(chipBox);
 			box.appendChild(list);
+			box.appendChild(setList(d));
 			paint();
 			return box;
+		}
+
+		// Sets „aus Modulen“: kein eigener Bestand, sondern was sich aus freien Modulen packen lässt.
+		function setList(d) {
+			var sets = d.sets || [];
+			var wrap = h('div');
+			if (!sets.length) { return wrap; }
+			wrap.appendChild(h('h3', { style: 'margin:22px 0 4px' }, 'Sets aus Modulen (' + sets.length + ')'));
+			wrap.appendChild(h('p', { class: 'muted small', style: 'margin:0 0 8px' }, 'Kein eigener Bestand: Verkauft wird, indem die Module abgehen. Die Zahl sagt, wie viele Sets sich aus den freien Modulen packen lassen; das knappste Modul bestimmt sie. Dieselbe Zahl steht im Shop.'));
+			var list = h('div', { class: 'rows' });
+			sets.forEach(function (s) {
+				var tags = h('div', { class: 'row-tags' });
+				if (s.engpass) { tags.appendChild(h('span', { class: s.packbar ? 'tag' : 'tag later' }, 'Engpass: ' + s.engpass.sku + ' (' + num(s.engpass.frei) + ' frei)')); }
+				if (!s.module.length) { tags.appendChild(h('span', { class: 'tag later' }, 'Stückliste ohne Module')); }
+				var parts = s.module.map(function (m) { return m.sku + ' ' + num(m.frei) + (m.je_set !== 1 ? ' (' + num(m.je_set) + ' je Set)' : ''); }).join(' · ');
+				list.appendChild(h('article', { class: 'row-card lg-row' },
+					h('div', { class: 'row-main' }, h('b', null, s.sku), h('small', null, s.name), parts ? h('small', null, 'Module frei: ' + parts) : null, tags),
+					h('div', { class: 'lg-num' }, h('span', { class: 'row-num' }, num(s.packbar)), h('small', { class: 'muted' }, 'packbar'))));
+			});
+			wrap.appendChild(list);
+			return wrap;
 		}
 
 		function partsList(d, reload) {
