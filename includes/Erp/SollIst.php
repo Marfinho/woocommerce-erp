@@ -229,7 +229,8 @@ class SollIst {
 				'margin'      => null,
 			);
 
-			if ( $with_money && null !== $factor && ! empty( $ctx['articles'][ $id ] ) ) {
+			// Teile ohne eigenen Verkaufspreis (Module, Zwischenprodukte) haben keine Marge: kein „Verlust“ ausweisen.
+			if ( $with_money && null !== $factor && ! empty( $ctx['articles'][ $id ] ) && (float) ( isset( $ctx['articles'][ $id ]['price_gross'] ) ? $ctx['articles'][ $id ]['price_gross'] : 0 ) > 0 ) {
 				$entry['margin'] = self::margin( $id, $factor, $ctx, $settings );
 			}
 

@@ -176,4 +176,12 @@ class BetriebCapacityTest extends TestCase {
 		$this->assertSame( 0.0, CapacityPlanner::capacity_hours( 0, 40.0, 4.0 ) );
 		$this->assertSame( 0.0, CapacityPlanner::capacity_hours( -3, 40.0, 4.0 ) );
 	}
+
+	/**
+	 * Ohne Drucker ist Bedarf eine Überlast, nicht „grün“.
+	 */
+	public function test_keine_kapazitaet_ist_rot() {
+		$this->assertSame( 'rot', CapacityPlanner::utilisation( 10.0, 0, 65.0 )['level'] );
+		$this->assertSame( 'gruen', CapacityPlanner::utilisation( 0.0, 0, 65.0 )['level'] );
+	}
 }

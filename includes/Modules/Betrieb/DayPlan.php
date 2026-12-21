@@ -79,11 +79,15 @@ class DayPlan {
 				'operator_h' => 6.0,
 				'max_days'   => 14,
 				'long_h'     => self::LONG_H,
+				'week_h'     => 0.0,
 			),
 			$opts
 		);
 
-		$printers = max( 1, (int) $printers );
+		$printers = max( 0, (int) $printers );
+		if ( $printers < 1 ) {
+			return array( 'days' => array(), 'left' => count( $plates ) );
+		}
 		usort(
 			$plates,
 			static function ( $a, $b ) {
@@ -93,7 +97,14 @@ class DayPlan {
 
 		$days = array();
 
+		// Wochenbudget Maschinenstunden (netto, alle Drucker): 0 = unbegrenzt.
+		$week_cap  = (float) $o['week_h'];
+		$week_used = 0.0;
+
 		for ( $d = 1; $d <= (int) $o['max_days'] && $plates; $d++ ) {
+			if ( 1 === $d % 7 ) {
+				$week_used = 0.0;
+			}
 			$hands = (float) $o['operator_h'] * 60.0;
 			$day   = array(
 				'day'      => $d,
@@ -112,10 +123,15 @@ class DayPlan {
 				// 1. Lange Platten in die Nacht.
 				$rest = (float) $o['night_h'];
 				foreach ( $plates as $i => $plate ) {
-					if ( $plate['hours'] >= (float) $o['long_h'] && $plate['hours'] <= $rest + 0.001 && $hands >= $o['plate_min'] ) {
+					// Nachts wechselt niemand: höchstens eine Platte je Drucker und Nacht.
+					if ( $row['night'] ) {
+						break;
+					}
+					if ( $plate['hours'] >= (float) $o['long_h'] && $plate['hours'] <= $rest + 0.001 && $hands >= $o['plate_min'] && ( $week_cap <= 0 || $week_used + $plate['hours'] <= $week_cap + 0.001 ) ) {
 						$row['night'][] = $plate;
 						$rest          -= $plate['hours'];
 						$hands         -= $o['plate_min'];
+						$week_used     += $plate['hours'];
 						unset( $plates[ $i ] );
 					}
 				}
@@ -123,10 +139,11 @@ class DayPlan {
 				// 2. Danach den Tag füllen, kürzere zuerst bevorzugt, sonst was passt.
 				$rest = (float) $o['day_h'];
 				foreach ( array_reverse( $plates, true ) as $i => $plate ) {
-					if ( $plate['hours'] <= $rest + 0.001 && $hands >= $o['plate_min'] ) {
+					if ( $plate['hours'] <= $rest + 0.001 && $hands >= $o['plate_min'] && ( $week_cap <= 0 || $week_used + $plate['hours'] <= $week_cap + 0.001 ) ) {
 						$row['day'][] = $plate;
 						$rest        -= $plate['hours'];
 						$hands       -= $o['plate_min'];
+						$week_used   += $plate['hours'];
 						unset( $plates[ $i ] );
 					}
 				}
@@ -148,6 +165,7 @@ class DayPlan {
 				$day['printers'][0]['night'][] = $first;
 				$day['plates']                 = 1;
 				$day['machine_h']              = $first['hours'];
+				$week_used                    += $first['hours'];
 			}
 
 			$day['machine_h'] = round( $day['machine_h'], 2 );
