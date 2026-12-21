@@ -205,8 +205,11 @@ class Installer {
 	 *
 	 * DB_VERSION 76: cart_tracking speichert Wiederherstellungsdaten und Mystery-Rabatt je Warenkorb.
 	 * DB_VERSION 77: article_revisions speichert die Kippwinkel der Projekt-3MF.
+	 *
+	 * DB_VERSION 83: neue Tabelle beleg_lernen - je Händler gelernte Stichwörter für Betrag, Datum,
+	 * Rechnungsnummer und das Konto (siehe Modules\Accounting\BelegLernen).
 	 */
-	const DB_VERSION = '82';
+	const DB_VERSION = '83';
 
 	/**
 	 * Aktivierungsroutine.
@@ -558,6 +561,19 @@ class Installer {
 			KEY quelle (quelle),
 			KEY beleg_jahr (beleg_jahr),
 			KEY belegnummer (belegnummer)
+		) {$charset_collate};";
+
+		$tables[] = "CREATE TABLE {$p}beleg_lernen (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			haendler_key VARCHAR(120) NOT NULL,
+			haendler VARCHAR(255) NOT NULL,
+			konto VARCHAR(10) NULL,
+			kennung TEXT NULL,
+			felder TEXT NULL,
+			anzahl INT UNSIGNED NOT NULL DEFAULT 1,
+			aktualisiert_am DATETIME NOT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY haendler_key (haendler_key)
 		) {$charset_collate};";
 
 		$tables[] = "CREATE TABLE {$p}rechnungen (

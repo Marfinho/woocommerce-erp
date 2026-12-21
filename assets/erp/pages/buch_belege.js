@@ -360,6 +360,44 @@
 					h('span', { class: 'muted' }, 'Seite ' + d.seite + ' von ' + d.seiten),
 					h('button', { class: 'btn', type: 'button', disabled: d.seite >= d.seiten, onclick: function () { q.seite = d.seite + 1; load(); } }, 'Weiter')));
 			}
+
+			if (write) { box.appendChild(lernenBox()); }
+		}
+
+		/* Gelernte Händlerprofile der Belegerkennung: ansehen und löschen. */
+		function lernenBox() {
+			var inner = h('div');
+			var det = h('details', { class: 'bb-more' }, h('summary', null, 'Gelernte Händler (Belegerkennung)'), inner);
+			var loaded = false;
+			function fill() {
+				inner.textContent = '';
+				inner.appendChild(h('p', { class: 'muted' }, 'Wird geladen …'));
+				rq('buch/belege/lernen').then(function (r) {
+					inner.textContent = '';
+					var list = r.profile || [];
+					inner.appendChild(h('p', { class: 'muted', style: 'font-size:13px' }, 'Das ERP merkt sich pro Händler, welche Stichwörter bei Betrag, Datum und Rechnungsnummer stehen, und das Konto. Ab dem zweiten Beleg gilt das vor den allgemeinen Regeln. Ein Profil löschen heißt: beim nächsten Beleg lernt das ERP neu.'));
+					if (!list.length) { inner.appendChild(h('p', null, 'Noch nichts gelernt. Das passiert beim Speichern eines Belegs aus Foto oder PDF.')); return; }
+					list.forEach(function (p) {
+						var sw = p.stichwoerter || {};
+						var teile = [];
+						if (sw.betrag) { teile.push('Betrag: „' + sw.betrag + '“'); }
+						if (sw.datum) { teile.push('Datum: „' + sw.datum + '“'); }
+						if (sw.externe_nr) { teile.push('Nummer: „' + sw.externe_nr + '“'); }
+						if (p.konto) { teile.push('Konto ' + p.konto); }
+						var del = h('button', { class: 'btn', type: 'button', onclick: function () {
+							if (!window.confirm('Gelerntes Profil „' + p.haendler + '“ löschen?')) { return; }
+							del.disabled = true;
+							rq('buch/belege/lernen/' + p.id + '/loeschen', 'POST', {}).then(function (x) { UI.toast(x.message); fill(); })
+								.catch(function (e) { del.disabled = false; UI.toast(e.message, true); });
+						} }, 'Löschen');
+						inner.appendChild(h('div', { class: 'card', style: 'margin:8px 0' },
+							h('b', null, p.haendler), h('span', { class: 'muted' }, ' · aus ' + p.anzahl + (p.anzahl === 1 ? ' Beleg' : ' Belegen')),
+							h('div', { class: 'muted', style: 'font-size:13px' }, teile.join(' · ') || 'keine Stichwörter'), del));
+					});
+				}).catch(function (e) { inner.textContent = ''; inner.appendChild(notice(e.message, true)); });
+			}
+			det.addEventListener('toggle', function () { if (det.open && !loaded) { loaded = true; fill(); } });
+			return det;
 		}
 
 		function rowCard(b, pick) {
@@ -882,7 +920,7 @@
 
 		function resetBeleg() {
 			S.pages.forEach(function (p) { if (p.url) { URL.revokeObjectURL(p.url); } });
-			S.pages = []; S.fields = {}; S.found = []; S.hints = []; S.ocrMessage = ''; S.ocrWarn = false;
+			S.pages = []; S.fields = {}; S.found = []; S.hints = []; S.ocrMessage = ''; S.ocrWarn = false; S.ocrText = '';
 			S.erechnung = null; S.similar = [];
 		}
 
@@ -991,11 +1029,12 @@
 		}
 
 		function mergeOcr(results) {
-			var out = { felder: {}, gefunden: [], meldung: '', hinweise: [], tesseract: true, erkannt: false };
+			var out = { felder: {}, gefunden: [], meldung: '', hinweise: [], tesseract: true, erkannt: false, text: '' };
 			var keys = ['betrag', 'datum', 'haendler', 'externe_nr', 'mwst_satz', 'konto'];
 			results.forEach(function (r) {
 				if (r.tesseract === false) { out.tesseract = false; }
 				if (r.erkannt) { out.erkannt = true; }
+				if (r.text) { out.text += (out.text ? '\n' : '') + r.text; }
 				if (!out.meldung || r.erkannt) { out.meldung = r.meldung || out.meldung; }
 				(r.hinweise || []).forEach(function (t) { if (out.hinweise.indexOf(t) < 0) { out.hinweise.push(t); } });
 				var f = r.felder || {};
@@ -1094,6 +1133,7 @@
 		}
 		function applyOcr(o) {
 			S.fields = o.felder || {};
+			S.ocrText = o.text || '';
 			S.found = o.gefunden || [];
 			S.hints = o.hinweise || [];
 			S.ocrWarn = !o.erkannt;
@@ -1132,6 +1172,7 @@
 				} else {
 					var o = res.ocr;
 					S.fields = o.felder;
+					S.ocrText = o.text || '';
 					S.found = o.gefunden;
 					S.hints = o.hinweise;
 					S.ocrWarn = !o.erkannt;
@@ -1270,7 +1311,8 @@
 					betrag: betrag.value, datum: datum.value, haendler: haendler.value, externe_nr: extern.value,
 					konto: konto.value, zahlungsart: zahl.value, mwst_satz: mwst.value,
 					kampagne_id: parseInt(kamp.value, 10) || 0, kampagne_anteil: anteil.value,
-					notiz: notiz.value, festschreiben: freeze ? 1 : 0, trotzdem: forceDup ? 1 : 0
+					notiz: notiz.value, festschreiben: freeze ? 1 : 0, trotzdem: forceDup ? 1 : 0,
+					ocr_text: S.ocrText || ''
 				};
 				var extra = opts.extra || {};
 				Object.keys(extra).forEach(function (k) { pl[k] = extra[k]; });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.167.0">
+<meta name="anleitung-stand" content="0.168.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.167.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.168.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.167.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.168.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -5421,6 +5421,12 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Im Belegdialog gibt es <strong>Mehrere Belege auf einmal (jede Datei ein Beleg)</strong>. Du wählst mehrere Fotos, PDFs oder E-Rechnungen; jede Datei wird ein eigener Beleg. Sie werden nacheinander ausgelesen und im gewohnten Formular gezeigt („Beleg 2 von 10“). Du <em>speicherst</em>, <em>speicherst und schreibst fest</em>, <em>überspringst</em> oder beendest den Stapel; gespeichert wird nur, was du bestätigst. Am Ende steht eine Zusammenfassung („7 von 10 Belegen gespeichert, 3 übersprungen“). <strong>Datei wählen</strong> bleibt für mehrseitige Belege: mehrere Fotos sind dann Seiten eines Belegs.</p>
 <p>Gelesen wird <strong>im Browser</strong>: Fotos und auch <strong>gescannte PDFs</strong> (die ersten drei Seiten werden zu Bildern und mit derselben Texterkennung gelesen). Die Datei verlässt das Gerät dabei nicht, nur der gelesene Text geht an den Server. Schlägt das Laden der Texterkennung oder des PDF-Lesers fehl (kein Internet, blockiert), steht genau das in der Meldung.</p>
 
+<h3>Das ERP lernt jeden Händler</h3>
+<p>Wenn du einen Beleg aus einem Foto oder PDF speicherst, merkt sich das ERP <strong>pro Händler</strong>, was du eingetragen hast: das Stichwort vor dem Betrag (zum Beispiel „Endsumme inkl. MwSt“), vor dem Datum und vor der Rechnungsnummer, dazu das gewählte Konto. Der Händler wird später an seinem Namen, seiner USt-IdNr. oder seiner Webadresse erkannt.</p>
+<p>Ab dem <strong>zweiten Beleg desselben Händlers</strong> liest das ERP Betrag, Datum, Rechnungsnummer und Konto zuerst mit diesen gelernten Stichwörtern. Erst danach gelten die allgemeinen Regeln. Im Formular steht der Hinweis „Händler … erkannt, gelernt aus … früheren Belegen“. Prüfe die Felder weiter; jede Korrektur beim Speichern verbessert das Gelernte.</p>
+<p>Gespeichert werden nur die Stichwörter, die Kennung des Händlers und das Konto, nicht der Belegtext. Beleg ohne Foto oder PDF (von Hand erfasst) lehrt nichts. Es läuft ohne KI-Dienst auf dem eigenen Server.</p>
+<p>Unter der Belegliste zeigt <strong>Gelernte Händler (Belegerkennung)</strong>, was gelernt wurde. Hat sich ein Händler falsch eingeprägt, löschst du sein Profil mit <em>Löschen</em>; beim nächsten Beleg lernt das ERP neu.</p>
+
 <h3>Dauerbuchungen und „Auf Rechnung warten“</h3>
 <!-- schaubild:adm-buchhaltung|Dauerbuchungen und „Auf Rechnung warten“ -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Eine Dauerbuchung mit wartender Rechnung">
@@ -6903,7 +6909,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.167.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.168.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·
