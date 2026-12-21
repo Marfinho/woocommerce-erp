@@ -1,0 +1,89 @@
+name: OCR-Worker-Image
+
+# Baut das Docker-Image des OCR-Workers (ghcr.io/marfinho/lw16-ocr-worker).
+# Pull Request: nur bauen und prüfen. Push auf main: bauen, prüfen, veröffentlichen.
+# Die Prüfung liest einen deutschen Test-Beleg mit der echten Erkennung im fertigen Image.
+
+on:
+  pull_request:
+    paths:
+      - 'raspberry-pi/ocr_worker.py'
+      - 'raspberry-pi/ocr-worker.Dockerfile'
+      - 'raspberry-pi/requirements-ocr.txt'
+      - '.github/workflows/ocr-worker-image.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'raspberry-pi/ocr_worker.py'
+      - 'raspberry-pi/ocr-worker.Dockerfile'
+      - 'raspberry-pi/requirements-ocr.txt'
+      - '.github/workflows/ocr-worker-image.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Image bauen (lädt die Modelle)
+        uses: docker/build-push-action@v6
+        with:
+          context: raspberry-pi
+          file: raspberry-pi/ocr-worker.Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: lw16-ocr-worker:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Deutschen Test-Beleg lesen
+        run: |
+          docker run --rm --entrypoint python lw16-ocr-worker:test - <<'PY'
+          import glob
+          from PIL import Image, ImageDraw, ImageFont
+          import ocr_worker as w
+          fonts = glob.glob('/usr/share/fonts/**/*.ttf', recursive=True)
+          font = ImageFont.truetype(fonts[0], 28) if fonts else ImageFont.load_default()
+          zeilen = ["Bauhaus Müller GmbH", "Hauptstraße 12, 49565 Bramsche", "Datum: 14.12.2026",
+                    "Gewindemutter M8   4,99", "Schrauben Torx   12,40", "Summe EUR   17,39"]
+          im = Image.new("RGB", (900, 520), "white")
+          d = ImageDraw.Draw(im)
+          for i, z in enumerate(zeilen):
+              d.text((30, 30 + i * 60), z, font=font, fill="black")
+          im.save("/tmp/beleg.png")
+          text = w.PaddleEngine().read(__import__("pathlib").Path("/tmp/beleg.png"))
+          print(text)
+          for muss in ("17,39", "14.12.2026", "Müller"):
+              assert muss in text, f"nicht gelesen: {muss}"
+          PY
+
+      - name: Anmelden bei ghcr.io
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image veröffentlichen
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: raspberry-pi
+          file: raspberry-pi/ocr-worker.Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/marfinho/lw16-ocr-worker:latest
+            ghcr.io/marfinho/lw16-ocr-worker:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/Marfinho/woocommerce-erp
+          cache-from: type=gha

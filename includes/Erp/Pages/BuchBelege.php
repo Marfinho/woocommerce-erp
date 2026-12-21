@@ -32,6 +32,7 @@ use Lindenweg16\Core\Lock;
 use Lindenweg16\Erp\RestApi;
 use Lindenweg16\Modules\Accounting\BelegLernen;
 use Lindenweg16\Modules\Accounting\BelegOcr;
+use Lindenweg16\Modules\Accounting\OcrQueue;
 use Lindenweg16\Modules\Accounting\BelegRegeln;
 use Lindenweg16\Modules\Accounting\PdfText;
 use Lindenweg16\Modules\Accounting\BelegRepository;
@@ -98,6 +99,9 @@ class BuchBelege {
 		self::route( $ns, $base . '/lernen/(?P<id>\d+)/loeschen', 'POST', 'lernen_loeschen', $perm );
 		self::route( $ns, $base . '/ocr', 'POST', 'ocr', $perm );
 		self::route( $ns, $base . '/ocr-text', 'POST', 'ocr_text', $perm );
+		self::route( $ns, $base . '/ocr-job', 'GET', 'ocr_job', $perm );
+		self::route( $ns, $base . '/ocr-worker', 'GET', 'ocr_worker', $perm );
+		self::route( $ns, $base . '/ocr-worker/token', 'POST', 'ocr_worker_token', $perm );
 		self::route( $ns, $base . '/erechnung', 'POST', 'erechnung_hochladen', $perm );
 		self::route( $ns, $base . '/erechnung/(?P<id>\d+)/uebernehmen', 'POST', 'erechnung_uebernehmen', $perm );
 		self::route( $ns, $base . '/festschreiben-alle', 'POST', 'festschreiben_alle', $perm );
@@ -2098,10 +2102,18 @@ class BuchBelege {
 
 		$result = BelegOcr::scan( $upload['file']['tmp_name'] );
 
+		// Ist der OCR-Worker erreichbar, liest er die Seite zusätzlich und genauer.
+		// Eine PDF mit Textschicht braucht ihn nicht. Das Ergebnis holt die Seite später ab.
+		$job = '';
+		if ( OcrQueue::online() && ( empty( $result['success'] ) || 'pdf' !== ( isset( $result['quelle'] ) ? $result['quelle'] : '' ) ) ) {
+			$job = OcrQueue::enqueue( $upload['file']['tmp_name'], $upload['typ']['ext'] );
+		}
+
 		if ( empty( $result['success'] ) ) {
 			return new WP_REST_Response(
 				array(
 					'ok'        => true,
+					'job'       => $job,
 					'erkannt'   => false,
 					'tesseract' => BelegOcr::is_available(),
 					'meldung'   => '' !== (string) $result['error'] ? $result['error'] : __( 'Aus diesem Beleg ließ sich nichts auslesen. Bitte die Felder von Hand ausfüllen.', 'lindenweg16' ),
@@ -2117,6 +2129,7 @@ class BuchBelege {
 		return new WP_REST_Response(
 			array(
 				'ok'       => true,
+				'job'      => $job,
 				'erkannt'  => (bool) $gefunden,
 				'text'     => self::ocr_text_kuerzen( (string) $result['raw_text'] ),
 				'quelle'   => isset( $result['quelle'] ) ? $result['quelle'] : 'ocr',
@@ -2128,6 +2141,82 @@ class BuchBelege {
 				'hinweise' => $vorschlag['hinweise'],
 			)
 		);
+	}
+
+	/**
+	 * Stand der Aufträge an den OCR-Worker. Fertige Aufträge liefern die Felder.
+	 *
+	 * @param WP_REST_Request $request Anfrage mit ids (Komma getrennt, in Seitenreihenfolge).
+	 * @return WP_REST_Response
+	 */
+	public static function ocr_job( WP_REST_Request $request ) {
+		$ids    = array_slice( array_filter( array_map( 'trim', explode( ',', (string) $request->get_param( 'ids' ) ) ), static function ( $id ) {
+			return (bool) preg_match( '/^[a-f0-9]{24}$/', $id );
+		} ), 0, 8 );
+		$jobs   = array();
+		$offen  = 0;
+		$texte  = array();
+		$engine = '';
+		foreach ( $ids as $id ) {
+			$j = OcrQueue::get( $id );
+			if ( null === $j || 'failed' === $j['status'] ) {
+				$jobs[] = array( 'id' => $id, 'status' => null === $j ? 'unbekannt' : 'failed' );
+				continue;
+			}
+			if ( 'done' !== $j['status'] ) {
+				++$offen;
+				$jobs[] = array( 'id' => $id, 'status' => $j['status'] );
+				continue;
+			}
+			$jobs[]  = array( 'id' => $id, 'status' => 'done' );
+			$texte[] = $j['text'];
+			$engine  = $j['engine'];
+		}
+
+		$antwort = array(
+			'ok'     => true,
+			'offen'  => $offen,
+			'jobs'   => $jobs,
+			'online' => OcrQueue::online(),
+		);
+		if ( 0 === $offen && $texte ) {
+			$vorschlag          = self::ocr_felder( implode( "\n", $texte ), gmdate( 'Y-m-d' ) );
+			$antwort['erkannt'] = (bool) $vorschlag['gefunden'];
+			$antwort['felder']  = $vorschlag['felder'];
+			$antwort['gefunden'] = $vorschlag['gefunden'];
+			$antwort['hinweise'] = $vorschlag['hinweise'];
+			$antwort['quelle']  = 'worker';
+			$antwort['engine']  = $engine;
+		}
+		return new WP_REST_Response( $antwort );
+	}
+
+	/**
+	 * Zustand des OCR-Workers für die Anzeige.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public static function ocr_worker() {
+		$s = OcrQueue::status();
+		return new WP_REST_Response(
+			array(
+				'ok'        => true,
+				'online'    => OcrQueue::online(),
+				'has_token' => OcrQueue::has_token(),
+				'version'   => $s['version'],
+				'engine'    => $s['engine'],
+				'last_seen' => $s['last_seen'] ? gmdate( 'c', $s['last_seen'] ) : '',
+			)
+		);
+	}
+
+	/**
+	 * Neues Token für den OCR-Worker. Es wird nur in dieser Antwort angezeigt.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public static function ocr_worker_token() {
+		return new WP_REST_Response( array( 'ok' => true, 'token' => OcrQueue::regenerate_token() ) );
 	}
 
 	/**
