@@ -39,34 +39,62 @@ class EuerPdfBelege {
 	}
 
 	/**
-	 * Anlagen planen.
+	 * Anlagen planen. Jeder Beleg bekommt genau einen Verbleib:
+	 * angehaengt (Anlage im PDF), im_zip (Original im ZIP), ohne_datei,
+	 * fehlt (Datei nicht auf dem Server, leer) oder nicht_verfuegbar (zu groß fürs ZIP).
 	 *
 	 * @param array    $belege  Ausgewählte Belege.
-	 * @param callable $pruefer Prüft den Dateinamen, liefert {ok, typ, seiten, grund}; Pfad-Auflösung inklusive.
-	 * @return array {zeilen: [ {beleg, status, anlage, seiten, grund} ], anlagen: [ {file, typ, titel} ]}
+	 * @param callable $pruefer Dateiname => Ergebnis von PdfMerge::vorbereiten() plus 'file' (Originalpfad).
+	 * @return array {zeilen, anlagen: [ {teile, titel} ], zip: [ Name im ZIP => Pfad ]}
 	 */
 	public static function plan( array $belege, callable $pruefer ) {
-		$zeilen  = array();
-		$anlagen = array();
+		$zeilen    = array();
+		$anlagen   = array();
+		$zip       = array();
+		$zip_summe = 0;
 		foreach ( $belege as $b ) {
-			$nr = $b->belegnummer ? $b->belegnummer : '#' . $b->id;
+			$nr   = $b->belegnummer ? $b->belegnummer : '#' . $b->id;
+			$zeile = array( 'beleg' => $b, 'nr' => $nr, 'status' => '', 'anlage' => 0, 'seiten' => 0, 'grund' => '', 'via' => '', 'zip_name' => '' );
+
 			if ( empty( $b->datei_pfad ) ) {
-				$zeilen[] = array( 'beleg' => $b, 'nr' => $nr, 'status' => 'ohne_datei', 'anlage' => 0, 'seiten' => 0, 'grund' => '' );
+				$zeile['status'] = 'ohne_datei';
+				$zeilen[]        = $zeile;
 				continue;
 			}
 			$p = $pruefer( $b->datei_pfad );
+
 			if ( ! empty( $p['ok'] ) ) {
-				$anlage_nr = count( $anlagen ) + 1;
-				$anlagen[] = array(
-					'file'  => $p['file'],
-					'typ'   => $p['typ'],
-					'titel' => 'Anlage ' . $anlage_nr . ' – ' . $nr . ' – ' . $b->datum . ' – ' . $b->haendler,
-				);
-				$zeilen[]  = array( 'beleg' => $b, 'nr' => $nr, 'status' => 'angehaengt', 'anlage' => $anlage_nr, 'seiten' => (int) $p['seiten'], 'grund' => '' );
-			} else {
-				$zeilen[] = array( 'beleg' => $b, 'nr' => $nr, 'status' => 'nicht_einbettbar', 'anlage' => 0, 'seiten' => 0, 'grund' => (string) $p['grund'] );
+				$anlage_nr         = count( $anlagen ) + 1;
+				$anlagen[]         = array( 'teile' => $p['teile'], 'titel' => 'Anlage ' . $anlage_nr . ' – ' . $nr . ' – ' . $b->datum . ' – ' . $b->haendler );
+				$zeile['status']   = 'angehaengt';
+				$zeile['anlage']   = $anlage_nr;
+				$zeile['seiten']   = (int) $p['seiten'];
+				$zeile['via']      = (string) $p['via'];
+				$zeilen[]          = $zeile;
+				continue;
 			}
+
+			$zeile['grund'] = (string) $p['grund'];
+			$groesse        = (int) $p['groesse'];
+			if ( empty( $p['lesbar'] ) ) {
+				$zeile['status'] = 'fehlt';
+			} elseif ( $groesse > \Lindenweg16\Core\PdfMerge::MAX_ZIP_DATEI || $zip_summe + $groesse > \Lindenweg16\Core\PdfMerge::MAX_ZIP_GESAMT ) {
+				$zeile['status'] = 'nicht_verfuegbar';
+				$zeile['grund']  = trim( $zeile['grund'] . '; ' . 'auch fürs ZIP zu groß', '; ' );
+			} else {
+				$ext = strtolower( pathinfo( (string) $b->datei_pfad, PATHINFO_EXTENSION ) );
+				$ext = preg_match( '/^[a-z0-9]{1,5}$/', $ext ) ? '.' . $ext : '';
+				$name = 'belege-nicht-eingebettet/' . preg_replace( '/[^A-Za-z0-9._-]+/', '_', $nr ) . $ext;
+				while ( isset( $zip[ $name ] ) ) {
+					$name = preg_replace( '/(\.[a-z0-9]+)?$/', '_' . ( count( $zip ) + 1 ) . '$1', $name, 1 );
+				}
+				$zip[ $name ]       = $p['file'];
+				$zip_summe         += $groesse;
+				$zeile['status']    = 'im_zip';
+				$zeile['zip_name']  = $name;
+			}
+			$zeilen[] = $zeile;
 		}
-		return array( 'zeilen' => $zeilen, 'anlagen' => $anlagen );
+		return array( 'zeilen' => $zeilen, 'anlagen' => $anlagen, 'zip' => $zip );
 	}
 }

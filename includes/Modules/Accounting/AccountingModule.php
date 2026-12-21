@@ -796,7 +796,7 @@ class AccountingModule {
 			EuerPdfBelege::auswahl( $alle ),
 			function ( $datei ) {
 				$pfad = BelegRepository::file_path( $datei );
-				$p    = \Lindenweg16\Core\PdfMerge::pruefe( $pfad );
+				$p    = \Lindenweg16\Core\PdfMerge::vorbereiten( $pfad );
 				$p['file'] = $pfad;
 				return $p;
 			}
@@ -816,10 +816,16 @@ class AccountingModule {
 			foreach ( $plan['zeilen'] as $z ) {
 				$b = $z['beleg'];
 				if ( 'angehaengt' === $z['status'] ) {
-					$status = 'Anlage ' . $z['anlage'];
-				} elseif ( 'nicht_einbettbar' === $z['status'] ) {
-					$status = 'NICHT eingebettet';
-					$fehler[] = $z['nr'] . ': ' . $z['grund'];
+					$status = 'Anlage ' . $z['anlage'] . ( in_array( $z['via'], array( 'qpdf', 'ghostscript', 'imagick' ), true ) ? ' (umgewandelt)' : '' );
+				} elseif ( 'im_zip' === $z['status'] ) {
+					$status   = 'im ZIP';
+					$fehler[] = $z['nr'] . ': ' . $z['grund'] . ' – Original im ZIP: ' . $z['zip_name'];
+				} elseif ( 'fehlt' === $z['status'] ) {
+					$status   = 'FEHLT';
+					$fehler[] = $z['nr'] . ': ' . $z['grund'] . ' – Datei im ERP unter Belege prüfen und neu hochladen.';
+				} elseif ( 'nicht_verfuegbar' === $z['status'] ) {
+					$status   = 'NICHT enthalten';
+					$fehler[] = $z['nr'] . ': ' . $z['grund'] . ' – Original im ERP unter Belege herunterladen.';
 				} else {
 					$status = 'keine Datei';
 				}
@@ -834,10 +840,12 @@ class AccountingModule {
 			if ( $fehler ) {
 				$pdf->space( 8 );
 				$pdf->set_color( \Lindenweg16\Core\Pdf::COLOR_COGNAC );
-				$pdf->text( __( 'Nicht eingebettet (Original im ERP unter Belege herunterladen):', 'lindenweg16' ), 9, true );
+				$pdf->text( __( 'Belege, die nicht im PDF stehen:', 'lindenweg16' ), 9, true );
 				$pdf->set_color( \Lindenweg16\Core\Pdf::COLOR_TINTE );
 				foreach ( $fehler as $f ) {
-					$pdf->text( $f, 8 );
+					foreach ( explode( "\n", wordwrap( $f, 105, "\n", true ) ) as $zeile ) {
+						$pdf->text( $zeile, 8 );
+					}
 				}
 			}
 			$pdf->space( 6 );
@@ -845,17 +853,44 @@ class AccountingModule {
 			$pdf->text( __( 'Belege ohne Datei sind Dauerbuchungen, Eigenbelege oder Kassenbuchungen. Stornierte Belege fehlen.', 'lindenweg16' ), 8 );
 		}
 
+		if ( function_exists( 'wp_raise_memory_limit' ) ) {
+			wp_raise_memory_limit( 'admin' );
+		}
+		if ( function_exists( 'set_time_limit' ) ) {
+			@set_time_limit( 180 ); // phpcs:ignore
+		}
 		$content = $pdf->output();
-		if ( $plan['anlagen'] ) {
-			try {
+		$dateiname = 'euer-' . $from . '_' . $to;
+		try {
+			if ( $plan['anlagen'] ) {
 				$content = \Lindenweg16\Core\PdfMerge::zusammenfuehren( $content, $plan['anlagen'] );
-			} catch ( \Throwable $e ) {
-				wp_die( esc_html__( 'Die Belege konnten nicht ins PDF eingefügt werden: ', 'lindenweg16' ) . esc_html( $e->getMessage() ) );
+			}
+		} catch ( \Throwable $e ) {
+			wp_die( esc_html__( 'Die Belege konnten nicht ins PDF eingefügt werden: ', 'lindenweg16' ) . esc_html( $e->getMessage() ) );
+		} finally {
+			foreach ( $plan['anlagen'] as $a ) {
+				\Lindenweg16\Core\PdfMerge::aufraeumen( $a['teile'] );
 			}
 		}
+
+		// Originale, die sich nicht einbetten ließen: ZIP mit EÜR-PDF und Originalen.
+		$mime = 'application/pdf';
+		$ext  = 'pdf';
+		if ( $plan['zip'] ) {
+			$dateien = array( $dateiname . '.pdf' => $content );
+			foreach ( $plan['zip'] as $name => $pfad ) {
+				$inhalt = file_get_contents( $pfad ); // phpcs:ignore
+				if ( false !== $inhalt ) {
+					$dateien[ $name ] = $inhalt;
+				}
+			}
+			$content = \Lindenweg16\Core\ZipMini::bauen( $dateien );
+			$mime    = 'application/zip';
+			$ext     = 'zip';
+		}
 		nocache_headers();
-		header( 'Content-Type: application/pdf' );
-		header( 'Content-Disposition: attachment; filename="euer-' . $from . '_' . $to . '.pdf"' );
+		header( 'Content-Type: ' . $mime );
+		header( 'Content-Disposition: attachment; filename="' . $dateiname . '.' . $ext . '"' );
 		header( 'Content-Length: ' . strlen( $content ) );
 		echo $content; // phpcs:ignore
 		exit;
