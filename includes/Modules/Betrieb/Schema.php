@@ -265,6 +265,14 @@ class Schema {
 			print_time_h DECIMAL(8,3) NOT NULL DEFAULT 0,
 			plate_changes SMALLINT UNSIGNED NOT NULL DEFAULT 0,
 			batch_id BIGINT UNSIGNED NULL,
+			roll_id BIGINT UNSIGNED NULL,
+			ams_tray_id TINYINT UNSIGNED NULL,
+			planned_g DECIMAL(10,1) NULL,
+			actual_g DECIMAL(10,1) NULL,
+			grams_source VARCHAR(10) NULL,
+			booking_type VARCHAR(12) NOT NULL DEFAULT 'normal',
+			fail_reason VARCHAR(30) NULL,
+			progress_percent_at_end TINYINT UNSIGNED NULL,
 			note TEXT NULL,
 			voided_at DATETIME NULL,
 			voided_by BIGINT UNSIGNED NULL,
@@ -279,7 +287,8 @@ class Schema {
 			KEY printer_id (printer_id),
 			KEY article_id (article_id),
 			KEY filament_lot_id (filament_lot_id),
-			KEY batch_id (batch_id)
+			KEY batch_id (batch_id),
+			KEY roll_id (roll_id)
 		) {$charset_collate};";
 
 		$t[] = "CREATE TABLE {$p}filament_lots (
@@ -321,6 +330,8 @@ class Schema {
 			consumed_g_at_close DECIMAL(10,1) NULL,
 			written_off_g DECIMAL(10,1) NULL,
 			emptied_by BIGINT UNSIGNED NULL,
+			ams_printer VARCHAR(50) NULL,
+			ams_tray_id TINYINT UNSIGNED NULL,
 			notes TEXT NULL,
 			created_at DATETIME NOT NULL,
 			created_by BIGINT UNSIGNED NULL,
