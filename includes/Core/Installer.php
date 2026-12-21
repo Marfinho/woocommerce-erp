@@ -17,6 +17,8 @@ class Installer {
 
 	/**
 	 * Option-Key für die installierte Schema-Version.
+	 *
+	 * DB_VERSION 84: neue Tabelle kontaktanfragen (Kontaktformular, siehe Modules\Kontakt).
 	 */
 	const DB_VERSION_OPTION = 'lw16_db_version';
 
@@ -209,10 +211,10 @@ class Installer {
 	 * DB_VERSION 83: neue Tabelle beleg_lernen - je Händler gelernte Stichwörter für Betrag, Datum,
 	 * Rechnungsnummer und das Konto (siehe Modules\Accounting\BelegLernen).
 	 *
-	 * DB_VERSION 84: Pausenzeit des Drucks (Erp\PauseClock): runs um print_paused_s/print_pause_at,
+	 * DB_VERSION 85: Pausenzeit des Drucks (Erp\PauseClock): runs um print_paused_s/print_pause_at,
 	 * bambu_jobs um paused_s/pause_at, bambu_printers um pause_s/pause_since.
 	 */
-	const DB_VERSION = '84';
+	const DB_VERSION = '85';
 
 	/**
 	 * Aktivierungsroutine.
@@ -1170,6 +1172,9 @@ class Installer {
 
 		// --- Modul Newsletter ---------------------------------------------
 		$tables = array_merge( $tables, \Lindenweg16\Modules\Newsletter\Schema::tables( $p, $charset_collate ) );
+
+		// --- Modul Kontakt ------------------------------------------------
+		$tables = array_merge( $tables, \Lindenweg16\Modules\Kontakt\Schema::tables( $p, $charset_collate ) );
 
 		// --- Modul Mailbox ------------------------------------------------
 		$tables = array_merge( $tables, \Lindenweg16\Modules\Mailbox\Schema::tables( $p, $charset_collate ) );

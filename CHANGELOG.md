@@ -7,12 +7,21 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
-## [0.176.0] – 2026-12-21
+## [0.178.0] – 2026-12-21
 
 ### Verbessert
 - **Pausierte Druckzeit zählt nicht mehr als Druckzeit:** Meldet der Drucker „Pause“ (oder einen Fehlercode bei laufendem Druck), läuft eine Pausenuhr (`Erp\PauseClock`). Die Pausenzeit fließt nicht in die Ist-Dauer des Bambu-Auftrags, die Druckzeit der Platte (Soll gegen Ist, Druckjournal, Maschinenkosten, Betriebsstunden, Wartungsintervall) und die Laufzeit der Drucke ohne Auftrag ein. Die Platte zeigt „Druckzeit“ ohne Pausen und „pausiert“, solange der Druck steht. Wird ein Druck in der Pause abgebrochen, endet die Pause mit dem Druckende.
 - Restzeit: Bei Pause stößt die Restzeit keine Vorab-Planung der nächsten Platte mehr an, und die Nachtschicht nennt kein Druckende, sondern „pausiert – Ende offen“.
-- Neue Spalten: `runs.print_paused_s`/`print_pause_at`, `bambu_jobs.paused_s`/`pause_at`, `bambu_printers.pause_s`/`pause_since` (DB_VERSION 84). Bereits abgeschlossene Läufe bleiben unverändert (keine Datenmigration).
+- Neue Spalten: `runs.print_paused_s`/`print_pause_at`, `bambu_jobs.paused_s`/`pause_at`, `bambu_printers.pause_s`/`pause_since` (DB_VERSION 85). Bereits abgeschlossene Läufe bleiben unverändert (keine Datenmigration).
+## [0.177.0] – 2026-12-21
+
+### Neu
+- **Eigenes Kontaktformular:** Shortcode `[lw16_kontakt]` ersetzt später das WPForms-Formular. Pflichtfelder Name, E-Mail, Nachricht und die Einwilligung mit Link zur Datenschutzerklärung. Spam-Schutz ohne Fremddienst: Köderfeld, Mindestzeit, höchstens 2 Links, 5 Einsendungen je Stunde und Adresse. Jede Anfrage steht im ERP unter **Verkauf → Kontaktanfragen** (neu, erledigt, löschen) und geht als Mail an die Firmenadresse, mit Antwortadresse des Absenders. Die DSGVO-Löschung entfernt Anfragen einer Adresse. Neue Tabelle `kontaktanfragen`. Die Seite „Kontakt“ nutzt weiter WPForms, bis das Formular dort eingesetzt wird.
+
+## [0.176.0] – 2026-12-21
+
+### Neu
+- **Shop-Mails über ein ERP-Postfach:** Neue Seite **Verkauf → Newsletter → Shop-Mails**. Alle Mails über `wp_mail()` (Bestellmails, Passwort-Reset, Rechnungen, Mahnungen, Kontaktformular) senden auf Wunsch über den SMTP-Zugang eines ERP-Postfachs. Das Passwort steht nur dort, nicht doppelt. Mit Verbindungstest, Testmail (zeigt den Weg) und Liste der letzten 50 Mails mit Fehlertext. Ausgeschaltet oder bei nicht lesbarem Postfach ändert sich nichts. Gewinnt vor WP Mail SMTP und dem Newsletter-Schalter „Auch für alle anderen Mails nutzen“. Vorbereitung, um WP Mail SMTP zu entfernen.
 
 ## [0.175.0] – 2026-12-21
 

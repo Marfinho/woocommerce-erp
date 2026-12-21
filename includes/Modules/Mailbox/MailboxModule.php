@@ -48,6 +48,9 @@ class MailboxModule {
 		// Auskunft und Löschanfragen nach DSGVO (läuft über die WordPress-Werkzeuge).
 		( new MailPrivacy() )->register();
 
+		// Shop-Mails (wp_mail) über ein ERP-Postfach, wenn eingeschaltet.
+		( new ShopMail() )->register();
+
 		if ( ! is_admin() ) {
 			return;
 		}
