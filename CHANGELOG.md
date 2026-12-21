@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.183.0] – 2026-12-21
+
+### Neu
+- **Etiketten für Lagerware (Lager → Bestand):** Jede Artikelkarte hat den Knopf „Etikett“ (PDF mit Name, Artikelnummer und QR-Code, Format DK-11201). Über der Liste druckt „Etiketten aller Artikel mit QR-Code (PDF)“ einen Bogen für alle aktiven Artikel. Der Code ist derselbe wie im Scan-Code. Bisher gab es das nur in der klassischen Ansicht.
+
 ## [0.182.0] – 2026-12-21
 
 ### Neu
