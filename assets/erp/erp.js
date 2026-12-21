@@ -3984,6 +3984,8 @@
 			var skipPos = h('input', { type: 'checkbox', id: 'ws-skip-pos', checked: !!s.skip_pos });
 			var autoPlan = h('input', { type: 'checkbox', id: 'ws-auto-plan', checked: !!s.auto_plan });
 			var autoCap = h('input', { class: 'field', type: 'number', id: 'ws-auto-cap', min: '0', max: '50', value: String(s.auto_plan_cap) });
+			var autoStart = h('input', { type: 'checkbox', id: 'ws-auto-start', checked: s.auto_start === undefined ? true : !!s.auto_start });
+			var autoAge = h('input', { class: 'field', type: 'number', id: 'ws-auto-age', min: '0', max: '720', value: String(s.auto_start_max_age_h === undefined ? 24 : s.auto_start_max_age_h) });
 			var dayNames = ['', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 			var winInputs = {};
 			var winGrid = h('div', { class: 'form-grid' });
@@ -4039,6 +4041,13 @@
 			));
 			body.appendChild(h('div', { class: 'muted small', style: 'margin-top:4px' }, 'Aus dem Netto-Bedarf je Artikel entstehen Platten, sobald Aufträge oder der Mindestbestand es verlangen. Platten für Aufträge kommen vor Platten fürs Lager. Ist die Obergrenze erreicht, wartet der Rest, bis Platten fertig sind.'));
 
+			body.appendChild(h('h4', { class: 'sec' }, 'Automatischer Start'));
+			body.appendChild(h('label', { class: 'chk', for: 'ws-auto-start' }, autoStart, ' Nach „Platte frei“ automatisch starten'));
+			body.appendChild(h('div', { class: 'form-grid' },
+				h('div', null, h('label', { for: 'ws-auto-age' }, 'Wartende Jobs starten nicht mehr nach … Stunden (0 = kein Limit)'), autoAge)
+			));
+			body.appendChild(h('div', { class: 'muted small', style: 'margin-top:4px' }, 'Der Start bleibt gesperrt, solange der Drucker offline ist, pausiert, einen Fehlercode meldet oder eine Wartung überfällig ist.'));
+
 			body.appendChild(h('h4', { class: 'sec' }, 'Filament nachbestellen'));
 			body.appendChild(h('div', { class: 'form-grid' },
 				h('div', null, h('label', { for: 'ws-flead' }, 'Lieferzeit (Tage)'), fLead),
@@ -4063,6 +4072,8 @@
 					skip_pos: skipPos.checked ? 1 : 0,
 					auto_plan: autoPlan.checked ? 1 : 0,
 					auto_plan_cap: parseInt(autoCap.value, 10) || 0,
+					auto_start: autoStart.checked ? 1 : 0,
+					auto_start_max_age_h: parseInt(autoAge.value, 10) || 0,
 					print_windows: Object.keys(winInputs).reduce(function (o, k) { o[k] = winInputs[k].value; return o; }, {}),
 					window_buffer_min: parseInt(winBuffer.value, 10) || 0
 				} }).then(function () { toast('Gespeichert'); d.close(); }).catch(function (e) { save.disabled = false; toast(e.message, true); });

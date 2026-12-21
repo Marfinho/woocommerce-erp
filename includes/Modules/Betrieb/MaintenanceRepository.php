@@ -100,10 +100,12 @@ class MaintenanceRepository {
 	/**
 	 * Fälligkeitsgründe eines Geräts – reine Logik bis auf die Abfragen.
 	 *
-	 * @param array $printer Gerät.
+	 * @param array $printer      Gerät.
+	 * @param bool  $overdue_only Nur Überfälliges (kein „steht an“, kein „noch nicht erfasst“) –
+	 *                            das sperrt den automatischen Start.
 	 * @return string[]
 	 */
-	public static function reasons_for( array $printer ) {
+	public static function reasons_for( array $printer, $overdue_only = false ) {
 		$reasons    = array();
 		$printer_id = (int) $printer['id'];
 		$hours      = PrintJobRepository::operating_hours( $printer_id );
@@ -115,7 +117,7 @@ class MaintenanceRepository {
 				__( 'Düsentausch überfällig (%s h seit dem letzten Wechsel)', 'lindenweg16' ),
 				number_format_i18n( $since, 0 )
 			);
-		} elseif ( $since >= self::NOZZLE_HOURS_WARN ) {
+		} elseif ( ! $overdue_only && $since >= self::NOZZLE_HOURS_WARN ) {
 			$reasons[] = sprintf(
 				/* translators: %s: Stunden. */
 				__( 'Düsentausch steht an (%s h seit dem letzten Wechsel)', 'lindenweg16' ),
@@ -133,6 +135,10 @@ class MaintenanceRepository {
 			$last = self::last( $printer_id, $interval );
 
 			if ( ! $last ) {
+				if ( $overdue_only ) {
+					continue;
+				}
+
 				$reasons[] = sprintf(
 					/* translators: %s: Intervall. */
 					__( 'Noch keine %s Wartung erfasst', 'lindenweg16' ),

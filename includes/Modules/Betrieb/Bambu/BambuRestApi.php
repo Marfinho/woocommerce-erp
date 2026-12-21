@@ -277,6 +277,20 @@ class BambuRestApi {
 		// bestätigt leere Platte gibt es keinen neuen Job: Der letzte Druck
 		// (auch ein privater) liegt womöglich noch auf dem Bett.
 		if ( BambuPrinterRepository::bed_is_clear( $current ) && ! BambuJobRepository::active_for_printer( $printer->printer_id ) ) {
+			// Sicherheitsprüfung (Erp\PrinterReadiness): Kein Start bei Fehler, Pause,
+			// überfälliger Wartung oder ausgeschaltetem automatischem Start.
+			if ( class_exists( \Lindenweg16\Erp\PrinterReadiness::class ) ) {
+				$blocked = \Lindenweg16\Erp\PrinterReadiness::reasons( $current );
+				\Lindenweg16\Erp\PrinterReadiness::remember( $printer->printer_id, $blocked );
+
+				if ( $blocked ) {
+					$res = new WP_REST_Response( null, 204 );
+					$res->header( 'X-LW16-Erwartet', '1' );
+
+					return $res;
+				}
+			}
+
 			// Welche wartende Platte als Nächstes druckt, entscheidet der
 			// Plan nach den Zeitfenstern zum Plattenwechsel (Erp\PlateQueue).
 			$jobs = class_exists( \Lindenweg16\Erp\PlateQueue::class )

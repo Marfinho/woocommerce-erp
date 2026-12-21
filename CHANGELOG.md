@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.172.0] – 2026-12-21
+
+### Neu
+- Automatischer Start am Drucker mit Sicherheitsprüfung (`Erp\PrinterReadiness`): Nach „Platte frei“ startet nichts, wenn der Drucker offline ist, pausiert, einen Fehlercode meldet (zum Beispiel 50364419) oder eine Wartung überfällig ist (Düsentausch, wöchentlich, monatlich, jährlich; „noch nie erfasst“ sperrt nicht). Ein Abbruch am Display (50348044) sperrt nicht. Wartende Jobs älter als 24 Stunden starten nicht von selbst. In den Workflow-Einstellungen gibt es dafür den Schalter „Automatischer Start“ und das Stundenlimit. Der Sperrgrund wird je Drucker gemerkt (Option `lw16_auto_start_block`).
+
 ## [0.171.2] – 2026-12-21
 
 ### Behoben

@@ -126,6 +126,10 @@ class Workflow {
 			'auto_plan'            => 1,
 			// Höchstens so viele offene automatische Platten (0 = unbegrenzt).
 			'auto_plan_cap'        => 4,
+			// Automatischer Start am Drucker nach „Platte frei“ (siehe PrinterReadiness). Aus = es startet nichts von selbst.
+			'auto_start'           => 1,
+			// Ältere wartende Druckjobs (Stunden) starten nicht von selbst; 0 = kein Limit.
+			'auto_start_max_age_h' => 24,
 		);
 	}
 
@@ -171,6 +175,8 @@ class Workflow {
 			'skip_pos'             => ! array_key_exists( 'skip_pos', $in ) ? $def['skip_pos'] : ( ! empty( $in['skip_pos'] ) ? 1 : 0 ),
 			'auto_plan'            => ! array_key_exists( 'auto_plan', $in ) ? $def['auto_plan'] : ( ! empty( $in['auto_plan'] ) ? 1 : 0 ),
 			'auto_plan_cap'        => min( 50, max( 0, (int) ( isset( $in['auto_plan_cap'] ) ? $in['auto_plan_cap'] : $def['auto_plan_cap'] ) ) ),
+			'auto_start'           => ! array_key_exists( 'auto_start', $in ) ? $def['auto_start'] : ( ! empty( $in['auto_start'] ) ? 1 : 0 ),
+			'auto_start_max_age_h' => min( 720, max( 0, (int) ( isset( $in['auto_start_max_age_h'] ) ? $in['auto_start_max_age_h'] : $def['auto_start_max_age_h'] ) ) ),
 		);
 
 		// Ohne irgendeinen Inhalt wäre das Etikett leer.
