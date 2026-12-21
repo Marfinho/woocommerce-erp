@@ -130,6 +130,10 @@ class Workflow {
 			'auto_start'           => 1,
 			// Ältere wartende Druckjobs (Stunden) starten nicht von selbst; 0 = kein Limit.
 			'auto_start_max_age_h' => 24,
+			// Slicen erst, wenn der Drucker druckbereit ist (Platte frei, gesund) oder gleich fertig wird – nicht auf Vorrat.
+			'auto_plan_jit'        => 1,
+			// So viele Minuten vor dem Druckende wird die nächste Platte angeordnet und geslict.
+			'auto_slice_lead_min'  => 15,
 		);
 	}
 
@@ -177,6 +181,8 @@ class Workflow {
 			'auto_plan_cap'        => min( 50, max( 0, (int) ( isset( $in['auto_plan_cap'] ) ? $in['auto_plan_cap'] : $def['auto_plan_cap'] ) ) ),
 			'auto_start'           => ! array_key_exists( 'auto_start', $in ) ? $def['auto_start'] : ( ! empty( $in['auto_start'] ) ? 1 : 0 ),
 			'auto_start_max_age_h' => min( 720, max( 0, (int) ( isset( $in['auto_start_max_age_h'] ) ? $in['auto_start_max_age_h'] : $def['auto_start_max_age_h'] ) ) ),
+			'auto_plan_jit'        => ! array_key_exists( 'auto_plan_jit', $in ) ? $def['auto_plan_jit'] : ( ! empty( $in['auto_plan_jit'] ) ? 1 : 0 ),
+			'auto_slice_lead_min'  => min( 240, max( 0, (int) ( isset( $in['auto_slice_lead_min'] ) ? $in['auto_slice_lead_min'] : $def['auto_slice_lead_min'] ) ) ),
 		);
 
 		// Ohne irgendeinen Inhalt wäre das Etikett leer.

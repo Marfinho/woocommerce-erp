@@ -7,6 +7,13 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.173.0] – 2026-12-21
+
+### Neu
+- Slicen erst, wenn der Drucker druckbereit ist (`PrinterReadiness::slice_gate`, `AutoPlanner::run`): Eine Platte wird nur noch angeordnet und geslict, wenn der Drucker gesund ist und die Platte frei gemeldet ist oder der Druck in höchstens 15 Minuten endet (Einstellung „Vorlauf“). Der Bedarf wird unmittelbar davor neu gerechnet, damit die Platte voll wird. Je Drucker liegt höchstens eine Platte bereit; Gruppen mit Auftragsbedarf kommen zuerst. Vorher: bis zu 4 offene automatische Platten auf Vorrat.
+- „Platte frei“ stößt die Planung im Hintergrund an (Cron-Ereignis `lw16_auto_plan_printer`); die Bridge-Abfrage stößt sie gedrosselt (alle 5 Minuten) an, wenn kein Job bereitliegt. Der Grund, warum ein Drucker keine Platte bekommt, steht in der Option `lw16_auto_plan_wait`.
+- Schalter „Erst slicen, wenn der Drucker druckbereit ist“ und „Automatischer Start“ in den Workflow-Einstellungen; ausgeschaltet gilt das alte Vorratsplanen.
+
 ## [0.172.0] – 2026-12-21
 
 ### Neu

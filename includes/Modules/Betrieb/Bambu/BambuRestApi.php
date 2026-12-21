@@ -283,6 +283,11 @@ class BambuRestApi {
 				$blocked = \Lindenweg16\Erp\PrinterReadiness::reasons( $current );
 				\Lindenweg16\Erp\PrinterReadiness::remember( $printer->printer_id, $blocked );
 
+				if ( ! $blocked && ! \Lindenweg16\Erp\PlateQueue::next_job( $printer->printer_id ) ) {
+					// Kein geslicter Job bereit: Planung anstoßen (gedrosselt, im Hintergrund).
+					\Lindenweg16\Modules\Betrieb\AutoPlanner::kick( $printer->printer_id );
+				}
+
 				if ( $blocked ) {
 					$res = new WP_REST_Response( null, 204 );
 					$res->header( 'X-LW16-Erwartet', '1' );
@@ -302,6 +307,13 @@ class BambuRestApi {
 			}
 
 			return new WP_REST_Response( null, 204 );
+		}
+
+		// Gleich fertig? Dann die nächste Platte schon jetzt anordnen und slicen
+		// (AutoPlanner prüft den Vorlauf; hier nur der gedrosselte Anstoß).
+		if ( class_exists( \Lindenweg16\Modules\Betrieb\AutoPlanner::class ) && $current && isset( $current->status, $current->remaining_minutes ) && BambuPrinterRepository::is_printing_status( $current->status )
+			&& null !== $current->remaining_minutes && (int) $current->remaining_minutes <= (int) \Lindenweg16\Erp\Workflow::settings()['auto_slice_lead_min'] ) {
+			\Lindenweg16\Modules\Betrieb\AutoPlanner::kick( $printer->printer_id );
 		}
 
 		// Drucker belegt, aber Aufträge warten: Die Bridge fragt dann in
