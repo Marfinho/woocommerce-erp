@@ -30,6 +30,7 @@ use Lindenweg16\Core\AuditLog;
 use Lindenweg16\Core\Installer;
 use Lindenweg16\Core\Lock;
 use Lindenweg16\Erp\RestApi;
+use Lindenweg16\Modules\Accounting\BelegLernen;
 use Lindenweg16\Modules\Accounting\BelegOcr;
 use Lindenweg16\Modules\Accounting\BelegRegeln;
 use Lindenweg16\Modules\Accounting\BelegRepository;
@@ -679,11 +680,15 @@ class BuchBelege {
 	 * Es wird nur vorgeschlagen, was sicher gelesen wurde. Was fehlt, bleibt
 	 * leer, statt geraten zu werden.
 	 *
-	 * @param string $text   Erkannter Text.
-	 * @param string $heute  Heutiges Datum Y-m-d.
+	 * Wurde der Händler schon einmal korrigiert gespeichert, gelten seine gelernten Stichwörter
+	 * (siehe BelegLernen) vor den allgemeinen Regeln.
+	 *
+	 * @param string     $text    Erkannter Text.
+	 * @param string     $heute   Heutiges Datum Y-m-d.
+	 * @param array|null $profile Gelernte Händlerprofile; null = aus der Datenbank laden.
 	 * @return array {felder: {betrag, datum, haendler, externe_nr, mwst_satz, konto}, gefunden: string[], hinweise: string[]}
 	 */
-	public static function ocr_felder( $text, $heute ) {
+	public static function ocr_felder( $text, $heute, $profile = null ) {
 		$text   = (string) $text;
 		$felder = array(
 			'betrag'     => '',
@@ -695,23 +700,36 @@ class BuchBelege {
 		);
 		$hinweise = array();
 
-		$betrag = BelegOcr::extract_betrag( $text );
+		// Gelernt zuerst: Stichwörter, die bei diesem Händler schon einmal stimmten.
+		$gelernt = array();
+		$profil  = BelegLernen::finden( null === $profile ? BelegLernen::alle() : $profile, $text );
+		if ( null !== $profil ) {
+			$gelernt = BelegLernen::anwenden( $profil, $text, $heute );
+			$hinweise[] = sprintf(
+				/* translators: 1: Händler, 2: Anzahl Belege. */
+				__( 'Händler %1$s erkannt, gelernt aus %2$d früheren Belegen. Bitte prüfen.', 'lindenweg16' ),
+				$profil['haendler'],
+				(int) $profil['anzahl']
+			);
+		}
+
+		$betrag = isset( $gelernt['betrag'] ) ? $gelernt['betrag'] : BelegOcr::extract_betrag( $text );
 		if ( '' !== $betrag && (float) $betrag > 0 ) {
 			$felder['betrag'] = self::normalize_amount( $betrag );
 		}
 
-		$datum = BelegOcr::extract_datum( $text );
+		$datum = isset( $gelernt['datum'] ) ? $gelernt['datum'] : BelegOcr::extract_datum( $text );
 		if ( '' !== $datum && self::valid_date( $datum ) && $datum <= $heute ) {
 			$felder['datum'] = $datum;
 		}
 
-		$haendler = BelegOcr::extract_haendler( $text );
+		$haendler = isset( $gelernt['haendler'] ) ? $gelernt['haendler'] : BelegOcr::extract_haendler( $text );
 		$haendler = trim( preg_replace( '/\s+/u', ' ', preg_replace( '/[^\p{L}\p{N}\s.,&\-\'\/()+]/u', ' ', $haendler ) ) );
 		if ( mb_strlen( $haendler ) >= 3 && preg_match( '/\p{L}{2,}/u', $haendler ) ) {
 			$felder['haendler'] = mb_substr( $haendler, 0, 80 );
 		}
 
-		$felder['externe_nr'] = self::belegnummer_finden( $text );
+		$felder['externe_nr'] = isset( $gelernt['externe_nr'] ) ? $gelernt['externe_nr'] : self::belegnummer_finden( $text );
 		$felder['mwst_satz']  = self::mwst_satz_finden( $text );
 
 		$gebuehr = self::gebuehr_hinweis( $text );
@@ -724,9 +742,12 @@ class BuchBelege {
 			);
 		}
 
-		// Konto: erst was bei diesem Händler schon gebucht wurde, dann die Regeln.
+		// Konto: erst gelernt (Profil), dann was bei diesem Händler schon gebucht wurde, dann die Regeln.
 		if ( '' === $felder['konto'] ) {
-			$felder['konto'] = self::konto_gelernt( $felder['haendler'] );
+			$felder['konto'] = isset( $gelernt['konto'] ) ? $gelernt['konto'] : '';
+			if ( '' === $felder['konto'] ) {
+				$felder['konto'] = self::konto_gelernt( $felder['haendler'] );
+			}
 			if ( '' === $felder['konto'] ) {
 				$felder['konto'] = BelegRegeln::konto_vorschlag( $felder['haendler'], $text );
 			}
@@ -1563,7 +1584,38 @@ class BuchBelege {
 			DauerbuchungRepository::termin_erfasst( (int) $termin->id, $beleg_id );
 		}
 
+		self::lernen( $p, $c );
+
 		return self::nach_anlegen( $beleg_id, self::flag( isset( $p['festschreiben'] ) ? $p['festschreiben'] : false ), $anteil );
+	}
+
+	/**
+	 * Aus dem gespeicherten Beleg lernen, wenn das Formular den erkannten Text mitschickt.
+	 *
+	 * Ein Fehler hier darf das Speichern nie stören. Der Text selbst wird nicht aufbewahrt.
+	 *
+	 * @param array $p Roheingaben.
+	 * @param array $c Bereinigte Eingaben.
+	 */
+	protected static function lernen( array $p, array $c ) {
+		$text = isset( $p['ocr_text'] ) ? self::ocr_text_kuerzen( (string) $p['ocr_text'] ) : '';
+		if ( '' === trim( $text ) ) {
+			return;
+		}
+		try {
+			BelegLernen::speichern(
+				$text,
+				array(
+					'haendler'   => $c['haendler'],
+					'betrag'     => $c['betrag'],
+					'datum'      => $c['datum'],
+					'externe_nr' => $c['externe_nr'],
+					'konto'      => $c['konto'],
+				)
+			);
+		} catch ( \Throwable $e ) {
+			unset( $e );
+		}
 	}
 
 	/**
@@ -1881,6 +1933,18 @@ class BuchBelege {
 	}
 
 	/**
+	 * Erkannten Text für den Rückweg ins Formular kürzen.
+	 *
+	 * Das Formular schickt ihn beim Speichern zurück, damit das ERP aus den Korrekturen lernt.
+	 *
+	 * @param string $text Text.
+	 * @return string
+	 */
+	public static function ocr_text_kuerzen( $text ) {
+		return function_exists( 'mb_substr' ) ? mb_substr( (string) $text, 0, 20000 ) : substr( (string) $text, 0, 20000 );
+	}
+
+	/**
 	 * Vorschlag für die Felder aus einem Foto oder PDF.
 	 *
 	 * Ohne Tesseract und ohne Textschicht kommen keine Felder zurück, sondern eine
@@ -1921,6 +1985,7 @@ class BuchBelege {
 			array(
 				'ok'       => true,
 				'erkannt'  => (bool) $gefunden,
+				'text'     => self::ocr_text_kuerzen( (string) $result['raw_text'] ),
 				'quelle'   => isset( $result['quelle'] ) ? $result['quelle'] : 'ocr',
 				'felder'   => $vorschlag['felder'],
 				'gefunden' => $gefunden,
@@ -1954,6 +2019,7 @@ class BuchBelege {
 			array(
 				'ok'       => true,
 				'erkannt'  => (bool) $gefunden,
+				'text'     => self::ocr_text_kuerzen( $text ),
 				'quelle'   => 'browser',
 				'felder'   => $vorschlag['felder'],
 				'gefunden' => $gefunden,

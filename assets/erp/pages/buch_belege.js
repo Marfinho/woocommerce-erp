@@ -882,7 +882,7 @@
 
 		function resetBeleg() {
 			S.pages.forEach(function (p) { if (p.url) { URL.revokeObjectURL(p.url); } });
-			S.pages = []; S.fields = {}; S.found = []; S.hints = []; S.ocrMessage = ''; S.ocrWarn = false;
+			S.pages = []; S.fields = {}; S.found = []; S.hints = []; S.ocrMessage = ''; S.ocrWarn = false; S.ocrText = '';
 			S.erechnung = null; S.similar = [];
 		}
 
@@ -991,11 +991,12 @@
 		}
 
 		function mergeOcr(results) {
-			var out = { felder: {}, gefunden: [], meldung: '', hinweise: [], tesseract: true, erkannt: false };
+			var out = { felder: {}, gefunden: [], meldung: '', hinweise: [], tesseract: true, erkannt: false, text: '' };
 			var keys = ['betrag', 'datum', 'haendler', 'externe_nr', 'mwst_satz', 'konto'];
 			results.forEach(function (r) {
 				if (r.tesseract === false) { out.tesseract = false; }
 				if (r.erkannt) { out.erkannt = true; }
+				if (r.text) { out.text += (out.text ? '\n' : '') + r.text; }
 				if (!out.meldung || r.erkannt) { out.meldung = r.meldung || out.meldung; }
 				(r.hinweise || []).forEach(function (t) { if (out.hinweise.indexOf(t) < 0) { out.hinweise.push(t); } });
 				var f = r.felder || {};
@@ -1094,6 +1095,7 @@
 		}
 		function applyOcr(o) {
 			S.fields = o.felder || {};
+			S.ocrText = o.text || '';
 			S.found = o.gefunden || [];
 			S.hints = o.hinweise || [];
 			S.ocrWarn = !o.erkannt;
@@ -1132,6 +1134,7 @@
 				} else {
 					var o = res.ocr;
 					S.fields = o.felder;
+					S.ocrText = o.text || '';
 					S.found = o.gefunden;
 					S.hints = o.hinweise;
 					S.ocrWarn = !o.erkannt;
@@ -1270,7 +1273,8 @@
 					betrag: betrag.value, datum: datum.value, haendler: haendler.value, externe_nr: extern.value,
 					konto: konto.value, zahlungsart: zahl.value, mwst_satz: mwst.value,
 					kampagne_id: parseInt(kamp.value, 10) || 0, kampagne_anteil: anteil.value,
-					notiz: notiz.value, festschreiben: freeze ? 1 : 0, trotzdem: forceDup ? 1 : 0
+					notiz: notiz.value, festschreiben: freeze ? 1 : 0, trotzdem: forceDup ? 1 : 0,
+					ocr_text: S.ocrText || ''
 				};
 				var extra = opts.extra || {};
 				Object.keys(extra).forEach(function (k) { pl[k] = extra[k]; });

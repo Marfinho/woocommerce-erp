@@ -246,6 +246,8 @@ class ResetTool {
 			'lagerorte',
 			'anlagen',
 			'dauerbuchungen',
+			// Gelernte Händlerprofile der Belegerkennung sind gesammeltes Wissen, keine Testdaten.
+			'beleg_lernen',
 			// Registrierte Raspberry-Pi-Drucker samt Token sind Konfiguration,
 			// keine Testdaten – ein Reset darf einen bereits eingerichteten
 			// Pi nicht aussperren.
