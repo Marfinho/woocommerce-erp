@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.171.1] – 2026-12-21
+
+### Geändert
+- Zahlen, „Betrieb heute“: Die Kachel „Umsatz (Monat)“ zeigt jetzt dieselben Einnahmen wie die Monatsübersicht und die EÜR: Shop, bezahlte Aufträge ohne Shop-Bestellung, Kasse (Marktkasse) und sonstige Einnahmen, jeweils nach Zahltag. Vorher fehlte die Kasse, im Dezember zeigte die Kachel 25 € statt 295 €. Dasselbe gilt für die Zeile „Laufendes Jahr“ und die Karte auf dem Buchhaltungs-Dashboard. Die Beschriftung nennt die Regel. Kasse und Aufträge zählen weiter nur einmal.
+
 ## [0.171.0] – 2026-12-21
 
 ### Geändert

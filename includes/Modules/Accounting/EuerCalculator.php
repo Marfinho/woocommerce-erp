@@ -130,6 +130,21 @@ class EuerCalculator {
 	}
 
 	/**
+	 * Alle Einnahmen eines Zeitraums nach der EÜR-Regel: Shop, bezahlte Aufträge
+	 * ohne Shop-Bestellung, Kasse und sonstige Einnahmen. Eine Quelle für die
+	 * EÜR, die Monatsübersicht und die Umsatz-Kachel.
+	 *
+	 * @param string $from Y-m-d.
+	 * @param string $to   Y-m-d.
+	 * @return float
+	 */
+	public static function einnahmen_gesamt( $from, $to ) {
+		$parts = self::income_parts( self::einnahmen( $from, $to ), self::einnahmen_auftraege( $from, $to ), self::einnahmen_sonstige( $from, $to ), self::einnahmen_kasse( $from, $to ) );
+
+		return $parts['summe'];
+	}
+
+	/**
 	 * Vollständige EÜR-Übersicht für einen Zeitraum.
 	 *
 	 * @param string $from Y-m-d.

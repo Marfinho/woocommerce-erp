@@ -113,6 +113,14 @@ class ErpSteuerTest extends TestCase {
 		$this->assertSame( 1355.5, \Lindenweg16\Modules\Accounting\EuerCalculator::income_parts( 1000, 250.5, 5, 100 )['summe'] );
 	}
 
+	public function test_umsatz_kachel_nutzt_dieselbe_regel_wie_euer() {
+		$src = file_get_contents( dirname( __DIR__ ) . '/includes/Admin/Dashboard.php' );
+		$this->assertStringContainsString( 'EuerCalculator::einnahmen_gesamt(', $src );
+		$this->assertStringNotContainsString( 'einnahmen_auftraege(', $src, 'Kachel summiert keine Teile selbst' );
+		$calc = file_get_contents( dirname( __DIR__ ) . '/includes/Modules/Accounting/EuerCalculator.php' );
+		$this->assertSame( 2, substr_count( $calc, 'self::einnahmen_kasse(' ), 'Kasse wird nur in Gesamtsumme und Report einmal je Pfad gezählt' );
+	}
+
 	public function test_datev_marktumsatz_ist_bareinnahme() {
 		$b = array(
 			array( 'id' => 1, 'buchungsnummer' => 'B1', 'buchungsdatum' => '2026-10-10', 'typ' => 'ausgabe', 'betrag' => 320, 'kategorie' => '8195 Erlöse als Kleinunternehmer §19 UStG', 'beschreibung' => 'Markt', 'referenz_typ' => 'beleg', 'referenz_id' => 7, 'storno_von_id' => null ),

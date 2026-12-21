@@ -130,7 +130,7 @@
 			var b = d.betrieb;
 			box.appendChild(h('h3', { class: 'zt-h' }, 'Betrieb heute'));
 			box.appendChild(h('div', { class: 'grid tiles' },
-				tile(ui, 'Umsatz (Monat)', eur(ui, b.umsatz_monat), 'Laufendes Jahr: ' + eur(ui, b.umsatz_jahr)),
+				tile(ui, 'Umsatz (Monat)', eur(ui, b.umsatz_monat), 'Einnahmen wie in der Monatsübersicht (Shop, Aufträge, Kasse, nach Zahltag) · Laufendes Jahr: ' + eur(ui, b.umsatz_jahr)),
 				tile(ui, 'Offene Bestellungen', String(b.offene_bestellungen), b.bestellungen_heute + ' neue heute'),
 				tile(ui, 'Lagerwarnungen', String(b.lagerwarnungen), null, b.lagerwarnungen > 0 ? 'warn' : ''),
 				tile(ui, 'Offene Tickets', String(b.offene_tickets)),
