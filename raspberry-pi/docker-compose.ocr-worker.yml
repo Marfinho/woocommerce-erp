@@ -1,0 +1,22 @@
+# OCR-Worker für Belege per Docker Compose (Unraid oder jeder x86_64-Server mit Docker).
+#
+# Einrichtung:
+#   cp .env.ocr.example .env.ocr
+#   nano .env.ocr        # WORDPRESS_URL und API_TOKEN eintragen
+#   docker compose -f docker-compose.ocr-worker.yml up -d --build
+#   docker compose -f docker-compose.ocr-worker.yml logs -f
+
+services:
+  ocr-worker:
+    build:
+      context: .
+      dockerfile: ocr-worker.Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env.ocr
+    # Texterkennung läuft auf der CPU. Mehr als 2 Kerne und 3 GB Speicher braucht sie nicht.
+    cpus: 2
+    mem_limit: 3g
+    # Dockers Standard-/dev/shm ist 64 MB. Paddle braucht mehr.
+    shm_size: "512m"
+    # Kein offener Port: Der Worker ruft das ERP selbst ab.

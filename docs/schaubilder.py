@@ -1042,6 +1042,13 @@ sb('adm-pi|Slicing-Worker fernsteuern', 'Den Slicing-Worker aus dem ERP steuern'
    du('Knopf drücken', 'Neustart · Protokoll holen · Aktualisieren'),
    ok('Worker führt aus', 'zwischen zwei Platten, in 1 bis 2 Minuten'))
 
+sb('adm-pi|OCR-Worker für Belege', 'Belege genauer lesen lassen',
+   du('Beleg hochladen oder fotografieren', 'die schnelle Erkennung füllt sofort vor'),
+   erp('Auftrag für den OCR-Worker', 'nur wenn der Worker erreichbar ist'),
+   ext('Worker auf dem Unraid-Server', 'holt den Auftrag ab, liest, schickt den Text'),
+   ok('Felder werden verbessert', 'nach etwa 10 bis 60 Sekunden, nur ungeänderte Felder'),
+   warn('Worker aus?', 'dann bleibt es bei der schnellen Erkennung'))
+
 sb('adm-automatisch', 'Was ohne Zutun läuft',
    erp('Action Scheduler', 'gehört zu WooCommerce'),
    erp('Bei Ereignissen', 'Lagerabgang, Storno, „wieder verfügbar“'),

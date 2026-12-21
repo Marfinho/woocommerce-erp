@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.165.0">
+<meta name="anleitung-stand" content="0.167.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.165.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.167.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.165.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.167.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -6534,6 +6534,42 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Neue Versionen von <code>bambu_bridge.py</code>, <code>slicing_worker.py</code> und <code>haster_print_client.py</code> müssen auf dem Pi eingespielt werden. Das Plugin-Update über WordPress ändert daran nichts.</p>
 </div>
 
+<h3>OCR-Worker für Belege</h3>
+<!-- schaubild:adm-pi|OCR-Worker für Belege -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Belege genauer lesen lassen">
+<div class="sb-kopf">Schaubild · Belege genauer lesen lassen</div>
+<ol class="fluss c5">
+	<li class="du"><b>Beleg hochladen oder fotografieren</b><span>die schnelle Erkennung füllt sofort vor</span></li>
+	<li class="erp"><b>Auftrag für den OCR-Worker</b><span>nur wenn der Worker erreichbar ist</span></li>
+	<li class="ext"><b>Worker auf dem Unraid-Server</b><span>holt den Auftrag ab, liest, schickt den Text</span></li>
+	<li class="ok"><b>Felder werden verbessert</b><span>nach etwa 10 bis 60 Sekunden, nur ungeänderte Felder</span></li>
+	<li class="warn"><b>Worker aus?</b><span>dann bleibt es bei der schnellen Erkennung</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span> <span class="warn">Pflicht oder Ausnahme</span> <span class="ok">Ergebnis</span></p>
+</figure>
+<!-- /schaubild:adm-pi|OCR-Worker für Belege -->
+
+<p>Der OCR-Worker liest Fotos und gescannte PDFs genauer als die schnelle Erkennung im Shop. Er läuft als Docker-Container auf dem Unraid-Server. Er arbeitet ohne Cloud und ohne offenen Port: Er fragt das ERP selbst alle 5 bis 30 Sekunden nach Aufträgen.</p>
+
+<p>Beim Hochladen füllt die schnelle Erkennung die Felder sofort vor. Ist der Worker erreichbar, liest er die Seite zusätzlich. Danach verbessert er Betrag, Datum, Händler, Nummer, MwSt-Satz und Konto. Die Felder, die du schon geändert hast, bleiben unberührt. Ist der Worker aus, bleibt es bei der schnellen Erkennung. Es geht nichts verloren.</p>
+
+<p><span class="weg">Buchhaltung → Belege → OCR-Worker</span></p>
+
+<ol class="schritte">
+	<li>Öffne <em>Buchhaltung → Belege</em> und tippe auf <strong>OCR-Worker</strong>, dann auf <strong>Token erzeugen</strong>. Kopiere das Token. Es wird nur einmal angezeigt.</li>
+	<li>Hole auf dem Server den Ordner <code>raspberry-pi</code> aus dem Plugin (<code>git clone</code> oder Plugin-ZIP entpacken).</li>
+	<li>Kopiere <code>.env.ocr.example</code> nach <code>.env.ocr</code>. Trage <code>WORDPRESS_URL</code> und das Token als <code>API_TOKEN</code> ein.</li>
+	<li>Starte den Container: <code>docker compose -f docker-compose.ocr-worker.yml up -d --build</code>. Der erste Bau dauert einige Minuten, weil die Modelle geladen werden.</li>
+	<li>Öffne wieder <em>OCR-Worker</em> im ERP. Nach etwa 30 Sekunden steht dort „Der Worker ist erreichbar“.</li>
+</ol>
+
+<div class="kasten merke">
+	<span class="titel">Wenn der Worker nicht erreichbar ist</span>
+	<p>Das ERP zeigt es im Dialog <em>OCR-Worker</em>. Prüfe dann mit <code>docker compose -f docker-compose.ocr-worker.yml logs --tail 50</code> auf dem Server, ob der Container läuft. Meldet das Protokoll „Token abgelehnt“, erzeuge im ERP ein neues Token und trage es ein. Der Worker gilt nach 150 Sekunden ohne Abfrage als aus.</p>
+</div>
+
+<p>Der Worker liefert nur Text. Betrag, Datum und Händler zieht das ERP aus dem Text, mit denselben Regeln wie bei der schnellen Erkennung. Die Datei liegt nur bis zum Ergebnis im ERP und wird danach gelöscht.</p>
+
 <h2 id="adm-automatisch"><span class="nr">D.21</span> Was von allein läuft</h2>
 <!-- schaubild:adm-automatisch -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Was ohne Zutun läuft">
@@ -6901,7 +6937,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.165.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.167.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

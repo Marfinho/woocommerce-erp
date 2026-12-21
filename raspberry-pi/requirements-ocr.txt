@@ -1,0 +1,5 @@
+requests>=2.31,<3
+pillow>=10
+pypdfium2>=4
+paddlepaddle==3.3.1
+paddleocr==3.8.0

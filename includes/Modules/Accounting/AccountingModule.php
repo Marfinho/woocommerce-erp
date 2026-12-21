@@ -23,6 +23,9 @@ class AccountingModule {
 	 * Hooks registrieren.
 	 */
 	public function register() {
+		// OCR-Worker (Unraid) ruft das ERP selbst ab.
+		\Lindenweg16\Core\Lazy::rest( OcrRestApi::class );
+
 		add_action( 'lw16_render_page_lw16_buchhaltung', array( $this, 'render_admin' ) );
 
 		add_action( 'admin_post_lw16_save_beleg', array( $this, 'handle_save_beleg' ) );

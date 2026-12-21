@@ -7,6 +7,15 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.167.0] – 2026-12-21
+
+### Neu
+- **OCR-Worker für Belege:** Ein Docker-Container auf dem Unraid-Server liest Fotos und gescannte PDFs mit PaddleOCR (PP-OCRv5, Deutsch). Er läuft ohne Cloud und ohne offenen Port: Er fragt das ERP selbst ab (`lw16-ocr/v1`, eigenes Token, Abfrage 5 bis 30 Sekunden). Dateien: `raspberry-pi/ocr_worker.py`, `ocr-worker.Dockerfile`, `docker-compose.ocr-worker.yml`, `.env.ocr.example`.
+- **Belege lesen mit Worker:** Beim Hochladen füllt die schnelle Erkennung wie bisher sofort vor. Ist der Worker erreichbar, entsteht zusätzlich ein Auftrag. Sein Ergebnis verbessert Betrag, Datum, Händler, Nummer, MwSt-Satz und Konto, aber nur Felder, die noch nicht geändert wurden. Ist der Worker aus, gilt die bisherige Erkennung (`BelegRegeln`, `PdfText`, `BelegOcr`, Browser-Rückfall).
+- **Knopf „OCR-Worker“** in Buchhaltung, Belege: zeigt, ob der Worker erreichbar ist, und erzeugt das Token (nur einmal sichtbar, gespeichert wird nur die Prüfsumme).
+- Die Datei eines Auftrags wird gelöscht, sobald der Text da ist oder der Auftrag scheitert. Offene Aufträge verfallen nach 2 Stunden.
+- Betriebsanleitung: Abschnitt „OCR-Worker für Belege“ in Kapitel D.20.
+
 ## [0.166.1] – 2026-12-21
 
 ### Geändert
