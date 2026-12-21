@@ -12,6 +12,17 @@ und im Abschnitt „Umsetzungsstand“ der README.
 ### Neu
 - **Belegerkennung lernt pro Händler:** Beim Speichern eines Belegs aus Foto oder PDF merkt sich das ERP je Händler die Stichwörter vor Betrag, Datum und Rechnungsnummer sowie das gewählte Konto. Der Händler wird an Name, USt-IdNr. oder Webadresse erkannt. Ab dem zweiten Beleg desselben Händlers gelten diese Stichwörter vor den allgemeinen Regeln (Hinweis im Formular). Der Belegtext wird nicht gespeichert, es braucht keinen KI-Dienst. Neue Tabelle `beleg_lernen` (DB-Version 83).
 
+## [0.166.1] – 2026-12-21
+
+### Geändert
+- Dashboard „Heute“: Die Produktionskarte ist eine aufgeräumte Tabelle mit getrennten Spalten. Der laufende
+  Druck ist hinterlegt und zeigt einen Fortschrittsbalken, die Restzeit und die ungefähre Fertig-Uhrzeit. Der
+  Zustand steht als farbiges Etikett da, der Inhalt gedämpft unter der Plattennummer, und der nächste Schritt
+  ist ein Knopf zur Platte. Die Spalten „Blockade“ und „Termin“ erscheinen nur, wenn eine Zeile etwas darin hat.
+  Leere Karten (etwa „Aufträge“) schrumpfen auf eine Zeile.
+- Die Produktionszeilen der Schnittstelle liefern zusätzlich `state`, `schritt_kurz`, `fortschritt`, `rest`
+  und `fertig_um`.
+
 ## [0.166.0] – 2026-12-20
 
 ### Geändert
