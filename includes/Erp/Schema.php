@@ -72,6 +72,8 @@ class Schema {
 			failure_reason VARCHAR(30) NULL,
 			note TEXT NULL,
 			print_job_ids VARCHAR(255) NULL,
+			reserved_g DECIMAL(10,1) NULL,
+			reserved_src VARCHAR(10) NULL,
 			created_by BIGINT UNSIGNED NULL,
 			updated_at DATETIME NULL,
 			PRIMARY KEY  (id),

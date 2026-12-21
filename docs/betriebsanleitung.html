@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.178.0">
+<meta name="anleitung-stand" content="0.180.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.178.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.180.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.178.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.180.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -1428,6 +1428,24 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Bei jeder Rolle steht <strong>Als aktiv setzen</strong> (und <strong>Nicht mehr aktiv</strong>). Vom Verbrauch einer Charge zieht das ERP immer <strong>zuerst die aktive Rolle</strong> ab, erst danach die übrigen Rollen im Drucker und die neuen. Je Charge (Farbe und Material) ist nur eine Rolle aktiv; eine neu aktive Rolle löst die bisherige ab und gilt automatisch als „in Benutzung“. Wird die aktive Rolle leer gemeldet, entfällt die Markierung.</p>
 
 <p>Das hilft, wenn mehrere Rollen derselben Farbe offen sind: Die Restmenge jeder Rolle stimmt, weil du bestimmst, von welcher gerade gedruckt wird.</p>
+
+<h3>Wie viel Filament abgebucht wird – auch bei Fehldrucken</h3>
+
+<p>Abgebucht wird bei der Ist-Meldung der Platte. Die Menge kommt aus der <strong>geslicten Druckdatei</strong> (das Gewicht der ganzen Platte samt Spülung, Brim und Stützen). Gibt es die Datei nicht, rechnet das ERP wie bisher mit dem Bauteilgewicht der Revision mal Stückzahl. Liegen mehrere Artikel auf einer Platte, wird das Plattengewicht nach ihrem Bauteilgewicht aufgeteilt. Beim Druckstart merkt sich die Platte die geplante Menge schon als Reservierung.</p>
+
+<ol class="schritte">
+	<li>Ist der Druck abgebrochen oder misslungen, setz in der Ist-Meldung den Haken <strong>Fehldruck</strong>. Hat der Drucker den Fehlschlag gemeldet, ist der Haken schon gesetzt.</li>
+	<li>Wähl den <strong>Grund</strong>: erste Schicht hält nicht, Spaghetti, von Hand abgebrochen oder Sonstiges.</li>
+	<li>Der <strong>Fortschritt beim Abbruch</strong> kommt vom Drucker. Stimmt er nicht, trag die Prozent selbst ein. Abgebucht wird dann nur dieser Anteil: Bei 40 % von 80 g sind es 32 g. Ist der Fortschritt unbekannt, zählt der Fehldruck voll.</li>
+</ol>
+
+<p>Gebucht wird auf die Rolle, die du in der Meldung scannst oder wählst. Steckt die Rolle in einem AMS-Fach und ist ihm zugeordnet, findet das ERP sie über das Fach des Druckauftrags selbst. Sonst gilt wie bisher die aktive bzw. älteste Rolle der Farbe. Wird mehr verbraucht, als die Rolle rechnerisch noch hatte, steht die Differenz an der Rolle („bitte wiegen“), statt still zu verschwinden.</p>
+
+<h3>AMS-Anzeige und Waage</h3>
+
+<p>Die Restmenge, die das AMS anzeigt, bucht nichts. Weicht der rechnerische Rest einer Rolle um mehr als die eingestellte Schwelle (Standard 20 Prozentpunkte, <span class="weg">Lager → Material → Rollen</span>) von der AMS-Anzeige ab, erscheint an der Rolle ein Hinweis. Dann lohnt sich das Wiegen: Gib das Gewicht samt Spule ein und klick auf <strong>Wiegen</strong>. Das ERP zeigt Waage, rechnerischen Rest und Abweichung. Erst wenn du bestätigst, wird der Rest übernommen.</p>
+
+<p>Pausen am Drucker zählen nicht als Druckzeit: Das ERP misst, wie lange der Drucker in Pause stand, und zieht es ab.</p>
 
 <h2 id="prod-drucker"><span class="nr">A.12</span> Drucker und Wartung</h2>
 
@@ -7080,7 +7098,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.178.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.180.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

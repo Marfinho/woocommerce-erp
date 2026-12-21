@@ -259,9 +259,52 @@ class PrintJobRepository {
 				'print_time_h'        => self::decimal_or( $input, 'print_time_h', 0 ),
 				'plate_changes'       => self::int_or( $input, 'plate_changes', 0 ),
 				'note'                => isset( $input['note'] ) ? sanitize_textarea_field( $input['note'] ) : null,
-			),
+			) + self::filament_fields( $input ),
 			'errors' => $errors,
 		);
+	}
+
+	/**
+	 * Filamentbuchung des Druckjobs (Rolle, Fach, Gramm, Fehldruck).
+	 *
+	 * Nur Felder, die mitkommen, landen im Datensatz – ein Druckjob ohne
+	 * actual_g rechnet wie bisher mit Revisionsgewicht × Teile.
+	 *
+	 * @param array $input Eingaben.
+	 * @return array
+	 */
+	protected static function filament_fields( array $input ) {
+		$out = array();
+
+		foreach ( array( 'roll_id', 'ams_tray_id', 'progress_percent_at_end' ) as $key ) {
+			if ( isset( $input[ $key ] ) && '' !== $input[ $key ] && null !== $input[ $key ] ) {
+				$out[ $key ] = max( 0, (int) $input[ $key ] );
+			}
+		}
+		if ( isset( $out['progress_percent_at_end'] ) ) {
+			$out['progress_percent_at_end'] = min( 100, $out['progress_percent_at_end'] );
+		}
+		if ( isset( $out['roll_id'] ) && 0 === $out['roll_id'] ) {
+			unset( $out['roll_id'] );
+		}
+
+		foreach ( array( 'planned_g', 'actual_g' ) as $key ) {
+			if ( isset( $input[ $key ] ) && is_numeric( $input[ $key ] ) ) {
+				$out[ $key ] = round( max( 0.0, (float) $input[ $key ] ), 1 );
+			}
+		}
+
+		if ( isset( $input['grams_source'] ) && in_array( $input['grams_source'], array( 'slice', 'revision' ), true ) ) {
+			$out['grams_source'] = $input['grams_source'];
+		}
+
+		$out['booking_type'] = isset( $input['booking_type'] ) && FilamentBooking::TYPE_FEHLDRUCK === $input['booking_type'] ? FilamentBooking::TYPE_FEHLDRUCK : FilamentBooking::TYPE_NORMAL;
+
+		if ( FilamentBooking::TYPE_FEHLDRUCK === $out['booking_type'] ) {
+			$out['fail_reason'] = isset( $input['fail_reason'] ) && in_array( $input['fail_reason'], FilamentBooking::FAIL_REASONS, true ) ? $input['fail_reason'] : 'sonstiges';
+		}
+
+		return $out;
 	}
 
 	/**

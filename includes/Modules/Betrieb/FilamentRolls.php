@@ -78,6 +78,11 @@ class FilamentRolls {
 				'filament_leerspule_g' => $s['tare_g'],
 			)
 		);
+
+		// Warnschwelle des AMS-Vergleichs nur, wenn sie mitkommt (ältere Formulare kennen sie nicht).
+		if ( isset( $in['ams_threshold'] ) && null !== $in['ams_threshold'] && '' !== $in['ams_threshold'] ) {
+			Settings::update( array( FilamentBooking::SETTING_AMS_THRESHOLD => FilamentBooking::sanitize_threshold( $in['ams_threshold'] ) ) );
+		}
 	}
 
 	/**
@@ -256,7 +261,7 @@ class FilamentRolls {
 			);
 		}
 
-		return RollAllocator::allocate( $rolls, FilamentRepository::consumption_kg( (int) $lot_id ) * 1000 );
+		return RollAllocator::allocate( $rolls, FilamentRepository::consumption_kg( (int) $lot_id ) * 1000, FilamentRepository::consumption_by_roll( (int) $lot_id ) );
 	}
 
 	/**
@@ -290,6 +295,8 @@ class FilamentRolls {
 		$a         = isset( $allocation[ (int) $roll['id'] ] ) ? $allocation[ (int) $roll['id'] ] : array( 'remaining_g' => 0.0, 'absorbed_g' => 0.0 );
 		$color     = $lot ? Material::color_of( $lot['color'] ) : '';
 		$remaining = RollAllocator::STATUS_EMPTY === $roll['status'] ? 0.0 : (float) $a['remaining_g'];
+		$tray      = isset( $roll['ams_tray_id'] ) && null !== $roll['ams_tray_id'] ? (int) $roll['ams_tray_id'] : null;
+		$ams       = RollAllocator::STATUS_EMPTY === $roll['status'] ? null : self::ams_check( $roll, $remaining );
 
 		return array(
 			'id'          => (int) $roll['id'],
@@ -310,7 +317,111 @@ class FilamentRolls {
 			'emptied_at'  => (string) $roll['emptied_at'],
 			'written_off_g' => null === $roll['written_off_g'] ? null : (float) $roll['written_off_g'],
 			'tare_g'      => null === $roll['tare_g'] ? self::default_tare_g() : (int) $roll['tare_g'],
+			// Mehr verbraucht, als die Rolle rechnerisch hatte – nicht gekappt, sondern sichtbar.
+			'over_g'      => isset( $a['over_g'] ) ? (float) $a['over_g'] : 0.0,
+			'ams_printer' => isset( $roll['ams_printer'] ) ? (string) $roll['ams_printer'] : '',
+			'ams_tray_id' => $tray,
+			// AMS-Vergleich: bucht nichts, warnt nur ab der Schwelle (Einstellung).
+			'ams'         => $ams,
 		);
+	}
+
+	/**
+	 * Rechnerischen Rest mit der AMS-Anzeige des Fachs vergleichen, in dem die Rolle steckt.
+	 *
+	 * @param array $roll      Rolle.
+	 * @param float $remaining Rechnerischer Rest in Gramm.
+	 * @return array|null Siehe FilamentBooking::ams_compare(); null ohne Fach oder ohne remain.
+	 */
+	protected static function ams_check( array $roll, $remaining ) {
+		if ( empty( $roll['ams_printer'] ) || ! isset( $roll['ams_tray_id'] ) || null === $roll['ams_tray_id'] ) {
+			return null;
+		}
+
+		$remain = self::ams_remain( (string) $roll['ams_printer'], (int) $roll['ams_tray_id'] );
+
+		return FilamentBooking::ams_compare( $remaining, (float) $roll['start_g'], $remain, FilamentBooking::ams_threshold() );
+	}
+
+	/**
+	 * AMS-Restmenge (remain %) eines Fachs, wie die Bridge sie zuletzt gemeldet hat.
+	 *
+	 * @param string $printer_id Bambu-Drucker (Bridge-Kennung).
+	 * @param int    $tray       Fach: Einheit × 4 + Fach.
+	 * @return int|null Null, wenn unbekannt.
+	 */
+	public static function ams_remain( $printer_id, $tray ) {
+		$printer = Bambu\BambuPrinterRepository::find_by_printer_id( (string) $printer_id );
+
+		if ( ! $printer ) {
+			return null;
+		}
+
+		foreach ( Bambu\BambuPrinterRepository::ams_units( $printer ) as $unit ) {
+			$unit_id = is_array( $unit ) && isset( $unit['id'] ) ? (int) $unit['id'] : 0;
+
+			foreach ( is_array( $unit ) ? (array) ( $unit['trays'] ?? array() ) : array() as $slot ) {
+				$slot_id = isset( $slot['id'] ) ? (int) $slot['id'] : 0;
+
+				if ( $unit_id * 4 + $slot_id === (int) $tray ) {
+					$remain = isset( $slot['remain'] ) && is_numeric( $slot['remain'] ) ? (int) $slot['remain'] : null;
+					return null !== $remain && $remain >= 0 ? $remain : null;
+				}
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Die offene Rolle, die in diesem AMS-Fach steckt (zugeordnet beim Einsetzen oder Melden).
+	 *
+	 * @param string $printer_id Bambu-Drucker.
+	 * @param int    $tray       Fach.
+	 * @return array|null
+	 */
+	public static function find_in_tray( $printer_id, $tray ) {
+		global $wpdb;
+
+		if ( '' === (string) $printer_id || null === $tray ) {
+			return null;
+		}
+
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				'SELECT * FROM ' . self::table() . " WHERE ams_printer = %s AND ams_tray_id = %d AND status <> 'leer' ORDER BY opened_at DESC, id DESC LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				(string) $printer_id,
+				(int) $tray
+			),
+			ARRAY_A
+		);
+
+		return $row ? $row : null;
+	}
+
+	/**
+	 * Rolle einem AMS-Fach zuordnen. Eine andere Rolle im selben Fach wird gelöst.
+	 *
+	 * @param int    $id         Rolle.
+	 * @param string $printer_id Bambu-Drucker.
+	 * @param int    $tray       Fach (Einheit × 4 + Fach).
+	 */
+	public static function assign_tray( $id, $printer_id, $tray ) {
+		global $wpdb;
+
+		if ( '' === (string) $printer_id || null === $tray || (int) $tray < 0 ) {
+			return;
+		}
+
+		$wpdb->query(
+			$wpdb->prepare(
+				'UPDATE ' . self::table() . ' SET ams_printer = NULL, ams_tray_id = NULL WHERE ams_printer = %s AND ams_tray_id = %d AND id <> %d', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				(string) $printer_id,
+				(int) $tray,
+				(int) $id
+			)
+		);
+		$wpdb->update( self::table(), array( 'ams_printer' => (string) $printer_id, 'ams_tray_id' => (int) $tray ), array( 'id' => (int) $id ) );
 	}
 
 	/**
@@ -320,7 +431,7 @@ class FilamentRolls {
 	 * @param string $printer Drucker oder Ort, optional.
 	 * @return array {ok, message}
 	 */
-	public static function start_use( $id, $printer = '' ) {
+	public static function start_use( $id, $printer = '', $ams_printer = '', $ams_tray = null ) {
 		global $wpdb;
 
 		$roll = self::find( $id );
@@ -342,6 +453,11 @@ class FilamentRolls {
 			),
 			array( 'id' => (int) $id )
 		);
+
+		// Steckt die Rolle in einem AMS-Fach, kennt der nächste Druckjob aus diesem Fach seine Rolle.
+		if ( '' !== (string) $ams_printer && null !== $ams_tray && '' !== $ams_tray ) {
+			self::assign_tray( (int) $id, (string) $ams_printer, (int) $ams_tray );
+		}
 
 		BetriebAudit::record( 'update', 'filament_rolls', (int) $id, $roll, self::find( $id ), 'in Benutzung' );
 		Log::normal( 'filament', 'Rolle ' . $roll['roll_code'] . ' in Benutzung genommen' );
@@ -522,9 +638,10 @@ class FilamentRolls {
 	 * @param int        $id       Rolle.
 	 * @param float      $gross_g  Gewicht samt Spule in Gramm.
 	 * @param float|null $tare_g   Gewicht der leeren Spule; leer = hinterlegter Wert.
-	 * @return array {ok, message}
+	 * @param bool       $confirm  Erst mit Bestätigung wird gebucht; sonst nur ein Vorschlag.
+	 * @return array {ok, message, suggestion, booked}
 	 */
-	public static function measure( $id, $gross_g, $tare_g = null ) {
+	public static function measure( $id, $gross_g, $tare_g = null, $confirm = false ) {
 		global $wpdb;
 
 		$roll = self::find( $id );
@@ -540,12 +657,30 @@ class FilamentRolls {
 
 		$tare = null === $tare_g ? ( null === $roll['tare_g'] ? self::default_tare_g() : (int) $roll['tare_g'] ) : max( 0, (int) $tare_g );
 		$d    = self::describe( $roll );
-		$m    = RollAllocator::measurement( (float) $d['remaining_g'], $gross_g, $tare );
+		$m    = FilamentBooking::weigh_suggestion( (float) $d['remaining_g'], $gross_g, $tare, (float) $roll['corr_g'] );
+
+		// Ohne Bestätigung nur der Vorschlag: Die Waage bucht nie von selbst.
+		if ( ! $confirm ) {
+			$r               = self::result(
+				true,
+				sprintf(
+					/* translators: 1: Rollencode, 2: gewogen g, 3: rechnerisch g, 4: Abweichung g. */
+					__( 'Rolle %1$s: Waage %2$s g, rechnerisch %3$s g (Abweichung %4$s g). Bitte bestätigen, um den Wert zu übernehmen.', 'lindenweg16' ),
+					$roll['roll_code'],
+					number_format_i18n( $m['measured_g'], 0 ),
+					number_format_i18n( (float) $d['remaining_g'], 0 ),
+					number_format_i18n( -$m['delta_g'], 0 )
+				)
+			);
+			$r['suggestion'] = array_merge( $m, array( 'estimated_g' => (float) $d['remaining_g'], 'tare_g' => $tare, 'gross_g' => $gross_g ) );
+			$r['booked']     = false;
+			return $r;
+		}
 
 		$wpdb->update(
 			self::table(),
 			array(
-				'corr_g' => round( (float) $roll['corr_g'] + $m['delta_g'], 1 ),
+				'corr_g' => $m['new_corr_g'],
 				'tare_g' => $tare,
 			),
 			array( 'id' => (int) $id )
@@ -555,7 +690,10 @@ class FilamentRolls {
 		Log::normal( 'filament', sprintf( 'Rolle %s gewogen: %s g Rest (rechnerisch waren %s g)', $roll['roll_code'], $m['measured_g'], $d['remaining_g'] ) );
 		self::refresh();
 
-		return self::result( true, sprintf( /* translators: 1: Rollencode, 2: Gramm. */ __( 'Rolle %1$s: Rest %2$s g übernommen.', 'lindenweg16' ), $roll['roll_code'], number_format_i18n( $m['measured_g'], 0 ) ) );
+		$r           = self::result( true, sprintf( /* translators: 1: Rollencode, 2: Gramm. */ __( 'Rolle %1$s: Rest %2$s g übernommen.', 'lindenweg16' ), $roll['roll_code'], number_format_i18n( $m['measured_g'], 0 ) ) );
+		$r['booked'] = true;
+
+		return $r;
 	}
 
 	/**
