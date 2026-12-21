@@ -6317,3 +6317,16 @@ body .woocommerce-info {
 /* Übersicht, Prämienkarte, Punkte in Warenkorb und Kasse, Einlösen,
    Bewertungsfotos und Geburtstagsfeld gestaltet das ERP-Plugin selbst
    (assets/css/frontend.css) – mit den Farben dieses Themes. */
+
+/* GARAGE-Einstieg ganz oben auf der Startseite. */
+.lw16-garage-einstieg__bild {
+	display: block;
+	width: 100%;
+	height: auto;
+	border-radius: var(--wp--custom--radius--large);
+}
+
+.lw16-garage-einstieg__preis {
+	font-weight: 600;
+	margin-block: var(--wp--preset--spacing--20);
+}

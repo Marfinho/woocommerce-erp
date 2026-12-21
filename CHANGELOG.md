@@ -7,6 +7,17 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.178.0] – 2026-12-21
+
+### Behoben
+- **Produktseite variabler Sets (GARAGE, DAILY, FULL STACK, BASE):** Die Elternseite zeigte „Zurzeit nicht auf Lager – lieferbar in ca. 3 Tagen“ und die Warteliste, während die gewählte Variante „Wird für dich gefertigt“ sagte. `ForecastHooks::made_to_order()` fragt bei variablen Produkten jetzt die veröffentlichten Varianten: Ist eine ohne Bestand bestellbar, gilt ein Text („Wird für dich gefertigt – Versand in ca. N Tagen“) und die Warteliste entfällt. Ohne bestellbare Variante bleibt alles wie bisher.
+- Chip „Kostenloser Versand ab 40 €“ nennt jetzt „in DE“, wenn nur die Zone Deutschland eine kostenlose Versandart hat (Österreich hat sie nicht). Neue Funktion `lindenweg16_free_shipping_countries()` liest die Länder aus den WooCommerce-Zonen.
+- Mini-Cart-/Warenkorb-Balken „Noch X € bis zum kostenlosen Versand“ erscheint nur, wenn die Lieferadresse in einem Land mit kostenloser Versandart liegt (heute nur Deutschland).
+
+### Neu
+- Startseite: Abschnitt „Alles für deine nächste Ausfahrt. An einem Platz.“ mit Button „GARAGE-Set ansehen“ ganz oben. Preis und Bild kommen aus dem WooCommerce-Produkt `garage`; fehlt es, erscheint der Abschnitt nicht.
+- Produktseite: Hinweis „Nicht im Lieferumfang: die abgebildete Sportausrüstung“.
+
 ## [0.177.0] – 2026-12-21
 
 ### Neu

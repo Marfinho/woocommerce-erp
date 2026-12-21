@@ -1092,6 +1092,13 @@ sb('adm-shopmails', 'Wie der Shop seine Mails sendet',
    ext('Gesendet über IONOS-SMTP', 'Bestellmails, Passwort-Reset, Rechnungen, Kontaktformular'),
    ok('Liste der letzten 50 Mails', 'mit Fehlertext, wenn etwas schiefgeht'))
 
+sb('adm-garage', 'Woher GARAGE-Einstieg und Verfügbarkeitstext kommen',
+   du('Produkt „GARAGE“ pflegen', 'Preis, Bild, Varianten und Nachbestellung in WooCommerce'),
+   erp('Startseite zeigt den GARAGE-Einstieg', 'Preis und Bild kommen aus dem Produkt'),
+   erp('Produktseite fragt die Varianten', 'ist eine ohne Bestand bestellbar, gilt „Wird für dich gefertigt“'),
+   ext('Kunde wählt Variante', 'Text und Kaufbutton passen zusammen'),
+   ok('Genau ein Verfügbarkeitstext', 'keine Warteliste neben einer bestellbaren Variante'))
+
 sb('adm-kontakt', 'Vom Kontaktformular ins ERP',
    ext('Besucher schreibt', 'Name, E-Mail, Nachricht, Einwilligung'),
    erp('Prüft den Spam-Schutz', 'Köderfeld, Mindestzeit, Links, Begrenzung je Adresse'),
