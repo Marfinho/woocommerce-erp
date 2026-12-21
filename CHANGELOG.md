@@ -7,6 +7,13 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.169.3] – 2026-12-21
+
+### Geändert
+
+- Kapazität: Der Rechner „Vorschau für eine Woche“ ist entfallen. Die Seite zeigt nur noch den Auslastungsverlauf. Die Rechenroute bleibt bestehen.
+- Die alte Seite „Produktion“ (Produktionsmodul, ohne Daten) steht nicht mehr unter Produktion → Plan und Board, sondern im Profilmenü.
+
 ## [0.169.2] – 2026-12-21
 
 ### Behoben
