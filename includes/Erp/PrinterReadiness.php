@@ -216,4 +216,51 @@ class PrinterReadiness {
 			)
 		);
 	}
+
+	/**
+	 * Für die Startseite: Was passiert als Nächstes an jedem Drucker – oder warum nichts?
+	 *
+	 * @return array Liste aus {drucker, ton (ok|warn|idle), text}.
+	 */
+	public static function summary() {
+		$out = array();
+
+		foreach ( BambuPrinterRepository::all() as $printer ) {
+			if ( empty( $printer->active ) ) {
+				continue;
+			}
+
+			$name   = (string) $printer->name;
+			$health = self::reasons( $printer );
+			$open   = null;
+
+			foreach ( \Lindenweg16\Erp\RunRepository::active() as $run ) {
+				if ( isset( $run['bambu_printer'] ) && (string) $run['bambu_printer'] === (string) $printer->printer_id
+					&& in_array( $run['status'], array( RunFlow::FREIGEGEBEN, RunFlow::RUESTEN ), true ) ) {
+					$open = $run;
+					break;
+				}
+			}
+
+			if ( $health ) {
+				$text = sprintf( /* translators: %s: Gründe. */ __( 'Automatischer Start gesperrt: %s', 'lindenweg16' ), implode( ' ', $health ) );
+				$tone = 'warn';
+			} elseif ( $open ) {
+				$text = BambuPrinterRepository::bed_is_clear( $printer )
+					? sprintf( /* translators: %d: Plattennummer. */ __( 'Nächster Druck: Platte %d – startet, sobald sie geslict ist.', 'lindenweg16' ), (int) $open['id'] )
+					: sprintf( /* translators: %d: Plattennummer. */ __( 'Nächster Druck: Platte %d – startet nach „Platte frei“.', 'lindenweg16' ), (int) $open['id'] );
+				$tone = 'ok';
+			} else {
+				$gate = self::gate_for( $printer );
+				$text = $gate['go']
+					? __( 'Plant die nächste Platte (oder es gibt keinen Bedarf).', 'lindenweg16' )
+					: sprintf( /* translators: %s: Grund. */ __( 'Keine Platte geplant: %s', 'lindenweg16' ), $gate['reason'] );
+				$tone = 'idle';
+			}
+
+			$out[] = array( 'drucker' => $name, 'ton' => $tone, 'text' => $text );
+		}
+
+		return $out;
+	}
 }
