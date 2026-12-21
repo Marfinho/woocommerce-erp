@@ -227,7 +227,7 @@ class JobAbfrageOhneWartenTest extends TestCase {
 			'width_mm'       => 100,
 			'height_mm'      => 150,
 			'is_test'        => 0,
-			'created_at'     => '2026-12-01 10:00:00',
+			'created_at'     => gmdate( 'Y-m-d H:i:s' ),
 			'file_name'      => 'a.3mf',
 			'status'         => 'queued',
 		);
@@ -279,6 +279,10 @@ class JobAbfrageOhneWartenTest extends TestCase {
 			'id'         => 3,
 			'printer_id' => 'drucker_1',
 			'bed_clear'  => 1,
+			// Gesunder, erreichbarer Drucker (sonst sperrt Erp\PrinterReadiness den Start).
+			'last_seen_at' => gmdate( 'Y-m-d H:i:s' ),
+			'status'       => 'idle',
+			'last_error'   => null,
 		);
 		$res = ( new BambuRestApi() )->get_jobs( $this->request( array() ) );
 		$this->assertSame( 200, $res->get_status() );

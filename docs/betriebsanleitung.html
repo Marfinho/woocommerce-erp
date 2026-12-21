@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.171.0">
+<meta name="anleitung-stand" content="0.172.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.171.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.172.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.171.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.172.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -1569,6 +1569,12 @@ svg.sv{display:block;width:100%;height:auto}
 	<span class="titel">Eine Platte, ein Material</span>
 	<p>Das automatische Slicen nimmt das Material des ersten Artikels auf der Platte und sucht dazu das passende Slicing-Profil (Reiter <em>Slicing-Profile</em>, Kapitel D.20). Mehrfarbige oder Mehrmaterial-Platten mit AMS-Zuordnung je Bauteil kann der Worker nicht – dafür bleibt Bambu Studio zuständig: auf der Plattenseite die Projekt-3MF herunterladen, von Hand slicen und am Drucker starten; der Workflow erkennt den Druck am Dateinamen.</p>
 </div>
+
+<h3>Wann der Drucker von selbst startet – und wann nicht</h3>
+
+<p>Meldest du „Platte frei“, holt die Bridge den nächsten geslicten Job und startet ihn ohne weiteren Klick. Vorher prüft das ERP den Drucker. Es startet <strong>nichts</strong>, wenn einer dieser Punkte zutrifft: Der Drucker ist offline, pausiert oder meldet einen Fehlercode (zum Beispiel 50364419). Oder eine Wartung ist überfällig (Düsentausch oder wöchentliche, monatliche, jährliche Wartung). Ein Abbruch am Display sperrt nicht. Der Grund steht in der Warteschlange; die Bridge fragt weiter nach und startet, sobald der Grund weg ist, zum Beispiel nach dem Erfassen der Wartung.</p>
+
+<p>Wartende Jobs, die älter sind als 24 Stunden, starten nicht von selbst. Sie sind meist mit altem Bedarf geslict. Slice die Platte neu. In den Workflow-Einstellungen unter <em>Automatischer Start</em> lässt sich das Limit ändern und der ganze automatische Start ausschalten.</p>
 
 <h3>Drucke ohne Auftrag</h3>
 
@@ -6957,7 +6963,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.171.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.172.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·
