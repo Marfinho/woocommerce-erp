@@ -199,7 +199,8 @@ class RestApi {
 				$r = FilamentRolls::empty_roll( $id );
 				break;
 			case 'einsetzen':
-				$r = FilamentRolls::start_use( $id, (string) $request->get_param( 'printer' ) );
+				$tray = $request->get_param( 'ams_tray' );
+				$r    = FilamentRolls::start_use( $id, (string) $request->get_param( 'printer' ), (string) $request->get_param( 'ams_printer' ), null === $tray || '' === $tray ? null : (int) $tray );
 				break;
 			case 'aktiv':
 				$r = FilamentRolls::set_active( $id, true );
@@ -209,7 +210,7 @@ class RestApi {
 				break;
 			case 'wiegen':
 				$tare = $request->get_param( 'tare_g' );
-				$r    = FilamentRolls::measure( $id, (float) $request->get_param( 'gross_g' ), null === $tare || '' === $tare ? null : (float) $tare );
+				$r    = FilamentRolls::measure( $id, (float) $request->get_param( 'gross_g' ), null === $tare || '' === $tare ? null : (float) $tare, ! empty( $request->get_param( 'bestaetigen' ) ) );
 				break;
 			case 'rueckgaengig':
 				$r = FilamentRolls::undo_empty( $id );

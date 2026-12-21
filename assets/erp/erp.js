@@ -1447,6 +1447,8 @@
 		var bar = h('div', { class: 'roll-bar', role: 'img', 'aria-label': roll.percent + ' % übrig' }, h('i', { style: 'width:' + Math.max(0, Math.min(100, roll.percent)) + '%' }));
 		var panel = h('div', { class: 'roll' }, info,
 			h('p', { class: 'roll-rest' }, roll.status === 'leer' ? 'Aus dem Bestand genommen' + (roll.written_off_g !== null && roll.written_off_g !== undefined ? ' · Schwund ' + qty(roll.written_off_g) + ' g gegenüber den Druckjobs' : '') : [h('b', null, qty(roll.remaining_g) + ' g'), ' von ' + qty(roll.start_g) + ' g übrig (rechnerisch)']),
+			roll.over_g > 0 ? h('p', { class: 'roll-rest warn' }, 'Mehr verbraucht als die Rolle hatte: ' + qty(roll.over_g) + ' g Differenz – bitte wiegen.') : null,
+			roll.ams && roll.ams.warn ? h('p', { class: 'roll-rest warn' }, 'AMS zeigt ' + roll.ams.ams_pct + ' % (ca. ' + qty(roll.ams.ams_g) + ' g), rechnerisch ' + roll.ams.computed_pct + ' % – Abweichung ' + Math.abs(roll.ams.diff_pct) + ' Punkte. Bitte wiegen.') : null,
 			roll.status === 'leer' ? null : bar);
 
 		if (roll.status === 'leer') {
@@ -1469,7 +1471,13 @@
 			e.preventDefault();
 			var g = parseFloat(gross.value);
 			if (!(g > 0)) { toast('Bitte das Gewicht in Gramm eintragen.', true); return; }
-			rollAction(roll, { aktion: 'wiegen', gross_g: g, tare_g: parseFloat(tare.value) || 0 }, reload);
+			// Erst ein Vorschlag aus der Abweichung, gebucht wird nur nach Bestätigung.
+			var body = { aktion: 'wiegen', gross_g: g, tare_g: parseFloat(tare.value) || 0 };
+			api('filament/rolle', { root: true, method: 'POST', body: Object.assign({ code: roll.code }, body) }).then(function (r) {
+				if (r.booked || !r.suggestion) { toast(r.message); reload(r); return; }
+				if (!window.confirm(r.message)) { return; }
+				rollAction(roll, Object.assign({ bestaetigen: 1 }, body), reload);
+			}).catch(function (e2) { toast(e2.message, true); });
 		} }, gross, h('label', { class: 'roll-tare' }, 'abzüglich leere Spule (g)', tare), h('button', { class: 'btn', type: 'submit' }, 'Wiegen'));
 
 		var act = h('button', { class: 'btn', type: 'button', onclick: function (e) { e.target.disabled = true; rollAction(roll, { aktion: roll.active ? 'inaktiv' : 'aktiv' }, reload); } }, roll.active ? 'Nicht mehr aktiv' : 'Als aktiv setzen');
