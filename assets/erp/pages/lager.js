@@ -406,6 +406,9 @@
 				if (d.can_target) {
 					actions.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () { targetDialog(d, r, reload); } }, 'Soll'));
 				}
+				if (r.label_url) {
+					actions.appendChild(h('a', { class: 'btn', href: r.label_url, target: '_blank', rel: 'noopener', title: 'Etikett mit QR-Code für diesen Artikel (PDF)' }, 'Etikett'));
+				}
 				if (state.openJournal) {
 					actions.appendChild(h('button', { class: 'btn', type: 'button', title: 'Alle Bewegungen dieses Artikels in dieser Farbe', onclick: function () { state.openJournal({ article_id: r.article_id, color: r.color }); } }, 'Verlauf'));
 				}
@@ -418,6 +421,7 @@
 
 			search.addEventListener('input', function () { state.q = search.value; paint(); });
 			box.appendChild(h('div', { class: 'lg-bar' }, search));
+			if (d.label_sheet) { box.appendChild(h('p', null, h('a', { class: 'btn', href: d.label_sheet, target: '_blank', rel: 'noopener' }, 'Etiketten aller Artikel mit QR-Code (PDF)'))); }
 			box.appendChild(chipBox);
 			box.appendChild(list);
 			box.appendChild(setList(d));

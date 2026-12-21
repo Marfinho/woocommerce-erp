@@ -1281,7 +1281,12 @@ class Lager {
 		$sets = self::set_rows( \Lindenweg16\Modules\Betrieb\WooStockSync::free_units( $ctx ), $ctx );
 		$rows = self::without_empty_sets( $rows, $sets );
 
+		$can_label = Access::can( 'verwaltung.etiketten' );
+
 		foreach ( $rows as $i => $row ) {
+			$rows[ $i ]['label_url']   = $can_label && '' !== (string) $row['sku'] && 0 !== strpos( (string) $row['sku'], '#' )
+				? \Lindenweg16\Modules\Betrieb\Admin\BinsPage::label_link( 'articles', (string) $row['sku'] )
+				: '';
 			$rows[ $i ]['color_label'] = \Lindenweg16\Modules\Betrieb\ColorRegistry::label( $row['color'] );
 			$rows[ $i ]['bins']        = isset( $places[ $row['article_id'] ][ $row['color'] ] ) ? $places[ $row['article_id'] ][ $row['color'] ] : array();
 		}
@@ -1303,6 +1308,19 @@ class Lager {
 			),
 			'kinds'      => self::kinds(),
 			'weeks'      => 4,
+			'label_sheet' => $can_label
+				? \Lindenweg16\Erp\Shell::nonce_url(
+					add_query_arg(
+						array(
+							'action' => 'lw16_betrieb_labels',
+							'was[]'  => 'articles',
+							'format' => \Lindenweg16\Modules\Betrieb\LabelSheet::DEFAULT_ROLL,
+						),
+						admin_url( 'admin-post.php' )
+					),
+					'lw16_betrieb_export'
+				)
+				: '',
 		);
 
 		if ( $can_book || $out['can_target'] || $out['part_edit']['component'] || $out['part_edit']['supply'] ) {
