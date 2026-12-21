@@ -245,6 +245,7 @@
 		}
 
 		var cartTotal = null;
+		var cartCountry = '';
 		var pending = null;
 
 		function loadCart() {
@@ -276,6 +277,7 @@
 					var tax = parseInt( cart.totals.total_items_tax, 10 ) || 0;
 					// Warenwert inkl. MwSt., ohne Versand – so rechnet WooCommerce den Mindestbestellwert.
 					cartTotal = ( items + tax ) / Math.pow( 10, minor );
+					cartCountry = cart.shipping_address && cart.shipping_address.country ? String( cart.shipping_address.country ) : '';
 					return cartTotal;
 				} )
 				.catch( function () {
@@ -292,6 +294,15 @@
 			}
 
 			var box = footer.querySelector( '.lw16-freeship' );
+
+			// Gilt der kostenlose Versand nur in bestimmten Ländern (z. B. Deutschland),
+			// zeigt der Balken für eine Lieferadresse in einem anderen Land nichts.
+			if ( fs.countries && fs.countries.length && cartCountry && fs.countries.indexOf( cartCountry ) === -1 ) {
+				if ( box ) {
+					box.parentNode.removeChild( box );
+				}
+				return;
+			}
 
 			if ( ! box ) {
 				box = document.createElement( 'div' );

@@ -62,4 +62,41 @@ class ShopVerfuegbarkeitTest extends TestCase {
 		$this->assertFalse( WertPflicht::wert_gewaehlt( 'abc' ) );
 		$this->assertFalse( WertPflicht::wert_gewaehlt( array( 25 ) ) );
 	}
+
+	/**
+	 * Eine variable Elternseite ohne eigenen Bestand gilt als nachbestellbar, wenn eine veröffentlichte Variante es ist.
+	 */
+	public function test_variable_elternseite_folgt_ihren_varianten() {
+		if ( ! function_exists( 'wc_get_product' ) ) {
+			// phpcs:ignore
+			eval( 'function wc_get_product( $id ) { return isset( $GLOBALS["lw16_test_produkte"][ $id ] ) ? $GLOBALS["lw16_test_produkte"][ $id ] : null; }' );
+		}
+
+		$variante = function ( $status, $manage, $backorders ) {
+			return new class( $status, $manage, $backorders ) {
+				public function __construct( private $status, private $manage, private $backorders ) {}
+				public function get_status() { return $this->status; }
+				public function managing_stock() { return $this->manage; }
+				public function backorders_allowed() { return $this->backorders; }
+			};
+		};
+		$eltern   = function ( $id, $kinder ) {
+			return new class( $id, $kinder ) {
+				public function __construct( private $id, private $kinder ) {}
+				public function is_type( $t ) { return 'variable' === $t; }
+				public function get_id() { return $this->id; }
+				public function get_children() { return $this->kinder; }
+			};
+		};
+
+		$GLOBALS['lw16_test_produkte'] = array(
+			9001 => $variante( 'private', true, true ),
+			9002 => $variante( 'publish', true, true ),
+			9003 => $variante( 'publish', true, false ),
+		);
+
+		$this->assertTrue( ForecastHooks::made_to_order( $eltern( 801, array( 9002 ) ) ) );
+		$this->assertFalse( ForecastHooks::made_to_order( $eltern( 802, array( 9001 ) ) ), 'private Variante zählt nicht' );
+		$this->assertFalse( ForecastHooks::made_to_order( $eltern( 803, array( 9003 ) ) ) );
+	}
 }

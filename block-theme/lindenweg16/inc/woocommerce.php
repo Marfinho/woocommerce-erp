@@ -15,6 +15,45 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
+ * Länder, für die eine Versandart „Kostenloser Versand“ mit Mindestbestellwert gilt.
+ *
+ * Die Versandseite und die Kasse nennen die Länder je Zone. Der Chip „Kostenloser
+ * Versand“ darf deshalb nicht für alle Länder gelten, wenn nur Deutschland
+ * eine solche Versandart hat. Leer, wenn keine Zone mit Land gefunden wird.
+ *
+ * @return string[] Ländercodes, z. B. array( 'DE' ).
+ */
+function lindenweg16_free_shipping_countries(): array {
+	$countries = array();
+
+	if ( ! class_exists( 'WC_Shipping_Zones' ) ) {
+		return $countries;
+	}
+
+	foreach ( WC_Shipping_Zones::get_zones() as $zone ) {
+		$has_free = false;
+
+		foreach ( (array) ( $zone['shipping_methods'] ?? array() ) as $method ) {
+			if ( $method instanceof WC_Shipping_Method && 'free_shipping' === $method->id && 'yes' === $method->enabled && (float) $method->get_option( 'min_amount', 0 ) > 0 ) {
+				$has_free = true;
+			}
+		}
+
+		if ( ! $has_free ) {
+			continue;
+		}
+
+		foreach ( (array) ( $zone['zone_locations'] ?? array() ) as $location ) {
+			if ( isset( $location->type, $location->code ) && 'country' === $location->type ) {
+				$countries[] = (string) $location->code;
+			}
+		}
+	}
+
+	return array_values( array_unique( $countries ) );
+}
+
+/**
  * Platzhalter-Betrag für „Noch X € bis zum kostenlosen Versand“, solange in
  * WooCommerce keine Versandart „Kostenloser Versand“ mit Mindestbestellwert
  * eingerichtet ist.
