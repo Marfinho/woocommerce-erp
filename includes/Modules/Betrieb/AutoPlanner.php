@@ -21,6 +21,7 @@ namespace Lindenweg16\Modules\Betrieb;
 
 use Lindenweg16\Core\AuditLog;
 use Lindenweg16\Core\Log;
+use Lindenweg16\Erp\PrinterReadiness;
 use Lindenweg16\Erp\RunRepository;
 use Lindenweg16\Erp\Workflow;
 use Lindenweg16\Modules\Betrieb\Bambu\BambuPrinterRepository;
@@ -37,6 +38,16 @@ class AutoPlanner {
 	 * Option mit den Blockaden des letzten Laufs: Artikel => Liste {code, text}.
 	 */
 	const BLOCKERS_OPTION = 'lw16_auto_plan_blockers';
+
+	/**
+	 * Option: warum ein Drucker gerade keine neue Platte bekommt (Drucker => {at, reason}).
+	 */
+	const WAIT_OPTION = 'lw16_auto_plan_wait';
+
+	/**
+	 * Cron-Ereignis: für einen Drucker neu rechnen und planen.
+	 */
+	const HOOK_PRINTER = 'lw16_auto_plan_printer';
 
 	/**
 	 * Druckstammdaten eines Artikels und die daraus folgenden Blockaden.
@@ -100,6 +111,51 @@ class AutoPlanner {
 			'printers' => $printers,
 			'revision' => $revision,
 		);
+	}
+
+	/**
+	 * Warum bekommt ein Drucker keine neue Platte? Drucker => {at, reason}.
+	 *
+	 * @return array
+	 */
+	public static function waiting() {
+		$saved = get_option( self::WAIT_OPTION, array() );
+
+		return is_array( $saved ) ? $saved : array();
+	}
+
+	/**
+	 * Planung für einen Drucker anstoßen (im Hintergrund, nicht in der Anfrage der Bridge).
+	 *
+	 * Gedrosselt auf einmal je 5 Minuten; „Platte frei“ umgeht die Drossel.
+	 *
+	 * @param string $printer_id Bambu-Drucker.
+	 * @param bool   $force      Drossel ignorieren.
+	 */
+	public static function kick( $printer_id, $force = false ) {
+		if ( empty( Workflow::settings()['auto_plan'] ) || empty( Workflow::settings()['auto_plan_jit'] ) || empty( Workflow::settings()['auto_start'] ) ) {
+			return;
+		}
+
+		if ( ! function_exists( 'get_transient' ) || ! function_exists( 'wp_next_scheduled' ) ) {
+			return;
+		}
+
+		$key = 'lw16_jit_' . md5( (string) $printer_id );
+
+		if ( ! $force && get_transient( $key ) ) {
+			return;
+		}
+
+		set_transient( $key, 1, 5 * MINUTE_IN_SECONDS );
+
+		if ( function_exists( 'wp_schedule_single_event' ) && ! wp_next_scheduled( self::HOOK_PRINTER, array( (string) $printer_id ) ) ) {
+			wp_schedule_single_event( time(), self::HOOK_PRINTER, array( (string) $printer_id ) );
+
+			if ( function_exists( 'spawn_cron' ) ) {
+				spawn_cron();
+			}
+		}
 	}
 
 	/**
@@ -196,8 +252,11 @@ class AutoPlanner {
 	 *
 	 * @return array {released, held, blocked, message}
 	 */
-	public static function run() {
+	public static function run( $only_printer = '' ) {
 		$out = array( 'released' => 0, 'held' => 0, 'blocked' => 0, 'message' => '' );
+		$jit = ! empty( Workflow::settings()['auto_plan_jit'] ) && ! empty( Workflow::settings()['auto_start'] );
+		$wait = (array) get_option( self::WAIT_OPTION, array() );
+		$used = array();
 
 		$articles = ArticleRepository::all_by_id();
 		$needs    = self::needs_by_color( SupplyDemand::all(), $articles );
@@ -231,11 +290,42 @@ class AutoPlanner {
 		$cap   = (int) Workflow::settings()['auto_plan_cap'];
 		$slots = $cap > 0 ? max( 0, $cap - self::open_auto() ) : PHP_INT_MAX;
 
+		// Nicht auf Vorrat: Gruppen mit Auftragsbedarf zuerst, je Drucker höchstens eine Platte.
+		if ( $jit ) {
+			uasort(
+				$by_printer,
+				static function ( $a, $b ) {
+					$sa = array_sum( array_column( $a, 'auftrag' ) );
+					$sb = array_sum( array_column( $b, 'auftrag' ) );
+
+					return $sb <=> $sa;
+				}
+			);
+		}
+
 		foreach ( $by_printer as $group_key => $group ) {
 			$printer_id  = (string) substr( $group_key, 0, (int) strpos( $group_key, '|' ) );
 			$group_color = (string) substr( $group_key, (int) strpos( $group_key, '|' ) + 1 );
 
-			if ( $slots <= 0 ) {
+			if ( $jit ) {
+				if ( '' !== (string) $only_printer && (string) $only_printer !== $printer_id ) {
+					continue;
+				}
+
+				if ( isset( $used[ $printer_id ] ) ) {
+					continue;
+				}
+
+				$bambu = BambuPrinterRepository::find_by_printer_id( $printer_id );
+				$gate  = $bambu ? PrinterReadiness::gate_for( $bambu ) : array( 'go' => false, 'reason' => __( 'Drucker unbekannt.', 'lindenweg16' ) );
+
+				if ( empty( $gate['go'] ) ) {
+					$wait[ $printer_id ] = array( 'at' => time(), 'reason' => (string) $gate['reason'] );
+					continue;
+				}
+
+				unset( $wait[ $printer_id ] );
+			} elseif ( $slots <= 0 ) {
 				$out['message'] = __( 'Obergrenze offener automatischer Platten erreicht.', 'lindenweg16' );
 				break;
 			}
@@ -277,7 +367,7 @@ class AutoPlanner {
 
 			$split = ProductionAllocation::distribute( $plates, $needs_by_article );
 			$pick  = ProductionAllocation::select_for_release( $split, self::open_auto(), $cap );
-			$ids   = array_slice( $pick['release'], 0, $slots );
+			$ids   = array_slice( $pick['release'], 0, $jit ? 1 : $slots );
 
 			$out['held'] += count( $pick['held'] ) + max( 0, count( $pick['release'] ) - count( $ids ) );
 
@@ -321,11 +411,13 @@ class AutoPlanner {
 
 				--$slots;
 				++$out['released'];
+				$used[ $printer_id ] = true;
 			}
 		}
 
 		$out['blocked'] = count( $blocked );
 		update_option( self::BLOCKERS_OPTION, $blocked, false );
+		update_option( self::WAIT_OPTION, $jit ? $wait : array(), false );
 
 		return $out;
 	}

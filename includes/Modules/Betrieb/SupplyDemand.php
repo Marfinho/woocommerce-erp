@@ -88,6 +88,16 @@ class SupplyDemand {
 		add_action( 'lw16_betrieb_stock_booked', array( __CLASS__, 'mark' ), 30, 0 );
 		add_action( 'woocommerce_order_status_changed', array( __CLASS__, 'mark' ), 30, 0 );
 		add_action( Scheduler::HOOK_SHOP_STOCK, array( __CLASS__, 'cron' ), 40, 0 );
+		add_action( AutoPlanner::HOOK_PRINTER, array( __CLASS__, 'cron_printer' ), 10, 1 );
+	}
+
+	/**
+	 * Für einen Drucker neu rechnen und planen (nach „Platte frei“ oder kurz vor Druckende).
+	 *
+	 * @param string $printer_id Bambu-Drucker.
+	 */
+	public static function cron_printer( $printer_id ) {
+		self::refresh( (string) $printer_id );
 	}
 
 	/**
@@ -139,7 +149,7 @@ class SupplyDemand {
 	 *
 	 * @return array {rows, plan}
 	 */
-	public static function refresh() {
+	public static function refresh( $only_printer = '' ) {
 		$out = array( 'rows' => 0, 'plan' => array() );
 
 		if ( self::$running || ! StockOwnership::is_active() ) {
@@ -152,7 +162,7 @@ class SupplyDemand {
 			$out['rows'] = count( self::recalc() );
 
 			if ( ! empty( Workflow::settings()['auto_plan'] ) ) {
-				$out['plan'] = AutoPlanner::run();
+				$out['plan'] = AutoPlanner::run( $only_printer );
 			}
 		} catch ( \Throwable $e ) {
 			Log::error( 'lager', 'Bedarfsrechnung fehlgeschlagen: ' . $e->getMessage() );

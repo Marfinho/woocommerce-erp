@@ -78,10 +78,11 @@ class PrinterReadiness {
 	/**
 	 * Sperrgründe eines Bambu-Druckers (liest Datenbank).
 	 *
-	 * @param object $printer Datensatz aus bambu_printers.
+	 * @param object $printer       Datensatz aus bambu_printers.
+	 * @param bool   $ignore_switch Schalter „Automatischer Start“ nicht werten (fürs Planen).
 	 * @return string[]
 	 */
-	public static function reasons( $printer ) {
+	public static function reasons( $printer, $ignore_switch = false ) {
 		$overdue = array();
 
 		if ( ! empty( $printer->geraet_id ) ) {
@@ -94,7 +95,7 @@ class PrinterReadiness {
 
 		return self::evaluate(
 			array(
-				'enabled'    => ! empty( Workflow::settings()['auto_start'] ),
+				'enabled'    => $ignore_switch || ! empty( Workflow::settings()['auto_start'] ),
 				'online'     => BambuPrinterRepository::is_online( $printer ),
 				'status'     => $printer->status,
 				'last_error' => $printer->last_error,
@@ -142,6 +143,76 @@ class PrinterReadiness {
 
 					return ! $created || ( $now - $created ) <= $max_h * 3600;
 				}
+			)
+		);
+	}
+
+	/**
+	 * Reine Regel: Darf jetzt die nächste Platte angeordnet und geslict werden?
+	 *
+	 * Nicht auf Vorrat: erst wenn der Drucker druckbereit ist (Platte frei
+	 * gemeldet, gesund) oder in höchstens `lead` Minuten fertig wird.
+	 *
+	 * @param array $f {health (string[]), open (int), bed_clear (bool), printing (bool), remaining (int|null), lead (int)}.
+	 * @return array {go (bool), reason (string)}
+	 */
+	public static function slice_gate( array $f ) {
+		if ( ! empty( $f['health'] ) ) {
+			return array( 'go' => false, 'reason' => implode( ' ', (array) $f['health'] ) );
+		}
+
+		if ( ! empty( $f['open'] ) ) {
+			return array( 'go' => false, 'reason' => __( 'Eine Platte wartet schon auf den Druck.', 'lindenweg16' ) );
+		}
+
+		if ( ! empty( $f['bed_clear'] ) ) {
+			return array( 'go' => true, 'reason' => '' );
+		}
+
+		if ( ! empty( $f['printing'] ) ) {
+			$left = isset( $f['remaining'] ) ? $f['remaining'] : null;
+			$lead = (int) ( isset( $f['lead'] ) ? $f['lead'] : 0 );
+
+			if ( null !== $left && (int) $left <= $lead ) {
+				return array( 'go' => true, 'reason' => '' );
+			}
+
+			return array(
+				'go'     => false,
+				/* translators: 1: Restminuten, 2: Vorlauf in Minuten. */
+				'reason' => null === $left
+					? __( 'Drucker druckt noch, Restzeit unbekannt.', 'lindenweg16' )
+					: sprintf( __( 'Drucker druckt noch %1$d Min.; geslict wird ab %2$d Min. vor dem Ende.', 'lindenweg16' ), (int) $left, $lead ),
+			);
+		}
+
+		return array( 'go' => false, 'reason' => __( 'Platte noch nicht frei gemeldet.', 'lindenweg16' ) );
+	}
+
+	/**
+	 * Planungs-Gate eines Bambu-Druckers (liest Datenbank).
+	 *
+	 * @param object $printer Datensatz aus bambu_printers.
+	 * @return array {go, reason}
+	 */
+	public static function gate_for( $printer ) {
+		$open = 0;
+
+		foreach ( \Lindenweg16\Erp\RunRepository::active() as $run ) {
+			if ( isset( $run['bambu_printer'] ) && (string) $run['bambu_printer'] === (string) $printer->printer_id
+				&& in_array( $run['status'], array( RunFlow::FREIGEGEBEN, RunFlow::RUESTEN ), true ) ) {
+				++$open;
+			}
+		}
+
+		return self::slice_gate(
+			array(
+				'health'    => self::reasons( $printer, true ),
+				'open'      => $open,
+				'bed_clear' => BambuPrinterRepository::bed_is_clear( $printer ),
+				'printing'  => BambuPrinterRepository::is_printing_status( $printer->status ),
+				'remaining' => isset( $printer->remaining_minutes ) && null !== $printer->remaining_minutes ? (int) $printer->remaining_minutes : null,
+				'lead'      => (int) Workflow::settings()['auto_slice_lead_min'],
 			)
 		);
 	}
