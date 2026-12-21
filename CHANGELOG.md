@@ -7,6 +7,15 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.171.2] – 2026-12-21
+
+### Behoben
+- EÜR als PDF: Die Ausgaben zeigten die Erlöse mit, im Dezember den Marktverkauf (270 €) zusätzlich unter „Ausgaben“. Das PDF listet jetzt die Ausgaben nach Gruppe und abziehbar, wie die Monatsübersicht und die EÜR-Seite. Der Gewinn war nie betroffen.
+- EÜR als PDF: Die Belege fehlten, weil nur JPEG-Fotos eingebettet wurden und alle vorhandenen Belegdateien PDFs sind. Das PDF enthält jetzt eine Belegliste (Nummer, Datum, Händler, Konto, Betrag, Verbleib) und hängt PDF-, JPEG- und PNG-Belege als nummerierte Anlagen an, mit Kopfzeile je Seite. Belege ohne Datei stehen als „keine Datei“ in der Liste. Eine Datei, die sich nicht einbetten lässt (verschlüsselt, PDF ab Version 1.5 mit komprimierter Verweistabelle, fehlt auf dem Server), steht mit Grund als „NICHT eingebettet“ in der Liste. Stornierte und noch nicht festgeschriebene Belege fehlen, wie in der EÜR.
+
+### Geändert
+- Neue mitgelieferte Bibliotheken unter `lib/`: FPDI 2.6.12 (MIT) und FPDF 1.9.0 (frei nutzbar). Sie laden nur beim PDF-Export, es braucht kein Composer zur Laufzeit.
+
 ## [0.171.1] – 2026-12-21
 
 ### Geändert

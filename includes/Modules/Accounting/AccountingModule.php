@@ -710,7 +710,7 @@ class AccountingModule {
 	 * ------------------------------------------------------------------ */
 
 	/**
-	 * EÜR als PDF exportieren (inkl. Beleg-Fotos als Anhang).
+	 * EÜR als PDF exportieren (mit Belegliste und den Belegen als Anlagen).
 	 */
 	public function export_euer_pdf() {
 		if ( ! current_user_can( 'lw16_mod_finanzen' ) ) {
@@ -753,9 +753,9 @@ class AccountingModule {
 		$pdf->space( 8 );
 
 		$pdf->set_color( \Lindenweg16\Core\Pdf::COLOR_COGNAC );
-		$pdf->text( mb_strtoupper( __( 'Ausgaben nach Kategorie', 'lindenweg16' ) ), 8, true );
+		$pdf->text( mb_strtoupper( __( 'Ausgaben nach Gruppe (abziehbar)', 'lindenweg16' ) ), 8, true );
 		$pdf->set_color( \Lindenweg16\Core\Pdf::COLOR_TINTE );
-		foreach ( $rep['ausgaben_kategorien'] as $kat => $summe ) {
+		foreach ( $rep['ausgaben_gruppen'] as $kat => $summe ) {
 			$pdf->row( $kat, self::euro( $summe ), 11, false );
 		}
 
@@ -783,20 +783,76 @@ class AccountingModule {
 			$pdf->set_color( \Lindenweg16\Core\Pdf::COLOR_TINTE );
 		}
 
-		// Beleg-Fotos als Anhang (nur JPEG einbettbar).
-		$belege = BelegRepository::query( array( 'from' => $from, 'to' => $to, 'per_page' => 500, 'page' => 1 ) );
-		foreach ( $belege as $b ) {
-			if ( empty( $b->datei_pfad ) ) {
-				continue;
+		// Belegliste und Anlagen: nur Belege, die in der EÜR zählen.
+		$alle = array();
+		for ( $seite = 1; $seite <= 20; $seite++ ) {
+			$teil = BelegRepository::query( array( 'from' => $from, 'to' => $to, 'per_page' => 500, 'page' => $seite ) );
+			$alle = array_merge( $alle, $teil );
+			if ( count( $teil ) < 500 ) {
+				break;
 			}
-			$path = BelegRepository::file_path( $b->datei_pfad );
+		}
+		$plan = EuerPdfBelege::plan(
+			EuerPdfBelege::auswahl( $alle ),
+			function ( $datei ) {
+				$pfad = BelegRepository::file_path( $datei );
+				$p    = \Lindenweg16\Core\PdfMerge::pruefe( $pfad );
+				$p['file'] = $pfad;
+				return $p;
+			}
+		);
+
+		if ( $plan['zeilen'] ) {
 			$pdf->add_page();
-			$pdf->text( __( 'Beleg', 'lindenweg16' ) . ' #' . $b->id . ' – ' . $b->datum . ' – ' . self::euro( $b->betrag ) . ' – ' . $b->haendler, 11, true );
+			$pdf->set_color( \Lindenweg16\Core\Pdf::COLOR_TINTE );
+			$pdf->text( __( 'Belegliste', 'lindenweg16' ), 16, true );
 			$pdf->space( 6 );
-			$pdf->image_jpeg( $path, 480, 640 );
+			$widths = array( 66, 54, 140, 40, 56 );
+			$aligns = array( 'l', 'l', 'l', 'l', 'r', 'l' );
+			$pdf->set_color( '#6E7882' );
+			$pdf->table_cols( array( 'Beleg', 'Datum', 'Händler', 'Konto', 'Betrag', '   Verbleib' ), $widths, $aligns, 8, true );
+			$pdf->set_color( \Lindenweg16\Core\Pdf::COLOR_TINTE );
+			$fehler = array();
+			foreach ( $plan['zeilen'] as $z ) {
+				$b = $z['beleg'];
+				if ( 'angehaengt' === $z['status'] ) {
+					$status = 'Anlage ' . $z['anlage'];
+				} elseif ( 'nicht_einbettbar' === $z['status'] ) {
+					$status = 'NICHT eingebettet';
+					$fehler[] = $z['nr'] . ': ' . $z['grund'];
+				} else {
+					$status = 'keine Datei';
+				}
+				$pdf->table_cols(
+					array( $z['nr'], $b->datum, mb_strimwidth( (string) $b->haendler, 0, 30, '...' ), (string) $b->konto, self::euro( $b->betrag ), '   ' . $status ),
+					$widths,
+					$aligns,
+					8,
+					false
+				);
+			}
+			if ( $fehler ) {
+				$pdf->space( 8 );
+				$pdf->set_color( \Lindenweg16\Core\Pdf::COLOR_COGNAC );
+				$pdf->text( __( 'Nicht eingebettet (Original im ERP unter Belege herunterladen):', 'lindenweg16' ), 9, true );
+				$pdf->set_color( \Lindenweg16\Core\Pdf::COLOR_TINTE );
+				foreach ( $fehler as $f ) {
+					$pdf->text( $f, 8 );
+				}
+			}
+			$pdf->space( 6 );
+			$pdf->set_color( '#6E7882' );
+			$pdf->text( __( 'Belege ohne Datei sind Dauerbuchungen, Eigenbelege oder Kassenbuchungen. Stornierte Belege fehlen.', 'lindenweg16' ), 8 );
 		}
 
 		$content = $pdf->output();
+		if ( $plan['anlagen'] ) {
+			try {
+				$content = \Lindenweg16\Core\PdfMerge::zusammenfuehren( $content, $plan['anlagen'] );
+			} catch ( \Throwable $e ) {
+				wp_die( esc_html__( 'Die Belege konnten nicht ins PDF eingefügt werden: ', 'lindenweg16' ) . esc_html( $e->getMessage() ) );
+			}
+		}
 		nocache_headers();
 		header( 'Content-Type: application/pdf' );
 		header( 'Content-Disposition: attachment; filename="euer-' . $from . '_' . $to . '.pdf"' );
