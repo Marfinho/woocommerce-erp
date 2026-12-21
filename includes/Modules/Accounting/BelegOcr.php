@@ -277,10 +277,14 @@ class BelegOcr {
 		// Reihenfolge ist Verlässlichkeit, nicht Vorkommen: Ein Betrag
 		// hinter dem Wort „Summe" ist die Summe. Ein Betrag irgendwo auf
 		// dem Zettel ist eine Zahl.
+		// Vor dem Schlüsselwort darf kein „Netto", „Zwischen", „Steuer" o. ä.
+		// stehen: Der Nettobetrag ist nicht der Betrag, der bezahlt wird.
+		$nicht = '(?<!netto)(?<!zwischen)(?<!sub)(?<!steuer)(?<!mwst)(?<!ust)(?<!rest)(?<!teil)';
 		$patterns = array(
-			// Schlüsselwort, dann Betrag – auch über einen Zeilenumbruch
-			// hinweg, denn Belege setzen die Summe gern rechts daneben.
-			'/(?:SUMME|GESAMT|TOTAL|ZU\s*ZAHLEN|ENDBETRAG|RECHNUNGSBETRAG|GESAMTBETRAG|BETRAG)\s*[:\s]*' . $zahl . '\s*(?:€|EUR)?/iu',
+			// Eindeutige Wörter für den Betrag, der bezahlt wird.
+			'/' . $nicht . '(?:GESAMTBETRAG|RECHNUNGSBETRAG|ENDBETRAG|ZAHLBETRAG|ZAHLUNGSBETRAG|BRUTTOBETRAG|GESAMTSUMME|ZU\s*ZAHLEN|ZAHLBAR|SUMME\s*BRUTTO|GESAMT\s*BRUTTO|BRUTTO\s*GESAMT|AMOUNT\s*DUE|TOTAL\s*DUE|GRAND\s*TOTAL|ORDER\s*TOTAL|BALANCE\s*DUE|BRUTTO)\s*(?:EUR|€)?\s*[:\s]*' . $zahl . '\s*(?:€|EUR)?/iu',
+			// Schwächere Schlüsselwörter.
+			'/' . $nicht . '(?:SUMME|GESAMT|TOTAL|BETRAG)\s*(?:EUR|€)?\s*[:\s]*' . $zahl . '\s*(?:€|EUR)?/iu',
 			// Betrag mit Währung dahinter – die deutsche Schreibweise.
 			'/' . $zahl . '\s*(?:€|EUR)\b/iu',
 			// Währung davor.
@@ -334,40 +338,85 @@ class BelegOcr {
 	 * @return string Datum (Y-m-d) oder ''.
 	 */
 	public static function extract_datum( $text ) {
-		$patterns = array(
-			// DD.MM.YYYY oder DD.MM.YY.
-			'/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})/',
-			// YYYY-MM-DD (ISO).
-			'/(\d{4})-(\d{2})-(\d{2})/',
-		);
+		$text = (string) $text;
 
-		foreach ( $patterns as $pattern ) {
-			if ( preg_match_all( $pattern, $text, $matches, PREG_SET_ORDER ) ) {
-				foreach ( $matches as $m ) {
-					if ( strlen( $m[3] ) === 4 && (int) $m[3] > 2000 ) {
-						// DD.MM.YYYY.
-						$d = (int) $m[1];
-						$mo = (int) $m[2];
-						$y = (int) $m[3];
-					} elseif ( strlen( $m[1] ) === 4 && (int) $m[1] > 2000 ) {
-						// YYYY-MM-DD.
-						$y = (int) $m[1];
-						$mo = (int) $m[2];
-						$d = (int) $m[3];
-					} elseif ( strlen( $m[3] ) === 2 ) {
-						// DD.MM.YY.
-						$d = (int) $m[1];
-						$mo = (int) $m[2];
-						$y = 2000 + (int) $m[3];
-					} else {
-						continue;
-					}
-
-					if ( checkdate( $mo, $d, $y ) && $y >= 2020 && $y <= 2099 ) {
-						return sprintf( '%d-%02d-%02d', $y, $mo, $d );
-					}
+		// 1. Datum hinter einem Wort wie „Rechnungsdatum“: das ist das Datum
+		// des Belegs, nicht Fälligkeit oder Lieferung.
+		$label = '/(?:Rechnungs\s*-?\s*datum|Beleg\s*-?\s*datum|Ausstellungsdatum|Rechnung\s+vom|Rechnungsdatum|Invoice\s*date|Datum|Date|Bon\s*-?\s*datum|Bestell\s*-?\s*datum|Order\s*date|Kaufdatum)\b[^\d\n]{0,25}(\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}|\d{4}-\d{2}-\d{2}|\d{1,2}\.?\s*(?:Jan|Feb|M[aä]r|Apr|Mai|May|Jun|Jul|Aug|Sep|Okt|Oct|Nov|Dez|Dec)[a-zäé]*\.?\s*\d{4})/iu';
+		if ( preg_match_all( $label, $text, $matches ) ) {
+			foreach ( $matches[1] as $roh ) {
+				$datum = self::parse_datum( $roh );
+				if ( '' !== $datum ) {
+					return $datum;
 				}
 			}
+		}
+
+		// 2. Erstes sonstiges Datum, aber nicht aus Zeilen über Fälligkeit,
+		// Lieferung oder Leistungszeitraum.
+		$zeilen = array();
+		foreach ( preg_split( '/\R/u', $text ) as $zeile ) {
+			if ( ! preg_match( '/f[äa]llig|zahlbar\s+bis|zahlungsziel|liefer|leistungs|zeitraum|g[üu]ltig\s+bis|bis\s+zum|due\s+date/iu', $zeile ) ) {
+				$zeilen[] = $zeile;
+			}
+		}
+		$rest = implode( "\n", $zeilen );
+
+		$treffer = array();
+		if ( preg_match_all( '/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})|(\d{4})-(\d{2})-(\d{2})|\d{1,2}\.?\s*(?:Jan|Feb|M[aä]r|Apr|Mai|May|Jun|Jul|Aug|Sep|Okt|Oct|Nov|Dez|Dec)[a-zäé]*\.?\s*\d{4}/iu', $rest, $matches ) ) {
+			$treffer = $matches[0];
+		}
+		foreach ( $treffer as $roh ) {
+			$datum = self::parse_datum( $roh );
+			if ( '' !== $datum ) {
+				return $datum;
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * Ein Datum in den Schreibweisen von Belegen lesen.
+	 *
+	 * @param string $roh 14.08.2026, 14.8.26, 2026-08-14 oder „14. August 2026“.
+	 * @return string Y-m-d oder ''.
+	 */
+	public static function parse_datum( $roh ) {
+		$roh = trim( (string) $roh );
+
+		if ( preg_match( '/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})$/', $roh, $m ) ) {
+			$d  = (int) $m[1];
+			$mo = (int) $m[2];
+			$y  = (int) $m[3];
+			if ( strlen( $m[3] ) === 2 ) {
+				$y += 2000;
+			} elseif ( strlen( $m[3] ) !== 4 ) {
+				return '';
+			}
+		} elseif ( preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $roh, $m ) ) {
+			$y  = (int) $m[1];
+			$mo = (int) $m[2];
+			$d  = (int) $m[3];
+		} elseif ( preg_match( '/^(\d{1,2})\.?\s*([A-Za-zäÄéÉ]+)\.?\s*(\d{4})$/u', $roh, $m ) ) {
+			$monate = array(
+				'jan' => 1, 'feb' => 2, 'mar' => 3, 'mär' => 3, 'apr' => 4, 'mai' => 5, 'may' => 5,
+				'jun' => 6, 'jul' => 7, 'aug' => 8, 'sep' => 9, 'okt' => 10, 'oct' => 10,
+				'nov' => 11, 'dez' => 12, 'dec' => 12,
+			);
+			$key = function_exists( 'mb_strtolower' ) ? mb_strtolower( mb_substr( $m[2], 0, 3 ) ) : strtolower( substr( $m[2], 0, 3 ) );
+			if ( ! isset( $monate[ $key ] ) ) {
+				return '';
+			}
+			$d  = (int) $m[1];
+			$mo = $monate[ $key ];
+			$y  = (int) $m[3];
+		} else {
+			return '';
+		}
+
+		if ( checkdate( $mo, $d, $y ) && $y >= 2020 && $y <= 2099 ) {
+			return sprintf( '%d-%02d-%02d', $y, $mo, $d );
 		}
 
 		return '';
@@ -383,14 +432,25 @@ class BelegOcr {
 	 * @return string Händlername oder ''.
 	 */
 	public static function extract_haendler( $text ) {
-		$lines = explode( "\n", $text );
+		// 1. Bekannter Händler: sicherer als jede Zeile zu raten.
+		$bekannt = BelegRegeln::haendler_im_text( $text );
+		if ( null !== $bekannt ) {
+			return $bekannt['name'];
+		}
+
+		$lines      = explode( "\n", (string) $text );
 		$skip_words = array(
 			'RECHNUNG', 'QUITTUNG', 'KASSENBON', 'BELEG', 'SUMME',
 			'TOTAL', 'GESAMT', 'DATUM', 'NR', 'MWST', 'UST',
 			'NETTO', 'BRUTTO', 'EUR', 'STEUER', 'BETRAG',
+			'SEITE', 'KUNDE', 'TEL', 'FAX', 'WWW', 'HTTP', 'E-MAIL', 'EMAIL',
+			'IBAN', 'BIC', 'USTID', 'UST-ID', 'STEUERNUMMER', 'AMTSGERICHT',
+			'BESTELL', 'LIEFER', 'ZAHLUNG', 'ANSCHRIFT', 'RECHNUNGSADRESSE',
+			'INVOICE', 'ORDER', 'PAGE', 'DATE',
 		);
 
-		foreach ( $lines as $line ) {
+		$kandidaten = array();
+		foreach ( $lines as $nr => $line ) {
 			$line = trim( $line );
 			if ( mb_strlen( $line ) < 3 || mb_strlen( $line ) > 60 ) {
 				continue;
@@ -399,8 +459,15 @@ class BelegOcr {
 			if ( preg_match( '/^[\d.,€\s%\-\/]+$/', $line ) ) {
 				continue;
 			}
+			// Eigene Anschrift und Adresszeilen überspringen.
+			if ( preg_match( '/lindenweg|meendermann|haster\s*haken/iu', $line ) ) {
+				continue;
+			}
+			if ( ! preg_match( '/\b(?:GmbH|UG|AG|KG|OHG|GbR)\b/u', $line ) && preg_match( '/^\d{5}\s|\b(?:stra(?:ß|ss)e|str\.|weg|platz|allee)\s*\d|@|https?:|www\./iu', $line ) ) {
+				continue;
+			}
 			// Schlüsselwort-Zeile überspringen.
-			$upper = mb_strtoupper( $line );
+			$upper      = mb_strtoupper( $line );
 			$is_keyword = false;
 			foreach ( $skip_words as $kw ) {
 				if ( strpos( $upper, $kw ) === 0 ) {
@@ -415,10 +482,32 @@ class BelegOcr {
 			if ( preg_match( '/^\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}/', $line ) ) {
 				continue;
 			}
+			// Nur Buchstaben zählen: „A4“ oder „12-3“ ist kein Name.
+			if ( ! preg_match( '/\p{L}{3,}/u', $line ) ) {
+				continue;
+			}
 
-			return $line;
+			$kandidaten[] = array( $nr, $line );
 		}
 
-		return '';
+		if ( empty( $kandidaten ) ) {
+			return '';
+		}
+
+		// 2. Eine Zeile mit Rechtsform (GmbH, UG, e.K. …) weit oben ist der Aussteller.
+		foreach ( $kandidaten as $k ) {
+			if ( $k[0] > 25 ) {
+				break;
+			}
+			if ( preg_match( '/\b(?:GmbH|UG|AG|KG|OHG|GbR|e\.\s?K\.|e\.\s?Kfm\.|Ltd|Inc|B\.V\.|S\.A\.|SE|Co\.)(?:\b|\s|$)/u', $k[1] ) ) {
+				// Absenderzeile „Firma · Straße · Ort“: nur der Name davor.
+				$teile = preg_split( '/\s[·|•\-–]\s|\s*,\s*/u', $k[1] );
+
+				return trim( $teile[0] );
+			}
+		}
+
+		// 3. Erste brauchbare Zeile.
+		return $kandidaten[0][1];
 	}
 }

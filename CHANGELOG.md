@@ -7,6 +7,12 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.166.0] – 2026-12-20
+
+### Geändert
+- **Belegerkennung genauer:** Der Händler wird zuerst an bekannten Namen erkannt (Bambu Lab, IONOS, Amazon, DHL, Baumärkte u. a.), danach an einer Zeile mit Rechtsform (GmbH, UG …). Eigene Anschrift, Adress- und Kontaktzeilen zählen nicht mehr. Der Betrag nimmt Gesamt-, Brutto- und Zahlbetrag vor Netto- und Zwischensumme. Das Datum nimmt das Rechnungsdatum vor Fälligkeit und Lieferung und liest auch „20. Dezember 2026“.
+- **Konto wird vorgeschlagen:** Das Konto kommt aus früheren Belegen desselben Händlers, sonst aus Regeln (Filament 3000, Hosting und Software 4965, Porto 4910, Verpackung 4710, Druck und Werbung 4600, Werkzeug 4985). Der Vorschlag steht als Hinweis im Formular und ist zu prüfen.
+
 ## [0.165.3] – 2026-12-20
 
 ### Geändert
