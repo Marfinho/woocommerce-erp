@@ -1862,7 +1862,7 @@ class Workflow {
 				'items'        => $items,
 				'setup_h'      => $setup_h,
 				'print_h'      => $print_h,
-				'print_source' => $timing['source'],
+				'print_source' => 'wandzeit_ohne_pausen',
 				'booking_type' => $booking,
 				'fail_reason'  => $fail,
 				'progress'     => $progress,
