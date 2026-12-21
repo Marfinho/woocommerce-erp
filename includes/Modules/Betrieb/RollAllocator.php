@@ -69,10 +69,15 @@ class RollAllocator {
 	 * Verbrauch der Charge auf die Rollen anrechnen.
 	 *
 	 * @param array $rolls          Rollen: id, status, is_active, start_g, corr_g, consumed_g_at_close, opened_ts.
-	 * @param float $consumed_total Verbrauch der Charge in Gramm (aus den Druckjobs).
-	 * @return array id => {absorbed_g, remaining_g}
+	 * Druckjobs, die ihre Rolle kennen (roll_id), gehen zuerst direkt auf
+	 * diese Rolle ($direct). Reicht eine Rolle nicht, wird nicht mehr
+	 * stillschweigend gekappt: Die Differenz steht als over_g an der Rolle.
+	 *
+	 * @param float $consumed_total Verbrauch der Charge in Gramm (aus den Druckjobs, inkl. $direct).
+	 * @param array $direct         Rolle => Gramm, direkt auf diese Rolle gebucht.
+	 * @return array id => {absorbed_g, remaining_g, over_g}
 	 */
-	public static function allocate( array $rolls, $consumed_total ) {
+	public static function allocate( array $rolls, $consumed_total, array $direct = array() ) {
 		$out    = array();
 		$frozen = 0.0;
 		$open   = array();
@@ -81,7 +86,7 @@ class RollAllocator {
 			if ( self::STATUS_EMPTY === $roll['status'] ) {
 				$absorbed             = (float) $roll['consumed_g_at_close'];
 				$frozen              += $absorbed;
-				$out[ (int) $roll['id'] ] = array( 'absorbed_g' => round( $absorbed, 1 ), 'remaining_g' => 0.0 );
+				$out[ (int) $roll['id'] ] = array( 'absorbed_g' => round( $absorbed, 1 ), 'remaining_g' => 0.0, 'over_g' => 0.0 );
 				continue;
 			}
 
@@ -113,16 +118,50 @@ class RollAllocator {
 			}
 		);
 
-		$rest = max( 0.0, (float) $consumed_total - $frozen );
+		// Direkt gebuchte Gramm der offenen Rollen zuerst.
+		$caps       = array();
+		$direct_sum = 0.0;
+		foreach ( $open as $roll ) {
+			$id          = (int) $roll['id'];
+			$caps[ $id ] = max( 0.0, (float) $roll['start_g'] - (float) $roll['corr_g'] );
+			$own         = isset( $direct[ $id ] ) ? max( 0.0, (float) $direct[ $id ] ) : 0.0;
+			$direct_sum += $own;
+
+			$out[ $id ] = array(
+				'absorbed_g'  => $own,
+				'remaining_g' => $caps[ $id ] - $own,
+				'over_g'      => 0.0,
+			);
+		}
+
+		$rest = max( 0.0, (float) $consumed_total - $frozen - $direct_sum );
 
 		foreach ( $open as $roll ) {
-			$cap  = max( 0.0, (float) $roll['start_g'] - (float) $roll['corr_g'] );
-			$take = min( $rest, $cap );
+			$id   = (int) $roll['id'];
+			$free = max( 0.0, $out[ $id ]['remaining_g'] );
+			$take = min( $rest, $free );
 			$rest -= $take;
 
-			$out[ (int) $roll['id'] ] = array(
-				'absorbed_g'  => round( $take, 1 ),
-				'remaining_g' => round( $cap - $take, 1 ),
+			$out[ $id ]['absorbed_g']  += $take;
+			$out[ $id ]['remaining_g'] -= $take;
+		}
+
+		// Was keine Rolle mehr aufnehmen konnte, bleibt sichtbar (an der ersten offenen Rolle).
+		if ( $rest > 0.05 && $open ) {
+			$first                   = (int) $open[0]['id'];
+			$out[ $first ]['over_g'] = $rest;
+		}
+
+		foreach ( $out as $id => $row ) {
+			if ( $row['remaining_g'] < 0 ) {
+				$row['over_g']     += -$row['remaining_g'];
+				$row['remaining_g'] = 0.0;
+			}
+
+			$out[ $id ] = array(
+				'absorbed_g'  => round( $row['absorbed_g'], 1 ),
+				'remaining_g' => round( $row['remaining_g'], 1 ),
+				'over_g'      => round( $row['over_g'], 1 ),
 			);
 		}
 

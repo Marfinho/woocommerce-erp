@@ -107,15 +107,50 @@ class FilamentRepository {
 
 		$gramm = (float) $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT COALESCE( SUM( j.parts_planned * r.weight_g ), 0 )
+				"SELECT COALESCE( SUM( COALESCE( j.actual_g, j.parts_planned * r.weight_g ) ), 0 )
 				 FROM {$jobs} j
-				 INNER JOIN {$revisions} r ON r.id = j.article_revision_id
+				 LEFT JOIN {$revisions} r ON r.id = j.article_revision_id
 				 WHERE j.filament_lot_id = %d AND j.voided_at IS NULL", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				(int) $lot_id
 			)
 		);
 
 		return $gramm / 1000;
+	}
+
+	/**
+	 * Gramm je Rolle aus Druckjobs, die ihre Rolle kennen (roll_id).
+	 *
+	 * Ältere Druckjobs haben keine Rolle und kein actual_g; sie laufen
+	 * weiter über die rechnerische Verteilung (RollAllocator).
+	 *
+	 * @param int $lot_id Charge.
+	 * @return array Rolle => Gramm.
+	 */
+	public static function consumption_by_roll( $lot_id ) {
+		global $wpdb;
+
+		$jobs      = PrintJobRepository::table();
+		$revisions = RevisionRepository::table();
+
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT j.roll_id, COALESCE( SUM( COALESCE( j.actual_g, j.parts_planned * r.weight_g ) ), 0 ) AS g
+				 FROM {$jobs} j
+				 LEFT JOIN {$revisions} r ON r.id = j.article_revision_id
+				 WHERE j.filament_lot_id = %d AND j.voided_at IS NULL AND j.roll_id IS NOT NULL
+				 GROUP BY j.roll_id", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				(int) $lot_id
+			),
+			ARRAY_A
+		);
+
+		$out = array();
+		foreach ( (array) $rows as $row ) {
+			$out[ (int) $row['roll_id'] ] = (float) $row['g'];
+		}
+
+		return $out;
 	}
 
 	/**
