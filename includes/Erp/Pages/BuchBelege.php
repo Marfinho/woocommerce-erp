@@ -33,6 +33,7 @@ use Lindenweg16\Erp\RestApi;
 use Lindenweg16\Modules\Accounting\BelegLernen;
 use Lindenweg16\Modules\Accounting\BelegOcr;
 use Lindenweg16\Modules\Accounting\BelegRegeln;
+use Lindenweg16\Modules\Accounting\PdfText;
 use Lindenweg16\Modules\Accounting\BelegRepository;
 use Lindenweg16\Modules\Accounting\BuchungRepository;
 use Lindenweg16\Modules\Accounting\DauerbuchungRepository;
@@ -744,25 +745,9 @@ class BuchBelege {
 			);
 		}
 
-		// Konto: erst gelernt (Profil), dann was bei diesem Händler schon gebucht wurde, dann die Regeln.
-		if ( '' === $felder['konto'] ) {
-			$felder['konto'] = isset( $gelernt['konto'] ) ? $gelernt['konto'] : '';
-			if ( '' === $felder['konto'] ) {
-				$felder['konto'] = self::konto_gelernt( $felder['haendler'] );
-			}
-			if ( '' === $felder['konto'] ) {
-				$felder['konto'] = BelegRegeln::konto_vorschlag( $felder['haendler'], $text );
-			}
-			if ( '' !== $felder['konto'] && Kontenrahmen::exists( $felder['konto'] ) ) {
-				$hinweise[] = sprintf(
-					/* translators: %s: Konto. */
-					__( 'Konto vorgeschlagen: %s. Bitte prüfen.', 'lindenweg16' ),
-					Kontenrahmen::label( $felder['konto'] )
-				);
-			} else {
-				$felder['konto'] = '';
-			}
-		}
+		$konto_hinweis = self::konto_fuer( $felder['haendler'], $text, $felder['konto'], isset( $gelernt['konto'] ) ? $gelernt['konto'] : '' );
+		$felder['konto'] = $konto_hinweis['konto'];
+		$hinweise        = array_merge( $hinweise, $konto_hinweis['hinweise'] );
 
 		$gefunden = array();
 		foreach ( $felder as $key => $wert ) {
@@ -775,6 +760,113 @@ class BuchBelege {
 			'felder'   => $felder,
 			'gefunden' => $gefunden,
 			'hinweise' => $hinweise,
+		);
+	}
+
+	/**
+	 * Konto vorschlagen: erst was beim Händler schon gebucht wurde, dann die Regeln.
+	 *
+	 * @param string $haendler Händlername.
+	 * @param string $text     Erkannter Text (darf leer sein).
+	 * @param string $konto    Schon gesetztes Konto (bleibt, wenn nicht leer).
+	 * @param string $profil_konto Konto aus dem gelernten Händlerprofil (hat Vorrang vor den Regeln).
+	 * @return array {konto: string, hinweise: string[]}
+	 */
+	protected static function konto_fuer( $haendler, $text, $konto, $profil_konto = '' ) {
+		$hinweise = array();
+		if ( '' === $konto ) {
+			$konto = $profil_konto;
+			if ( '' === $konto ) {
+				$konto = self::konto_gelernt( $haendler );
+			}
+			if ( '' === $konto ) {
+				$konto = BelegRegeln::konto_vorschlag( $haendler, $text );
+			}
+			if ( '' !== $konto && Kontenrahmen::exists( $konto ) ) {
+				$hinweise[] = sprintf(
+					/* translators: %s: Konto. */
+					__( 'Konto vorgeschlagen: %s. Bitte prüfen.', 'lindenweg16' ),
+					Kontenrahmen::label( $konto )
+				);
+			} else {
+				$konto = '';
+			}
+		}
+
+		return array(
+			'konto'    => $konto,
+			'hinweise' => $hinweise,
+		);
+	}
+
+	/**
+	 * Felder aus der eingebetteten E-Rechnung (ZUGFeRD/XRechnung) eines PDF.
+	 *
+	 * @param string $pdf_pfad Pfad zum PDF.
+	 * @param string $heute    Heutiges Datum Y-m-d.
+	 * @return array|null Wie ocr_felder, oder null, wenn das PDF keine E-Rechnung enthält.
+	 */
+	public static function erechnung_felder( $pdf_pfad, $heute ) {
+		if ( ! is_readable( $pdf_pfad ) ) {
+			return null;
+		}
+		$inhalt = file_get_contents( $pdf_pfad ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		if ( false === $inhalt || ! PdfText::looks_like_pdf( substr( $inhalt, 0, 8 ) ) ) {
+			return null;
+		}
+		$xml = ERechnungImporter::xml_aus_pdf_inhalt( $inhalt );
+		if ( '' === $xml ) {
+			return null;
+		}
+
+		return self::felder_aus_erechnung_xml( $xml, $heute );
+	}
+
+	/**
+	 * Formularfelder aus einer Rechnungs-XML.
+	 *
+	 * @param string $xml   XML-Inhalt.
+	 * @param string $heute Heutiges Datum Y-m-d.
+	 * @return array|null Wie ocr_felder, oder null, wenn weder Betrag noch Händler gelesen wurden.
+	 */
+	public static function felder_aus_erechnung_xml( $xml, $heute ) {
+		$x      = ERechnungImporter::felder_aus_xml( $xml );
+		$felder = array(
+			'betrag'     => '',
+			'datum'      => '',
+			'haendler'   => '',
+			'externe_nr' => '',
+			'mwst_satz'  => '',
+			'konto'      => '',
+		);
+		if ( (float) $x['betrag'] > 0 ) {
+			$felder['betrag'] = self::normalize_amount( (float) $x['betrag'] );
+		}
+		$datum = (string) $x['datum'];
+		// Ohne Datum in der XML setzt der Parser den heutigen Tag ein – das gilt nicht als gelesen.
+		if ( self::valid_date( $datum ) && $datum <= $heute && false !== stripos( $xml, 'IssueDate' ) ) {
+			$felder['datum'] = $datum;
+		}
+		$felder['haendler']   = mb_substr( trim( preg_replace( '/\s+/u', ' ', (string) $x['absender_name'] ) ), 0, 80 );
+		$felder['externe_nr'] = mb_substr( trim( (string) $x['rechnungsnummer_ext'] ), 0, 60 );
+
+		if ( '' === $felder['betrag'] && '' === $felder['haendler'] ) {
+			return null;
+		}
+
+		$k                = self::konto_fuer( $felder['haendler'], '', '' );
+		$felder['konto']  = $k['konto'];
+		$gefunden         = array();
+		foreach ( $felder as $key => $wert ) {
+			if ( '' !== $wert ) {
+				$gefunden[] = $key;
+			}
+		}
+
+		return array(
+			'felder'   => $felder,
+			'gefunden' => $gefunden,
+			'hinweise' => $k['hinweise'],
 		);
 	}
 
@@ -1986,6 +2078,22 @@ class BuchBelege {
 
 		if ( function_exists( 'set_time_limit' ) ) {
 			@set_time_limit( 60 ); // phpcs:ignore
+		}
+
+		// Enthält das PDF eine E-Rechnung (ZUGFeRD/XRechnung), sind die Felder dort exakt.
+		$er = self::erechnung_felder( $upload['file']['tmp_name'], gmdate( 'Y-m-d' ) );
+		if ( $er && $er['gefunden'] ) {
+			return new WP_REST_Response(
+				array(
+					'ok'       => true,
+					'erkannt'  => true,
+					'quelle'   => 'erechnung',
+					'felder'   => $er['felder'],
+					'gefunden' => $er['gefunden'],
+					'meldung'  => __( 'Felder aus der E-Rechnung im PDF übernommen. Bitte kurz prüfen.', 'lindenweg16' ),
+					'hinweise' => $er['hinweise'],
+				)
+			);
 		}
 
 		$result = BelegOcr::scan( $upload['file']['tmp_name'] );

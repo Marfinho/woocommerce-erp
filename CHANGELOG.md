@@ -7,10 +7,19 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
-## [0.167.0] – 2026-12-21
+## [0.168.0] – 2026-12-21
 
 ### Neu
 - **Belegerkennung lernt pro Händler:** Beim Speichern eines Belegs aus Foto oder PDF merkt sich das ERP je Händler die Stichwörter vor Betrag, Datum und Rechnungsnummer sowie das gewählte Konto. Der Händler wird an Name, USt-IdNr. oder Webadresse erkannt. Ab dem zweiten Beleg desselben Händlers gelten diese Stichwörter vor den allgemeinen Regeln (Hinweis im Formular). Der Belegtext wird nicht gespeichert, es braucht keinen KI-Dienst. Neue Tabelle `beleg_lernen` (DB-Version 83). Unter der Belegliste zeigt „Gelernte Händler“ die Profile; ein Profil lässt sich löschen.
+
+## [0.167.0] – 2026-12-21
+
+### Neu
+- **E-Rechnung im PDF wird beim Beleg-Upload gelesen:** Enthält ein PDF eine eingebettete E-Rechnung (ZUGFeRD, Factur-X, XRechnung), übernimmt „Beleg erfassen“ Händler, Betrag, Datum und Rechnungsnummer daraus, dazu das Konto aus früheren Belegen oder den Regeln. Ohne E-Rechnung greift die bisherige Erkennung (Textschicht, OCR). Die Hinweis­meldung nennt als Quelle „E-Rechnung“. Kapitel D.10.
+
+### Behoben
+- **E-Rechnung in komprimierten PDF-Strömen:** Der E-Rechnungs-Import fand die XML nur im Klartext. Er entpackt jetzt auch komprimierte (FlateDecode) Ströme.
+- **E-Rechnung ohne Felder:** Bei CII-Dateien mit `rsm:`-Präfix wertete der Import das gültige XML als „leer“ und las keinen Händler, Betrag und kein Datum. Er prüft jetzt auf einen echten Lesefehler.
 
 ## [0.166.1] – 2026-12-21
 
