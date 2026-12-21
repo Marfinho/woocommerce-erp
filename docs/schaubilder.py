@@ -1084,6 +1084,14 @@ sb('adm-mailbox', 'Von IONOS ins ERP und zurück',
    du('Lesen, antworten, weiterleiten', 'Signatur + Layout der Shop-Mails'),
    ext('Gesendet über IONOS-SMTP', 'landet auch im Gesendet-Ordner bei IONOS'))
 
+sb('adm-shopmails', 'Wie der Shop seine Mails sendet',
+   du('Verkauf → Newsletter → Shop-Mails', 'Postfach wählen, Verbindung testen'),
+   du('Testmail an dich', 'prüft den ganzen Weg wie eine echte Shop-Mail'),
+   du('Häkchen setzen und speichern', 'ab dann gehen alle Shop-Mails über das Postfach'),
+   erp('Setzt den Zugang beim Senden', 'Passwort liegt nur im Postfach, nicht doppelt'),
+   ext('Gesendet über IONOS-SMTP', 'Bestellmails, Passwort-Reset, Rechnungen, Kontaktformular'),
+   ok('Liste der letzten 50 Mails', 'mit Fehlertext, wenn etwas schiefgeht'))
+
 sb('adm-claude', 'Wie Claude Shop und ERP liest',
    du('Schlüssel anlegen', 'ERP → Profilmenü → Claude-Zugang'),
    du('Adresse mit Schlüssel', 'in claude.ai als Connector eintragen'),

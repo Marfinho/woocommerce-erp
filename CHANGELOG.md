@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.176.0] – 2026-12-21
+
+### Neu
+- **Shop-Mails über ein ERP-Postfach:** Neue Seite **Verkauf → Newsletter → Shop-Mails**. Alle Mails über `wp_mail()` (Bestellmails, Passwort-Reset, Rechnungen, Mahnungen, Kontaktformular) senden auf Wunsch über den SMTP-Zugang eines ERP-Postfachs. Das Passwort steht nur dort, nicht doppelt. Mit Verbindungstest, Testmail (zeigt den Weg) und Liste der letzten 50 Mails mit Fehlertext. Ausgeschaltet oder bei nicht lesbarem Postfach ändert sich nichts. Gewinnt vor WP Mail SMTP und dem Newsletter-Schalter „Auch für alle anderen Mails nutzen“. Vorbereitung, um WP Mail SMTP zu entfernen.
+
 ## [0.175.0] – 2026-12-21
 
 ### Verbessert

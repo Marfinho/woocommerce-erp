@@ -126,6 +126,7 @@ class Navigation {
 			'newsletter-empfaenger' => array( 'newsletter', __( 'Empfänger', 'lindenweg16' ) ),
 			'newsletter-auswertung' => array( 'newsletter', __( 'Auswertung', 'lindenweg16' ) ),
 			'newsletter-einstellungen' => array( 'newsletter', __( 'Einstellungen', 'lindenweg16' ) ),
+			'mailversand'         => array( 'newsletter', __( 'Shop-Mails', 'lindenweg16' ) ),
 
 			'finanz-dashboard' => array( 'zahlen', __( 'Übersicht', 'lindenweg16' ) ),
 			'rueckblick'       => array( 'zahlen', __( 'Übersicht', 'lindenweg16' ) ),
@@ -248,6 +249,7 @@ class Navigation {
 			self::item( 'newsletter-empfaenger', 'verkauf', __( 'Empfänger', 'lindenweg16' ), 'verkauf.newsletter.empfaenger', '', 'native' ),
 			self::item( 'newsletter-auswertung', 'verkauf', __( 'Auswertung', 'lindenweg16' ), 'verkauf.newsletter.auswertung', '', 'native' ),
 			self::item( 'newsletter-einstellungen', 'verkauf', __( 'Einstellungen', 'lindenweg16' ), 'verkauf.newsletter.einstellungen', '', 'native' ),
+			self::item( 'mailversand', 'verkauf', __( 'Shop-Mails', 'lindenweg16' ), 'verkauf.mailversand', '', 'native' ),
 			self::item( 'affiliates', 'verkauf', __( 'Affiliates', 'lindenweg16' ), 'verkauf.affiliates', '', 'native' ),
 			self::item( 'angebote', 'verkauf', __( 'Angebote', 'lindenweg16' ), 'verkauf.angebote', '', 'native' ),
 			self::item( 'reklamationen', 'verkauf', __( 'Reklamationen', 'lindenweg16' ), 'verkauf.reklamationen', '', 'native' ),
