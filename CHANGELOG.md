@@ -7,6 +7,14 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.170.0] – 2026-12-21
+
+### Neu
+- Lager, Zwei-Spalten-Ansicht: Die rechte Spalte zeigt zum gewählten Artikel mehr Details (Bild, Status, Preis, Gewicht, Standardplatz, Soll, Mindestbestand, Nachproduktion, Stückliste, Verwendung in Sets, Notiz, letzte 5 Bewegungen).
+
+### Geändert
+- Kassenartikel (Nummer „K-…“) erscheinen nicht mehr in der Lagerliste, der Inventur, dem Lagerwert und der Buchungsauswahl im Lager. Kasse und Buchhaltung bleiben unverändert.
+
 ## [0.169.3] – 2026-12-21
 
 ### Geändert

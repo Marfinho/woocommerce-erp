@@ -356,6 +356,117 @@ class Lager {
 	}
 
 	/**
+	 * Entfernt Kassenartikel (Nummer „K-…“, pos_only) aus einer Liste je Artikel.
+	 *
+	 * Sie erscheinen nur in der Kasse. Lager, Zählung, Summen, Inventur und
+	 * Bedarf blenden sie aus; Kasse und Buchhaltung bleiben unberührt.
+	 *
+	 * @param array $by_article article_id => beliebig.
+	 * @param array $articles   article_id => Artikel.
+	 * @return array
+	 */
+	public static function without_pos_only( array $by_article, array $articles ) {
+		foreach ( array_keys( $by_article ) as $article_id ) {
+			if ( isset( $articles[ (int) $article_id ] ) && ! empty( $articles[ (int) $article_id ]['pos_only'] ) ) {
+				unset( $by_article[ $article_id ] );
+			}
+		}
+
+		return $by_article;
+	}
+
+	/**
+	 * Details je Artikel für die rechte Spalte der Zwei-Spalten-Ansicht.
+	 *
+	 * @param array $rows     Bestandszeilen.
+	 * @param array $articles article_id => Artikel.
+	 * @param array $movs     Alle Bewegungen.
+	 * @param array $bins     bin_id => Lagerplatz.
+	 * @return array article_id => Details.
+	 */
+	protected static function article_info( array $rows, array $articles, array $movs, array $bins ) {
+		$ids    = array_unique( wp_list_pluck( $rows, 'article_id' ) );
+		$recent = self::recent_movements( $movs );
+		$status = \Lindenweg16\Modules\Betrieb\ArticleRepository::status_labels();
+		$bom    = \Lindenweg16\Modules\Betrieb\BomRepository::all_by_parent();
+		$used   = array();
+		$out    = array();
+
+		foreach ( $bom as $parent => $lines ) {
+			foreach ( $lines as $line ) {
+				if ( 'artikel' === $line['child_type'] && isset( $articles[ (int) $parent ] ) ) {
+					$used[ (int) $line['child_id'] ][] = (string) $articles[ (int) $parent ]['sku'];
+				}
+			}
+		}
+
+		foreach ( $ids as $id ) {
+			$id = (int) $id;
+			if ( ! isset( $articles[ $id ] ) ) {
+				continue;
+			}
+			$a        = $articles[ $id ];
+			$image    = ! empty( $a['image_id'] ) ? wp_get_attachment_image_url( (int) $a['image_id'], 'medium' ) : '';
+			$children = array();
+			if ( isset( $bom[ $id ] ) ) {
+				foreach ( $bom[ $id ] as $line ) {
+					$child = 'artikel' === $line['child_type'] && isset( $articles[ (int) $line['child_id'] ] ) ? $articles[ (int) $line['child_id'] ] : null;
+					if ( $child ) {
+						$children[] = array( 'sku' => (string) $child['sku'], 'name' => (string) $child['name'], 'qty' => round( (float) $line['qty'], 3 ) );
+					}
+				}
+			}
+			$bin = ! empty( $a['default_bin_id'] ) && isset( $bins[ (int) $a['default_bin_id'] ] ) ? (string) $bins[ (int) $a['default_bin_id'] ]['code'] : '';
+
+			$out[ $id ] = array(
+				'image'    => $image ? (string) $image : '',
+				'status'   => isset( $status[ $a['status'] ] ) ? (string) $status[ $a['status'] ] : (string) $a['status'],
+				'price'    => isset( $a['price_gross'] ) && null !== $a['price_gross'] ? round( (float) $a['price_gross'], 2 ) : null,
+				'weight_g' => isset( $a['weight_g'] ) && null !== $a['weight_g'] ? round( (float) $a['weight_g'], 1 ) : null,
+				'bin'      => $bin,
+				'barcode'  => (string) $a['barcode'],
+				'notes'    => (string) $a['notes'],
+				'bom'      => $children,
+				'used_in'  => isset( $used[ $id ] ) ? array_values( array_unique( $used[ $id ] ) ) : array(),
+				'recent'   => isset( $recent[ $id ] ) ? $recent[ $id ] : array(),
+			);
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Die letzten Bewegungen je Artikel, neueste zuerst.
+	 *
+	 * @param array $movs  Bewegungen (aufsteigend nach Kennung).
+	 * @param int   $limit Anzahl je Artikel.
+	 * @return array article_id => Zeilen {datum, art, menge, farbe, hinweis}.
+	 */
+	public static function recent_movements( array $movs, $limit = 5 ) {
+		$out    = array();
+		$labels = \Lindenweg16\Modules\Betrieb\StockLedger::movement_labels();
+
+		foreach ( array_reverse( $movs ) as $m ) {
+			$id = (int) $m['article_id'];
+
+			if ( isset( $out[ $id ] ) && count( $out[ $id ] ) >= $limit ) {
+				continue;
+			}
+
+			$type          = (string) $m['movement_type'];
+			$out[ $id ][] = array(
+				'datum' => substr( (string) $m['moved_at'], 0, 10 ),
+				'art'   => isset( $labels[ $type ] ) ? (string) $labels[ $type ] : $type,
+				'menge' => round( (float) $m['qty'], 3 ),
+				'farbe' => (string) $m['color'],
+				'notiz' => (string) $m['note'],
+			);
+		}
+
+		return $out;
+	}
+
+	/**
 	 * Bestandszeilen zusammenstellen: Bewegungen und Sollbestände vereinigt.
 	 *
 	 * Ein Sollbestand ohne Bewegung bleibt sichtbar (genau der häufige Fall:
@@ -1117,6 +1228,9 @@ class Lager {
 		$located  = array();
 		$places   = array();
 
+		// Kassenartikel (K-…) gehören nur in die Kasse.
+		$balances = self::without_pos_only( $balances, $articles );
+
 		foreach ( \Lindenweg16\Modules\Betrieb\BinRepository::all() as $bin ) {
 			$bins[ (int) $bin['id'] ] = $bin;
 		}
@@ -1149,6 +1263,10 @@ class Lager {
 			$demand[ (int) $line['article_id'] ][ (string) $line['color'] ] = (float) $line['net'];
 		}
 
+		$targets = self::without_pos_only( $targets, $articles );
+		$mins    = self::without_pos_only( $mins, $articles );
+		$demand  = self::without_pos_only( $demand, $articles );
+
 		$usage = array();
 		$ids   = array_unique( array_merge( array_keys( $balances ), array_keys( $targets ) ) );
 		foreach ( $ids as $article_id ) {
@@ -1172,6 +1290,7 @@ class Lager {
 		$lead     = self::is_lead();
 
 		$out = array(
+			'info'       => self::article_info( $rows, $articles, $movs, $bins ),
 			'rows'       => $rows,
 			'sets'       => $sets,
 			'unresolved' => count( $stock::unresolved() ),
@@ -1206,6 +1325,9 @@ class Lager {
 		if ( $can_book || $out['can_target'] ) {
 			$list = array();
 			foreach ( $articles as $article ) {
+				if ( ! empty( $article['pos_only'] ) ) {
+					continue;
+				}
 				$list[] = array(
 					'id'     => (int) $article['id'],
 					'sku'    => (string) $article['sku'],
