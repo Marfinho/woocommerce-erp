@@ -345,6 +345,23 @@ class RestApi {
 
 		register_rest_route(
 			self::NAMESPACE_V1,
+			'/erp/material/ams',
+			array(
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'material_ams' ),
+					'permission_callback' => $this->needs( array( 'lager.material' ) ),
+				),
+				array(
+					'methods'             => 'POST',
+					'callback'            => array( $this, 'material_ams_zuordnen' ),
+					'permission_callback' => $this->needs( array( 'lager.material', 'lager.buchen' ) ),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_V1,
 			'/erp/material/spule',
 			array(
 				'methods'             => 'POST',
@@ -1062,6 +1079,27 @@ class RestApi {
 		$in          = (array) $request->get_json_params();
 		$in['print'] = ! empty( $in['print'] ) && Access::can( 'verwaltung.etiketten' );
 		$res         = Spools::create( $in );
+
+		return new WP_REST_Response( $res, $res['ok'] ? 200 : 400 );
+	}
+
+	/**
+	 * Rolle zu AMS-Fach: Übersicht je Drucker.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public function material_ams() {
+		return new WP_REST_Response( AmsMapping::overview() );
+	}
+
+	/**
+	 * Rolle einem AMS-Fach zuordnen oder das Fach leeren (roll_id 0).
+	 *
+	 * @param WP_REST_Request $request Anfrage (printer_id, tray, roll_id).
+	 * @return WP_REST_Response
+	 */
+	public function material_ams_zuordnen( WP_REST_Request $request ) {
+		$res = AmsMapping::assign( (string) $request->get_param( 'printer_id' ), (int) $request->get_param( 'tray' ), (int) $request->get_param( 'roll_id' ) );
 
 		return new WP_REST_Response( $res, $res['ok'] ? 200 : 400 );
 	}

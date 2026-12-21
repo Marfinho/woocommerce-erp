@@ -425,6 +425,29 @@ class FilamentRolls {
 	}
 
 	/**
+	 * Alle offenen Rollen (nicht leer), neueste zuerst – für die Fach-Zuordnung.
+	 *
+	 * @return array Rohzeilen.
+	 */
+	public static function open_rolls() {
+		global $wpdb;
+		$table = self::table();
+
+		return (array) $wpdb->get_results( "SELECT * FROM {$table} WHERE status <> 'leer' ORDER BY id DESC", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
+	 * Rolle aus ihrem AMS-Fach lösen. Der Rollenstatus bleibt.
+	 *
+	 * @param int $id Rolle.
+	 */
+	public static function release_tray( $id ) {
+		global $wpdb;
+
+		$wpdb->update( self::table(), array( 'ams_printer' => null, 'ams_tray_id' => null ), array( 'id' => (int) $id ) );
+	}
+
+	/**
 	 * Rolle in Benutzung nehmen (in den Drucker stecken).
 	 *
 	 * @param int    $id      Rolle.
