@@ -692,49 +692,17 @@
 	 * ================================================================== */
 
 	UI.pages['kapazitaet'] = function (item) {
-		head(item, 'Kapazität', 'Wie ausgelastet waren die Drucker, und wie viele Bestellungen schaffst du diese Woche?');
+		head(item, 'Kapazität', 'Wie ausgelastet waren die Drucker in den letzten Wochen?');
 		var box = UI.h('div');
 		UI.view().appendChild(box);
 
 		UI.api('kapazitaet').then(function (d) {
-			var inputs = {};
-			var result = UI.h('div');
-			var go = UI.h('button', { class: 'btn primary', type: 'button', onclick: function () {
-				var mengen = {};
-				Object.keys(inputs).forEach(function (id) { if (parseFloat(String(inputs[id].value).replace(',', '.')) > 0) { mengen[id] = inputs[id].value; } });
-				result.textContent = '';
-				go.disabled = true;
-				UI.api('kapazitaet/rechnen', { method: 'POST', body: { mengen: mengen } }).then(function (r) { go.disabled = false; paintResult(result, r); }).catch(function (e) { go.disabled = false; errBox(result, e); });
-			} }, 'Rechnen');
-
-			var list = UI.h('div', { class: 'pf-qty' });
-			d.articles.forEach(function (a) {
-				inputs[a.id] = input('number', '', { min: 0, step: 1, inputmode: 'numeric', placeholder: '0', 'aria-label': 'Erwartete Stückzahl ' + a.sku });
-				list.appendChild(UI.h('label', { class: 'pf-qline' }, UI.h('span', null, UI.h('b', null, a.sku), ' ', a.name), inputs[a.id]));
-			});
-
-			box.appendChild(UI.h('div', { class: 'card' },
-				UI.h('div', { class: 'sec', style: 'margin-top:0' }, 'Vorschau für eine Woche'),
-				UI.h('p', { class: 'muted' }, 'Erwartete Bestellungen je Artikel eintragen. Die Rechnung löst Stücklisten auf und weist Druckzeit, Nachbearbeitung und benötigte Zukaufmengen aus. Gerechnet wird mit ' + d.printers + ' produzierenden Geräten und ' + nf(d.net_h, 0) + ' Nettostunden je Gerät.'),
-				d.articles.length ? list : UI.h('div', { class: 'notice' }, 'Keine verkäuflichen Artikel vorhanden.'),
-				UI.h('div', { style: 'margin-top:12px' }, go), result));
-
+			box.appendChild(UI.h('p', { class: 'muted' }, 'Gerechnet wird mit ' + nf(d.net_h, 0) + ' Nettostunden je Drucker und Woche (' + d.printers + ' Drucker). Was als Nächstes gedruckt werden soll, steht im Workflow unter „Planung“.'));
 			box.appendChild(UI.h('div', { class: 'sec' }, 'Auslastungsverlauf'));
 			box.appendChild(table(['Woche', 'Druckstunden', 'Kapazität', 'Auslastung', 'Plattenwechsel', 'Bedienzeit', 'Arbeitsstunden'], d.weeks.map(function (w) {
 				return [w.label, nf(w.print_h, 1) + ' h', nf(w.capacity_h, 0) + ' h', levelTag(w.level, nf(w.utilisation, 0) + ' %'), nf(w.changes, 0), nf(w.operator_h, 1) + ' h', nf(w.work_h, 1) + ' h'];
 			}), [1, 2, 4, 5, 6]));
 		}).catch(function (e) { errBox(box, e); });
-
-		function paintResult(res, r) {
-			res.appendChild(UI.h('div', { class: 'grid tiles', style: 'margin-top:14px' },
-				tile('Benötigte Druckstunden', nf(r.print_h, 1) + ' h'), tile('Verfügbare Kapazität', nf(r.capacity_h, 1) + ' h'),
-				tile('Nachbearbeitung', nf(r.post_h, 1) + ' h'), tile('Auslastung', nf(r.utilisation, 1) + ' %', r.level)));
-			res.appendChild(UI.h('p', { style: 'font-size:18px' }, UI.h('b', null, r.max_orders === null ? 'Unbegrenzt viele Bestellungen' : r.max_orders + ' Bestellungen'), ' diese Woche – begrenzt durch ' + r.limiting + '.'));
-			if (r.purchased.length) {
-				res.appendChild(UI.h('div', { class: 'sec' }, 'Benötigte Zukaufmengen'));
-				res.appendChild(table(['Artikel', 'Bedarf', 'im Lager'], r.purchased.map(function (p) { return [p.sku, nf(p.qty, 0), nf(p.stock, 0)]; }), [1, 2]));
-			}
-		}
 	};
 
 	/* ====================================================================
