@@ -7,6 +7,15 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.167.0] – 2026-12-21
+
+### Neu
+- **E-Rechnung im PDF wird beim Beleg-Upload gelesen:** Enthält ein PDF eine eingebettete E-Rechnung (ZUGFeRD, Factur-X, XRechnung), übernimmt „Beleg erfassen“ Händler, Betrag, Datum und Rechnungsnummer daraus, dazu das Konto aus früheren Belegen oder den Regeln. Ohne E-Rechnung greift die bisherige Erkennung (Textschicht, OCR). Die Hinweis­meldung nennt als Quelle „E-Rechnung“. Kapitel D.10.
+
+### Behoben
+- **E-Rechnung in komprimierten PDF-Strömen:** Der E-Rechnungs-Import fand die XML nur im Klartext. Er entpackt jetzt auch komprimierte (FlateDecode) Ströme.
+- **E-Rechnung ohne Felder:** Bei CII-Dateien mit `rsm:`-Präfix wertete der Import das gültige XML als „leer“ und las keinen Händler, Betrag und kein Datum. Er prüft jetzt auf einen echten Lesefehler.
+
 ## [0.166.1] – 2026-12-21
 
 ### Geändert
