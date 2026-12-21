@@ -3096,14 +3096,17 @@
 	function rollSettings(rolls, reload) {
 		var roll = h('input', { class: 'field', type: 'number', min: '100', step: '50', value: String(rolls.roll_g), 'aria-label': 'Gewicht je Rolle in Gramm', style: 'max-width:110px' });
 		var tare = h('input', { class: 'field', type: 'number', min: '0', step: '1', value: String(rolls.tare_g), 'aria-label': 'Gewicht der leeren Spule in Gramm', style: 'max-width:110px' });
+		var amsLimit = h('input', { class: 'field', type: 'number', min: '1', max: '100', step: '1', value: String(rolls.ams_threshold || 20), 'aria-label': 'Warnschwelle AMS-Abweichung in Prozent', style: 'max-width:110px' });
 		return h('form', { class: 'card roll-settings', onsubmit: function (e) {
 			e.preventDefault();
-			api('material/rollen', { method: 'POST', body: { roll_g: parseInt(roll.value, 10), tare_g: parseInt(tare.value, 10) } }).then(function (r) { toast(r.message); reload(); }).catch(function (er) { toast(er.message, true); });
+			api('material/rollen', { method: 'POST', body: { roll_g: parseInt(roll.value, 10), tare_g: parseInt(tare.value, 10), ams_threshold: parseInt(amsLimit.value, 10) } }).then(function (r) { toast(r.message); reload(); }).catch(function (er) { toast(er.message, true); });
 		} },
 		h('h3', { style: 'margin-top:0' }, 'Rollen'),
 		h('label', { class: 'roll-f' }, h('span', null, 'Filament je Rolle (g)'), roll),
 		h('label', { class: 'roll-f' }, h('span', null, 'Leere Spule (g)'), tare,
 			h('small', { class: 'muted' }, 'Vorgabe 37 g: der Pappkern einer Bambu-Lab-Refill-Rolle (Nutzer wiegen 35 bis 38 g, Bambu nennt keinen offiziellen Wert). Mit Kunststoffspule sind es etwa 215 bis 260 g. Am besten einmal einen leeren Kern wiegen. Beim Wiegen einer Rolle lässt sich der Wert auch einzeln ändern.')),
+		h('label', { class: 'roll-f' }, h('span', null, 'Warnung bei AMS-Abweichung ab (%)'), amsLimit,
+			h('small', { class: 'muted' }, 'Weicht der rechnerische Rest einer Rolle um mehr Prozentpunkte von der AMS-Anzeige ab, erscheint an der Rolle ein Hinweis. Gebucht wird dabei nichts.')),
 		h('button', { class: 'btn primary', type: 'submit' }, 'Speichern'));
 	}
 
@@ -4376,6 +4379,15 @@
 			sync();
 
 			form.appendChild(reasonWrap);
+			// Fehldruck: Filament wird anteilig nach Fortschritt gebucht (vom Drucker, hier überschreibbar).
+			var failBox = h('input', { type: 'checkbox', id: 'rf-fail' });
+			failBox.checked = !!run.print_failed;
+			var failReason = h('select', { class: 'field', id: 'rf-fail-reason', 'aria-label': 'Grund des Fehldrucks' }, [['erste_schicht', 'Erste Schicht hält nicht'], ['spaghetti', 'Spaghetti (Teil gelöst)'], ['abbruch_manuell', 'Von Hand abgebrochen'], ['sonstiges', 'Sonstiges']].map(function (o) { return h('option', { value: o[0] }, o[1]); }));
+			var failProgress = h('input', { class: 'field', type: 'number', min: '0', max: '100', step: '1', inputmode: 'numeric', id: 'rf-fail-progress', placeholder: 'vom Drucker', style: 'max-width:120px' });
+			var failWrap = h('div', { style: 'margin-top:6px' }, h('label', { for: 'rf-fail-reason' }, 'Grund'), failReason, h('label', { for: 'rf-fail-progress' }, 'Fortschritt beim Abbruch (%)'), failProgress);
+			failWrap.hidden = !failBox.checked;
+			failBox.addEventListener('change', function () { failWrap.hidden = !failBox.checked; });
+			form.appendChild(h('div', { style: 'margin-top:8px' }, h('label', { for: 'rf-fail' }, failBox, ' Fehldruck – Filament anteilig nach Fortschritt buchen'), failWrap));
 			var noteField = h('textarea', { class: 'field', id: 'rf-note', rows: 2, style: 'padding:8px 12px', placeholder: 'z. B. Haftung schlecht, Filament gewechselt' });
 			form.appendChild(h('div', { style: 'margin-top:8px' }, h('label', { for: 'rf-note' }, 'Notiz (optional)'), noteField));
 			var submit = h('button', { class: 'bigbtn go', type: 'submit' }, 'Melden und einlagern ✓');
@@ -4388,7 +4400,7 @@
 				var short = run.items.some(function (i) { return ok[i.article_id + '|' + i.color] < i.qty; });
 				if (short && !reason.value) { toast('Bitte die Fehlerursache wählen.', true); return; }
 				submit.disabled = true;
-				runAct(id, 'melden', { items: items, lots: lotPick, rolls: rollPick, bins: binPick, note: noteField.value, failure_reason: short ? reason.value : 'keine' }).then(function (r) {
+				runAct(id, 'melden', { items: items, lots: lotPick, rolls: rollPick, bins: binPick, note: noteField.value, failure_reason: short ? reason.value : 'keine', booking_type: failBox.checked ? 'fehldruck' : 'normal', fail_reason: failBox.checked ? failReason.value : '', progress: failBox.checked ? failProgress.value : '' }).then(function (r) {
 					if (r && r.queued) { reportPending = true; localAdvance(run, 'melden'); run.items = run.items.map(function (i) { return Object.assign({}, i, { ok: ok[i.article_id + '|' + i.color], scrap: i.qty - ok[i.article_id + '|' + i.color] }); }); toast('Offline vorgemerkt – wird gebucht, sobald die Verbindung zurück ist.'); paint(); return; }
 					run = r.run; run.fetched = Math.floor(Date.now() / 1000); run.summary = r.summary; paint();
 				}).catch(function (er) { submit.disabled = false; toast(er.message, true); });

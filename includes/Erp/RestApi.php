@@ -1004,6 +1004,7 @@ class RestApi {
 				'rolls'   => array(
 					'roll_g' => \Lindenweg16\Modules\Betrieb\FilamentRolls::default_roll_g(),
 					'tare_g' => \Lindenweg16\Modules\Betrieb\FilamentRolls::default_tare_g(),
+					'ams_threshold' => \Lindenweg16\Modules\Betrieb\FilamentBooking::ams_threshold(),
 				),
 				'spule'   => array(
 					'can'       => Access::can( 'lager.buchen' ),
@@ -1032,8 +1033,9 @@ class RestApi {
 	public function material_rollen_speichern( WP_REST_Request $request ) {
 		\Lindenweg16\Modules\Betrieb\FilamentRolls::save_settings(
 			array(
-				'roll_g' => $request->get_param( 'roll_g' ),
-				'tare_g' => $request->get_param( 'tare_g' ),
+				'roll_g'        => $request->get_param( 'roll_g' ),
+				'tare_g'        => $request->get_param( 'tare_g' ),
+				'ams_threshold' => $request->get_param( 'ams_threshold' ),
 			)
 		);
 
@@ -1044,6 +1046,7 @@ class RestApi {
 				'rolls'   => array(
 					'roll_g' => \Lindenweg16\Modules\Betrieb\FilamentRolls::default_roll_g(),
 					'tare_g' => \Lindenweg16\Modules\Betrieb\FilamentRolls::default_tare_g(),
+					'ams_threshold' => \Lindenweg16\Modules\Betrieb\FilamentBooking::ams_threshold(),
 				),
 			)
 		);

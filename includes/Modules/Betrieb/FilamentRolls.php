@@ -78,6 +78,11 @@ class FilamentRolls {
 				'filament_leerspule_g' => $s['tare_g'],
 			)
 		);
+
+		// Warnschwelle des AMS-Vergleichs nur, wenn sie mitkommt (ältere Formulare kennen sie nicht).
+		if ( isset( $in['ams_threshold'] ) && null !== $in['ams_threshold'] && '' !== $in['ams_threshold'] ) {
+			Settings::update( array( FilamentBooking::SETTING_AMS_THRESHOLD => FilamentBooking::sanitize_threshold( $in['ams_threshold'] ) ) );
+		}
 	}
 
 	/**

@@ -30,8 +30,8 @@ class FilamentBooking {
 	/** Standard-Warnschwelle für den AMS-Vergleich in Prozentpunkten. */
 	const DEFAULT_AMS_THRESHOLD = 20;
 
-	/** Option für die Warnschwelle. */
-	const OPTION_AMS_THRESHOLD = 'lw16_filament_ams_threshold';
+	/** Einstellung (Core\Settings) für die Warnschwelle. */
+	const SETTING_AMS_THRESHOLD = 'filament_ams_schwelle';
 
 	/**
 	 * Bezeichnungen der Fehldruck-Gründe.
@@ -70,7 +70,7 @@ class FilamentBooking {
 	 * @return int
 	 */
 	public static function ams_threshold() {
-		$v = function_exists( 'get_option' ) ? get_option( self::OPTION_AMS_THRESHOLD, self::DEFAULT_AMS_THRESHOLD ) : self::DEFAULT_AMS_THRESHOLD;
+		$v = class_exists( '\\Lindenweg16\\Core\\Settings' ) ? \Lindenweg16\Core\Settings::get( self::SETTING_AMS_THRESHOLD, self::DEFAULT_AMS_THRESHOLD ) : self::DEFAULT_AMS_THRESHOLD;
 
 		return self::sanitize_threshold( $v );
 	}
