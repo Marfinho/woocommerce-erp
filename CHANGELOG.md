@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.175.0] – 2026-12-21
+
+### Verbessert
+- **Druckerfehler im Klartext und als Benachrichtigung:** Statt „Fehlercode 50364422“ zeigen Druckfarm, Produktion und Druckerliste jetzt den Fehler als Text (aus Bambus deutscher Fehlerliste, einmal pro Woche geholt; bei unbekanntem Code Bereich und HMS-Nummer wie 0300-8006). Meldet ein Drucker einen neuen Fehler, kommt einmal eine Push-Meldung „Fehler am Drucker …“ (Meldungsart „Drucker meldet einen Fehler“, jede Person schaltet sie unter Benachrichtigungen selbst ein).
+
 ## [0.174.0] – 2026-12-21
 
 ### Neu

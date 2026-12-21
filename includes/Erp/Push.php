@@ -66,6 +66,7 @@ class Push {
 			// Fertigung.
 			'druck_fertig'    => array( __( 'Bambu-Druck fertig – Platte abräumen', 'lindenweg16' ), 'fertigung.bambu', 'fertigung', false ),
 			'druck_fehler'    => array( __( 'Bambu-Druck fehlgeschlagen oder Ausgang unklar', 'lindenweg16' ), 'fertigung.bambu', 'fertigung', false ),
+			'drucker_fehler'  => array( __( 'Drucker meldet einen Fehler (z. B. Pause, Filament, Düse)', 'lindenweg16' ), 'fertigung.bambu', 'fertigung', false ),
 			'slicen_fehler'   => array( __( 'Slicen einer Platte fehlgeschlagen', 'lindenweg16' ), 'fertigung.workflow', 'fertigung', false ),
 			'wartung'         => array( __( 'Drucker-Wartung neu fällig (morgens)', 'lindenweg16' ), 'fertigung.drucker', 'fertigung', false ),
 			'nachtschicht'    => array( __( 'Nachtschicht-Plan eine Stunde vor dem Feierabend', 'lindenweg16' ), 'fertigung.nachtschicht', 'fertigung', false ),

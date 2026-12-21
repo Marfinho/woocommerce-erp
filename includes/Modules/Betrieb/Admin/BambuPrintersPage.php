@@ -718,7 +718,7 @@ class BambuPrintersPage {
 		}
 
 		if ( $printer->last_error ) {
-			printf( '<p class="lw16-fehlend"><strong>%s:</strong> %s</p>', esc_html__( 'Letzter Fehler', 'lindenweg16' ), esc_html( $printer->last_error ) );
+			printf( '<p class="lw16-fehlend"><strong>%s:</strong> %s</p>', esc_html__( 'Letzter Fehler', 'lindenweg16' ), esc_html( \Lindenweg16\Modules\Betrieb\Bambu\BambuFehlertexte::anzeige( (string) $printer->last_error ) ) );
 		}
 
 		if ( $printer->snapshot_at ) {
