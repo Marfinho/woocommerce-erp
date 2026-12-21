@@ -325,6 +325,8 @@
 						rowEls.forEach(function (x) { x.el.classList.toggle('kb-sel', x.k === state.sel); });
 						detail.textContent = '';
 						detail.appendChild(stockRow(r));
+						var extra = infoCard(r);
+						if (extra) { detail.appendChild(extra); }
 					};
 					var listEl = h('div', { class: 'vk-split-list' });
 					rows.forEach(function (r) {
@@ -339,6 +341,47 @@
 					list.appendChild(h('div', { class: 'vk-split' }, listEl, detail));
 					pick(rows.filter(function (r) { return key(r) === state.sel; })[0]);
 				}
+			}
+
+			// Rechte Spalte: mehr zum Produkt (Bild, Stammdaten, Stückliste, letzte Bewegungen).
+			function infoCard(r) {
+				var i = (d.info || {})[r.article_id];
+				if (!i) { return null; }
+				var money = function (v) { return String(v.toFixed(2)).replace('.', ',') + ' €'; };
+				var facts = [];
+				facts.push(['Status', i.status]);
+				if (i.price !== null) { facts.push(['Preis (brutto)', money(i.price)]); }
+				if (i.weight_g !== null) { facts.push(['Gewicht', num(i.weight_g) + ' g']); }
+				if (i.bin) { facts.push(['Standardplatz', i.bin]); }
+				if (i.barcode) { facts.push(['Barcode', i.barcode]); }
+				if (r.min) { facts.push(['Mindestbestand', num(r.min)]); }
+				if (r.soll !== null) { facts.push(['Soll', num(r.soll)]); }
+				if (r.nachproduktion > 0) { facts.push(['Nachproduktion', num(r.nachproduktion)]); }
+				var dl = h('dl', { class: 'lg-facts' });
+				facts.forEach(function (f) { dl.appendChild(h('dt', null, f[0])); dl.appendChild(h('dd', null, f[1])); });
+				var card = h('div', { class: 'card lg-info' });
+				var top = h('div', { class: 'lg-info-top' });
+				if (i.image) { top.appendChild(h('img', { src: i.image, alt: r.name, class: 'lg-info-img', loading: 'lazy' })); }
+				top.appendChild(dl);
+				card.appendChild(top);
+				if (i.bom.length) {
+					card.appendChild(h('h4', null, 'Stückliste'));
+					card.appendChild(h('p', { class: 'small' }, i.bom.map(function (b) { return num(b.qty) + '× ' + b.sku + ' ' + b.name; }).join(' · ')));
+				}
+				if (i.used_in.length) {
+					card.appendChild(h('h4', null, 'Steckt in'));
+					card.appendChild(h('p', { class: 'small' }, i.used_in.join(', ')));
+				}
+				if (i.notes) { card.appendChild(h('h4', null, 'Notiz')); card.appendChild(h('p', { class: 'small' }, i.notes)); }
+				if (i.recent.length) {
+					card.appendChild(h('h4', null, 'Letzte Bewegungen'));
+					var ul = h('ul', { class: 'small lg-recent' });
+					i.recent.forEach(function (m) {
+						ul.appendChild(h('li', null, m.datum + ' · ' + m.art + ' · ' + (m.menge > 0 ? '+' : '') + num(m.menge) + (m.farbe ? ' · ' + m.farbe : '') + (m.notiz ? ' · ' + m.notiz : '')));
+					});
+					card.appendChild(ul);
+				}
+				return card;
 			}
 
 			function stockRow(r) {
