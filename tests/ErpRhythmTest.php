@@ -47,7 +47,7 @@ class ErpRhythmTest extends TestCase {
 
 		$m = R::mail_text( array( 'person' => 'Frau Meier', 'favourites' => $f, 'b2b' => true, 'link' => '[Nachbestell-Link]' ), 'Lindenweg16' );
 		$this->assertStringContainsString( 'Zeit für Nachschub', $m['subject'] );
-		$this->assertStringContainsString( '– Vase (zuletzt 6 Stück)', $m['body'] );
+		$this->assertStringContainsString( '– Vase (im Schnitt 6 Stück)', $m['body'] );
 		$this->assertStringContainsString( '[Nachbestell-Link]', $m['body'] );
 		$this->assertStringStartsWith( 'Hallo Frau Meier,', $m['body'] );
 	}

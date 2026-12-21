@@ -95,6 +95,23 @@ class NightShift {
 	}
 
 	/**
+	 * Gleiches Material? „PLA“ passt zu „PLA+“ oder „PLA BASIC“, „PC“ nicht zu „PCTG“.
+	 *
+	 * @param string $a Material A (Großbuchstaben).
+	 * @param string $b Material B (Großbuchstaben).
+	 * @return bool
+	 */
+	public static function same_material( $a, $b ) {
+		if ( $a === $b ) {
+			return true;
+		}
+
+		list( $short, $long ) = strlen( $a ) <= strlen( $b ) ? array( $a, $b ) : array( $b, $a );
+
+		return '' !== $short && 0 === strpos( $long, $short ) && ! ctype_alpha( $long[ strlen( $short ) ] );
+	}
+
+	/**
 	 * Passendes AMS-Fach für eine Platte.
 	 *
 	 * @param array $plate Platte {material, color_hex, grams}.
@@ -107,7 +124,7 @@ class NightShift {
 
 		foreach ( $trays as $t ) {
 			$tm = strtoupper( trim( (string) $t['material'] ) );
-			if ( '' !== $mat && ( '' === $tm || ( false === strpos( $tm, $mat ) && false === strpos( $mat, $tm ) ) ) ) {
+			if ( '' !== $mat && ( '' === $tm || ! self::same_material( $tm, $mat ) ) ) {
 				continue;
 			}
 			$dist = '' !== self::hex( $plate['color_hex'] ) ? self::color_distance( $plate['color_hex'], $t['color'] ) : 0.0;

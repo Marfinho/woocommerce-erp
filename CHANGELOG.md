@@ -7,6 +7,17 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.169.2] – 2026-12-21
+
+### Behoben
+
+- Workflow-Planung: Artikel mit Sollbestand bekommen keine Hochrechnung mehr zusätzlich. Der Sollbestand ist der Puffer. Vorher ergab Sollbestand 5 plus Ø 0,1 je Woche den Bedarf 6 (Basismodul Buche).
+- Wechselplanung: Ein Wechsel genau am Ende des Zeitfensters (nach Puffer) zählt als möglich, nicht erst im nächsten Fenster.
+- Wechselplanung: Bis 8 Platten (40320 Reihenfolgen) werden alle Reihenfolgen durchgerechnet. Vorher nur bis 7; darüber lag das Ergebnis im Schnitt 80 min, schlimmstenfalls 583 min über dem Optimum.
+- Nachtschicht: Das Material der Platte muss zum Fach passen. „PC“ passt nicht mehr auf „PCTG“, „PLA“ passt weiter auf „PLA+“.
+- Hinweis zur Startzeit zeigt bei Feierabend kurz nach Mitternacht „23:00“ statt „-1:00“.
+- Nachbestell-Mail: Der Durchschnitt heißt „im Schnitt“ statt „zuletzt“.
+
 ## [0.169.1] – 2026-12-21
 
 ### Behoben

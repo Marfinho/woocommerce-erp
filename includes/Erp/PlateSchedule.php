@@ -13,7 +13,7 @@
  * - Gewertet wird: zuerst das Ende der letzten Bestellplatte, dann das Ende
  *   der letzten Platte überhaupt, dann die Summe aller Endzeiten (je früher
  *   die einzelnen Platten fertig sind, desto besser), zuletzt die Nummer.
- * - Bis 5040 Reihenfolgen rechnet die Regel alle durch. Darüber baut sie die
+ * - Bis 40320 Reihenfolgen (8 Platten) rechnet die Regel alle durch. Darüber baut sie die
  *   Reihenfolge schrittweise (immer die Platte mit dem kürzesten Stillstand
  *   danach) und verbessert sie durch Tauschen.
  *
@@ -32,7 +32,7 @@ defined( 'ABSPATH' ) || exit;
 class PlateSchedule {
 
 	/** Höchstzahl der Reihenfolgen, die vollständig durchgerechnet werden. */
-	const EXHAUSTIVE_MAX = 5040;
+	const EXHAUSTIVE_MAX = 40320;
 
 	/** Wie viele Tauschrunden die Näherung höchstens macht. */
 	const SWAP_ROUNDS = 50;
@@ -184,7 +184,7 @@ class PlateSchedule {
 	 */
 	public static function available( $t, array $intervals ) {
 		foreach ( $intervals as $iv ) {
-			if ( $t < $iv[1] ) {
+			if ( $t <= $iv[1] ) {
 				return max( $t, $iv[0] );
 			}
 		}

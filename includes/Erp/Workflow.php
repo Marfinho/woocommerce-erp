@@ -244,6 +244,16 @@ class Workflow {
 			$flat = array_merge( $flat, \Lindenweg16\Modules\Betrieb\ForecastService::model_demands( $open ) );
 		}
 
+		// Hat ein Artikel einen Sollbestand, ist der Sollbestand der Puffer.
+		// Die Hochrechnung käme sonst obendrauf (M-BSM: Soll 5 + Ø 0,1/Woche = 6).
+		$targeted = array();
+		foreach ( $demands as $demand ) {
+			if ( 'sollbestand' === $demand['source'] ) {
+				$targeted[ (int) $demand['article_id'] ] = true;
+			}
+		}
+		$flat = DemandPlanner::without( $flat, $targeted );
+
 		// Kassenprodukte nicht hochrechnen, wenn sie ausgeklammert sind.
 		$demands = array_merge( $demands, DemandPlanner::without( $flat, DemandPlanner::skipped_articles() ) );
 
