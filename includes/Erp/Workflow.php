@@ -25,6 +25,7 @@ use Lindenweg16\Core\AuditLog;
 use Lindenweg16\Erp\Pages\BambuDruck;
 use Lindenweg16\Modules\Betrieb\ArticleRepository;
 use Lindenweg16\Modules\Betrieb\BinRepository;
+use Lindenweg16\Modules\Betrieb\FilamentBooking;
 use Lindenweg16\Modules\Betrieb\FilamentRolls;
 use Lindenweg16\Modules\Betrieb\RollAllocator;
 use Lindenweg16\Modules\Betrieb\Bambu\BambuJobRepository;
@@ -1432,6 +1433,9 @@ class Workflow {
 				$setup_at = $run['setup_at'] && $run['setup_at'] <= $print_at ? $run['setup_at'] : $print_at;
 				$paused_s = (int) $run['setup_paused_s'];
 
+				// Reservierung: Plattengramm laut Druckdatei (sonst Revision). Gebucht wird erst bei der Ist-Meldung.
+				$plan = self::plate_plan( $run, $job ? $job : self::queue_job_for_run( $run ) );
+
 				if ( $run['setup_pause_at'] ) {
 					$paused_s += max( 0, (int) strtotime( $print_at . ' UTC' ) - (int) strtotime( $run['setup_pause_at'] . ' UTC' ) );
 				}
@@ -1447,6 +1451,8 @@ class Workflow {
 						'setup_pause_at' => null,
 						'print_at'       => $print_at,
 						'print_src'      => $source,
+						'reserved_g'     => $plan['g'] > 0 ? $plan['g'] : null,
+						'reserved_src'   => $plan['g'] > 0 ? $plan['source'] : null,
 						'worker_id'      => $run['worker_id'] ? $run['worker_id'] : ( $user_id ? $user_id : null ),
 					)
 				);
@@ -1501,6 +1507,53 @@ class Workflow {
 	}
 
 	/**
+	 * Plattengramm einer Platte: aus der geslicten Druckdatei des Bambu-Auftrags
+	 * (used_g aller Filamente inkl. Spülung, Brim, Stützen), sonst Revisionsgewicht × Teile.
+	 *
+	 * Gilt auch für gemischte Platten (Nesting): Deren Druckdatei ist nach dem
+	 * Slicen die ganze Platte; die Verteilung auf die Positionen übernimmt
+	 * FilamentBooking::distribute().
+	 *
+	 * @param array       $run Platte.
+	 * @param object|null $job Bambu-Auftrag.
+	 * @return array {g, source}
+	 */
+	protected static function plate_plan( array $run, $job = null ) {
+		$slice_g = null;
+
+		if ( $job && ! empty( $job->file_path ) && is_file( (string) $job->file_path ) ) {
+			$info    = ModelFile::slice_info( (string) $job->file_path );
+			$slice_g = $info && null !== $info['weight_g'] ? (float) $info['weight_g'] : null;
+		}
+
+		$items = array();
+		foreach ( (array) $run['items'] as $item ) {
+			$items[] = array(
+				'weight_g' => Material::weight_kg( (int) $item['article_id'] ) * 1000,
+				'qty'      => isset( $item['qty'] ) ? (float) $item['qty'] : 0,
+			);
+		}
+
+		return FilamentBooking::plate_grams( $slice_g, $items );
+	}
+
+	/**
+	 * Hinweis auf Überverbrauch für die Meldung.
+	 *
+	 * @param array $overuse [{roll, over_g}].
+	 * @return string
+	 */
+	protected static function overuse_note( array $overuse ) {
+		$parts = array();
+		foreach ( $overuse as $row ) {
+			/* translators: 1: Rollencode, 2: Gramm. */
+			$parts[] = sprintf( __( 'Rolle %1$s: %2$s g mehr verbraucht, als sie rechnerisch hatte – bitte wiegen.', 'lindenweg16' ), $row['roll'], number_format_i18n( $row['over_g'], 0 ) );
+		}
+
+		return $parts ? ' ' . implode( ' ', $parts ) : '';
+	}
+
+	/**
 	 * Ist-Menge melden: Druckjournal, Lagerzugang, Zeiten.
 	 *
 	 * Erst werden alle Positionen geprüft, dann geschrieben – eine
@@ -1513,6 +1566,21 @@ class Workflow {
 	 */
 	protected static function report( array $run, array $input, $user_id ) {
 		$reason = isset( $input['failure_reason'] ) ? sanitize_key( (string) $input['failure_reason'] ) : 'keine';
+
+		// Fehldruck: von Hand gewählt oder vom Drucker als fehlgeschlagen gemeldet (abwählbar mit booking_type=normal).
+		$booking = isset( $input['booking_type'] ) ? sanitize_key( (string) $input['booking_type'] ) : ( ! empty( $run['print_failed'] ) ? FilamentBooking::TYPE_FEHLDRUCK : FilamentBooking::TYPE_NORMAL );
+		$booking = FilamentBooking::TYPE_FEHLDRUCK === $booking ? FilamentBooking::TYPE_FEHLDRUCK : FilamentBooking::TYPE_NORMAL;
+		$fail    = null;
+		if ( FilamentBooking::TYPE_FEHLDRUCK === $booking ) {
+			$fail = isset( $input['fail_reason'] ) ? sanitize_key( (string) $input['fail_reason'] ) : '';
+			if ( ! in_array( $fail, FilamentBooking::FAIL_REASONS, true ) ) {
+				$fail = in_array( $reason, FilamentBooking::FAIL_REASONS, true ) ? $reason : ( 'abbruch' === $reason ? 'abbruch_manuell' : 'sonstiges' );
+			}
+			if ( 'keine' === $reason ) {
+				$reason = FilamentBooking::failure_reason_for( $fail );
+			}
+		}
+
 		$check  = RunFlow::validate_report( $run['items'], isset( $input['items'] ) ? (array) $input['items'] : array(), $reason, PrintJobRepository::FAILURE_REASONS );
 
 		if ( $check['errors'] ) {
@@ -1532,6 +1600,14 @@ class Workflow {
 		$print_h   = $run['print_at'] ? max( 0.0, round( RunFlow::hours_between( $run['print_at'], $print_end ) - PauseClock::total( $run['print_paused_s'], $run['print_pause_at'], $print_end ) / 3600, 3 ) ) : 0.0;
 		$setup_h   = 0.0;
 
+		$bambu    = self::queue_job_for_run( $run );
+
+		// Filament: Plattengramm (Reservierung beim Druckstart oder jetzt gelesen), anteilig bei Fehldruck.
+		$progress = FilamentBooking::TYPE_FEHLDRUCK === $booking
+			? FilamentBooking::clamp_progress( isset( $input['progress'] ) && '' !== $input['progress'] ? $input['progress'] : ( $bambu ? $bambu->progress_percent : null ) )
+			: null;
+		$tray     = $bambu && null !== $bambu->ams_tray_id && '' !== $bambu->ams_tray_id ? (int) $bambu->ams_tray_id : null;
+
 		// Als Arbeitszeit zählt nur, was von Hand gesetzt oder gestoppt wurde (abzüglich Pausen).
 		// Die Zeit, in der nur die Datei zum Drucker lief, ist Maschinenzeit und wird nicht gebucht.
 		if ( isset( $run['setup_min'] ) && null !== $run['setup_min'] && '' !== $run['setup_min'] ) {
@@ -1545,6 +1621,26 @@ class Workflow {
 			$qtys[ $index ] = $item['qty'];
 		}
 		$shares = RunFlow::split_hours( $print_h, $qtys );
+
+		$weights = array();
+		foreach ( $check['items'] as $index => $item ) {
+			$weights[ $index ] = array( 'weight_g' => Material::weight_kg( $item['article_id'] ) * 1000, 'qty' => $item['qty'] );
+		}
+		if ( ! empty( $run['reserved_g'] ) && (float) $run['reserved_g'] > 0 ) {
+			$plan = array( 'g' => (float) $run['reserved_g'], 'source' => 'slice' === $run['reserved_src'] ? 'slice' : 'revision' );
+		} else {
+			$plan = self::plate_plan( $run, $bambu );
+		}
+		// Bei Revisionsgewicht gilt je Position genau Gewicht × Teile; nur die Platte aus der Datei wird verteilt.
+		$planned_g = 'slice' === $plan['source'] ? FilamentBooking::distribute( $plan['g'], $weights ) : array();
+		$actual_g  = array();
+		foreach ( $check['items'] as $index => $item ) {
+			if ( ! isset( $planned_g[ $index ] ) ) {
+				$planned_g[ $index ] = round( $weights[ $index ]['weight_g'] * $item['qty'], 1 );
+			}
+			$actual_g[ $index ] = FilamentBooking::actual_grams( $planned_g[ $index ], $booking, $progress );
+		}
+		$tray_roll = null !== $tray && ! empty( $run['bambu_printer'] ) ? FilamentRolls::find_in_tray( (string) $run['bambu_printer'], $tray ) : null;
 
 		// Welche Rolle liefert das Filament? Gescannt bzw. gewählt (Spule mit
 		// Etikett oder Charge) oder die älteste mit genug Rest – ohne Rolle
@@ -1562,7 +1658,7 @@ class Workflow {
 
 		foreach ( $check['items'] as $index => $item ) {
 			$color = Material::color_of( $item['color'] );
-			$kg    = Material::weight_kg( $item['article_id'] ) * $item['qty'];
+			$kg    = $actual_g[ $index ] / 1000;
 			$key   = $item['article_id'] . '|' . $item['color'];
 			$lot   = null;
 
@@ -1593,6 +1689,16 @@ class Workflow {
 				}
 			}
 			$bin_of[ $index ] = $bin_id;
+
+			// Keine Rolle gescannt: die Rolle, die im AMS-Fach des Auftrags steckt – wenn sie zur Farbe passt.
+			if ( ! $lot && empty( $rolls_in[ $key ] ) && $tray_roll ) {
+				foreach ( Material::lots_for( $color ) as $candidate ) {
+					if ( (int) $candidate['id'] === (int) $tray_roll['lot_id'] ) {
+						$lot               = $candidate;
+						$roll_of[ $index ] = (int) $tray_roll['id'];
+					}
+				}
+			}
 
 			if ( ! $lot && ! empty( $chosen[ $key ] ) ) {
 				foreach ( Material::lots_for( $color ) as $candidate ) {
@@ -1626,6 +1732,14 @@ class Workflow {
 					'print_time_h'   => $shares[ $index ],
 					'plate_changes'  => 0 === $index ? 1 : 0,
 					'note'           => sprintf( /* translators: %d: Plattennummer. */ __( 'Platte %d', 'lindenweg16' ), $run['id'] ) . ( '' !== $note ? ' – ' . $note : '' ),
+					'roll_id'                 => isset( $roll_of[ $index ] ) ? $roll_of[ $index ] : null,
+					'ams_tray_id'             => $tray,
+					'planned_g'               => $planned_g[ $index ],
+					'actual_g'                => $actual_g[ $index ],
+					'grams_source'            => $plan['source'],
+					'booking_type'            => $booking,
+					'fail_reason'             => $fail,
+					'progress_percent_at_end' => FilamentBooking::TYPE_FEHLDRUCK === $booking ? $progress : ( $bambu ? $bambu->progress_percent : null ),
 				)
 			);
 
@@ -1641,6 +1755,18 @@ class Workflow {
 			return array( 'ok' => false, 'status' => 422, 'message' => implode( ' ', array_unique( $errors ) ) );
 		}
 
+		// Rest der Rollen vor der Buchung – für den sichtbaren Überverbrauch.
+		$roll_before = array();
+		$roll_use    = array();
+		foreach ( $roll_of as $index => $roll_id ) {
+			if ( ! isset( $roll_before[ $roll_id ] ) ) {
+				$found                   = FilamentRolls::find( $roll_id );
+				$roll_before[ $roll_id ] = $found ? (float) FilamentRolls::describe( $found )['remaining_g'] : null;
+				$roll_use[ $roll_id ]    = 0.0;
+			}
+			$roll_use[ $roll_id ] += $actual_g[ $index ];
+		}
+
 		// 2. Schreiben – der Lagerzugang landet auf dem gewählten Platz.
 		$job_ids = array();
 		foreach ( $jobs as $index => $job ) {
@@ -1653,7 +1779,16 @@ class Workflow {
 
 		// Gescannte Spulen sind jetzt in Benutzung (am Drucker dieser Platte).
 		foreach ( array_unique( $roll_of ) as $roll_id ) {
-			FilamentRolls::start_use( $roll_id, self::printer_name( $run ) );
+			FilamentRolls::start_use( $roll_id, self::printer_name( $run ), null !== $tray ? (string) $run['bambu_printer'] : '', $tray );
+		}
+
+		$overuse = array();
+		foreach ( $roll_use as $roll_id => $grams ) {
+			$over = FilamentBooking::overconsumption( $roll_before[ $roll_id ], $grams );
+			if ( $over > 0 ) {
+				$found     = FilamentRolls::find( $roll_id );
+				$overuse[] = array( 'roll' => $found ? (string) $found['roll_code'] : (string) $roll_id, 'over_g' => $over );
+			}
 		}
 
 		Material::flush();
@@ -1720,13 +1855,19 @@ class Workflow {
 		return array(
 			'ok'      => true,
 			'status'  => 200,
-			'message' => __( 'Gemeldet und eingelagert.', 'lindenweg16' ),
+			'message' => __( 'Gemeldet und eingelagert.', 'lindenweg16' ) . self::overuse_note( $overuse ),
 			'run'     => self::view_by_id( $run['id'] ),
 			'summary' => array(
-				'material' => $material_summary,
-				'items'   => $items,
-				'setup_h' => $setup_h,
-				'print_h' => $print_h,
+				'material'     => $material_summary,
+				'items'        => $items,
+				'setup_h'      => $setup_h,
+				'print_h'      => $print_h,
+				'print_source' => $timing['source'],
+				'booking_type' => $booking,
+				'fail_reason'  => $fail,
+				'progress'     => $progress,
+				'grams'        => array( 'planned' => array_sum( $planned_g ), 'actual' => array_sum( $actual_g ), 'source' => $plan['source'] ),
+				'overuse'      => $overuse,
 			),
 		);
 	}
