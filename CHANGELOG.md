@@ -7,6 +7,14 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.171.0] – 2026-12-21
+
+### Geändert
+- Startseite: einheitlich aufgebaut. Oben die Kennzahlen als kleine Pillen, darunter untereinander die Karten Aufträge, Drucker, Montage, Kalender und Hinweise. Jede Karte hat Titel, Knopf rechts und wenige Zeilen.
+- „Produktion“ heißt auf der Startseite jetzt „Drucker“. „Dein Nächstes“ (Platte rüsten oder melden) steht in dieser Karte.
+- Montage zeigt die ersten 3 Aufträge und „+ n weitere“. Wartung und fehlende Artikel stehen als Hinweise ganz unten. Letzte Bestellungen stehen in der Karte Aufträge.
+- Alle Knöpfe und Rechte bleiben gleich. Am Handy steht alles in einer Spalte.
+
 ## [0.170.0] – 2026-12-21
 
 ### Neu

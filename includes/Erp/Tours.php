@@ -70,7 +70,7 @@ class Tours {
 					array(
 						'ziel'  => array( 'naechstes' ),
 						'titel' => __( 'Dein Nächstes', 'lindenweg16' ),
-						'text'  => __( 'Die Startseite zeigt oben, was als Nächstes auf dich wartet, darunter weitere Aufgaben. Ein Klick bringt dich direkt hin.', 'lindenweg16' ),
+						'text'  => __( 'Die Startseite zeigt oben die Kennzahlen, darunter Aufträge, Drucker, Montage und Kalender. Im Bereich Drucker steht, was als Nächstes auf dich wartet. Ein Klick bringt dich direkt hin.', 'lindenweg16' ),
 					),
 					array(
 						'ziel'     => array( 'stempeluhr' ),
