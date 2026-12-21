@@ -819,6 +819,12 @@
 			var p = worklists && worklists.produktion;
 			var mine = tasksOf(PRINTER_KINDS);
 			printerSec.appendChild(secHead('Drucker', p ? p.total : 0, '#/seite/druckfarm', 'Zur Druckfarm'));
+			var auto = (worklists && worklists.druck_auto) || [];
+			if (auto.length) {
+				printerSec.appendChild(h('div', { class: 'tasks' }, auto.map(function (a) {
+					return h('div', { class: 'muted small', style: a.ton === 'warn' ? 'color:#b45309' : null }, h('b', null, a.drucker + ': '), a.text);
+				})));
+			}
 			if (mine.length) {
 				var first = mine[0];
 				printerSec.appendChild(h('div', { class: 'next' },

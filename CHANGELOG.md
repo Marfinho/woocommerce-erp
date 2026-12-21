@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.174.0] – 2026-12-21
+
+### Neu
+- Startseite, Karte „Drucker“: Je Drucker eine Zeile mit dem nächsten Druck oder dem Grund, warum nichts startet (Fehlercode, Pause, offline, Wartung überfällig, Platte nicht frei gemeldet). Die Arbeitslisten-Antwort enthält dafür `druck_auto` (`PrinterReadiness::summary`).
+
 ## [0.173.0] – 2026-12-21
 
 ### Neu
