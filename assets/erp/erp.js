@@ -3147,6 +3147,59 @@
 	}
 
 	// Material: eine Karte je Filamentfarbe, mit Rollen, Bestellungen und Bestellformular.
+	// Rolle zu AMS-Fach je Drucker: Ohne Zuordnung kennt ein Druckjob seine Rolle nicht und es gibt keine AMS-Warnung.
+	function amsMapping(reloadMaterial) {
+		var card = h('div', { class: 'card ams-map' }, h('h3', { style: 'margin:0 0 4px' }, 'Rolle im AMS-Fach'),
+			h('p', { class: 'muted small', style: 'margin:0 0 10px' }, 'Welche Rolle steckt in welchem Fach? Der Druckjob bucht auf diese Rolle, und die AMS-Restmenge wird gegen den Rechenwert geprüft.'));
+		var body = h('div');
+		card.appendChild(body);
+
+		function save(printer, slot, rollId, sel) {
+			sel.disabled = true;
+			api('material/ams', { method: 'POST', body: { printer_id: printer.printer_id, tray: slot.tray, roll_id: rollId } }).then(function (r) {
+				toast(r.message);
+				return load();
+			}).catch(function (e) { toast(e.message, true); sel.disabled = false; });
+		}
+
+		function rollText(r) { return r.code + ' · ' + [r.color_label, r.material].filter(Boolean).join(' ') + ' · ' + qty(r.remaining_g) + ' g'; }
+
+		function paint(d) {
+			body.textContent = '';
+			if (!d.printers.length) { body.appendChild(h('p', { class: 'muted' }, 'Noch kein Bambu-Drucker angelegt.')); return; }
+			d.printers.forEach(function (p) {
+				body.appendChild(h('h4', { style: 'margin:12px 0 6px' }, p.name));
+				if (!p.slots.length) { body.appendChild(h('p', { class: 'muted small' }, 'Der Drucker hat noch kein AMS gemeldet.')); return; }
+				body.appendChild(h('table', { class: 'list' },
+					h('thead', null, h('tr', null, h('th', null, 'Fach'), h('th', null, 'Laut AMS'), h('th', null, 'Rolle'))),
+					h('tbody', null, p.slots.map(function (s) {
+						var sel = h('select', { class: 'field', 'aria-label': 'Rolle für ' + s.label + ' an ' + p.name, onchange: function () { save(p, s, parseInt(sel.value, 10) || 0, sel); } },
+							h('option', { value: '0' }, '– keine Rolle –'));
+						d.rolls.forEach(function (r) {
+							var elsewhere = r.ams_printer && !(r.ams_printer === p.printer_id && r.ams_tray_id === s.tray);
+							var o = h('option', { value: String(r.id) }, rollText(r) + (elsewhere ? ' (steckt schon woanders)' : ''));
+							if (s.roll && s.roll.id === r.id) { o.selected = true; }
+							sel.appendChild(o);
+						});
+						return h('tr', null,
+							h('td', null, h('b', null, s.label)),
+							h('td', null, s.material ? [h('span', { class: 'swatch', style: 'display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;background:#' + (s.color || 'ccc') }), s.material + (s.remain !== null ? ' · ' + s.remain + ' %' : '')] : h('span', { class: 'muted' }, 'leer')),
+							h('td', null, sel,
+								s.hint ? h('div', { class: 'roll-rest warn' }, s.hint) : null,
+								s.roll && s.roll.ams && s.roll.ams.warn ? h('div', { class: 'roll-rest warn' }, 'AMS zeigt ' + s.roll.ams.ams_pct + ' %, rechnerisch ' + s.roll.ams.computed_pct + ' %.') : null,
+								!s.roll && s.material ? h('div', { class: 'muted small' }, 'Ohne Rolle gibt es keine AMS-Warnung.') : null));
+					}))));
+			});
+		}
+
+		function load() {
+			return api('material/ams').then(paint).catch(function (e) { body.textContent = ''; body.appendChild(h('div', { class: 'notice warn' }, e.message)); });
+		}
+
+		load();
+		return card;
+	}
+
 	function viewMaterial(item) {
 		pageHead('Material', 'Filament nach Farbe: Spulen, was da ist, wie lange es reicht, was unterwegs ist.', classicBtn(item));
 		el.view.classList.add('broad');
@@ -3167,6 +3220,7 @@
 			if (!d.colors.length) { box.appendChild(h('div', { class: 'notice' }, 'Noch keine Spule im Lager. „Spule erfassen“ legt die erste an.')); return; }
 
 			box.appendChild(rollSettings(d.rolls, load));
+			if (d.spule && d.spule.can) { box.appendChild(amsMapping(load)); }
 			d.colors.forEach(function (c) {
 				var pct = c.coverage === null ? 100 : Math.max(4, Math.min(100, Math.round(c.coverage / (c.threshold * 2) * 100)));
 				var card = h('article', { class: 'card mat lv-' + c.level },

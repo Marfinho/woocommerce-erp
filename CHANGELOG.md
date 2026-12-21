@@ -7,6 +7,12 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.181.0] – 2026-12-21
+
+### Neu
+- **Rolle im AMS-Fach (Lager → Material):** Neue Karte mit allen Bambu-Druckern und ihren AMS-Fächern. Je Fach wählst du die Rolle, die dort steckt, oder „keine Rolle“. Laut AMS (Material, Farbe, Restmenge) steht daneben. Die Zuordnung braucht der Druckjob, um auf die eingesetzte Rolle zu buchen, und die AMS-Warnung, um die Restmenge zu vergleichen. Sie bucht nichts. Passt das Material nicht, gibt es einen Hinweis, keine Sperre.
+- Neue Routen `GET/POST /erp/material/ams` (Rechte „Material“ und „Lager buchen“ zum Ändern).
+
 ## [0.180.0] – 2026-12-21
 
 ### Neu
