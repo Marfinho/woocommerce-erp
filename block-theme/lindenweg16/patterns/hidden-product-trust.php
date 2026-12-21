@@ -37,5 +37,9 @@
 		<!-- /wp:paragraph -->
 	</div>
 	<!-- /wp:group -->
+
+	<!-- wp:paragraph {"className":"lw16-product-trust__hinweis","fontSize":"small","textColor":"text-muted"} -->
+	<p class="lw16-product-trust__hinweis has-text-muted-color has-text-color has-small-font-size"><?php esc_html_e( 'Nicht im Lieferumfang: die abgebildete Sportausrüstung (Helm, Schuhe, Brille, Flaschen).', 'lindenweg16' ); ?></p>
+	<!-- /wp:paragraph -->
 </div>
 <!-- /wp:group -->

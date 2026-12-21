@@ -66,7 +66,44 @@ class ForecastHooks {
 	 * @return bool
 	 */
 	public static function made_to_order( $product ) {
-		return is_object( $product ) && $product->managing_stock() && $product->backorders_allowed();
+		if ( ! is_object( $product ) ) {
+			return false;
+		}
+
+		// Eine variable Elternseite führt keinen eigenen Bestand. Ob sie ohne
+		// Bestand bestellbar ist, entscheiden ihre kaufbaren Varianten.
+		if ( $product->is_type( 'variable' ) ) {
+			return self::any_variation_made_to_order( $product );
+		}
+
+		return $product->managing_stock() && $product->backorders_allowed();
+	}
+
+	/**
+	 * Ist mindestens eine veröffentlichte Variante ohne Bestand bestellbar?
+	 *
+	 * @param \WC_Product $product Variables Produkt.
+	 * @return bool
+	 */
+	protected static function any_variation_made_to_order( $product ) {
+		static $cache = array();
+
+		$id = (int) $product->get_id();
+
+		if ( ! isset( $cache[ $id ] ) ) {
+			$cache[ $id ] = false;
+
+			foreach ( $product->get_children() as $child_id ) {
+				$child = wc_get_product( $child_id );
+
+				if ( $child && 'publish' === $child->get_status() && $child->managing_stock() && $child->backorders_allowed() ) {
+					$cache[ $id ] = true;
+					break;
+				}
+			}
+		}
+
+		return $cache[ $id ];
 	}
 
 	/**

@@ -14,10 +14,13 @@
 // anderes verspricht als die Kasse rechnet.
 $lindenweg16_free = function_exists( 'lindenweg16_free_shipping_threshold' ) ? lindenweg16_free_shipping_threshold() : 0.0;
 
+// Gilt die kostenlose Lieferung nur in Deutschland, sagt der Chip das.
+$lindenweg16_only_de = function_exists( 'lindenweg16_free_shipping_countries' ) && array( 'DE' ) === lindenweg16_free_shipping_countries();
+
 $lindenweg16_chips = array(
 	'truck'  => $lindenweg16_free > 0
 		/* translators: %s: Betrag, z. B. „40 €“. */
-		? sprintf( __( 'Kostenloser Versand ab %s', 'lindenweg16' ), number_format_i18n( $lindenweg16_free, floor( $lindenweg16_free ) === $lindenweg16_free ? 0 : 2 ) . ' €' )
+		? sprintf( $lindenweg16_only_de ? __( 'Kostenloser Versand in DE ab %s', 'lindenweg16' ) : __( 'Kostenloser Versand ab %s', 'lindenweg16' ), number_format_i18n( $lindenweg16_free, floor( $lindenweg16_free ) === $lindenweg16_free ? 0 : 2 ) . ' €' )
 		: __( 'Versand aus Haste', 'lindenweg16' ),
 	'return' => __( '14 Tage Widerrufsrecht', 'lindenweg16' ),
 	'lock'   => __( 'Sicher bezahlen', 'lindenweg16' ),
