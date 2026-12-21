@@ -7,6 +7,18 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.180.0] – 2026-12-21
+
+### Neu
+- **Fehldruck in der Ist-Meldung:** Haken „Fehldruck“ mit Grund (erste Schicht, Spaghetti, von Hand abgebrochen, Sonstiges) und Fortschritt beim Abbruch. Abgebucht wird nur der Anteil (Plattengramm × Fortschritt %, Fortschritt vom Bambu-Auftrag, in der Meldung überschreibbar; unbekannt = voll). Meldet der Drucker den Fehlschlag, ist der Haken vorbelegt.
+- **AMS-Vergleich an der Rolle:** Weicht der rechnerische Rest um mehr als die Warnschwelle (Einstellung unter Material → Rollen, Standard 20 Prozentpunkte) von der AMS-Anzeige ab, zeigt die Rolle einen Hinweis. Die AMS-Anzeige bucht nichts. Dafür kann eine Rolle einem AMS-Fach zugeordnet werden (`ams_printer`, `ams_tray_id`; beim Melden mit gescannter Rolle automatisch, per REST `einsetzen` mit `ams_printer`/`ams_tray`).
+
+### Geändert
+- **Gramm aus der geslicten Platte:** Die Ist-Meldung bucht das Plattengewicht aus `slice_info.config` der Druckdatei (inkl. Spülung, Brim, Stützen), verteilt nach Bauteilgewicht auf die Positionen (auch Nesting-Platten); ohne Datei wie bisher Revisionsgewicht × Teile. Beim Druckstart wird die Menge als Reservierung an der Platte gemerkt (`reserved_g`).
+- **Buchung auf die eingesetzte Rolle:** Druckjobs speichern Rolle, AMS-Fach, geplante und Ist-Gramm, Buchungsart und Fortschritt. Ohne gescannte Rolle gilt die Rolle im AMS-Fach des Auftrags, sonst die bisherige Chargenlogik. Überverbrauch wird nicht mehr gekappt, sondern als Differenz an der Rolle und in der Meldung gezeigt.
+- **Wiegen mit Bestätigung:** „Wiegen“ zeigt erst den Vorschlag (Waage, rechnerisch, Abweichung); übernommen wird nur nach Bestätigung.
+- Schema 86: neue Spalten an `print_jobs`, `filament_rolls`, `bambu_jobs`, `runs`. Bestehende Buchungen bleiben unverändert (ohne `actual_g` gilt weiter Revisionsgewicht × Teile).
+
 ## [0.179.0] – 2026-12-21
 
 ### Verbessert
