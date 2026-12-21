@@ -440,7 +440,7 @@ class BambuPrinterRepository {
 		if ( array_key_exists( 'status', $data ) ) {
 			$update['status'] = substr( sanitize_key( (string) $data['status'] ), 0, 20 );
 
-			$update = array_merge( $update, self::track_runtime( $id, $update['status'] ) );
+			$update = array_merge( $update, self::track_runtime( $id, $update['status'], isset( $data['last_error'] ) ? (string) $data['last_error'] : '' ) );
 
 			// Jeder Druck belegt die Platte – auch einer, der von Hand am
 			// Gerät, aus Bambu Studio oder der App gestartet wurde.
@@ -532,13 +532,14 @@ class BambuPrinterRepository {
 	 *
 	 * @param int    $id     Datensatz-ID.
 	 * @param string $status Neuer Zustand.
+	 * @param string $error  Fehlertext der Bridge (Pause bei Fehler).
 	 * @return array Zusätzliche Spaltenwerte für das UPDATE.
 	 */
-	protected static function track_runtime( $id, $status ) {
+	protected static function track_runtime( $id, $status, $error = '' ) {
 		global $wpdb;
 
 		$row = $wpdb->get_row(
-			$wpdb->prepare( 'SELECT printer_id, current_file, print_since, untracked_print_s FROM ' . self::table() . ' WHERE id = %d', (int) $id ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$wpdb->prepare( 'SELECT printer_id, current_file, print_since, untracked_print_s, pause_s, pause_since FROM ' . self::table() . ' WHERE id = %d', (int) $id ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		);
 		if ( ! $row ) {
 			return array();
@@ -547,7 +548,15 @@ class BambuPrinterRepository {
 		$now = current_time( 'mysql', true );
 
 		if ( self::is_printing_status( $status ) ) {
-			return empty( $row->print_since ) ? array( 'print_since' => $now ) : array();
+			// Pausen zählen nicht als Laufzeit: Beginn und Summe mitführen (neuer Druck = Summe von vorn).
+			$clock = \Lindenweg16\Erp\PauseClock::step( empty( $row->print_since ) ? 0 : $row->pause_s, empty( $row->print_since ) ? null : $row->pause_since, \Lindenweg16\Erp\PauseClock::is_paused( $status, $error ), $now );
+			$out   = array( 'pause_s' => $clock['paused_s'], 'pause_since' => $clock['pause_at'] );
+
+			if ( empty( $row->print_since ) ) {
+				$out['print_since'] = $now;
+			}
+
+			return $out;
 		}
 
 		if ( empty( $row->print_since ) ) {
@@ -555,7 +564,8 @@ class BambuPrinterRepository {
 		}
 
 		$seconds = max( 0, strtotime( $now . ' UTC' ) - strtotime( $row->print_since . ' UTC' ) );
-		$out     = array( 'print_since' => null );
+		$seconds = max( 0, $seconds - \Lindenweg16\Erp\PauseClock::total( $row->pause_s, $row->pause_since, $now ) );
+		$out     = array( 'print_since' => null, 'pause_s' => 0, 'pause_since' => null );
 
 		// Unter einer Minute ist es ein Fehlstart, über zwei Tage eine verpasste Meldung.
 		if ( $seconds < 60 || $seconds > 2 * DAY_IN_SECONDS ) {

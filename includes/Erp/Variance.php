@@ -66,8 +66,21 @@ class Variance {
 			'setup' => isset( $run['setup_min'] ) && null !== $run['setup_min'] && '' !== $run['setup_min']
 				? max( 0.0, (float) $run['setup_min'] )
 				: ( null !== $setup_at && $setup_at < $print_at ? ( $print_at - $setup_at ) / 60.0 : 0.0 ),
-			'print' => ( $end - $print_at ) / 60.0,
+			'print' => max( 0.0, ( $end - $print_at - self::paused_s( $run, $end ) ) / 60.0 ),
 		);
+	}
+
+	/**
+	 * Pausenzeit des Drucks in Sekunden bis zu einem Zeitpunkt (Unix) – eine offene Pause eingerechnet.
+	 *
+	 * @param array $run  Platte (print_paused_s, print_pause_at).
+	 * @param int   $stop Ende (Unix).
+	 * @return int
+	 */
+	protected static function paused_s( array $run, $stop ) {
+		$open = self::ts( isset( $run['print_pause_at'] ) ? $run['print_pause_at'] : '' );
+
+		return max( 0, isset( $run['print_paused_s'] ) ? (int) $run['print_paused_s'] : 0 ) + ( null !== $open && $stop > $open ? (int) ( $stop - $open ) : 0 );
 	}
 
 	/**
@@ -94,7 +107,7 @@ class Variance {
 		if ( null !== $print_at ) {
 			$stop = null !== $end ? $end : $reported;
 			if ( null !== $stop && $stop > $print_at ) {
-				$print = ( $stop - $print_at ) / 60.0;
+				$print = max( 0.0, ( $stop - $print_at - self::paused_s( $run, $stop ) ) / 60.0 );
 			}
 		}
 

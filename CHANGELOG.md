@@ -7,6 +7,13 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.176.0] – 2026-12-21
+
+### Verbessert
+- **Pausierte Druckzeit zählt nicht mehr als Druckzeit:** Meldet der Drucker „Pause“ (oder einen Fehlercode bei laufendem Druck), läuft eine Pausenuhr (`Erp\PauseClock`). Die Pausenzeit fließt nicht in die Ist-Dauer des Bambu-Auftrags, die Druckzeit der Platte (Soll gegen Ist, Druckjournal, Maschinenkosten, Betriebsstunden, Wartungsintervall) und die Laufzeit der Drucke ohne Auftrag ein. Die Platte zeigt „Druckzeit“ ohne Pausen und „pausiert“, solange der Druck steht. Wird ein Druck in der Pause abgebrochen, endet die Pause mit dem Druckende.
+- Restzeit: Bei Pause stößt die Restzeit keine Vorab-Planung der nächsten Platte mehr an, und die Nachtschicht nennt kein Druckende, sondern „pausiert – Ende offen“.
+- Neue Spalten: `runs.print_paused_s`/`print_pause_at`, `bambu_jobs.paused_s`/`pause_at`, `bambu_printers.pause_s`/`pause_since` (DB_VERSION 84). Bereits abgeschlossene Läufe bleiben unverändert (keine Datenmigration).
+
 ## [0.175.0] – 2026-12-21
 
 ### Verbessert

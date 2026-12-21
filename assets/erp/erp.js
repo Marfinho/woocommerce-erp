@@ -3544,6 +3544,13 @@
 		return Math.max(0, stop - (run.setup || stop) - paused);
 	}
 
+	// Druckzeit in Sekunden ohne Pausen des Druckers (Pause, Fehler); eine offene Pause zählt bis jetzt nicht mit.
+	function printSeconds(run, now, end) {
+		var stop = end || now;
+		var paused = (run.print_paused || 0) + (run.print_pause_at ? Math.max(0, stop - run.print_pause_at) : 0);
+		return Math.max(0, stop - (run.print || stop) - paused);
+	}
+
 	function setupNote(run) {
 		if (run.setup_min !== null && run.setup_min !== undefined) { return 'von Hand'; }
 		if (run.setup_src !== 'hand') { return run.status === 'ruesten' ? 'Datei wird zum Drucker gebracht – zählt nicht als Arbeitszeit' : 'nicht gemessen'; }
@@ -3559,13 +3566,13 @@
 		var progress = null;
 
 		if (run.status === 'druckt') {
-			progress = live && live.progress !== null ? live.progress : (run.print && run.est_minutes ? Math.min(99, Math.round((((Date.now() / 1000 + (S.skew || 0)) - run.print) / 60) / run.est_minutes * 100)) : null);
+			progress = live && live.progress !== null ? live.progress : (run.print && run.est_minutes ? Math.min(99, Math.round(((printSeconds(run, Date.now() / 1000 + (S.skew || 0))) / 60) / run.est_minutes * 100)) : null);
 		}
 
 		var meta = [run.printer, run.est_minutes ? 'ca. ' + minTxt(run.est_minutes) : ''].filter(Boolean).join(' · ');
 		// Serverzeit: Die Uhr eines Handys geht selten genau.
 		var nowSec = Date.now() / 1000 + (S.skew || 0);
-		var line = run.status === 'ruesten' ? (run.setup_src === 'hand' ? 'Rüstzeit ' + clock(setupSeconds(run, nowSec)) + (run.setup_pause_at ? ' (Pause)' : '') : 'Vorbereitung ' + clock(nowSec - run.setup)) : (run.status === 'druckt' ? 'Druckzeit ' + clock(nowSec - run.print) : itemsLine(run));
+		var line = run.status === 'ruesten' ? (run.setup_src === 'hand' ? 'Rüstzeit ' + clock(setupSeconds(run, nowSec)) + (run.setup_pause_at ? ' (Pause)' : '') : 'Vorbereitung ' + clock(nowSec - run.setup)) : (run.status === 'druckt' ? 'Druckzeit ' + clock(printSeconds(run, nowSec)) + (run.print_pause_at ? ' (pausiert)' : '') : itemsLine(run));
 
 		var chips = [];
 		if (run.batch) { chips.push('Plan ' + run.batch); }
@@ -4190,7 +4197,7 @@
 				box.appendChild(h('div', { class: 'run-foot' }, bigButton('Druck gestartet ▶', function () { act('druckstart'); }), h('div', { class: 'muted small center' }, 'Wird automatisch erkannt, wenn der Drucker verbunden ist')));
 			} else if (run.status === 'druckt') {
 				var live = run.live;
-				var est = run.est_minutes ? Math.min(99, Math.round(((nowTs() - run.print) / 60) / run.est_minutes * 100)) : null;
+				var est = run.est_minutes ? Math.min(99, Math.round((printSeconds(run, nowTs()) / 60) / run.est_minutes * 100)) : null;
 				var pct = live && live.progress !== null ? live.progress : est;
 
 				box.appendChild(h('div', { class: 'card' },
@@ -4199,12 +4206,12 @@
 					h('div', { class: 'row-top muted small', style: 'margin-top:8px' }, h('span', null, pct !== null ? pct + ' %' : ''), live && live.nozzle !== null ? h('span', null, 'Düse ' + Math.round(live.nozzle) + ' °C · Bett ' + Math.round(live.bed) + ' °C') : null),
 					h('div', { class: 'muted small' }, live ? 'Live vom Drucker (Bambu)' : 'Schätzung nach Zeit – der Drucker meldet nichts')
 				));
-				box.appendChild(timeCard([['Rüstzeit', clock(setupSeconds(run, nowTs(), run.print)), setupNote(run)], ['Druckzeit', clock(nowTs() - run.print), 'läuft' + (run.print_src === 'drucker' ? ' · Zeit vom Drucker' : '')]]));
+				box.appendChild(timeCard([['Rüstzeit', clock(setupSeconds(run, nowTs(), run.print)), setupNote(run)], ['Druckzeit', clock(printSeconds(run, nowTs())), (run.print_pause_at ? 'pausiert' : 'läuft') + (run.print_src === 'drucker' ? ' · Zeit vom Drucker' : '')]]));
 				box.appendChild(setupEditButton());
 				if (run.file) { box.appendChild(h('a', { class: 'btn wide', href: run.file.url, style: 'margin-bottom:12px' }, ico('download'), '3MF herunterladen')); }
 				box.appendChild(h('div', { class: 'run-foot' }, bigButton('Druck fertig ▶', function () { act('druckende'); }), h('button', { class: 'btn wide', type: 'button', onclick: function () { run.status = 'zu_melden'; paint(); } }, 'Direkt Ist-Menge melden')));
 			} else if (run.status === 'zu_melden') {
-				box.appendChild(timeCard([['Rüstzeit', clock(setupSeconds(run, nowTs(), run.print || run.print_end || nowTs())), setupNote(run)], ['Druckzeit', clock((run.print_end || nowTs()) - (run.print || nowTs())), (run.print_failed ? 'Druck fehlgeschlagen' : 'beendet') + (run.print_src === 'drucker' ? ' · Zeit vom Drucker' : '')]]));
+				box.appendChild(timeCard([['Rüstzeit', clock(setupSeconds(run, nowTs(), run.print || run.print_end || nowTs())), setupNote(run)], ['Druckzeit', clock(printSeconds(run, nowTs(), run.print_end || nowTs())), (run.print_failed ? 'Druck fehlgeschlagen' : 'beendet') + (run.print_src === 'drucker' ? ' · Zeit vom Drucker' : '')]]));
 				box.appendChild(setupEditButton());
 				reportDraft = reportDraft || reportForm();
 				box.appendChild(reportDraft);
@@ -4433,7 +4440,7 @@
 				var good = i.ok !== undefined ? i.ok : i.qty;
 				return h('div', { class: 'row-top' }, h('span', null, i.name), h('b', null, '+' + qty(good) + (i.bin ? ' → ' + i.bin : '') + (i.scrap ? ' · Ausschuss ' + qty(i.scrap) : '')));
 			}));
-			var times = h('div', { class: 'muted small' }, 'Rüsten ' + clock(setupSeconds(run, run.print || run.setup || 0, run.print || run.setup || 0)) + ' · Druck ' + clock((run.print_end || 0) - (run.print || 0)));
+			var times = h('div', { class: 'muted small' }, 'Rüsten ' + clock(setupSeconds(run, run.print || run.setup || 0, run.print || run.setup || 0)) + ' · Druck ' + clock(printSeconds(run, 0, run.print_end || 0)));
 
 			wrap.appendChild(h('div', { class: 'okmark' }, ico('check'), h('div', null, h('b', null, 'Platte ' + run.id + ' erledigt'), h('div', { class: 'muted' }, reportPending ? 'Offline vorgemerkt – Buchung steht noch aus' : 'Im Lager eingebucht'))));
 			wrap.appendChild(rows);

@@ -312,6 +312,7 @@ class BambuRestApi {
 		// Gleich fertig? Dann die nächste Platte schon jetzt anordnen und slicen
 		// (AutoPlanner prüft den Vorlauf; hier nur der gedrosselte Anstoß).
 		if ( class_exists( \Lindenweg16\Modules\Betrieb\AutoPlanner::class ) && $current && isset( $current->status, $current->remaining_minutes ) && BambuPrinterRepository::is_printing_status( $current->status )
+			&& ! \Lindenweg16\Erp\PauseClock::is_paused( $current->status, (string) $current->last_error )
 			&& null !== $current->remaining_minutes && (int) $current->remaining_minutes <= (int) \Lindenweg16\Erp\Workflow::settings()['auto_slice_lead_min'] ) {
 			\Lindenweg16\Modules\Betrieb\AutoPlanner::kick( $printer->printer_id );
 		}
@@ -681,6 +682,9 @@ class BambuRestApi {
 		if ( BambuPrinterRepository::is_printing_status( (string) $update['status'] ) ) {
 			BambuJobRepository::touch_active_lease( $printer->printer_id );
 		}
+
+		// Pause oder Fehler: Die Zeit zählt nicht als Druckzeit (Job, Platte, Betriebsstunden).
+		BambuJobRepository::track_pause( $printer->printer_id, \Lindenweg16\Erp\PauseClock::is_paused( (string) $update['status'], (string) $update['last_error'] ) );
 
 		// Die Platten der Werkstatt folgen dem Drucker sofort, nicht erst, wenn jemand die Seite öffnet –
 		// sonst steht als Druckende der Moment des Hinsehens und die Druckzeit stimmt nicht.
