@@ -19,6 +19,7 @@ use Lindenweg16\Core\Log;
 use Lindenweg16\Modules\Betrieb\Bambu\BambuPrinterRepository;
 use Lindenweg16\Modules\Betrieb\BetriebAudit;
 use Lindenweg16\Modules\Betrieb\FilamentRolls;
+use Lindenweg16\Modules\Betrieb\ScanResolver;
 
 /**
  * Fächer lesen, Rollen zuordnen und lösen.
@@ -221,5 +222,42 @@ class AmsMapping {
 
 		/* translators: 1: Rollencode, 2: Fach-Name, z. B. „AMS 1 Fach 2“. */
 		return array( 'ok' => true, 'message' => sprintf( __( 'Rolle %1$s steckt jetzt in %2$s.', 'lindenweg16' ), $roll['roll_code'], self::tray_label( $tray ) ) );
+	}
+
+	/**
+	 * Gescannte Spule öffnen und einem AMS-Fach zuordnen.
+	 *
+	 * Der Code ist der Inhalt des Spulen-Etiketts (mit oder ohne Präfix LW16R:).
+	 * Eine neue Spule gilt danach als geöffnet („in Benutzung“), das Öffnungsdatum
+	 * bleibt bei späteren Scans erhalten.
+	 *
+	 * @param string $code       Etikett-Code der Spule.
+	 * @param string $printer_id Drucker (printer_id).
+	 * @param int    $tray       Fach (Einheit × 4 + Fach).
+	 * @return array {ok, message}
+	 */
+	public static function insert( $code, $printer_id, $tray ) {
+		$code  = ScanResolver::clean( $code );
+		$split = ScanResolver::split( $code );
+		$roll  = FilamentRolls::find_by_code( 'roll' === $split['kind'] ? $split['value'] : $code );
+
+		if ( ! $roll ) {
+			return array( 'ok' => false, 'message' => __( 'Diese Spule kennt das ERP nicht.', 'lindenweg16' ) );
+		}
+
+		$res = self::assign( $printer_id, $tray, (int) $roll['id'] );
+
+		if ( ! $res['ok'] ) {
+			return $res;
+		}
+
+		$open = FilamentRolls::start_use( (int) $roll['id'] );
+
+		if ( ! $open['ok'] ) {
+			return $open;
+		}
+
+		/* translators: 1: Rollencode, 2: Fach-Name, z. B. „AMS 1 Fach 2“. */
+		return array( 'ok' => true, 'message' => sprintf( __( 'Spule %1$s ist geöffnet und steckt in %2$s.', 'lindenweg16' ), $roll['roll_code'], self::tray_label( $tray ) ) );
 	}
 }

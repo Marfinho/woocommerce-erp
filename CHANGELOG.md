@@ -7,6 +7,13 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.182.0] – 2026-12-21
+
+### Neu
+- **Spule scannen (Lager → Material):** Neue Karte „Spule scannen“. Das Spulen-Etikett scannen (Handscanner, Kamera oder tippen), Drucker und AMS-Fach wählen, „Spule öffnen und einsetzen“ tippen. Die Spule gilt danach als in Benutzung und ist dem Fach zugeordnet, wie auf der Karte „Rolle im AMS-Fach“. Eine andere Spule im Fach wird gelöst. Es wird nichts gebucht.
+- Dieselbe Fach-Auswahl steht auch bei jeder offenen Spule unter „Scannen“.
+- Neue Route `POST /erp/material/spule-einlegen` (Rechte „Material“ und „Lager buchen“).
+
 ## [0.181.0] – 2026-12-21
 
 ### Neu

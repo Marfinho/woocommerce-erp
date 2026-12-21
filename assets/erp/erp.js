@@ -1438,6 +1438,39 @@
 		}).catch(function (e) { toast(e.message, true); });
 	}
 
+	// Spule öffnen und einem AMS-Fach zuordnen: Drucker und Fach wählen, ein Tippen genügt.
+	function rollFach(roll, reload) {
+		var box = h('div', { class: 'roll-fach' }, h('p', { class: 'muted small', style: 'margin:8px 0' }, 'AMS-Fächer werden geladen …'));
+		api('material/ams').then(function (d) {
+			box.textContent = '';
+			var opts = [];
+			d.printers.forEach(function (p) {
+				p.slots.forEach(function (s) {
+					opts.push({ p: p, s: s, text: p.name + ' · ' + s.label + ' · ' + (s.material ? s.material : 'leer') + (s.roll && s.roll.id !== roll.id ? ' (belegt: ' + s.roll.code + ')' : '') });
+				});
+			});
+			if (!opts.length) { box.appendChild(h('p', { class: 'muted small' }, 'Kein AMS gemeldet – Fach lässt sich noch nicht zuordnen.')); return; }
+			var sel = h('select', { class: 'field', 'aria-label': 'AMS-Fach für Spule ' + roll.code });
+			var pick = -1;
+			opts.forEach(function (o, i) {
+				sel.appendChild(h('option', { value: String(i) }, o.text));
+				if (roll.ams_printer && o.p.printer_id === roll.ams_printer && o.s.tray === roll.ams_tray_id) { pick = i; }
+			});
+			if (pick < 0) { opts.some(function (o, i) { if (!o.s.roll) { pick = i; return true; } return false; }); }
+			sel.value = String(Math.max(pick, 0));
+			var btn = h('button', { class: 'btn primary', type: 'button', onclick: function () {
+				var o = opts[parseInt(sel.value, 10)];
+				btn.disabled = true;
+				api('material/spule-einlegen', { method: 'POST', body: { code: roll.code, printer_id: o.p.printer_id, tray: o.s.tray } }).then(function (r) {
+					toast(r.message);
+					reload(r);
+				}).catch(function (e) { toast(e.message, true); btn.disabled = false; });
+			} }, roll.status === 'neu' ? 'Spule öffnen und einsetzen' : 'In dieses Fach setzen');
+			box.appendChild(h('div', { class: 'roll-weigh' }, sel, btn));
+		}).catch(function (e) { box.textContent = ''; box.appendChild(h('p', { class: 'roll-rest warn' }, e.message)); });
+		return box;
+	}
+
 	function rollPanel(roll, reload) {
 		var info = h('div', { class: 'roll-info' },
 			h('span', { class: 'tag' + (roll.status === 'in_benutzung' ? ' now' : (roll.status === 'leer' ? ' later' : '')) }, ROLL_STATUS[roll.status] || roll.status),
@@ -1482,6 +1515,8 @@
 
 		var act = h('button', { class: 'btn', type: 'button', onclick: function (e) { e.target.disabled = true; rollAction(roll, { aktion: roll.active ? 'inaktiv' : 'aktiv' }, reload); } }, roll.active ? 'Nicht mehr aktiv' : 'Als aktiv setzen');
 		panel.appendChild(h('div', { class: 'roll-actions' }, empty, use, act));
+		panel.appendChild(h('h4', { style: 'margin:14px 0 4px;font-size:13px' }, 'AMS-Fach'));
+		if (can('lager.material') && can('lager.buchen')) { panel.appendChild(rollFach(roll, reload)); }
 		panel.appendChild(weigh);
 		return panel;
 	}
@@ -3200,6 +3235,38 @@
 		return card;
 	}
 
+	// Spulen-Etikett scannen: Spule gilt als geöffnet, danach das AMS-Fach wählen.
+	function spuleScan() {
+		var card = h('div', { class: 'card' }, h('h3', { style: 'margin:0 0 4px' }, 'Spule scannen'),
+			h('p', { class: 'muted small', style: 'margin:0 0 10px' }, 'Etikett der Spule scannen, dann das AMS-Fach wählen. Die Spule gilt damit als geöffnet.'));
+		var out = h('div');
+		var camHost = h('div');
+		var input = h('input', { class: 'field scan-input', type: 'text', placeholder: 'Spulen-Code scannen oder eintippen …', 'aria-label': 'Spulen-Code', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+
+		function scan(code) {
+			code = String(code || '').trim();
+			if (!code) { return; }
+			input.value = '';
+			out.textContent = '';
+			api('scan?code=' + encodeURIComponent(code), { root: true }).then(function (r) {
+				if (r.type !== 'roll' || !r.extra) { out.appendChild(h('div', { class: 'notice warn' }, 'Das ist keine Spule. Bitte das Etikett einer Filament-Spule scannen.')); return; }
+				var show = function (roll) {
+					out.textContent = '';
+					out.appendChild(h('div', { class: 'card result' }, h('h3', { style: 'margin:0 0 2px' }, [roll.color_label, roll.material].filter(Boolean).join(' ')), rollPanel(roll, function () { scan(roll.code); })));
+				};
+				show(r.extra);
+			}).catch(function (e) { out.appendChild(h('div', { class: 'notice warn' }, e.message)); });
+		}
+
+		card.appendChild(h('form', { class: 'scan-form', onsubmit: function (e) { e.preventDefault(); scan(input.value); } },
+			input,
+			h('button', { class: 'btn primary', type: 'submit' }, 'Suchen'),
+			h('button', { class: 'btn', type: 'button', onclick: function () { startCamera(camHost, scan); } }, 'Kamera')));
+		card.appendChild(camHost);
+		card.appendChild(out);
+		return card;
+	}
+
 	function viewMaterial(item) {
 		pageHead('Material', 'Filament nach Farbe: Spulen, was da ist, wie lange es reicht, was unterwegs ist.', classicBtn(item));
 		el.view.classList.add('broad');
@@ -3220,7 +3287,7 @@
 			if (!d.colors.length) { box.appendChild(h('div', { class: 'notice' }, 'Noch keine Spule im Lager. „Spule erfassen“ legt die erste an.')); return; }
 
 			box.appendChild(rollSettings(d.rolls, load));
-			if (d.spule && d.spule.can) { box.appendChild(amsMapping(load)); }
+			if (d.spule && d.spule.can) { box.appendChild(spuleScan()); box.appendChild(amsMapping(load)); }
 			d.colors.forEach(function (c) {
 				var pct = c.coverage === null ? 100 : Math.max(4, Math.min(100, Math.round(c.coverage / (c.threshold * 2) * 100)));
 				var card = h('article', { class: 'card mat lv-' + c.level },
