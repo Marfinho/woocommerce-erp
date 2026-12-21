@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.181.0">
+<meta name="anleitung-stand" content="0.182.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.181.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.182.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.181.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.182.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -1440,6 +1440,18 @@ svg.sv{display:block;width:100%;height:auto}
 </ol>
 
 <p>Ordnest du eine Rolle einem anderen Fach zu, löst das ERP sie vom alten. Steckte schon eine andere Rolle im Fach, wird diese gelöst. Passt das Material der Rolle nicht zum Material im Fach, steht ein Hinweis darunter. Gesperrt wird nichts. Die Zuordnung bucht nichts. Sie gilt, bis du sie änderst oder die Rolle leer meldest.</p>
+
+<h3>Spule scannen: öffnen und ins Fach setzen</h3>
+
+<p>Du musst die Rolle nicht in der Liste suchen. Das Spulen-Etikett (Code <code>LW16R:…</code>) genügt. Die Karte <strong>Spule scannen</strong> steht auf <span class="weg">Lager → Material</span> über der Karte <strong>Rolle im AMS-Fach</strong>.</p>
+
+<ol class="schritte">
+	<li>Scanne das Etikett mit dem Handscanner oder tippe auf <strong>Kamera</strong>. Du kannst den Code auch eintippen.</li>
+	<li>Wähl in der Liste <strong>AMS-Fach</strong> den Drucker und das Fach. Steckt die Spule schon in einem Fach, ist es vorgewählt. Sonst steht das erste freie Fach da.</li>
+	<li>Tippe auf <strong>Spule öffnen und einsetzen</strong>.</li>
+</ol>
+
+<p>Eine neue Spule gilt danach als <strong>in Benutzung</strong>, mit dem heutigen Öffnungsdatum. Eine andere Spule im selben Fach wird gelöst. Das Scannen bucht kein Filament. Dasselbe Feld gibt es auch unter <span class="weg">Scannen</span>, wenn du dort ein Spulen-Etikett scannst.</p>
 
 <h3>Wie viel Filament abgebucht wird – auch bei Fehldrucken</h3>
 
@@ -7110,7 +7122,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.181.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.182.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

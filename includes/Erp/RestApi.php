@@ -345,6 +345,16 @@ class RestApi {
 
 		register_rest_route(
 			self::NAMESPACE_V1,
+			'/erp/material/spule-einlegen',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( $this, 'material_spule_einlegen' ),
+				'permission_callback' => $this->needs( array( 'lager.material', 'lager.buchen' ) ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_V1,
 			'/erp/material/ams',
 			array(
 				array(
@@ -1100,6 +1110,18 @@ class RestApi {
 	 */
 	public function material_ams_zuordnen( WP_REST_Request $request ) {
 		$res = AmsMapping::assign( (string) $request->get_param( 'printer_id' ), (int) $request->get_param( 'tray' ), (int) $request->get_param( 'roll_id' ) );
+
+		return new WP_REST_Response( $res, $res['ok'] ? 200 : 400 );
+	}
+
+	/**
+	 * Gescannte Spule als geöffnet markieren und einem AMS-Fach zuordnen.
+	 *
+	 * @param WP_REST_Request $request Anfrage (code, printer_id, tray).
+	 * @return WP_REST_Response
+	 */
+	public function material_spule_einlegen( WP_REST_Request $request ) {
+		$res = AmsMapping::insert( (string) $request->get_param( 'code' ), (string) $request->get_param( 'printer_id' ), (int) $request->get_param( 'tray' ) );
 
 		return new WP_REST_Response( $res, $res['ok'] ? 200 : 400 );
 	}
