@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.174.0">
+<meta name="anleitung-stand" content="0.176.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.174.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.176.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.174.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.176.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -386,8 +386,9 @@ svg.sv{display:block;width:100%;height:auto}
 		<li><a href="#adm-sicherung"><span class="nr">D.23</span> Datensicherung und Notfall</a></li>
 		<li><a href="#adm-fehler"><span class="nr">D.24</span> Wenn etwas nicht geht</a></li>
 		<li><a href="#adm-mailbox"><span class="nr">D.25</span> Mailbox: Postfächer einrichten und nutzen</a></li>
-		<li><a href="#adm-claude"><span class="nr">D.26</span> Claude-Zugang (MCP)</a></li>
-		<li><a href="#adm-erp"><span class="nr">D.27</span> Offline, Storno und Deinstallation</a></li>
+		<li><a href="#adm-shopmails"><span class="nr">D.26</span> Shop-Mails über ein ERP-Postfach senden</a></li>
+		<li><a href="#adm-claude"><span class="nr">D.27</span> Claude-Zugang (MCP)</a></li>
+		<li><a href="#adm-erp"><span class="nr">D.28</span> Offline, Storno und Deinstallation</a></li>
 	</ol>
 </div>
 
@@ -6860,7 +6861,48 @@ svg.sv{display:block;width:100%;height:auto}
 </table>
 </div>
 
-<h2 id="adm-claude"><span class="nr">D.26</span> Claude-Zugang (MCP)</h2>
+<h2 id="adm-shopmails"><span class="nr">D.26</span> Shop-Mails über ein ERP-Postfach senden</h2>
+<p><span class="weg">Verkauf → Newsletter → Shop-Mails</span></p>
+<!-- schaubild:adm-shopmails -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Wie der Shop seine Mails sendet">
+<div class="sb-kopf">Schaubild · Wie der Shop seine Mails sendet</div>
+<ol class="fluss c3">
+	<li class="du"><b>Verkauf → Newsletter → Shop-Mails</b><span>Postfach wählen, Verbindung testen</span></li>
+	<li class="du"><b>Testmail an dich</b><span>prüft den ganzen Weg wie eine echte Shop-Mail</span></li>
+	<li class="du"><b>Häkchen setzen und speichern</b><span>ab dann gehen alle Shop-Mails über das Postfach</span></li>
+	<li class="erp"><b>Setzt den Zugang beim Senden</b><span>Passwort liegt nur im Postfach, nicht doppelt</span></li>
+	<li class="ext"><b>Gesendet über IONOS-SMTP</b><span>Bestellmails, Passwort-Reset, Rechnungen, Kontaktformular</span></li>
+	<li class="ok"><b>Liste der letzten 50 Mails</b><span>mit Fehlertext, wenn etwas schiefgeht</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span> <span class="ok">Ergebnis</span></p>
+</figure>
+<!-- /schaubild:adm-shopmails -->
+
+<p>Alle Mails, die der Shop selbst versendet, gehen über denselben Weg: Bestellmails, Passwort-Reset, Rechnungen, Mahnungen, Angebote und das Kontaktformular. Bisher übernahm das Plugin WP Mail SMTP diesen Weg. Jetzt kann das ERP ihn mit dem Zugang eines <strong>ERP-Postfachs</strong> selbst übernehmen. Das Passwort steht dann nur im Postfach.</p>
+
+<ol class="schritte">
+	<li>Öffne <span class="weg">Verkauf → Newsletter → Shop-Mails</span>.</li>
+	<li>Wähle das Postfach, zum Beispiel <em>Sven</em>.</li>
+	<li>Klicke <strong>Verbindung testen</strong>. Wenn der Test grün ist, dann gehe weiter.</li>
+	<li>Setze das Häkchen <em>Alle Shop-Mails über dieses Postfach senden</em> und klicke <strong>Speichern</strong>.</li>
+	<li>Trage unter <em>Testmail</em> deine Adresse ein und klicke <strong>Testmail senden</strong>.</li>
+	<li>Prüfe Eingang und Spam-Ordner. Die Meldung nennt den Weg: „über das ERP-Postfach“.</li>
+</ol>
+
+<p>Die Liste <em>Letzte 50 Mails</em> zeigt Zeit, Ergebnis, Weg, Empfänger, Betreff und bei Fehlern den Text. Ist das Häkchen aus oder das Postfach nicht nutzbar, dann bleibt der bisherige Weg. Der Shop fällt nie aus.</p>
+
+<div class="tabelle">
+<table>
+<thead><tr><th>Wenn</th><th>Dann</th></tr></thead>
+<tbody>
+<tr><td>„Passwort nicht lesbar“ beim Postfach</td><td>Gib das Passwort unter <span class="weg">Mailbox → Postfächer</span> neu ein.</td></tr>
+<tr><td>Fehler 451 „MAIL FROM command failed“</td><td>IONOS lehnt den Absender ab. Prüfe Sperre und Versandlimit im IONOS-Kundenbereich.</td></tr>
+<tr><td>WP Mail SMTP ist noch aktiv</td><td>Das ERP gewinnt. Deaktiviere das Plugin nach einer Woche ohne Fehler.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="adm-claude"><span class="nr">D.27</span> Claude-Zugang (MCP)</h2>
 <p><span class="weg">Profilmenü → Claude-Zugang</span> (nur Vollzugriff und WordPress-Rolle Administrator)</p>
 <!-- schaubild:adm-claude -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Wie Claude Shop und ERP liest">
@@ -6929,7 +6971,7 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 
-<h2 id="adm-erp"><span class="nr">D.27</span> Offline, Storno und Deinstallation</h2>
+<h2 id="adm-erp"><span class="nr">D.28</span> Offline, Storno und Deinstallation</h2>
 <!-- schaubild:adm-erp -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Offline, Storno, Deinstallation">
 <div class="sb-kopf">Schaubild · Offline, Storno, Deinstallation</div>
@@ -6969,7 +7011,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.174.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.176.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·
