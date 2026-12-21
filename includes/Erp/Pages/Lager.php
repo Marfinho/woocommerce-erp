@@ -1309,7 +1309,7 @@ class Lager {
 			'kinds'      => self::kinds(),
 			'weeks'      => 4,
 			'label_sheet' => $can_label
-				? wp_nonce_url(
+				? \Lindenweg16\Erp\Shell::nonce_url(
 					add_query_arg(
 						array(
 							'action' => 'lw16_betrieb_labels',
