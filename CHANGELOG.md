@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.177.0] – 2026-12-21
+
+### Neu
+- **Eigenes Kontaktformular:** Shortcode `[lw16_kontakt]` ersetzt später das WPForms-Formular. Pflichtfelder Name, E-Mail, Nachricht und die Einwilligung mit Link zur Datenschutzerklärung. Spam-Schutz ohne Fremddienst: Köderfeld, Mindestzeit, höchstens 2 Links, 5 Einsendungen je Stunde und Adresse. Jede Anfrage steht im ERP unter **Verkauf → Kontaktanfragen** (neu, erledigt, löschen) und geht als Mail an die Firmenadresse, mit Antwortadresse des Absenders. Die DSGVO-Löschung entfernt Anfragen einer Adresse. Neue Tabelle `kontaktanfragen`. Die Seite „Kontakt“ nutzt weiter WPForms, bis das Formular dort eingesetzt wird.
+
 ## [0.176.0] – 2026-12-21
 
 ### Neu
