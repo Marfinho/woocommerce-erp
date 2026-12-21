@@ -678,34 +678,59 @@
 				h('h2', null, hello + ', ' + boot.user.name.split(' ')[0]))
 		));
 
-		var next = h('div');
-		var list = h('div', { class: 'tasks' });
-		var tiles = h('div', { class: 'grid tiles' });
-		var ordersCard = h('div', { class: 'card' }, h('h3', null, 'Letzte Bestellungen'), h('p', { class: 'muted' }, 'Wird geladen …'));
-		var calCard = can('fertigung.kalender') ? h('div', { class: 'card' }) : null;
+		// Reihenfolge von oben nach unten: Kennzahlen, Aufträge, Drucker, Montage,
+		// Kalender, Hinweise. Jeder Bereich ist eine Karte: Titel, Knopf rechts, wenige Zeilen.
+		var pills = h('div', { class: 'pills' });
+		var ordersSec = h('div', { class: 'card sec', 'data-tour': 'arbeitslisten' });
+		var printerSec = h('div', { class: 'card sec', 'data-tour': 'naechstes' });
+		var montageSec = h('div', { class: 'card sec' });
+		var calCard = can('fertigung.kalender') ? h('div', { class: 'card sec' }) : null;
+		var hintsSec = h('div', { class: 'card sec' });
+		var worklists = null;
+		var taskData = null;
+		var dashData = null;
 
-		// Arbeitslisten zuerst, Statistiken darunter. Alle offenen Aufträge, keine Stichprobe.
-		var worklists = h('div', { class: 'grid cards worklists', 'data-tour': 'arbeitslisten' });
-		el.view.appendChild(worklists);
+		el.view.appendChild(h('div', { class: 'today' }, pills, ordersSec, printerSec, montageSec, calCard, hintsSec,
+			h('a', { class: 'muted', href: '#/ueberblick', style: 'display:inline-block;margin-top:2px' }, 'Alle offenen Punkte im Überblick (Mahnungen, Angebote, Reklamationen …) →')));
 
-		function listCard(title, data, cols, rowFn) {
-			if (!data.rows.length) {
-				return h('div', { class: 'card wl-empty' }, h('h3', null, title), h('span', { class: 'muted' }, '· nichts offen'));
-			}
-			var card = h('div', { class: 'card' }, h('h3', null, title, ' ', h('span', { class: 'wl-count' }, String(data.total))));
+		// Kalender-Karte nur mit Recht; sie lädt selbst und entfernt sich bei einem Fehler.
+		if (calCard && UI.widgets && UI.widgets.kalender) { UI.widgets.kalender(calCard, UI); }
+
+		// Welche Aufgabe in welchen Bereich gehört.
+		var PRINTER_KINDS = ['melden', 'ruesten', 'platte_raeumen'];
+		var ORDER_KINDS = ['auftrag', 'kommissionieren', 'packen', 'bestellen', 'lieferung', 'rechnung', 'nachfassen'];
+
+		function secHead(title, count, href, label) {
+			return h('div', { class: 'sec-head' },
+				h('h3', null, title, count ? ' ' : null, count ? h('span', { class: 'wl-count' }, String(count)) : null),
+				href ? h('a', { class: 'btn small', href: href }, label) : null);
+		}
+
+		function taskRow(t) {
+			return h('a', { class: 'task t-' + t.kind, href: t.href },
+				h('div', { class: 'task-main' }, h('b', null, t.title), h('small', null, t.sub)),
+				h('span', { class: 'task-cta' }, t.cta, ico('chev')));
+		}
+
+		function tasksOf(kinds, inverse) {
+			return ((taskData && taskData.tasks) || []).filter(function (t) { return (kinds.indexOf(t.kind) > -1) !== !!inverse; });
+		}
+
+		function worklistTable(title, data, cols, rowFn) {
 			var head = h('tr');
 			cols.forEach(function (c) { head.appendChild(h('th', null, c)); });
 			var body = h('tbody');
 			data.rows.forEach(function (r) { body.appendChild(rowFn(r)); });
-			card.appendChild(h('div', { class: 'tbl-scroll' }, h('table', { class: 'tbl' }, h('thead', null, head), body)));
-			return card;
+			return h('div', { class: 'tbl-scroll' }, h('table', { class: 'tbl' }, h('thead', null, head), body));
 		}
 
-		function paintWorklists(d) {
-			worklists.textContent = '';
-			if (d.auftraege) {
-				var a = d.auftraege;
-				worklists.appendChild(listCard('Aufträge', a, ['Auftrag', 'Nächster Schritt', 'Zuständig', 'Blockade', 'Termin'], function (r) {
+		function paintOrders() {
+			ordersSec.textContent = '';
+			var a = worklists && worklists.auftraege;
+			var openTasks = tasksOf(ORDER_KINDS);
+			ordersSec.appendChild(secHead('Aufträge', a ? a.total : 0, '#/seite/auftraege', 'Alle Aufträge'));
+			if (a && a.rows.length) {
+				ordersSec.appendChild(worklistTable('Aufträge', a, ['Auftrag', 'Nächster Schritt', 'Zuständig', 'Blockade', 'Termin'], function (r) {
 					return h('tr', { class: r.ueberfaellig ? 'late' : '' },
 						h('td', null, h('a', { href: r.href }, '#' + r.number), r.vorgezogen ? ' ↑' : ''),
 						h('td', null, r.schritt || r.label),
@@ -713,19 +738,33 @@
 						h('td', null, r.blockade),
 						h('td', null, r.termin + (r.ueberfaellig ? ' · überfällig' : '')));
 				}));
+			} else if (!openTasks.length) {
+				ordersSec.appendChild(h('p', { class: 'muted sec-empty' }, 'Nichts offen.'));
 			}
-			if (d.produktion) {
-				worklists.appendChild(productionCard(d.produktion));
+			if (openTasks.length) { ordersSec.appendChild(h('div', { class: 'tasks' }, openTasks.map(taskRow))); }
+
+			var d = dashData;
+			if (d && d.orders && d.orders.length) {
+				ordersSec.appendChild(h('h4', { class: 'sec-sub' }, 'Letzte Bestellungen'));
+				var tb = h('tbody');
+				d.orders.forEach(function (o) {
+					tb.appendChild(h('tr', null,
+						h('td', null, h('b', null, '#' + o.number), h('div', { class: 'muted', style: 'font-size:12px' }, when(o.ts))),
+						h('td', null, o.name, h('div', { class: 'muted', style: 'font-size:12px' }, o.status)),
+						h('td', { class: 'num' }, money(o.total, d.currency))
+					));
+				});
+				ordersSec.appendChild(h('table', { class: 'list' }, tb));
+			} else if (d) {
+				ordersSec.appendChild(h('h4', { class: 'sec-sub' }, 'Letzte Bestellungen'));
+				ordersSec.appendChild(h('p', { class: 'muted sec-empty' }, d.tiles.length || d.shop ? 'Keine Bestellungen oder keine Berechtigung.' : 'Keine Bestellungen.'));
 			}
 		}
 
-		// Produktion: Platte mit Inhalt, Zustand als Etikett, Fortschritt als Balken,
+		// Drucker: Platte mit Inhalt, Zustand als Etikett, Fortschritt als Balken,
 		// nächster Schritt rechts. Der laufende Druck ist hinterlegt. Blockade und
 		// Termin erscheinen nur, wenn mindestens eine Zeile etwas darin hat.
-		function productionCard(data) {
-			if (!data.rows.length) {
-				return h('div', { class: 'card wl-empty' }, h('h3', null, 'Produktion'), h('span', { class: 'muted' }, '· nichts offen'));
-			}
+		function printerTable(data) {
 			var hasBlock = data.rows.some(function (r) { return !!r.blockade; });
 			var hasDate = data.rows.some(function (r) { return !!r.termin; });
 			var cols = ['Platte / Inhalt', 'Zustand', 'Fortschritt', 'Nächster Schritt'];
@@ -772,102 +811,101 @@
 				if (hasDate) { tr.appendChild(h('td', null, r.termin || '')); }
 				body.appendChild(tr);
 			});
-
-			var card = h('div', { class: 'card' }, h('h3', null, 'Produktion ', h('span', { class: 'wl-count' }, String(data.total))));
-			card.appendChild(h('div', { class: 'tbl-scroll' }, h('table', { class: 'pw-tbl' }, h('thead', null, head), body)));
-			return card;
+			return h('div', { class: 'tbl-scroll' }, h('table', { class: 'pw-tbl' }, h('thead', null, head), body));
 		}
 
-		el.view.appendChild(h('div', { class: 'today' },
-			h('div', { class: 'today-main' }, next, list,
-				h('a', { class: 'muted', href: '#/ueberblick', style: 'display:inline-block;margin-top:10px' }, 'Alle offenen Punkte im Überblick (Mahnungen, Angebote, Reklamationen …) →')),
-			h('div', { class: 'today-side' }, tiles, calCard, ordersCard)
-		));
+		function paintPrinter() {
+			printerSec.textContent = '';
+			var p = worklists && worklists.produktion;
+			var mine = tasksOf(PRINTER_KINDS);
+			printerSec.appendChild(secHead('Drucker', p ? p.total : 0, '#/seite/druckfarm', 'Zur Druckfarm'));
+			if (mine.length) {
+				var first = mine[0];
+				printerSec.appendChild(h('div', { class: 'next' },
+					h('small', null, 'Dein Nächstes'),
+					h('b', null, first.title),
+					h('span', null, first.sub),
+					h('a', { class: 'next-go', href: first.href }, first.cta)));
+				if (mine.length > 1) { printerSec.appendChild(h('div', { class: 'tasks' }, mine.slice(1).map(taskRow))); }
+			}
+			if (p && p.rows.length) {
+				printerSec.appendChild(printerTable(p));
+			} else if (!mine.length) {
+				printerSec.appendChild(h('p', { class: 'muted sec-empty' }, 'Nichts offen.'));
+			}
+		}
 
-		// Kalender-Karte nur mit Recht; sie lädt selbst und entfernt sich bei einem Fehler.
-		if (calCard && UI.widgets && UI.widgets.kalender) { UI.widgets.kalender(calCard, UI); }
+		function paintMontage() {
+			montageSec.textContent = '';
+			var m = tasksOf(['montage']);
+			montageSec.hidden = !taskData;
+			montageSec.appendChild(secHead('Montage', m.length, '#/seite/workflow', 'Zum Workflow'));
+			if (!m.length) {
+				montageSec.appendChild(h('p', { class: 'muted sec-empty' }, 'Nichts offen.'));
+				return;
+			}
+			montageSec.appendChild(h('div', { class: 'tasks' }, m.slice(0, 3).map(taskRow)));
+			if (m.length > 3) {
+				montageSec.appendChild(h('a', { class: 'muted sec-more', href: '#/seite/workflow' }, '+ ' + (m.length - 3) + ' weitere'));
+			}
+		}
+
+		function paintHints() {
+			hintsSec.textContent = '';
+			var rest = tasksOf(PRINTER_KINDS.concat(ORDER_KINDS, ['montage']), true);
+			hintsSec.hidden = !rest.length;
+			if (!rest.length) { return; }
+			hintsSec.appendChild(secHead('Hinweise', rest.length));
+			hintsSec.appendChild(h('div', { class: 'tasks' }, rest.map(taskRow)));
+		}
+
+		function paintAll() { paintOrders(); paintPrinter(); paintMontage(); paintHints(); }
+
+		function paintWorklists(d) { worklists = d; paintAll(); }
 
 		function paintTasks(d) {
-			next.textContent = '';
-			list.textContent = '';
-			var tasks = d.tasks || [];
-
+			taskData = d;
 			if (el.mailBtn) {
 				var badge = el.mailBtn.querySelector('.badge');
 				badge.textContent = String(d.mail || 0);
 				badge.hidden = !d.mail;
 			}
-
-			if (!tasks.length) {
-				next.appendChild(h('div', { class: 'next calm', 'data-tour': 'naechstes' },
-					h('small', null, 'Heute'),
-					h('b', null, 'Alles erledigt'),
-					h('span', null, 'Gerade wartet nichts auf dich.')
-				));
-				return;
-			}
-
-			var first = tasks[0];
-			next.appendChild(h('div', { class: 'next', 'data-tour': 'naechstes' },
-				h('small', null, 'Dein Nächstes'),
-				h('b', null, first.title),
-				h('span', null, first.sub),
-				h('a', { class: 'next-go', href: first.href }, first.cta)
-			));
-
-			tasks.slice(1).forEach(function (t) {
-				list.appendChild(h('a', { class: 'task t-' + t.kind, href: t.href },
-					h('div', { class: 'task-main' }, h('b', null, t.title), h('small', null, t.sub)),
-					h('span', { class: 'task-cta' }, t.cta, ico('chev'))
-				));
-			});
+			paintAll();
 		}
 
-		var skel = ['a', 'b', 'c', 'd'].map(function () { return h('div', { class: 'tile skeleton' }, h('div', { class: 'lab' }, ' '), h('div', { class: 'val' })); });
-		skel.forEach(function (s) { tiles.appendChild(s); });
+		var skel = ['a', 'b', 'c', 'd', 'e'].map(function () { return h('div', { class: 'pill skeleton' }, h('span', { class: 'lab' }, ' '), h('span', { class: 'val' })); });
+		skel.forEach(function (s) { pills.appendChild(s); });
+		paintAll();
 
 		function load() {
 			return Promise.all([
-				api('arbeitslisten').then(paintWorklists).catch(function () { worklists.textContent = ''; }),
-				api('aufgaben').then(paintTasks).catch(function (e) { next.textContent = ''; next.appendChild(h('div', { class: 'notice warn' }, e.message)); }),
+				api('arbeitslisten').then(paintWorklists).catch(function () { worklists = null; paintAll(); }),
+				api('aufgaben').then(paintTasks).catch(function (e) { montageSec.textContent = ''; montageSec.appendChild(h('div', { class: 'notice warn' }, e.message)); }),
 				api('dashboard').then(paint)
 			]);
 		}
 
 		function paint(d) {
 			S.dash = d;
-			tiles.textContent = '';
+			dashData = d;
+			pills.textContent = '';
 			d.tiles.forEach(function (t) {
 				var tag = t.go ? 'a' : 'div';
-				tiles.appendChild(h(tag, { class: 'tile', href: t.go ? '#/seite/' + t.go : null },
-					h('div', { class: 'lab' }, t.label),
-					h('div', { class: 'val' }, t.type === 'money' ? money(t.value, d.currency) : String(t.value)),
-					t.note ? h('div', { class: 'note' }, t.note) : null
+				pills.appendChild(h(tag, { class: 'pill', href: t.go ? '#/seite/' + t.go : null },
+					h('span', { class: 'lab' }, t.label),
+					h('span', { class: 'val' }, t.type === 'money' ? money(t.value, d.currency) : String(t.value)),
+					t.note ? h('span', { class: 'note' }, t.note) : null
 				));
 			});
 			if (!d.tiles.length) {
-				tiles.appendChild(h('div', { class: 'notice' }, d.shop ? 'Für dein Profil gibt es keine Kennzahlen.' : 'WooCommerce ist nicht aktiv – keine Shop-Kennzahlen.'));
+				pills.appendChild(h('div', { class: 'notice' }, d.shop ? 'Für dein Profil gibt es keine Kennzahlen.' : 'WooCommerce ist nicht aktiv – keine Shop-Kennzahlen.'));
 			}
-			ordersCard.textContent = '';
-			ordersCard.appendChild(h('h3', null, 'Letzte Bestellungen'));
-			if (!d.orders.length) {
-				ordersCard.appendChild(h('p', { class: 'muted' }, d.tiles.length || d.shop ? 'Keine Bestellungen oder keine Berechtigung.' : ''));
-				return;
-			}
-			var tb = h('tbody');
-			d.orders.forEach(function (o) {
-				tb.appendChild(h('tr', null,
-					h('td', null, h('b', null, '#' + o.number), h('div', { class: 'muted', style: 'font-size:12px' }, when(o.ts))),
-					h('td', null, o.name, h('div', { class: 'muted', style: 'font-size:12px' }, o.status)),
-					h('td', { class: 'num' }, money(o.total, d.currency))
-				));
-			});
-			ordersCard.appendChild(h('table', { class: 'list' }, tb));
+			paintOrders();
 		}
 
 		function fail(e) {
-			tiles.textContent = '';
-			tiles.appendChild(h('div', { class: 'notice warn' }, e.message));
+			pills.textContent = '';
+			pills.appendChild(h('div', { class: 'notice warn' }, e.message));
 		}
 
 		// Erst die zuletzt bekannten Zahlen zeigen, dann frisch laden und

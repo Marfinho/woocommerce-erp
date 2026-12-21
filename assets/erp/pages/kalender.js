@@ -242,7 +242,7 @@
 
 		function paint(d) {
 			card.textContent = '';
-			card.appendChild(h('h3', null, 'Kalender'));
+			card.appendChild(h('div', { class: 'sec-head' }, h('h3', null, 'Kalender'), h('a', { class: 'btn small', href: '#/seite/kalender' }, 'Zum Kalender')));
 			var lead = [];
 			if (d.wechsel) {
 				var w = new Date(d.wechsel.start * 1000);
@@ -269,10 +269,9 @@
 			if (!lead.length && !d.heute.length && !d.bald.length) {
 				card.appendChild(h('p', { class: 'muted' }, 'Nichts eingetragen. Bis in 14 Tagen steht nichts an.'));
 			}
-			card.appendChild(h('a', { class: 'btn', href: '#/seite/kalender' }, 'Zum Kalender'));
 		}
 
-		card.appendChild(h('h3', null, 'Kalender'));
+		card.appendChild(h('div', { class: 'sec-head' }, h('h3', null, 'Kalender')));
 		card.appendChild(h('p', { class: 'muted' }, 'Wird geladen …'));
 		ui.api('kalender/heute').then(paint).catch(function () { card.remove(); });
 		ui.every(function () { ui.api('kalender/heute').then(paint).catch(function () {}); }, 300000);
