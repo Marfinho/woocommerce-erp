@@ -160,7 +160,7 @@ class ShiftOrder {
 
 		if ( 'night_later' === $hint ) {
 			/* translators: 1: Dauer, 2: Uhrzeit. */
-			return sprintf( __( '%1$s Druck – am besten ab %2$s starten, dann läuft sie über Nacht', 'lindenweg16' ), $dur, sprintf( '%02d:%02d', intdiv( $start_min, 60 ) % 24, $start_min % 60 ) );
+			return sprintf( __( '%1$s Druck – am besten ab %2$s starten, dann läuft sie über Nacht', 'lindenweg16' ), $dur, sprintf( '%02d:%02d', intdiv( ( ( $start_min % 1440 ) + 1440 ) % 1440, 60 ), ( ( $start_min % 1440 ) + 1440 ) % 60 ) );
 		}
 
 		return '' !== $dur ? sprintf( /* translators: %s: Dauer. */ __( '%s Druck', 'lindenweg16' ), $dur ) : '';
