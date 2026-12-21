@@ -140,6 +140,7 @@ function lindenweg16_script_data(): array {
 		if ( $threshold > 0 ) {
 			$data['freeShipping'] = array(
 				'threshold'   => $threshold,
+				'countries'   => function_exists( 'lindenweg16_free_shipping_countries' ) ? lindenweg16_free_shipping_countries() : array(),
 				'decimals'    => wc_get_price_decimals(),
 				'decimalSep'  => wc_get_price_decimal_separator(),
 				'thousandSep' => wc_get_price_thousand_separator(),
