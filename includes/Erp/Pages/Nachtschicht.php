@@ -63,6 +63,9 @@ class Nachtschicht {
 
 			if ( ! $online ) {
 				$reason = __( 'offline – Bridge oder Drucker prüfen', 'lindenweg16' );
+			} elseif ( $printing && \Lindenweg16\Erp\PauseClock::is_paused( $p->status, (string) $p->last_error ) ) {
+				// Das Ende steht nicht fest: Die Restzeit läuft erst nach der Pause weiter.
+				$reason = __( 'pausiert – Ende offen, bitte nachsehen', 'lindenweg16' );
 			} elseif ( $printing ) {
 				$ends = time() + 60 * (int) $p->remaining_minutes;
 				// Endet der Druck vor dem Feierabend, ist der Drucker danach frei – sofern jemand abräumt.

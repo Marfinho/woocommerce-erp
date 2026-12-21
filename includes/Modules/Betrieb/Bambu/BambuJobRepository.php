@@ -241,9 +241,10 @@ class BambuJobRepository {
 	 *
 	 * @param string $started_at   GMT-Datetime.
 	 * @param string $completed_at GMT-Datetime.
+	 * @param int    $paused_s     Pausenzeit in Sekunden (zählt nicht als Druckzeit).
 	 * @return float|null
 	 */
-	public static function actual_minutes( $started_at, $completed_at ) {
+	public static function actual_minutes( $started_at, $completed_at, $paused_s = 0 ) {
 		if ( empty( $started_at ) || empty( $completed_at ) ) {
 			return null;
 		}
@@ -255,7 +256,7 @@ class BambuJobRepository {
 			return null;
 		}
 
-		return round( ( $ende - $start ) / 60, 2 );
+		return round( max( 0, ( $ende - $start ) - max( 0, (int) $paused_s ) ) / 60, 2 );
 	}
 
 	/* -----------------------------------------------------------------
@@ -488,7 +489,7 @@ class BambuJobRepository {
 			// Keine Freigabe: Claim zurücknehmen, als wäre er nie passiert.
 			$wpdb->query(
 				$wpdb->prepare(
-					'UPDATE ' . self::table() . " SET status = 'queued', locked_at = NULL, started_at = NULL, attempts = GREATEST(attempts - 1, 0), updated_at = %s" // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					'UPDATE ' . self::table() . " SET status = 'queued', locked_at = NULL, started_at = NULL, paused_s = 0, pause_at = NULL, attempts = GREATEST(attempts - 1, 0), updated_at = %s" // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					. " WHERE id = %d AND printer_id = %s AND status = 'claimed'",
 					current_time( 'mysql', true ),
 					(int) $id,
@@ -620,6 +621,33 @@ class BambuJobRepository {
 	}
 
 	/**
+	 * Pausenuhr des aktiven Jobs weiterstellen – aus dem Status-Heartbeat.
+	 * Die Zeit, in der der Drucker angehalten ist, zählt nicht als Druckzeit
+	 * (siehe Erp\PauseClock).
+	 *
+	 * @param string $printer_id Drucker.
+	 * @param bool   $paused     Hält der Drucker gerade an?
+	 */
+	public static function track_pause( $printer_id, $paused ) {
+		global $wpdb;
+
+		$job = self::active_for_printer( $printer_id );
+
+		if ( ! $job || 'printing' !== $job->status ) {
+			return;
+		}
+
+		$now  = current_time( 'mysql', true );
+		$next = \Lindenweg16\Erp\PauseClock::step( $job->paused_s, $job->pause_at, $paused, $now );
+
+		if ( (int) $job->paused_s === $next['paused_s'] && ( (string) $job->pause_at === (string) $next['pause_at'] ) ) {
+			return;
+		}
+
+		$wpdb->update( self::table(), array( 'paused_s' => $next['paused_s'], 'pause_at' => $next['pause_at'] ), array( 'id' => (int) $job->id ) );
+	}
+
+	/**
 	 * Druck erfolgreich abgeschlossen: claimed/uploading/printing →
 	 * completed. Idempotent – ein wiederholter Aufruf für einen bereits
 	 * abgeschlossenen Job bleibt erfolgreich, ohne ihn erneut anzustoßen.
@@ -652,15 +680,16 @@ class BambuJobRepository {
 		global $wpdb;
 
 		$completed_at = current_time( 'mysql', true );
-		$ist_minuten  = self::actual_minutes( $job->started_at, $completed_at );
+		$ist_minuten  = self::actual_minutes( $job->started_at, $completed_at, \Lindenweg16\Erp\PauseClock::total( isset( $job->paused_s ) ? $job->paused_s : 0, isset( $job->pause_at ) ? $job->pause_at : null, $completed_at ) );
 
 		$updated = $wpdb->query(
 			$wpdb->prepare(
-				'UPDATE ' . self::table() . " SET status = 'completed', completed_at = %s, updated_at = %s, locked_at = NULL, progress_percent = 100, remaining_minutes = 0, actual_print_minutes = %f, error_message = NULL" // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				'UPDATE ' . self::table() . " SET status = 'completed', completed_at = %s, updated_at = %s, locked_at = NULL, progress_percent = 100, remaining_minutes = 0, actual_print_minutes = %f, paused_s = %d, pause_at = NULL, error_message = NULL" // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				. " WHERE id = %d AND printer_id = %s AND status IN ('claimed','uploading','printing','unklar')",
 				$completed_at,
 				$completed_at,
 				null === $ist_minuten ? 0 : $ist_minuten,
+				\Lindenweg16\Erp\PauseClock::total( isset( $job->paused_s ) ? $job->paused_s : 0, isset( $job->pause_at ) ? $job->pause_at : null, $completed_at ),
 				(int) $id,
 				(string) $printer_id
 			)
@@ -721,7 +750,7 @@ class BambuJobRepository {
 
 		$updated = $wpdb->query(
 			$wpdb->prepare(
-				'UPDATE ' . self::table() . " SET status = 'queued', locked_at = NULL, started_at = NULL, updated_at = %s" // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				'UPDATE ' . self::table() . " SET status = 'queued', locked_at = NULL, started_at = NULL, paused_s = 0, pause_at = NULL, updated_at = %s" // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				. " WHERE id = %d AND printer_id = %s AND status IN ('claimed','uploading')",
 				current_time( 'mysql', true ),
 				(int) $id,
@@ -829,7 +858,7 @@ class BambuJobRepository {
 			if ( 'queued' === $target ) {
 				\Lindenweg16\Modules\Betrieb\Doorbell::ring( 'bambu', (string) $job->printer_id );
 				$sql = $wpdb->prepare(
-					'UPDATE ' . self::table() . " SET status = 'queued', locked_at = NULL, started_at = NULL, updated_at = %s WHERE id = %d AND status = %s AND locked_at < %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					'UPDATE ' . self::table() . " SET status = 'queued', locked_at = NULL, started_at = NULL, paused_s = 0, pause_at = NULL, updated_at = %s WHERE id = %d AND status = %s AND locked_at < %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					current_time( 'mysql', true ),
 					(int) $job->id,
 					(string) $job->status,

@@ -210,8 +210,11 @@ class Installer {
 	 *
 	 * DB_VERSION 83: neue Tabelle beleg_lernen - je Händler gelernte Stichwörter für Betrag, Datum,
 	 * Rechnungsnummer und das Konto (siehe Modules\Accounting\BelegLernen).
+	 *
+	 * DB_VERSION 85: Pausenzeit des Drucks (Erp\PauseClock): runs um print_paused_s/print_pause_at,
+	 * bambu_jobs um paused_s/pause_at, bambu_printers um pause_s/pause_since.
 	 */
-	const DB_VERSION = '84';
+	const DB_VERSION = '85';
 
 	/**
 	 * Aktivierungsroutine.

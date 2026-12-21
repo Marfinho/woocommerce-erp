@@ -64,6 +64,8 @@ class Schema {
 			setup_paused_s INT UNSIGNED NOT NULL DEFAULT 0,
 			setup_pause_at DATETIME NULL,
 			print_src VARCHAR(8) NULL,
+			print_paused_s INT UNSIGNED NOT NULL DEFAULT 0,
+			print_pause_at DATETIME NULL,
 			print_failed TINYINT(1) NOT NULL DEFAULT 0,
 			reported_at DATETIME NULL,
 			worker_id BIGINT UNSIGNED NULL,

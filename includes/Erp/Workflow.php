@@ -904,6 +904,8 @@ class Workflow {
 			'setup_paused' => (int) $run['setup_paused_s'],
 			'setup_pause_at' => $time( $run['setup_pause_at'] ),
 			'print_src'   => (string) $run['print_src'],
+			'print_paused' => (int) $run['print_paused_s'],
+			'print_pause_at' => $time( $run['print_pause_at'] ),
 			'print_failed' => ! empty( $run['print_failed'] ),
 			'print'       => $time( $run['print_at'] ),
 			'print_end'   => $time( $run['print_end_at'] ),
@@ -1204,6 +1206,10 @@ class Workflow {
 
 			$job = self::queue_job_for_run( $run );
 
+			if ( RunFlow::DRUCKT === $run['status'] ) {
+				$run = self::track_pause( $run );
+			}
+
 			if ( $job ) {
 				self::sync_with_job( $run, $job );
 				continue;
@@ -1252,6 +1258,31 @@ class Workflow {
 				self::act( $run['id'], 'druckende', array( 'failed' => 'failed' === $status ), 0 );
 			}
 		}
+	}
+
+	/**
+	 * Pausenuhr einer druckenden Platte weiterstellen: Hält der Drucker an (Pause oder
+	 * Fehler), zählt die Zeit nicht als Druckzeit. Nur wenn sich etwas ändert, wird geschrieben.
+	 *
+	 * @param array $run Platte.
+	 * @return array Platte mit aktueller Pausenuhr.
+	 */
+	protected static function track_pause( array $run ) {
+		$printer = BambuPrinterRepository::find_by_printer_id( (string) $run['bambu_printer'] );
+
+		if ( ! $printer || ! BambuPrinterRepository::is_online( $printer ) ) {
+			return $run;
+		}
+
+		$next = PauseClock::step( $run['print_paused_s'], $run['print_pause_at'], PauseClock::is_paused( (string) $printer->status, (string) $printer->last_error ), current_time( 'mysql', true ) );
+
+		if ( (int) $run['print_paused_s'] !== $next['paused_s'] || (string) $run['print_pause_at'] !== (string) $next['pause_at'] ) {
+			$run['print_paused_s'] = $next['paused_s'];
+			$run['print_pause_at'] = $next['pause_at'];
+			RunRepository::update( $run['id'], array( 'print_paused_s' => $next['paused_s'], 'print_pause_at' => $next['pause_at'] ) );
+		}
+
+		return $run;
 	}
 
 	/**
@@ -1438,7 +1469,17 @@ class Workflow {
 					$end = $now;
 				}
 
-				RunRepository::update( $run['id'], array( 'status' => RunFlow::ZU_MELDEN, 'print_end_at' => $end, 'print_failed' => $failed ? 1 : 0 ) );
+				// Eine offene Pause endet mit dem Druck: Sie zählt bis dahin zur Pausenzeit, nicht zur Druckzeit.
+				RunRepository::update(
+					$run['id'],
+					array(
+						'status'         => RunFlow::ZU_MELDEN,
+						'print_end_at'   => $end,
+						'print_failed'   => $failed ? 1 : 0,
+						'print_paused_s' => PauseClock::total( $run['print_paused_s'], $run['print_pause_at'], $end ),
+						'print_pause_at' => null,
+					)
+				);
 				break;
 
 			case 'abbrechen':
@@ -1488,7 +1529,7 @@ class Workflow {
 
 		$now       = current_time( 'mysql', true );
 		$print_end = $run['print_end_at'] ? $run['print_end_at'] : $now;
-		$print_h   = $run['print_at'] ? RunFlow::hours_between( $run['print_at'], $print_end ) : 0.0;
+		$print_h   = $run['print_at'] ? max( 0.0, round( RunFlow::hours_between( $run['print_at'], $print_end ) - PauseClock::total( $run['print_paused_s'], $run['print_pause_at'], $print_end ) / 3600, 3 ) ) : 0.0;
 		$setup_h   = 0.0;
 
 		// Als Arbeitszeit zählt nur, was von Hand gesetzt oder gestoppt wurde (abzüglich Pausen).
