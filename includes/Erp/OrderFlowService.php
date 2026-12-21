@@ -443,12 +443,18 @@ class OrderFlowService {
 
 			$schritt = (string) $stage['next'];
 			$klaeren = '';
+			$prozent = null;
+			$rest    = '';
+			$fertig  = '';
 
 			// Druckstatus sichtbar: Restzeit beim Druck, „klären“ bei unklarem Ausgang.
 			if ( 'druckt' === $stage['state'] && $printer ) {
 				$live = \Lindenweg16\Modules\Betrieb\Bambu\BambuPrinterRepository::find_by_printer_id( $printer );
 
 				if ( $live && \Lindenweg16\Modules\Betrieb\Bambu\BambuPrinterRepository::is_online( $live ) && null !== $live->remaining_minutes ) {
+					$prozent = max( 0, min( 100, (int) $live->progress_percent ) );
+					$rest    = RunFlow::duration( (int) $live->remaining_minutes );
+					$fertig  = wp_date( 'H:i', time() + 60 * (int) $live->remaining_minutes );
 					$schritt .= ' · ' . sprintf(
 						/* translators: 1: Restzeit, 2: Fortschritt in Prozent. */
 						__( 'noch %1$s (%2$d %%)', 'lindenweg16' ),
@@ -470,6 +476,11 @@ class OrderFlowService {
 				'auto'      => isset( $run['origin'] ) && 'auto' === $run['origin'],
 				'label'     => $labels[ $stage['state'] ] ?? (string) $run['status'],
 				'schritt'   => $schritt,
+				'state'     => (string) $stage['state'],
+				'schritt_kurz' => (string) $stage['next'],
+				'fortschritt' => $prozent,
+				'rest'      => $rest,
+				'fertig_um' => $fertig,
 				'wer'       => $printer ? $printer : __( 'Werkstatt', 'lindenweg16' ),
 				'blockade'  => $stage['blocked'] ? ( '' !== $error ? $error : $schritt ) : '',
 				'termin'    => $created ? wp_date( 'd.m.', $created ) : '',
@@ -490,6 +501,7 @@ class OrderFlowService {
 				'inhalt'     => '',
 				'prioritaet' => '',
 				'zustand'    => __( 'blockiert', 'lindenweg16' ),
+				'state'      => 'blockiert',
 				'auto'       => true,
 				'label'      => __( 'blockiert', 'lindenweg16' ),
 				'schritt'    => __( 'Druckstammdaten in der Produktakte ergänzen', 'lindenweg16' ),

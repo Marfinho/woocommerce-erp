@@ -260,6 +260,36 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .worklists { grid-template-columns: 1fr; }
 .worklists .card { min-width: 0; }
 .worklists .tbl-scroll { overflow-x: auto; }
+.wl-count { font: 600 12px/1 var(--font-body); background: var(--surface-muted); color: var(--text-muted); border-radius: 999px; padding: 3px 9px; vertical-align: 2px; }
+.card.wl-empty { display: flex; align-items: baseline; gap: 8px; padding-block: 12px; }
+.card.wl-empty h3 { margin: 0; }
+
+/* Produktion im Dashboard „Heute“ */
+.pw-tbl { width: 100%; border-collapse: separate; border-spacing: 0; }
+.pw-tbl th { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); text-align: left; font-weight: 600; padding: 0 14px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.pw-tbl td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.pw-tbl td + td, .pw-tbl th + th { border-left: 1px solid var(--line); }
+.pw-tbl tr:last-child td { border-bottom: 0; }
+.pw-tbl .num { text-align: right; white-space: nowrap; }
+.pw-tbl tr.pw-run td { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+.pw-tbl tr.pw-run td:first-child { box-shadow: inset 4px 0 0 var(--accent); }
+.pw-tbl tr.pw-bad td:first-child { box-shadow: inset 4px 0 0 var(--error); }
+.pw-plate { font-weight: 600; }
+.pw-sub { display: block; color: var(--text-muted); font-size: 13px; margin-top: 2px; }
+.pw-tag { font-size: 11px; color: var(--text-muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; margin-left: 6px; }
+.pw-state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 10px; white-space: nowrap; background: var(--surface-muted); color: var(--text-muted); }
+.pw-state i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.pw-state.pw-run { background: color-mix(in srgb, var(--accent) 20%, var(--surface)); color: var(--accent); }
+.pw-state.pw-run i { animation: pw-pulse 1.6s ease-in-out infinite; }
+.pw-state.pw-ready { background: color-mix(in srgb, var(--success) 18%, var(--surface)); color: var(--success); }
+.pw-state.pw-bad { background: color-mix(in srgb, var(--error) 16%, var(--surface)); color: var(--error); }
+.pw-prog { display: flex; align-items: center; gap: 10px; min-width: 160px; }
+.pw-bar { flex: 1; height: 8px; background: var(--surface-muted); border-radius: 999px; overflow: hidden; }
+.pw-bar i { display: block; height: 100%; min-width: 6px; background: var(--accent); border-radius: 999px; }
+.pw-block { color: var(--error); font-size: 13px; }
+.pw-tbl .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+@keyframes pw-pulse { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .pw-state.pw-run i { animation: none; } }
 
 .tile { display: block; text-decoration: none; padding: 14px 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
 a.tile:hover { border-color: var(--accent); }
@@ -303,6 +333,7 @@ button.chip:hover { border-color: var(--accent); }
 }
 .btn.primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 .btn:disabled { opacity: .5; cursor: default; }
+.pw-tbl .btn.small { padding: 5px 11px; font-size: 13px; min-height: 0; text-decoration: none; }
 
 table.list { width: 100%; border-collapse: collapse; font-size: 14px; }
 table.list th { text-align: left; font-size: 12px; color: var(--text-muted); font-weight: 600; padding: 4px 8px 8px; }
