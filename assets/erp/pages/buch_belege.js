@@ -360,6 +360,44 @@
 					h('span', { class: 'muted' }, 'Seite ' + d.seite + ' von ' + d.seiten),
 					h('button', { class: 'btn', type: 'button', disabled: d.seite >= d.seiten, onclick: function () { q.seite = d.seite + 1; load(); } }, 'Weiter')));
 			}
+
+			if (write) { box.appendChild(lernenBox()); }
+		}
+
+		/* Gelernte Händlerprofile der Belegerkennung: ansehen und löschen. */
+		function lernenBox() {
+			var inner = h('div');
+			var det = h('details', { class: 'bb-more' }, h('summary', null, 'Gelernte Händler (Belegerkennung)'), inner);
+			var loaded = false;
+			function fill() {
+				inner.textContent = '';
+				inner.appendChild(h('p', { class: 'muted' }, 'Wird geladen …'));
+				rq('buch/belege/lernen').then(function (r) {
+					inner.textContent = '';
+					var list = r.profile || [];
+					inner.appendChild(h('p', { class: 'muted', style: 'font-size:13px' }, 'Das ERP merkt sich pro Händler, welche Stichwörter bei Betrag, Datum und Rechnungsnummer stehen, und das Konto. Ab dem zweiten Beleg gilt das vor den allgemeinen Regeln. Ein Profil löschen heißt: beim nächsten Beleg lernt das ERP neu.'));
+					if (!list.length) { inner.appendChild(h('p', null, 'Noch nichts gelernt. Das passiert beim Speichern eines Belegs aus Foto oder PDF.')); return; }
+					list.forEach(function (p) {
+						var sw = p.stichwoerter || {};
+						var teile = [];
+						if (sw.betrag) { teile.push('Betrag: „' + sw.betrag + '“'); }
+						if (sw.datum) { teile.push('Datum: „' + sw.datum + '“'); }
+						if (sw.externe_nr) { teile.push('Nummer: „' + sw.externe_nr + '“'); }
+						if (p.konto) { teile.push('Konto ' + p.konto); }
+						var del = h('button', { class: 'btn', type: 'button', onclick: function () {
+							if (!window.confirm('Gelerntes Profil „' + p.haendler + '“ löschen?')) { return; }
+							del.disabled = true;
+							rq('buch/belege/lernen/' + p.id + '/loeschen', 'POST', {}).then(function (x) { UI.toast(x.message); fill(); })
+								.catch(function (e) { del.disabled = false; UI.toast(e.message, true); });
+						} }, 'Löschen');
+						inner.appendChild(h('div', { class: 'card', style: 'margin:8px 0' },
+							h('b', null, p.haendler), h('span', { class: 'muted' }, ' · aus ' + p.anzahl + (p.anzahl === 1 ? ' Beleg' : ' Belegen')),
+							h('div', { class: 'muted', style: 'font-size:13px' }, teile.join(' · ') || 'keine Stichwörter'), del));
+					});
+				}).catch(function (e) { inner.textContent = ''; inner.appendChild(notice(e.message, true)); });
+			}
+			det.addEventListener('toggle', function () { if (det.open && !loaded) { loaded = true; fill(); } });
+			return det;
 		}
 
 		function rowCard(b, pick) {

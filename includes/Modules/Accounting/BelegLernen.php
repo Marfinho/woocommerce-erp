@@ -502,4 +502,47 @@ class BelegLernen {
 
 		return false !== $wpdb->insert( $t, $daten );
 	}
+
+	/**
+	 * Gelernte Profile für die Anzeige im ERP.
+	 *
+	 * @return array[] {id, haendler, konto, anzahl, kennung[], stichwoerter{betrag,datum,externe_nr}}
+	 */
+	public static function anzeige() {
+		$out = array();
+		foreach ( self::alle() as $p ) {
+			$sw = array();
+			foreach ( self::FELDER as $feld ) {
+				$sw[ $feld ] = isset( $p['felder'][ $feld ]['label'] ) ? (string) $p['felder'][ $feld ]['label'] : '';
+			}
+			$out[] = array(
+				'id'          => $p['id'],
+				'haendler'    => $p['haendler'],
+				'konto'       => $p['konto'],
+				'anzahl'      => $p['anzahl'],
+				'kennung'     => $p['kennung'],
+				'stichwoerter' => $sw,
+			);
+		}
+		usort( $out, static function ( $a, $b ) {
+			return strcasecmp( $a['haendler'], $b['haendler'] );
+		} );
+
+		return $out;
+	}
+
+	/**
+	 * Ein gelerntes Profil löschen. Der Händler wird beim nächsten Beleg neu gelernt.
+	 *
+	 * @param int $id Profil.
+	 * @return bool
+	 */
+	public static function loeschen( $id ) {
+		if ( ! self::db_da() ) {
+			return false;
+		}
+		global $wpdb;
+
+		return (bool) $wpdb->delete( self::table(), array( 'id' => (int) $id ) );
+	}
 }

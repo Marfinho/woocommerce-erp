@@ -93,6 +93,8 @@ class BuchBelege {
 		self::route( $ns, $base, 'POST', 'anlegen', $perm );
 		self::route( $ns, $base . '/optionen', 'GET', 'optionen', $perm );
 		self::route( $ns, $base . '/doppelt', 'GET', 'doppelt', $perm );
+		self::route( $ns, $base . '/lernen', 'GET', 'lernen_liste', $perm );
+		self::route( $ns, $base . '/lernen/(?P<id>\d+)/loeschen', 'POST', 'lernen_loeschen', $perm );
 		self::route( $ns, $base . '/ocr', 'POST', 'ocr', $perm );
 		self::route( $ns, $base . '/ocr-text', 'POST', 'ocr_text', $perm );
 		self::route( $ns, $base . '/erechnung', 'POST', 'erechnung_hochladen', $perm );
@@ -1930,6 +1932,29 @@ class BuchBelege {
 				),
 			)
 		);
+	}
+
+	/**
+	 * Gelernte Händlerprofile der Belegerkennung.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public static function lernen_liste() {
+		return new WP_REST_Response( array( 'ok' => true, 'profile' => BelegLernen::anzeige() ) );
+	}
+
+	/**
+	 * Ein gelerntes Händlerprofil löschen.
+	 *
+	 * @param WP_REST_Request $request Anfrage mit id.
+	 * @return WP_REST_Response
+	 */
+	public static function lernen_loeschen( WP_REST_Request $request ) {
+		if ( ! BelegLernen::loeschen( (int) $request['id'] ) ) {
+			return self::fail( __( 'Dieses gelernte Profil gibt es nicht (mehr).', 'lindenweg16' ), 404 );
+		}
+
+		return new WP_REST_Response( array( 'ok' => true, 'message' => __( 'Gelerntes Profil gelöscht. Beim nächsten Beleg dieses Händlers lernt das ERP neu.', 'lindenweg16' ) ) );
 	}
 
 	/**
