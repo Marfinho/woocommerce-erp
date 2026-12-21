@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>lw16-ocr-worker</Name>
+  <Repository>ghcr.io/marfinho/lw16-ocr-worker:latest</Repository>
+  <Registry>https://github.com/Marfinho/woocommerce-erp/pkgs/container/lw16-ocr-worker</Registry>
+  <Network>bridge</Network>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/Marfinho/woocommerce-erp/issues</Support>
+  <Project>https://github.com/Marfinho/woocommerce-erp</Project>
+  <Overview>OCR-Worker für Belege (Lindenweg16 ERP). Liest Fotos und gescannte PDFs mit PaddleOCR (Deutsch) und schickt nur den Text an das ERP. Der Worker ruft das ERP selbst ab: kein offener Port, keine Cloud. Das Token erzeugst du im ERP unter Buchhaltung, Belege, OCR-Worker.</Overview>
+  <Category>Tools:</Category>
+  <WebUI/>
+  <TemplateURL>https://raw.githubusercontent.com/Marfinho/woocommerce-erp/main/unraid/lw16-ocr-worker.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/Marfinho/woocommerce-erp/main/assets/icon-256x256.png</Icon>
+  <ExtraParams>--cpus=2 --memory=3g --shm-size=512m</ExtraParams>
+  <PostArgs/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires/>
+  <Config Name="Shop-Adresse (WORDPRESS_URL)" Target="WORDPRESS_URL" Default="https://lindenweg16.de" Mode="" Description="Adresse des Shops, ohne Schrägstrich am Ende." Type="Variable" Display="always" Required="true" Mask="false">https://lindenweg16.de</Config>
+  <Config Name="Token (API_TOKEN)" Target="API_TOKEN" Default="" Mode="" Description="Token aus dem ERP: Buchhaltung, Belege, OCR-Worker, Token erzeugen." Type="Variable" Display="always" Required="true" Mask="true"/>
+</Container>
