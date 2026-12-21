@@ -103,6 +103,7 @@ class Navigation {
 			'affiliates'       => array( 'verkauf', __( 'Marketing', 'lindenweg16' ) ),
 			'angebote'         => array( 'verkauf', __( 'Angebote', 'lindenweg16' ) ),
 			'reklamationen'    => array( 'verkauf', __( 'Kunden', 'lindenweg16' ) ),
+			'kontaktanfragen'  => array( 'verkauf', __( 'Kunden', 'lindenweg16' ) ),
 			'nachkauf'         => array( 'verkauf', __( 'Kunden', 'lindenweg16' ) ),
 
 			'lager'            => array( 'lager', __( 'Bestand', 'lindenweg16' ) ),
@@ -249,6 +250,7 @@ class Navigation {
 			self::item( 'newsletter-empfaenger', 'verkauf', __( 'Empfänger', 'lindenweg16' ), 'verkauf.newsletter.empfaenger', '', 'native' ),
 			self::item( 'newsletter-auswertung', 'verkauf', __( 'Auswertung', 'lindenweg16' ), 'verkauf.newsletter.auswertung', '', 'native' ),
 			self::item( 'newsletter-einstellungen', 'verkauf', __( 'Einstellungen', 'lindenweg16' ), 'verkauf.newsletter.einstellungen', '', 'native' ),
+			self::item( 'kontaktanfragen', 'verkauf', __( 'Kontaktanfragen', 'lindenweg16' ), 'verkauf.kontaktanfragen', '', 'native' ),
 			self::item( 'mailversand', 'verkauf', __( 'Shop-Mails', 'lindenweg16' ), 'verkauf.mailversand', '', 'native' ),
 			self::item( 'affiliates', 'verkauf', __( 'Affiliates', 'lindenweg16' ), 'verkauf.affiliates', '', 'native' ),
 			self::item( 'angebote', 'verkauf', __( 'Angebote', 'lindenweg16' ), 'verkauf.angebote', '', 'native' ),

@@ -33,6 +33,7 @@ use Lindenweg16\Modules\ArView\ArViewModule;
 use Lindenweg16\Modules\Mailbox\MailboxModule;
 use Lindenweg16\Modules\Gutschein\GutscheinModule;
 use Lindenweg16\Modules\Kurzlinks\KurzlinksModule;
+use Lindenweg16\Modules\Kontakt\KontaktModule;
 use Lindenweg16\Modules\Newsletter\NewsletterModule;
 use Lindenweg16\Modules\Affiliate\AffiliateModule;
 use Lindenweg16\Modules\Lager\LagerModule;
@@ -143,6 +144,7 @@ class Plugin {
 			'gutschein'    => GutscheinModule::class,
 			'kurzlinks'    => KurzlinksModule::class,
 			'newsletter'   => NewsletterModule::class,
+			'kontakt'      => KontaktModule::class,
 			'affiliate'    => AffiliateModule::class,
 			// Lager-Hub: lädt REST-Teile nur unter /lw16/v1/lager/, schaltbar im ERP.
 			'lager'        => LagerModule::class,

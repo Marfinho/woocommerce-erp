@@ -1092,6 +1092,14 @@ sb('adm-shopmails', 'Wie der Shop seine Mails sendet',
    ext('Gesendet über IONOS-SMTP', 'Bestellmails, Passwort-Reset, Rechnungen, Kontaktformular'),
    ok('Liste der letzten 50 Mails', 'mit Fehlertext, wenn etwas schiefgeht'))
 
+sb('adm-kontakt', 'Vom Kontaktformular ins ERP',
+   ext('Besucher schreibt', 'Name, E-Mail, Nachricht, Einwilligung'),
+   erp('Prüft den Spam-Schutz', 'Köderfeld, Mindestzeit, Links, Begrenzung je Adresse'),
+   erp('Speichert die Anfrage', 'Verkauf → Kontaktanfragen'),
+   erp('Sendet dir eine Mail', 'Antworten geht direkt an den Besucher'),
+   du('Antworten', 'per Mail oder über den Link in der Liste'),
+   ok('Als erledigt markieren', 'oder löschen, wenn nicht mehr nötig'))
+
 sb('adm-claude', 'Wie Claude Shop und ERP liest',
    du('Schlüssel anlegen', 'ERP → Profilmenü → Claude-Zugang'),
    du('Adresse mit Schlüssel', 'in claude.ai als Connector eintragen'),
