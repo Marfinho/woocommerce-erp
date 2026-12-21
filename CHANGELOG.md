@@ -7,6 +7,16 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.169.1] – 2026-12-21
+
+### Behoben
+
+- Tagesplan: Das Wochenbudget der Druckstunden (netto je Drucker aus den Kalkulationsannahmen) gilt jetzt auch im Tagesplan. Vorher plante er bis zu 19 h je Tag und Drucker, bei 65 h netto also rund doppelt so viel.
+- Tagesplan: Nachts wird höchstens eine Platte je Drucker gewechselt. Die Handarbeit wird auf 7 statt 5 Tage je Woche verteilt, passend zu den 7 geplanten Tagen.
+- Tagesplan: Ohne Drucker entsteht kein Plan mehr (vorher wurde mit einem Drucker gerechnet).
+- Kapazität: Bei 0 Druckern und vorhandenem Bedarf steht die Auslastung auf „rot“ statt „grün“.
+- Soll gegen Ist: Teile ohne Verkaufspreis (Module, Zwischenprodukte) zeigen keine Marge mehr. Vorher stand bei allen „Verlust“.
+
 ## [0.169.0] – 2026-12-21
 
 ### Neu
