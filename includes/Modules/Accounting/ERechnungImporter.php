@@ -175,24 +175,79 @@ class ERechnungImporter {
 			return '';
 		}
 
-		// Typische XML-Startpunkte in ZUGFeRD-/Factur-X-PDFs suchen.
-		$markers = array(
-			'<?xml',
-		);
+		return self::xml_aus_pdf_inhalt( $content );
+	}
 
-		foreach ( $markers as $marker ) {
-			$pos = 0;
-			while ( false !== ( $start = strpos( $content, $marker, $pos ) ) ) {
-				// Prüfen ob es eine CII- oder UBL-Rechnung ist.
-				$preview = substr( $content, $start, 2000 );
-				if ( self::looks_like_invoice_xml( $preview ) ) {
-					return self::extract_xml_block( $content, $start );
+	/**
+	 * XML aus dem Inhalt eines PDF holen, auch aus komprimierten Strömen (FlateDecode).
+	 *
+	 * Erst wird der Rohinhalt durchsucht, dann jeder Strom entpackt. ZUGFeRD-Programme
+	 * speichern die XML meist komprimiert, dann steht „<?xml" nicht im Klartext.
+	 *
+	 * @param string $content PDF-Inhalt.
+	 * @return string XML-Inhalt oder leerer String.
+	 */
+	public static function xml_aus_pdf_inhalt( $content ) {
+		$content = (string) $content;
+
+		$pos = 0;
+		while ( false !== ( $start = strpos( $content, '<?xml', $pos ) ) ) {
+			if ( self::looks_like_invoice_xml( substr( $content, $start, 2000 ) ) ) {
+				$xml = self::extract_xml_block( $content, $start );
+				if ( '' !== $xml ) {
+					return $xml;
 				}
-				$pos = $start + 1;
 			}
+			$pos = $start + 1;
+		}
+
+		$offset = 0;
+		while ( false !== ( $s = strpos( $content, 'stream', $offset ) ) ) {
+			$data = $s + 6;
+			if ( "\r" === substr( $content, $data, 1 ) ) {
+				++$data;
+			}
+			if ( "\n" === substr( $content, $data, 1 ) ) {
+				++$data;
+			}
+			$end = strpos( $content, 'endstream', $data );
+			if ( false === $end ) {
+				break;
+			}
+			$raw    = substr( $content, $data, $end - $data );
+			$offset = $end + 9;
+			if ( '' === trim( $raw ) || 0 === strpos( $raw, '<?xml' ) ) {
+				continue;
+			}
+			$plain = @gzuncompress( $raw ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			if ( false === $plain ) {
+				$plain = @gzinflate( $raw ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			}
+			if ( false === $plain ) {
+				continue;
+			}
+			$xs = strpos( $plain, '<' );
+			if ( false === $xs || ! self::looks_like_invoice_xml( substr( $plain, $xs, 2000 ) ) ) {
+				continue;
+			}
+			$xml = self::extract_xml_block( $plain, $xs );
+			if ( '' === $xml ) {
+				$xml = trim( $plain );
+			}
+			return $xml;
 		}
 
 		return '';
+	}
+
+	/**
+	 * Felder aus einer Rechnungs-XML (CII oder UBL) lesen.
+	 *
+	 * @param string $xml XML-Inhalt.
+	 * @return array absender_name, rechnungsnummer_ext, betrag, datum, absender_steuer_id.
+	 */
+	public static function felder_aus_xml( $xml ) {
+		return self::parse_xml( $xml );
 	}
 
 	/**
@@ -275,7 +330,9 @@ class ERechnungImporter {
 		$doc  = @simplexml_load_string( $xml ); // phpcs:ignore
 		libxml_use_internal_errors( $prev );
 
-		if ( ! $doc ) {
+		// Nicht `! $doc`: Ein SimpleXMLElement ohne Kinder im Standard-Namensraum gilt als „leer“ (false),
+		// obwohl es gültig ist – bei CII-Rechnungen mit rsm:-Präfix traf das jede Datei.
+		if ( false === $doc ) {
 			return $result;
 		}
 

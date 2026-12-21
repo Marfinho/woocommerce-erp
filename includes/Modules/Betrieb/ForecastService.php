@@ -1084,7 +1084,8 @@ class ForecastService {
 			$cap['printers'],
 			array(
 				'plate_min'  => $cap['plate_min'],
-				'operator_h' => $cap['operator_h'] / 5,
+				'operator_h' => $cap['operator_h'] / 7,
+				'week_h'     => $cap['machine_h'],
 				'long_h'     => (float) \Lindenweg16\Erp\Workflow::settings()['long_h'],
 			)
 		);

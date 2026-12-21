@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.165.0">
+<meta name="anleitung-stand" content="0.174.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.165.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.174.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.165.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.174.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -696,14 +696,17 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Das ist dein Startpunkt. Die Seite beantwortet drei Fragen: Was ist als Nächstes dran? Was braucht Aufmerksamkeit? Wie läuft der Tag?</p>
 
 <figure>
-	<img src="bilder/heute.png" alt="Die Seite Heute: links eine dunkle Karte mit der nächsten Aufgabe und darunter Hinweiskarten, rechts Kennzahlenkacheln und die letzten Bestellungen">
-	<figcaption>Links das, was zu tun ist. Rechts die Zahlen des Tages und die letzten Bestellungen.</figcaption>
+	<img src="bilder/heute.png" alt="Die Seite Heute: oben Kennzahlen als kleine Pillen, darunter untereinander die Karten Aufträge, Drucker, Montage, Kalender und Hinweise">
+	<figcaption>Oben die Zahlen des Tages, darunter die Bereiche in fester Reihenfolge.</figcaption>
 </figure>
 
 <ul>
-	<li><strong>Die dunkle Karte „Dein Nächstes“</strong> ist die wichtigste Aufgabe, die dir das ERP vorschlägt – zum Beispiel <em>Platte 2 rüsten</em>, <em>Platte 3 melden</em> oder <em>4 Bestellungen kommissionieren</em>. Der große Knopf darunter führt direkt dorthin.</li>
-	<li><strong>Die Hinweiskarten</strong> darunter haben links einen farbigen Streifen und je einen Knopf. Sie erscheinen nur, wenn etwas offen ist. Steht dort nichts, ist nichts zu tun.</li>
-	<li><strong>Die Kacheln</strong> rechts zeigen Bestellungen in Bearbeitung, Bestellungen, die auf Zahlung warten, Umsatz heute und im Monat und ob Artikel nicht lieferbar sind. Darunter stehen die letzten Bestellungen.</li>
+	<li><strong>Die Pillen ganz oben</strong> zeigen Bestellungen in Bearbeitung, Bestellungen, die auf Zahlung warten, Umsatz heute und im Monat und ob Artikel nicht lieferbar sind.</li>
+	<li><strong>Aufträge</strong> zeigt offene Aufträge, offene Aufgaben zu Bestellungen und darunter die letzten Bestellungen.</li>
+	<li><strong>Drucker</strong> zeigt die Platten mit Zustand und Fortschritt. Die dunkle Karte „Dein Nächstes“ steht hier, zum Beispiel <em>Platte 2 rüsten</em> oder <em>Platte 3 melden</em>. Der große Knopf führt direkt dorthin.</li>
+	<li><strong>Montage</strong> zeigt die offenen Montageaufträge. Bei mehr als 3 stehen die ersten 3 da, dazu „+ n weitere“.</li>
+	<li><strong>Kalender</strong> zeigt den nächsten Plattenwechsel und die Termine.</li>
+	<li><strong>Hinweise</strong> ganz unten haben links einen farbigen Streifen und je einen Knopf, zum Beispiel Wartung oder fehlende Artikel. Sie erscheinen nur, wenn etwas offen ist.</li>
 </ul>
 
 <div class="tabelle">
@@ -1005,7 +1008,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <div class="kasten info">
 	<span class="titel">Die Seite „Produktion“ daneben</span>
-	<p>Neben <em>Workflow</em> gibt es unter <span class="weg">Produktion → Plan und Board → Produktion</span> die ältere Produktionsplanung mit Druckaufträgen des Produktionsmoduls. Für die tägliche Arbeit brauchst du sie nicht; der Workflow ersetzt sie.</p>
+	<p>Neben <em>Workflow</em> gibt es im Profilmenü unter <span class="weg">Produktion</span> die ältere Produktionsplanung mit Druckaufträgen des Produktionsmoduls. Für die tägliche Arbeit brauchst du sie nicht; der Workflow ersetzt sie.</p>
 </div>
 
 <h2 id="prod-nachproduktion"><span class="nr">A.4</span> Nachproduktion: Mindestbestand, Bedarf und automatische Platten</h2>
@@ -1045,6 +1048,12 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h3>Automatisch planen</h3>
 <p>Ist <em>Automatisch planen</em> eingeschaltet (Einstellungen, Standard an), ordnet das ERP bei Netto &gt; 0 die Teile dynamisch auf der Platte an, gibt sie frei und legt sie zum Slicen in die Warteschlange. Auftrags- und Lagermenge laufen bis auf die Platte mit; Platten für Aufträge („gibt Kunden frei“) kommen in der Warteschlange vor Platten fürs Lager („füllt auf“). Die <strong>Obergrenze offener automatischer Platten</strong> (Standard 4, 0 = unbegrenzt) verhindert, dass sich Platten stauen. Etiketten werden dabei nicht gedruckt.</p>
+
+<h3>Slicen erst, wenn der Drucker bereit ist</h3>
+<p>Das ERP slict <strong>nicht auf Vorrat</strong>. Eine neue Platte entsteht erst, wenn der Drucker gesund ist und entweder die Platte frei gemeldet ist oder der laufende Druck in höchstens 15 Minuten endet. Unmittelbar davor rechnet das ERP den Bedarf neu und ordnet die Platte neu an. So ist sie so voll wie möglich. Platten für Aufträge kommen vor Platten fürs Lager. Je Drucker liegt höchstens eine Platte bereit.</p>
+<p>Meldest du „Platte frei“, stößt das ERP die Planung im Hintergrund an. Das Slicen dauert einige Minuten. Danach startet der Druck von selbst, wenn die Sicherheitsprüfung (Kapitel A.13) grün ist. Gesperrte Drucker bekommen keine neue Platte; den Grund zeigt das ERP an. In den Workflow-Einstellungen lässt sich die Vorlaufzeit ändern. Schaltest du <em>Erst slicen, wenn der Drucker druckbereit ist</em> oder <em>Automatischer Start</em> aus, plant das ERP wie früher auf Vorrat (bis zur Obergrenze offener Platten).</p>
+
+<p>Auf der Startseite steht in der Karte <em>Drucker</em> je Drucker eine Zeile: der nächste Druck („Platte 12 – startet nach ‚Platte frei‘“) oder der Grund, warum nichts startet (zum Beispiel Fehlercode, pausiert, Wartung überfällig, noch nicht frei gemeldet).</p>
 
 <h3>Arbeitsliste „Produktion“</h3>
 <p>Je Platte stehen dort der Inhalt, die Priorität (mit den betroffenen Aufträgen), der Zustand (geplant, slicing, Slice-Fehler, bereit, druckt, unklar …) und der nächste Schritt. Artikel, die nicht planbar sind, erscheinen als Zeile „Nicht planbar“ mit der Blockade, zum Beispiel „Keine Druckdatei hinterlegt“. Beheben, dann plant das ERP beim nächsten Lauf von selbst.</p>
@@ -1567,6 +1576,12 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Das automatische Slicen nimmt das Material des ersten Artikels auf der Platte und sucht dazu das passende Slicing-Profil (Reiter <em>Slicing-Profile</em>, Kapitel D.20). Mehrfarbige oder Mehrmaterial-Platten mit AMS-Zuordnung je Bauteil kann der Worker nicht – dafür bleibt Bambu Studio zuständig: auf der Plattenseite die Projekt-3MF herunterladen, von Hand slicen und am Drucker starten; der Workflow erkennt den Druck am Dateinamen.</p>
 </div>
 
+<h3>Wann der Drucker von selbst startet – und wann nicht</h3>
+
+<p>Meldest du „Platte frei“, holt die Bridge den nächsten geslicten Job und startet ihn ohne weiteren Klick. Vorher prüft das ERP den Drucker. Es startet <strong>nichts</strong>, wenn einer dieser Punkte zutrifft: Der Drucker ist offline, pausiert oder meldet einen Fehlercode (zum Beispiel 50364419). Oder eine Wartung ist überfällig (Düsentausch oder wöchentliche, monatliche, jährliche Wartung). Ein Abbruch am Display sperrt nicht. Der Grund steht in der Warteschlange; die Bridge fragt weiter nach und startet, sobald der Grund weg ist, zum Beispiel nach dem Erfassen der Wartung.</p>
+
+<p>Wartende Jobs, die älter sind als 24 Stunden, starten nicht von selbst. Sie sind meist mit altem Bedarf geslict. Slice die Platte neu. In den Workflow-Einstellungen unter <em>Automatischer Start</em> lässt sich das Limit ändern und der ganze automatische Start ausschalten.</p>
+
 <h3>Drucke ohne Auftrag</h3>
 
 <p>Auf der Druckerseite steht eine Liste der Drucke, die <strong>nicht</strong> aus dem Workflow kamen, sondern aus der Bambu-App, aus Bambu Studio oder von Hand gestartet wurden: Zeit, Datei, Dauer, Ende. So fällt auf, wenn ein Drucker Zeit und Filament für etwas verbraucht, das in keiner Rechnung steht. Erfasst wird ab Version 0.78.</p>
@@ -1784,6 +1799,12 @@ svg.sv{display:block;width:100%;height:auto}
 <h3>Sollbestand</h3>
 
 <p>Der Knopf <strong>Soll</strong> in der Zeile legt fest, wie viel von diesem Artikel in dieser Farbe mindestens im Lager liegen soll. Fällt der Bestand darunter, meldet die Bedarfsplanung Bedarf (Kapitel A.3 und A.6). „Soll entfernen“ ist etwas anderes als Soll 0: Es meldet dann gar nicht mehr. Das Setzen von Sollbeständen ist Sache der Betriebsleitung.</p>
+
+<h3>Zwei-Spalten-Ansicht und Kassenartikel</h3>
+
+<p>Auf einem breiten Bildschirm zeigt die rechte Spalte zum gewählten Artikel mehr: Bild, Status, Preis, Gewicht, Standardplatz, Mindestbestand, Soll, Nachproduktion, Stückliste, in welchen Sets der Artikel steckt, die Notiz und die letzten 5 Bewegungen.</p>
+
+<p>Kassenartikel mit der Nummer „K-…“ stehen nicht in der Lagerliste. Sie fehlen auch in der Inventur, im Lagerwert und in der Buchungsauswahl. Du findest sie nur in der Kasse; Buchhaltung und Kasse bleiben unverändert.</p>
 
 <h3>Lagerbuchung am Handy</h3>
 
@@ -2005,11 +2026,11 @@ svg.sv{display:block;width:100%;height:auto}
 
 
 <figure>
-	<img src="bilder/kapazitaet.png" alt="Die Kapazitätsseite mit Eingabefeldern je Produkt, dem Knopf Rechnen und dem Auslastungsverlauf je Woche mit Druckstunden, Kapazität, Auslastung, Plattenwechseln und Arbeitsstunden">
-	<figcaption>Oben die Vorschau, unten der Verlauf: wie ausgelastet die Drucker in den letzten Wochen waren.</figcaption>
+	<img src="bilder/kapazitaet.png" alt="Die Kapazitätsseite mit dem Auslastungsverlauf je Woche mit Druckstunden, Kapazität, Auslastung, Plattenwechseln und Arbeitsstunden">
+	<figcaption>Der Verlauf: wie ausgelastet die Drucker in den letzten Wochen waren.</figcaption>
 </figure>
 
-<p>Trag unter <strong>Vorschau für eine Woche</strong> ein, wie viele Bestellungen du je Produkt erwartest, und klick auf <strong>Rechnen</strong>. Das ERP löst die Stücklisten auf und sagt dir, wie viele Druckerstunden und wie viele Handstunden das kostet – und ob das in eine Woche passt. Nutz das vor Weihnachten oder vor einem Markt, bevor du zusagst. Die <em>Kapazität</em> kommt aus den Geräten, die in Betrieb sind, und den Nettostunden je Gerät.</p>
+<p>Die Seite zeigt je Woche Druckstunden, Kapazität, Auslastung, Plattenwechsel und Arbeitsstunden. Bei 90 % und mehr steht die Auslastung auf Rot. Die <em>Kapazität</em> kommt aus den Geräten, die in Betrieb sind, und den Nettostunden je Gerät. Was als Nächstes gedruckt wird, planst du im Workflow unter <em>Planung</em>; der frühere Rechner „Vorschau für eine Woche“ ist entfallen.</p>
 
 <h3>Soll gegen Ist</h3>
 <!-- schaubild:prod-kapazitaet|Soll gegen Ist -->
@@ -5378,6 +5399,8 @@ svg.sv{display:block;width:100%;height:auto}
 	<li>Speichern.</li>
 </ol>
 
+<p><strong>E-Rechnungen im PDF:</strong> Enthält das PDF eine E-Rechnung (ZUGFeRD oder XRechnung), liest das ERP Händler, Betrag, Datum und Rechnungsnummer direkt daraus. Diese Werte sind genauer als die Texterkennung. Das Plugin findet die E-Rechnung auch, wenn sie im PDF komprimiert ist. Enthält das PDF keine E-Rechnung, liest das ERP den Text wie bisher. Prüfe die Werte trotzdem, bevor du speicherst.</p>
+
 <h3>Eigenbeleg für Einnahmen ohne Rechnung</h3>
 <p>Manche Einnahmen haben keine Rechnung, zum Beispiel Trinkgeld auf dem Markt. Trinkgeld an dich als Unternehmer ist eine Betriebseinnahme. Dafür legst du einen Eigenbeleg auf einem Erlöskonto an.</p>
 <ol class="schritte">
@@ -5418,6 +5441,12 @@ svg.sv{display:block;width:100%;height:auto}
 <h3>Mehrere Belege auf einmal</h3>
 <p>Im Belegdialog gibt es <strong>Mehrere Belege auf einmal (jede Datei ein Beleg)</strong>. Du wählst mehrere Fotos, PDFs oder E-Rechnungen; jede Datei wird ein eigener Beleg. Sie werden nacheinander ausgelesen und im gewohnten Formular gezeigt („Beleg 2 von 10“). Du <em>speicherst</em>, <em>speicherst und schreibst fest</em>, <em>überspringst</em> oder beendest den Stapel; gespeichert wird nur, was du bestätigst. Am Ende steht eine Zusammenfassung („7 von 10 Belegen gespeichert, 3 übersprungen“). <strong>Datei wählen</strong> bleibt für mehrseitige Belege: mehrere Fotos sind dann Seiten eines Belegs.</p>
 <p>Gelesen wird <strong>im Browser</strong>: Fotos und auch <strong>gescannte PDFs</strong> (die ersten drei Seiten werden zu Bildern und mit derselben Texterkennung gelesen). Die Datei verlässt das Gerät dabei nicht, nur der gelesene Text geht an den Server. Schlägt das Laden der Texterkennung oder des PDF-Lesers fehl (kein Internet, blockiert), steht genau das in der Meldung.</p>
+
+<h3>Das ERP lernt jeden Händler</h3>
+<p>Wenn du einen Beleg aus einem Foto oder PDF speicherst, merkt sich das ERP <strong>pro Händler</strong>, was du eingetragen hast: das Stichwort vor dem Betrag (zum Beispiel „Endsumme inkl. MwSt“), vor dem Datum und vor der Rechnungsnummer, dazu das gewählte Konto. Der Händler wird später an seinem Namen, seiner USt-IdNr. oder seiner Webadresse erkannt.</p>
+<p>Ab dem <strong>zweiten Beleg desselben Händlers</strong> liest das ERP Betrag, Datum, Rechnungsnummer und Konto zuerst mit diesen gelernten Stichwörtern. Erst danach gelten die allgemeinen Regeln. Im Formular steht der Hinweis „Händler … erkannt, gelernt aus … früheren Belegen“. Prüfe die Felder weiter; jede Korrektur beim Speichern verbessert das Gelernte.</p>
+<p>Gespeichert werden nur die Stichwörter, die Kennung des Händlers und das Konto, nicht der Belegtext. Beleg ohne Foto oder PDF (von Hand erfasst) lehrt nichts. Es läuft ohne KI-Dienst auf dem eigenen Server.</p>
+<p>Unter der Belegliste zeigt <strong>Gelernte Händler (Belegerkennung)</strong>, was gelernt wurde. Hat sich ein Händler falsch eingeprägt, löschst du sein Profil mit <em>Löschen</em>; beim nächsten Beleg lernt das ERP neu.</p>
 
 <h3>Dauerbuchungen und „Auf Rechnung warten“</h3>
 <!-- schaubild:adm-buchhaltung|Dauerbuchungen und „Auf Rechnung warten“ -->
@@ -6534,6 +6563,45 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Neue Versionen von <code>bambu_bridge.py</code>, <code>slicing_worker.py</code> und <code>haster_print_client.py</code> müssen auf dem Pi eingespielt werden. Das Plugin-Update über WordPress ändert daran nichts.</p>
 </div>
 
+<h3>OCR-Worker für Belege</h3>
+<!-- schaubild:adm-pi|OCR-Worker für Belege -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Belege genauer lesen lassen">
+<div class="sb-kopf">Schaubild · Belege genauer lesen lassen</div>
+<ol class="fluss c5">
+	<li class="du"><b>Beleg hochladen oder fotografieren</b><span>die schnelle Erkennung füllt sofort vor</span></li>
+	<li class="erp"><b>Auftrag für den OCR-Worker</b><span>nur wenn der Worker erreichbar ist</span></li>
+	<li class="ext"><b>Worker auf dem Unraid-Server</b><span>holt den Auftrag ab, liest, schickt den Text</span></li>
+	<li class="ok"><b>Felder werden verbessert</b><span>nach etwa 10 bis 60 Sekunden, nur ungeänderte Felder</span></li>
+	<li class="warn"><b>Worker aus?</b><span>dann bleibt es bei der schnellen Erkennung</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span> <span class="warn">Pflicht oder Ausnahme</span> <span class="ok">Ergebnis</span></p>
+</figure>
+<!-- /schaubild:adm-pi|OCR-Worker für Belege -->
+
+<p>Der OCR-Worker liest Fotos und gescannte PDFs genauer als die schnelle Erkennung im Shop. Er läuft als Docker-Container auf dem Unraid-Server. Er arbeitet ohne Cloud und ohne offenen Port: Er fragt das ERP selbst alle 5 bis 30 Sekunden nach Aufträgen.</p>
+
+<p>Beim Hochladen füllt die schnelle Erkennung die Felder sofort vor. Ist der Worker erreichbar, liest er die Seite zusätzlich. Danach verbessert er Betrag, Datum, Händler, Nummer, MwSt-Satz und Konto. Die Felder, die du schon geändert hast, bleiben unberührt. Ist der Worker aus, bleibt es bei der schnellen Erkennung. Es geht nichts verloren.</p>
+
+<p><span class="weg">Buchhaltung → Belege → OCR-Worker</span></p>
+
+<ol class="schritte">
+	<li>Öffne im ERP <em>Buchhaltung → Belege</em>, tippe auf <strong>OCR-Worker</strong> und dann auf <strong>Token erzeugen</strong>. Kopiere das Token. Es wird nur einmal angezeigt.</li>
+	<li>Öffne in Unraid den Reiter <strong>Docker</strong> und tippe auf <strong>Add Container</strong>.</li>
+	<li>Wähle im Feld <strong>Template</strong> die Vorlage <code>lw16-ocr-worker</code>. Fehlt sie, trage unter <em>Settings → Docker → Template repositories</em> die Adresse <code>https://github.com/Marfinho/woocommerce-erp</code> ein und öffne <strong>Add Container</strong> noch einmal.</li>
+	<li>Trage die Shop-Adresse und das Token ein. Tippe auf <strong>Apply</strong>. Unraid lädt das fertige Image. Es enthält schon die Modelle.</li>
+	<li>Öffne im ERP wieder <em>OCR-Worker</em>. Nach etwa 30 Sekunden steht dort „Der Worker ist erreichbar“.</li>
+	<li>Lade einen echten Beleg hoch und prüfe, ob die Felder besser werden.</li>
+</ol>
+
+<p>Updates: Unraid zeigt unter <em>Docker</em> „update ready“, sobald es ein neues Image gibt. Tippe dann auf <strong>apply update</strong>. Das Image baut GitHub selbst, auf dem Server ist kein Bau und kein Git nötig. Die Dateien <code>docker-compose.ocr-worker.yml</code> und <code>.env.ocr.example</code> bleiben für andere Server mit Docker.</p>
+
+<div class="kasten merke">
+	<span class="titel">Wenn der Worker nicht erreichbar ist</span>
+	<p>Das ERP zeigt es im Dialog <em>OCR-Worker</em>. Prüfe dann in Unraid unter <em>Docker</em>, ob der Container läuft, und öffne sein <em>Logs</em>. Meldet das Protokoll „Token abgelehnt“, erzeuge im ERP ein neues Token und trage es ein. Der Worker gilt nach 150 Sekunden ohne Abfrage als aus.</p>
+</div>
+
+<p>Der Worker liefert nur Text. Betrag, Datum und Händler zieht das ERP aus dem Text, mit denselben Regeln wie bei der schnellen Erkennung. Die Datei liegt nur bis zum Ergebnis im ERP und wird danach gelöscht.</p>
+
 <h2 id="adm-automatisch"><span class="nr">D.21</span> Was von allein läuft</h2>
 <!-- schaubild:adm-automatisch -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Was ohne Zutun läuft">
@@ -6901,7 +6969,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.165.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.174.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

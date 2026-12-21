@@ -141,7 +141,7 @@ class Rhythm {
 		$hello = '' !== trim( (string) $c['person'] ) ? sprintf( /* translators: %s: Name. */ __( 'Hallo %s,', 'lindenweg16' ), trim( (string) $c['person'] ) ) : __( 'Hallo,', 'lindenweg16' );
 		$favs  = array();
 		foreach ( (array) $c['favourites'] as $f ) {
-			$favs[] = '– ' . $f['label'] . ( ! empty( $c['b2b'] ) ? ' (' . sprintf( /* translators: %s: Menge. */ __( 'zuletzt %s Stück', 'lindenweg16' ), str_replace( '.', ',', (string) round( $f['qty'] / max( 1, $f['times'] ) ) ) ) . ')' : '' );
+			$favs[] = '– ' . $f['label'] . ( ! empty( $c['b2b'] ) ? ' (' . sprintf( /* translators: %s: Menge. */ __( 'im Schnitt %s Stück', 'lindenweg16' ), str_replace( '.', ',', (string) round( $f['qty'] / max( 1, $f['times'] ) ) ) ) . ')' : '' );
 		}
 		$list = $favs ? "\n\n" . implode( "\n", $favs ) : '';
 

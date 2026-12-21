@@ -286,7 +286,9 @@ class Inventur {
 		}
 
 		$lines = array();
-		foreach ( StockRepository::balances() as $article => $colors ) {
+		$all   = ArticleRepository::all_by_id();
+		// Kassenartikel (K-…) werden nicht gezählt.
+		foreach ( \Lindenweg16\Erp\Pages\Lager::without_pos_only( StockRepository::balances(), $all ) as $article => $colors ) {
 			foreach ( $colors as $color => $places ) {
 				$qty = isset( $places['lager'] ) ? (float) $places['lager'] : 0.0;
 				if ( $only && abs( $qty ) < 0.0005 ) {
@@ -297,6 +299,9 @@ class Inventur {
 		}
 		if ( ! $only ) {
 			foreach ( StockRepository::targets() as $target ) {
+				if ( ! empty( $all[ (int) $target['article_id'] ]['pos_only'] ) ) {
+					continue;
+				}
 				$key = (int) $target['article_id'] . '|' . (string) $target['color'];
 				if ( ! isset( $lines[ $key ] ) ) {
 					$lines[ $key ] = array( (int) $target['article_id'], (string) $target['color'], 0.0 );
@@ -870,8 +875,8 @@ class Inventur {
 		$date = '' !== $date ? $date : current_time( 'Y-m-d' );
 
 		$until    = get_gmt_from_date( $date . ' 23:59:59' );
-		$balances = self::balances_at( StockRepository::all(), $until );
 		$articles = ArticleRepository::all_by_id();
+		$balances = Lager::without_pos_only( self::balances_at( StockRepository::all(), $until ), $articles );
 		$costs    = self::unit_costs( array_keys( $balances ) );
 		$places   = \Lindenweg16\Modules\Betrieb\StockLedger::location_labels();
 		$rows     = array();

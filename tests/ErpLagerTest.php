@@ -326,4 +326,25 @@ class ErpLagerTest extends TestCase {
 		$this->assertSame( array( 4 ), Lager::match_articles( $articles, 'sch-' ) );
 		$this->assertSame( array(), Lager::match_articles( $articles, '' ) );
 	}
+
+	public function test_kassenartikel_fallen_aus_der_lagerliste() {
+		$articles = array(
+			1 => array( 'id' => 1, 'sku' => 'M-A', 'pos_only' => 0 ),
+			2 => array( 'id' => 2, 'sku' => 'K-0001', 'pos_only' => 1 ),
+		);
+		$by = array( 1 => array( 'weiss' => 3 ), 2 => array( 'weiss' => 5 ), 9 => array( 'weiss' => 1 ) );
+
+		$this->assertSame( array( 1, 9 ), array_keys( Lager::without_pos_only( $by, $articles ) ) );
+	}
+
+	public function test_letzte_bewegungen_je_artikel_begrenzt_und_neueste_zuerst() {
+		$movs = array();
+		for ( $i = 1; $i <= 7; $i++ ) {
+			$movs[] = array( 'article_id' => 4, 'movement_type' => 'verkauf', 'moved_at' => '2026-12-0' . $i . ' 10:00:00', 'qty' => -1, 'color' => 'weiss', 'note' => '' );
+		}
+		$out = Lager::recent_movements( $movs, 5 );
+
+		$this->assertCount( 5, $out[4] );
+		$this->assertSame( '2026-12-07', $out[4][0]['datum'] );
+	}
 }

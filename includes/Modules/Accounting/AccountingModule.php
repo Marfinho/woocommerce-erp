@@ -23,6 +23,9 @@ class AccountingModule {
 	 * Hooks registrieren.
 	 */
 	public function register() {
+		// OCR-Worker (Unraid) ruft das ERP selbst ab.
+		\Lindenweg16\Core\Lazy::rest( OcrRestApi::class );
+
 		add_action( 'lw16_render_page_lw16_buchhaltung', array( $this, 'render_admin' ) );
 
 		add_action( 'admin_post_lw16_save_beleg', array( $this, 'handle_save_beleg' ) );
@@ -707,7 +710,7 @@ class AccountingModule {
 	 * ------------------------------------------------------------------ */
 
 	/**
-	 * EÜR als PDF exportieren (inkl. Beleg-Fotos als Anhang).
+	 * EÜR als PDF exportieren (mit Belegliste und den Belegen als Anlagen).
 	 */
 	public function export_euer_pdf() {
 		if ( ! current_user_can( 'lw16_mod_finanzen' ) ) {
@@ -750,9 +753,9 @@ class AccountingModule {
 		$pdf->space( 8 );
 
 		$pdf->set_color( \Lindenweg16\Core\Pdf::COLOR_COGNAC );
-		$pdf->text( mb_strtoupper( __( 'Ausgaben nach Kategorie', 'lindenweg16' ) ), 8, true );
+		$pdf->text( mb_strtoupper( __( 'Ausgaben nach Gruppe (abziehbar)', 'lindenweg16' ) ), 8, true );
 		$pdf->set_color( \Lindenweg16\Core\Pdf::COLOR_TINTE );
-		foreach ( $rep['ausgaben_kategorien'] as $kat => $summe ) {
+		foreach ( $rep['ausgaben_gruppen'] as $kat => $summe ) {
 			$pdf->row( $kat, self::euro( $summe ), 11, false );
 		}
 
@@ -780,23 +783,114 @@ class AccountingModule {
 			$pdf->set_color( \Lindenweg16\Core\Pdf::COLOR_TINTE );
 		}
 
-		// Beleg-Fotos als Anhang (nur JPEG einbettbar).
-		$belege = BelegRepository::query( array( 'from' => $from, 'to' => $to, 'per_page' => 500, 'page' => 1 ) );
-		foreach ( $belege as $b ) {
-			if ( empty( $b->datei_pfad ) ) {
-				continue;
+		// Belegliste und Anlagen: nur Belege, die in der EÜR zählen.
+		$alle = array();
+		for ( $seite = 1; $seite <= 20; $seite++ ) {
+			$teil = BelegRepository::query( array( 'from' => $from, 'to' => $to, 'per_page' => 500, 'page' => $seite ) );
+			$alle = array_merge( $alle, $teil );
+			if ( count( $teil ) < 500 ) {
+				break;
 			}
-			$path = BelegRepository::file_path( $b->datei_pfad );
+		}
+		$plan = EuerPdfBelege::plan(
+			EuerPdfBelege::auswahl( $alle ),
+			function ( $datei ) {
+				$pfad = BelegRepository::file_path( $datei );
+				$p    = \Lindenweg16\Core\PdfMerge::vorbereiten( $pfad );
+				$p['file'] = $pfad;
+				return $p;
+			}
+		);
+
+		if ( $plan['zeilen'] ) {
 			$pdf->add_page();
-			$pdf->text( __( 'Beleg', 'lindenweg16' ) . ' #' . $b->id . ' – ' . $b->datum . ' – ' . self::euro( $b->betrag ) . ' – ' . $b->haendler, 11, true );
+			$pdf->set_color( \Lindenweg16\Core\Pdf::COLOR_TINTE );
+			$pdf->text( __( 'Belegliste', 'lindenweg16' ), 16, true );
 			$pdf->space( 6 );
-			$pdf->image_jpeg( $path, 480, 640 );
+			$widths = array( 66, 54, 140, 40, 56 );
+			$aligns = array( 'l', 'l', 'l', 'l', 'r', 'l' );
+			$pdf->set_color( '#6E7882' );
+			$pdf->table_cols( array( 'Beleg', 'Datum', 'Händler', 'Konto', 'Betrag', '   Verbleib' ), $widths, $aligns, 8, true );
+			$pdf->set_color( \Lindenweg16\Core\Pdf::COLOR_TINTE );
+			$fehler = array();
+			foreach ( $plan['zeilen'] as $z ) {
+				$b = $z['beleg'];
+				if ( 'angehaengt' === $z['status'] ) {
+					$status = 'Anlage ' . $z['anlage'] . ( in_array( $z['via'], array( 'qpdf', 'ghostscript', 'imagick' ), true ) ? ' (umgewandelt)' : '' );
+				} elseif ( 'im_zip' === $z['status'] ) {
+					$status   = 'im ZIP';
+					$fehler[] = $z['nr'] . ': ' . $z['grund'] . ' – Original im ZIP: ' . $z['zip_name'];
+				} elseif ( 'fehlt' === $z['status'] ) {
+					$status   = 'FEHLT';
+					$fehler[] = $z['nr'] . ': ' . $z['grund'] . ' – Datei im ERP unter Belege prüfen und neu hochladen.';
+				} elseif ( 'nicht_verfuegbar' === $z['status'] ) {
+					$status   = 'NICHT enthalten';
+					$fehler[] = $z['nr'] . ': ' . $z['grund'] . ' – Original im ERP unter Belege herunterladen.';
+				} else {
+					$status = 'keine Datei';
+				}
+				$pdf->table_cols(
+					array( $z['nr'], $b->datum, mb_strimwidth( (string) $b->haendler, 0, 30, '...' ), (string) $b->konto, self::euro( $b->betrag ), '   ' . $status ),
+					$widths,
+					$aligns,
+					8,
+					false
+				);
+			}
+			if ( $fehler ) {
+				$pdf->space( 8 );
+				$pdf->set_color( \Lindenweg16\Core\Pdf::COLOR_COGNAC );
+				$pdf->text( __( 'Belege, die nicht im PDF stehen:', 'lindenweg16' ), 9, true );
+				$pdf->set_color( \Lindenweg16\Core\Pdf::COLOR_TINTE );
+				foreach ( $fehler as $f ) {
+					foreach ( explode( "\n", wordwrap( $f, 105, "\n", true ) ) as $zeile ) {
+						$pdf->text( $zeile, 8 );
+					}
+				}
+			}
+			$pdf->space( 6 );
+			$pdf->set_color( '#6E7882' );
+			$pdf->text( __( 'Belege ohne Datei sind Dauerbuchungen, Eigenbelege oder Kassenbuchungen. Stornierte Belege fehlen.', 'lindenweg16' ), 8 );
 		}
 
+		if ( function_exists( 'wp_raise_memory_limit' ) ) {
+			wp_raise_memory_limit( 'admin' );
+		}
+		if ( function_exists( 'set_time_limit' ) ) {
+			@set_time_limit( 180 ); // phpcs:ignore
+		}
 		$content = $pdf->output();
+		$dateiname = 'euer-' . $from . '_' . $to;
+		try {
+			if ( $plan['anlagen'] ) {
+				$content = \Lindenweg16\Core\PdfMerge::zusammenfuehren( $content, $plan['anlagen'] );
+			}
+		} catch ( \Throwable $e ) {
+			wp_die( esc_html__( 'Die Belege konnten nicht ins PDF eingefügt werden: ', 'lindenweg16' ) . esc_html( $e->getMessage() ) );
+		} finally {
+			foreach ( $plan['anlagen'] as $a ) {
+				\Lindenweg16\Core\PdfMerge::aufraeumen( $a['teile'] );
+			}
+		}
+
+		// Originale, die sich nicht einbetten ließen: ZIP mit EÜR-PDF und Originalen.
+		$mime = 'application/pdf';
+		$ext  = 'pdf';
+		if ( $plan['zip'] ) {
+			$dateien = array( $dateiname . '.pdf' => $content );
+			foreach ( $plan['zip'] as $name => $pfad ) {
+				$inhalt = file_get_contents( $pfad ); // phpcs:ignore
+				if ( false !== $inhalt ) {
+					$dateien[ $name ] = $inhalt;
+				}
+			}
+			$content = \Lindenweg16\Core\ZipMini::bauen( $dateien );
+			$mime    = 'application/zip';
+			$ext     = 'zip';
+		}
 		nocache_headers();
-		header( 'Content-Type: application/pdf' );
-		header( 'Content-Disposition: attachment; filename="euer-' . $from . '_' . $to . '.pdf"' );
+		header( 'Content-Type: ' . $mime );
+		header( 'Content-Disposition: attachment; filename="' . $dateiname . '.' . $ext . '"' );
 		header( 'Content-Length: ' . strlen( $content ) );
 		echo $content; // phpcs:ignore
 		exit;

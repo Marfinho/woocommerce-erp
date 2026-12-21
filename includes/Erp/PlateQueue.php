@@ -53,7 +53,11 @@ class PlateQueue {
 	 * @return array Liste mit höchstens einem Job-Datensatz.
 	 */
 	public static function next_job( $printer_id ) {
-		$jobs = BambuJobRepository::queued_for_printer( $printer_id, 100 );
+		$jobs = PrinterReadiness::fresh_jobs(
+			BambuJobRepository::queued_for_printer( $printer_id, 100 ),
+			time(),
+			(int) Workflow::settings()['auto_start_max_age_h']
+		);
 
 		if ( count( $jobs ) <= 1 ) {
 			return $jobs;

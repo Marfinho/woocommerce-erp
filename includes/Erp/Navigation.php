@@ -78,7 +78,6 @@ class Navigation {
 	public static function layout() {
 		return array(
 			'workflow'         => array( 'produktion', __( 'Plan und Board', 'lindenweg16' ) ),
-			'produktion'       => array( 'produktion', __( 'Plan und Board', 'lindenweg16' ) ),
 			'druckfarm'        => array( 'produktion', __( 'Drucker', 'lindenweg16' ) ),
 			'drucker'          => array( 'produktion', __( 'Drucker', 'lindenweg16' ) ),
 			'bambu'            => array( 'produktion', __( 'Drucker', 'lindenweg16' ) ),

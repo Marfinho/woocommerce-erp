@@ -7,10 +7,137 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
-## [0.166.0] – 2026-12-20
+## [0.175.0] – 2026-12-21
 
 ### Verbessert
 - **Druckerfehler im Klartext und als Benachrichtigung:** Statt „Fehlercode 50364422“ zeigen Druckfarm, Produktion und Druckerliste jetzt den Fehler als Text (aus Bambus deutscher Fehlerliste, einmal pro Woche geholt; bei unbekanntem Code Bereich und HMS-Nummer wie 0300-8006). Meldet ein Drucker einen neuen Fehler, kommt einmal eine Push-Meldung „Fehler am Drucker …“ (Meldungsart „Drucker meldet einen Fehler“, für alle mit Bambu-Recht standardmäßig an, abschaltbar unter Benachrichtigungen).
+
+## [0.174.0] – 2026-12-21
+
+### Neu
+- Startseite, Karte „Drucker“: Je Drucker eine Zeile mit dem nächsten Druck oder dem Grund, warum nichts startet (Fehlercode, Pause, offline, Wartung überfällig, Platte nicht frei gemeldet). Die Arbeitslisten-Antwort enthält dafür `druck_auto` (`PrinterReadiness::summary`).
+
+## [0.173.0] – 2026-12-21
+
+### Neu
+- Slicen erst, wenn der Drucker druckbereit ist (`PrinterReadiness::slice_gate`, `AutoPlanner::run`): Eine Platte wird nur noch angeordnet und geslict, wenn der Drucker gesund ist und die Platte frei gemeldet ist oder der Druck in höchstens 15 Minuten endet (Einstellung „Vorlauf“). Der Bedarf wird unmittelbar davor neu gerechnet, damit die Platte voll wird. Je Drucker liegt höchstens eine Platte bereit; Gruppen mit Auftragsbedarf kommen zuerst. Vorher: bis zu 4 offene automatische Platten auf Vorrat.
+- „Platte frei“ stößt die Planung im Hintergrund an (Cron-Ereignis `lw16_auto_plan_printer`); die Bridge-Abfrage stößt sie gedrosselt (alle 5 Minuten) an, wenn kein Job bereitliegt. Der Grund, warum ein Drucker keine Platte bekommt, steht in der Option `lw16_auto_plan_wait`.
+- Schalter „Erst slicen, wenn der Drucker druckbereit ist“ und „Automatischer Start“ in den Workflow-Einstellungen; ausgeschaltet gilt das alte Vorratsplanen.
+
+## [0.172.0] – 2026-12-21
+
+### Neu
+- Automatischer Start am Drucker mit Sicherheitsprüfung (`Erp\PrinterReadiness`): Nach „Platte frei“ startet nichts, wenn der Drucker offline ist, pausiert, einen Fehlercode meldet (zum Beispiel 50364419) oder eine Wartung überfällig ist (Düsentausch, wöchentlich, monatlich, jährlich; „noch nie erfasst“ sperrt nicht). Ein Abbruch am Display (50348044) sperrt nicht. Wartende Jobs älter als 24 Stunden starten nicht von selbst. In den Workflow-Einstellungen gibt es dafür den Schalter „Automatischer Start“ und das Stundenlimit. Der Sperrgrund wird je Drucker gemerkt (Option `lw16_auto_start_block`).
+
+## [0.171.2] – 2026-12-21
+
+### Behoben
+- EÜR als PDF: Die Ausgaben zeigten die Erlöse mit, im Dezember den Marktverkauf (270 €) zusätzlich unter „Ausgaben“. Das PDF listet jetzt die Ausgaben nach Gruppe und abziehbar, wie die Monatsübersicht und die EÜR-Seite. Der Gewinn war nie betroffen.
+- EÜR als PDF: Die Belege fehlten, weil nur JPEG-Fotos eingebettet wurden und alle vorhandenen Belegdateien PDFs sind. Das PDF enthält jetzt eine Belegliste (Nummer, Datum, Händler, Konto, Betrag, Verbleib) und hängt PDF-, JPEG- und PNG-Belege als nummerierte Anlagen an. Stornierte und noch nicht festgeschriebene Belege fehlen, wie in der EÜR.
+- Rückfallkette, damit kein Beleg still fehlt: 1. Die Datei wird direkt eingebettet. 2. Kann die freie FPDI-Fassung sie nicht lesen (PDF ab 1.5, Verschlüsselung nur mit Besitzerkennwort), wandeln qpdf, dann Ghostscript, dann Imagick sie um, soweit der Server sie hat (Anlage „umgewandelt“). 3. Sonst liefert der Export ein ZIP mit dem EÜR-PDF und den Originalen unter `belege-nicht-eingebettet/`. Die Belegliste nennt zu jeder Ausnahme den Grund: „im ZIP“ (nicht lesbar, beschädigt, zu groß zum Einbetten über 15 MB oder 40 Megapixel), „FEHLT“ (Datei auf dem Server weg oder leer) und „NICHT enthalten“ (auch fürs ZIP zu groß, Grenzen 25 MB je Datei und 40 MB gesamt). Ein Ghostscript-Lauf mit Fehlertext zählt nie als Erfolg, sonst stünde eine leere Seite im PDF.
+
+### Geändert
+- Neue mitgelieferte Bibliotheken unter `lib/`: FPDI 2.6.12 (MIT) und FPDF 1.9.0 (frei nutzbar). Sie laden nur beim PDF-Export, es braucht kein Composer zur Laufzeit.
+
+## [0.171.1] – 2026-12-21
+
+### Geändert
+- Zahlen, „Betrieb heute“: Die Kachel „Umsatz (Monat)“ zeigt jetzt dieselben Einnahmen wie die Monatsübersicht und die EÜR: Shop, bezahlte Aufträge ohne Shop-Bestellung, Kasse (Marktkasse) und sonstige Einnahmen, jeweils nach Zahltag. Vorher fehlte die Kasse, im Dezember zeigte die Kachel 25 € statt 295 €. Dasselbe gilt für die Zeile „Laufendes Jahr“ und die Karte auf dem Buchhaltungs-Dashboard. Die Beschriftung nennt die Regel. Kasse und Aufträge zählen weiter nur einmal.
+
+## [0.171.0] – 2026-12-21
+
+### Geändert
+- Startseite: einheitlich aufgebaut. Oben die Kennzahlen als kleine Pillen, darunter untereinander die Karten Aufträge, Drucker, Montage, Kalender und Hinweise. Jede Karte hat Titel, Knopf rechts und wenige Zeilen.
+- „Produktion“ heißt auf der Startseite jetzt „Drucker“. „Dein Nächstes“ (Platte rüsten oder melden) steht in dieser Karte.
+- Montage zeigt die ersten 3 Aufträge und „+ n weitere“. Wartung und fehlende Artikel stehen als Hinweise ganz unten. Letzte Bestellungen stehen in der Karte Aufträge.
+- Alle Knöpfe und Rechte bleiben gleich. Am Handy steht alles in einer Spalte.
+
+## [0.170.0] – 2026-12-21
+
+### Neu
+- Lager, Zwei-Spalten-Ansicht: Die rechte Spalte zeigt zum gewählten Artikel mehr Details (Bild, Status, Preis, Gewicht, Standardplatz, Soll, Mindestbestand, Nachproduktion, Stückliste, Verwendung in Sets, Notiz, letzte 5 Bewegungen).
+
+### Geändert
+- Kassenartikel (Nummer „K-…“) erscheinen nicht mehr in der Lagerliste, der Inventur, dem Lagerwert und der Buchungsauswahl im Lager. Kasse und Buchhaltung bleiben unverändert.
+
+## [0.169.3] – 2026-12-21
+
+### Geändert
+
+- Kapazität: Der Rechner „Vorschau für eine Woche“ ist entfallen. Die Seite zeigt nur noch den Auslastungsverlauf. Die Rechenroute bleibt bestehen.
+- Die alte Seite „Produktion“ (Produktionsmodul, ohne Daten) steht nicht mehr unter Produktion → Plan und Board, sondern im Profilmenü.
+
+## [0.169.2] – 2026-12-21
+
+### Behoben
+
+- Workflow-Planung: Artikel mit Sollbestand bekommen keine Hochrechnung mehr zusätzlich. Der Sollbestand ist der Puffer. Vorher ergab Sollbestand 5 plus Ø 0,1 je Woche den Bedarf 6 (Basismodul Buche).
+- Wechselplanung: Ein Wechsel genau am Ende des Zeitfensters (nach Puffer) zählt als möglich, nicht erst im nächsten Fenster.
+- Wechselplanung: Bis 8 Platten (40320 Reihenfolgen) werden alle Reihenfolgen durchgerechnet. Vorher nur bis 7; darüber lag das Ergebnis im Schnitt 80 min, schlimmstenfalls 583 min über dem Optimum.
+- Nachtschicht: Das Material der Platte muss zum Fach passen. „PC“ passt nicht mehr auf „PCTG“, „PLA“ passt weiter auf „PLA+“.
+- Hinweis zur Startzeit zeigt bei Feierabend kurz nach Mitternacht „23:00“ statt „-1:00“.
+- Nachbestell-Mail: Der Durchschnitt heißt „im Schnitt“ statt „zuletzt“.
+
+## [0.169.1] – 2026-12-21
+
+### Behoben
+
+- Tagesplan: Das Wochenbudget der Druckstunden (netto je Drucker aus den Kalkulationsannahmen) gilt jetzt auch im Tagesplan. Vorher plante er bis zu 19 h je Tag und Drucker, bei 65 h netto also rund doppelt so viel.
+- Tagesplan: Nachts wird höchstens eine Platte je Drucker gewechselt. Die Handarbeit wird auf 7 statt 5 Tage je Woche verteilt, passend zu den 7 geplanten Tagen.
+- Tagesplan: Ohne Drucker entsteht kein Plan mehr (vorher wurde mit einem Drucker gerechnet).
+- Kapazität: Bei 0 Druckern und vorhandenem Bedarf steht die Auslastung auf „rot“ statt „grün“.
+- Soll gegen Ist: Teile ohne Verkaufspreis (Module, Zwischenprodukte) zeigen keine Marge mehr. Vorher stand bei allen „Verlust“.
+
+## [0.169.0] – 2026-12-21
+
+### Neu
+- **OCR-Worker für Belege:** Ein Docker-Container auf dem Unraid-Server liest Fotos und gescannte PDFs mit PaddleOCR (PP-OCRv5, Deutsch). Er läuft ohne Cloud und ohne offenen Port: Er fragt das ERP selbst ab (`lw16-ocr/v1`, eigenes Token, Abfrage 5 bis 30 Sekunden). Dateien: `raspberry-pi/ocr_worker.py`, `ocr-worker.Dockerfile`, `docker-compose.ocr-worker.yml`, `.env.ocr.example`.
+- **Belege lesen mit Worker:** Beim Hochladen füllt die schnelle Erkennung wie bisher sofort vor. Ist der Worker erreichbar, entsteht zusätzlich ein Auftrag. Sein Ergebnis verbessert Betrag, Datum, Händler, Nummer, MwSt-Satz und Konto, aber nur Felder, die noch nicht geändert wurden. Ist der Worker aus, gilt die bisherige Erkennung (`BelegRegeln`, `PdfText`, `BelegOcr`, Browser-Rückfall).
+- **Knopf „OCR-Worker“** in Buchhaltung, Belege: zeigt, ob der Worker erreichbar ist, und erzeugt das Token (nur einmal sichtbar, gespeichert wird nur die Prüfsumme).
+- Die Datei eines Auftrags wird gelöscht, sobald der Text da ist oder der Auftrag scheitert. Offene Aufträge verfallen nach 2 Stunden.
+- **Fertig für Unraid:** GitHub baut das Image (`ghcr.io/marfinho/lw16-ocr-worker`, Workflow `ocr-worker-image.yml`, prüft vor dem Veröffentlichen die Erkennung an einem deutschen Test-Beleg). Dazu eine Unraid-Vorlage `unraid/lw16-ocr-worker.xml` mit zwei Feldern (Shop-Adresse, Token). Kein Git und keine `.env` auf dem Server.
+- Betriebsanleitung: Abschnitt „OCR-Worker für Belege“ in Kapitel D.20.
+
+## [0.168.0] – 2026-12-21
+
+### Neu
+- **Belegerkennung lernt pro Händler:** Beim Speichern eines Belegs aus Foto oder PDF merkt sich das ERP je Händler die Stichwörter vor Betrag, Datum und Rechnungsnummer sowie das gewählte Konto. Der Händler wird an Name, USt-IdNr. oder Webadresse erkannt. Ab dem zweiten Beleg desselben Händlers gelten diese Stichwörter vor den allgemeinen Regeln (Hinweis im Formular). Der Belegtext wird nicht gespeichert, es braucht keinen KI-Dienst. Neue Tabelle `beleg_lernen` (DB-Version 83). Unter der Belegliste zeigt „Gelernte Händler“ die Profile; ein Profil lässt sich löschen.
+
+## [0.167.0] – 2026-12-21
+
+### Neu
+- **E-Rechnung im PDF wird beim Beleg-Upload gelesen:** Enthält ein PDF eine eingebettete E-Rechnung (ZUGFeRD, Factur-X, XRechnung), übernimmt „Beleg erfassen“ Händler, Betrag, Datum und Rechnungsnummer daraus, dazu das Konto aus früheren Belegen oder den Regeln. Ohne E-Rechnung greift die bisherige Erkennung (Textschicht, OCR). Die Hinweis­meldung nennt als Quelle „E-Rechnung“. Kapitel D.10.
+
+### Behoben
+- **E-Rechnung in komprimierten PDF-Strömen:** Der E-Rechnungs-Import fand die XML nur im Klartext. Er entpackt jetzt auch komprimierte (FlateDecode) Ströme.
+- **E-Rechnung ohne Felder:** Bei CII-Dateien mit `rsm:`-Präfix wertete der Import das gültige XML als „leer“ und las keinen Händler, Betrag und kein Datum. Er prüft jetzt auf einen echten Lesefehler.
+
+## [0.166.1] – 2026-12-21
+
+### Geändert
+- Dashboard „Heute“: Die Produktionskarte ist eine aufgeräumte Tabelle mit getrennten Spalten. Der laufende
+  Druck ist hinterlegt und zeigt einen Fortschrittsbalken, die Restzeit und die ungefähre Fertig-Uhrzeit. Der
+  Zustand steht als farbiges Etikett da, der Inhalt gedämpft unter der Plattennummer, und der nächste Schritt
+  ist ein Knopf zur Platte. Die Spalten „Blockade“ und „Termin“ erscheinen nur, wenn eine Zeile etwas darin hat.
+  Leere Karten (etwa „Aufträge“) schrumpfen auf eine Zeile.
+- Die Produktionszeilen der Schnittstelle liefern zusätzlich `state`, `schritt_kurz`, `fortschritt`, `rest`
+  und `fertig_um`.
+
+## [0.166.0] – 2026-12-20
+
+### Geändert
+- **Belegerkennung genauer:** Der Händler wird zuerst an bekannten Namen erkannt (Bambu Lab, IONOS, Amazon, DHL, Baumärkte u. a.), danach an einer Zeile mit Rechtsform (GmbH, UG …). Eigene Anschrift, Adress- und Kontaktzeilen zählen nicht mehr. Der Betrag nimmt Gesamt-, Brutto- und Zahlbetrag vor Netto- und Zwischensumme. Das Datum nimmt das Rechnungsdatum vor Fälligkeit und Lieferung und liest auch „20. Dezember 2026“.
+- **Konto wird vorgeschlagen:** Das Konto kommt aus früheren Belegen desselben Händlers, sonst aus Regeln (Filament 3000, Hosting und Software 4965, Porto 4910, Verpackung 4710, Druck und Werbung 4600, Werkzeug 4985). Der Vorschlag steht als Hinweis im Formular und ist zu prüfen.
+
+## [0.165.3] – 2026-12-20
+
+### Geändert
+- **Kontenauswahl im Beleg vervollständigt:** Sonstige Erträge (Konten 2600–2794, z. B. Zinsen, Schadenersatz) zählen jetzt als Einnahmen statt als Ausgaben. Neu beschriftet mit Hinweis: 3000 Roh-, Hilfs- und Betriebsstoffe (Filament), 4710 Verpackungsmaterial, 4730 Ausgangsfrachten (Versand an Kunden), 4800 Reparaturen Maschinen, 4964 Lizenzen. Die Konten 4700–4799 stehen in der eigenen Gruppe „Kosten der Warenabgabe“.
+
+## [0.165.2] – 2026-12-20
+
+### Behoben
+- **Versandmonitor: Link „Sendung aktualisieren“:** Der Link nutzte die WordPress-Nonce-Funktion für Adressen und lieferte „&#038;“ in der Adresse. Er baut die Adresse jetzt ohne diese Kodierung. Der Test `ErpDownloadLinkTest` ist wieder grün.
 
 ## [0.165.0] – 2026-12-20
 

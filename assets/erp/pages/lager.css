@@ -47,3 +47,11 @@
 .lg-nr { font-size: 12px; font-variant-numeric: tabular-nums; }
 .lg-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: var(--text-muted); text-underline-offset: 3px; }
 .lg-link:hover { text-decoration-color: currentColor; }
+.lg-info { margin-top: 10px; }
+.lg-info h4 { margin: 14px 0 4px; font-size: 13px; }
+.lg-info-top { display: flex; gap: 14px; align-items: flex-start; }
+.lg-info-img { width: 140px; height: 140px; object-fit: cover; border-radius: 8px; flex: none; }
+.lg-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 14px; }
+.lg-facts dt { color: var(--text-muted); }
+.lg-facts dd { margin: 0; font-weight: 600; }
+.lg-recent { margin: 0; padding-left: 18px; }

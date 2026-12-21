@@ -68,6 +68,12 @@ class Auftrag {
 
 		if ( Access::can( 'fertigung.workflow' ) ) {
 			$out['produktion'] = OrderFlowService::worklist_production();
+
+			try {
+				$out['druck_auto'] = \Lindenweg16\Erp\PrinterReadiness::summary();
+			} catch ( \Throwable $e ) {
+				$out['druck_auto'] = array();
+			}
 		}
 
 		$resp = new WP_REST_Response( $out );

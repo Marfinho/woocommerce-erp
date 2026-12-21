@@ -101,6 +101,15 @@ class BambuPrinterRepository {
 			array( 'id' => (int) $id )
 		);
 
+		// Frei gemeldet: Bedarf neu rechnen und die nächste Platte slicen (im Hintergrund).
+		if ( class_exists( \Lindenweg16\Modules\Betrieb\AutoPlanner::class ) ) {
+			try {
+				\Lindenweg16\Modules\Betrieb\AutoPlanner::kick( (string) $printer->printer_id, true );
+			} catch ( \Throwable $e ) {
+				unset( $e );
+			}
+		}
+
 		return array( 'ok' => true, 'error' => '' );
 	}
 

@@ -30,7 +30,11 @@ use Lindenweg16\Core\AuditLog;
 use Lindenweg16\Core\Installer;
 use Lindenweg16\Core\Lock;
 use Lindenweg16\Erp\RestApi;
+use Lindenweg16\Modules\Accounting\BelegLernen;
 use Lindenweg16\Modules\Accounting\BelegOcr;
+use Lindenweg16\Modules\Accounting\OcrQueue;
+use Lindenweg16\Modules\Accounting\BelegRegeln;
+use Lindenweg16\Modules\Accounting\PdfText;
 use Lindenweg16\Modules\Accounting\BelegRepository;
 use Lindenweg16\Modules\Accounting\BuchungRepository;
 use Lindenweg16\Modules\Accounting\DauerbuchungRepository;
@@ -91,8 +95,13 @@ class BuchBelege {
 		self::route( $ns, $base, 'POST', 'anlegen', $perm );
 		self::route( $ns, $base . '/optionen', 'GET', 'optionen', $perm );
 		self::route( $ns, $base . '/doppelt', 'GET', 'doppelt', $perm );
+		self::route( $ns, $base . '/lernen', 'GET', 'lernen_liste', $perm );
+		self::route( $ns, $base . '/lernen/(?P<id>\d+)/loeschen', 'POST', 'lernen_loeschen', $perm );
 		self::route( $ns, $base . '/ocr', 'POST', 'ocr', $perm );
 		self::route( $ns, $base . '/ocr-text', 'POST', 'ocr_text', $perm );
+		self::route( $ns, $base . '/ocr-job', 'GET', 'ocr_job', $perm );
+		self::route( $ns, $base . '/ocr-worker', 'GET', 'ocr_worker', $perm );
+		self::route( $ns, $base . '/ocr-worker/token', 'POST', 'ocr_worker_token', $perm );
 		self::route( $ns, $base . '/erechnung', 'POST', 'erechnung_hochladen', $perm );
 		self::route( $ns, $base . '/erechnung/(?P<id>\d+)/uebernehmen', 'POST', 'erechnung_uebernehmen', $perm );
 		self::route( $ns, $base . '/festschreiben-alle', 'POST', 'festschreiben_alle', $perm );
@@ -678,11 +687,15 @@ class BuchBelege {
 	 * Es wird nur vorgeschlagen, was sicher gelesen wurde. Was fehlt, bleibt
 	 * leer, statt geraten zu werden.
 	 *
-	 * @param string $text   Erkannter Text.
-	 * @param string $heute  Heutiges Datum Y-m-d.
+	 * Wurde der Händler schon einmal korrigiert gespeichert, gelten seine gelernten Stichwörter
+	 * (siehe BelegLernen) vor den allgemeinen Regeln.
+	 *
+	 * @param string     $text    Erkannter Text.
+	 * @param string     $heute   Heutiges Datum Y-m-d.
+	 * @param array|null $profile Gelernte Händlerprofile; null = aus der Datenbank laden.
 	 * @return array {felder: {betrag, datum, haendler, externe_nr, mwst_satz, konto}, gefunden: string[], hinweise: string[]}
 	 */
-	public static function ocr_felder( $text, $heute ) {
+	public static function ocr_felder( $text, $heute, $profile = null ) {
 		$text   = (string) $text;
 		$felder = array(
 			'betrag'     => '',
@@ -694,23 +707,36 @@ class BuchBelege {
 		);
 		$hinweise = array();
 
-		$betrag = BelegOcr::extract_betrag( $text );
+		// Gelernt zuerst: Stichwörter, die bei diesem Händler schon einmal stimmten.
+		$gelernt = array();
+		$profil  = BelegLernen::finden( null === $profile ? BelegLernen::alle() : $profile, $text );
+		if ( null !== $profil ) {
+			$gelernt = BelegLernen::anwenden( $profil, $text, $heute );
+			$hinweise[] = sprintf(
+				/* translators: 1: Händler, 2: Anzahl Belege. */
+				__( 'Händler %1$s erkannt, gelernt aus %2$d früheren Belegen. Bitte prüfen.', 'lindenweg16' ),
+				$profil['haendler'],
+				(int) $profil['anzahl']
+			);
+		}
+
+		$betrag = isset( $gelernt['betrag'] ) ? $gelernt['betrag'] : BelegOcr::extract_betrag( $text );
 		if ( '' !== $betrag && (float) $betrag > 0 ) {
 			$felder['betrag'] = self::normalize_amount( $betrag );
 		}
 
-		$datum = BelegOcr::extract_datum( $text );
+		$datum = isset( $gelernt['datum'] ) ? $gelernt['datum'] : BelegOcr::extract_datum( $text );
 		if ( '' !== $datum && self::valid_date( $datum ) && $datum <= $heute ) {
 			$felder['datum'] = $datum;
 		}
 
-		$haendler = BelegOcr::extract_haendler( $text );
+		$haendler = isset( $gelernt['haendler'] ) ? $gelernt['haendler'] : BelegOcr::extract_haendler( $text );
 		$haendler = trim( preg_replace( '/\s+/u', ' ', preg_replace( '/[^\p{L}\p{N}\s.,&\-\'\/()+]/u', ' ', $haendler ) ) );
 		if ( mb_strlen( $haendler ) >= 3 && preg_match( '/\p{L}{2,}/u', $haendler ) ) {
 			$felder['haendler'] = mb_substr( $haendler, 0, 80 );
 		}
 
-		$felder['externe_nr'] = self::belegnummer_finden( $text );
+		$felder['externe_nr'] = isset( $gelernt['externe_nr'] ) ? $gelernt['externe_nr'] : self::belegnummer_finden( $text );
 		$felder['mwst_satz']  = self::mwst_satz_finden( $text );
 
 		$gebuehr = self::gebuehr_hinweis( $text );
@@ -722,6 +748,10 @@ class BuchBelege {
 				number_format( $gebuehr, 2, ',', '.' )
 			);
 		}
+
+		$konto_hinweis = self::konto_fuer( $felder['haendler'], $text, $felder['konto'], isset( $gelernt['konto'] ) ? $gelernt['konto'] : '' );
+		$felder['konto'] = $konto_hinweis['konto'];
+		$hinweise        = array_merge( $hinweise, $konto_hinweis['hinweise'] );
 
 		$gefunden = array();
 		foreach ( $felder as $key => $wert ) {
@@ -735,6 +765,138 @@ class BuchBelege {
 			'gefunden' => $gefunden,
 			'hinweise' => $hinweise,
 		);
+	}
+
+	/**
+	 * Konto vorschlagen: erst was beim Händler schon gebucht wurde, dann die Regeln.
+	 *
+	 * @param string $haendler Händlername.
+	 * @param string $text     Erkannter Text (darf leer sein).
+	 * @param string $konto    Schon gesetztes Konto (bleibt, wenn nicht leer).
+	 * @param string $profil_konto Konto aus dem gelernten Händlerprofil (hat Vorrang vor den Regeln).
+	 * @return array {konto: string, hinweise: string[]}
+	 */
+	protected static function konto_fuer( $haendler, $text, $konto, $profil_konto = '' ) {
+		$hinweise = array();
+		if ( '' === $konto ) {
+			$konto = $profil_konto;
+			if ( '' === $konto ) {
+				$konto = self::konto_gelernt( $haendler );
+			}
+			if ( '' === $konto ) {
+				$konto = BelegRegeln::konto_vorschlag( $haendler, $text );
+			}
+			if ( '' !== $konto && Kontenrahmen::exists( $konto ) ) {
+				$hinweise[] = sprintf(
+					/* translators: %s: Konto. */
+					__( 'Konto vorgeschlagen: %s. Bitte prüfen.', 'lindenweg16' ),
+					Kontenrahmen::label( $konto )
+				);
+			} else {
+				$konto = '';
+			}
+		}
+
+		return array(
+			'konto'    => $konto,
+			'hinweise' => $hinweise,
+		);
+	}
+
+	/**
+	 * Felder aus der eingebetteten E-Rechnung (ZUGFeRD/XRechnung) eines PDF.
+	 *
+	 * @param string $pdf_pfad Pfad zum PDF.
+	 * @param string $heute    Heutiges Datum Y-m-d.
+	 * @return array|null Wie ocr_felder, oder null, wenn das PDF keine E-Rechnung enthält.
+	 */
+	public static function erechnung_felder( $pdf_pfad, $heute ) {
+		if ( ! is_readable( $pdf_pfad ) ) {
+			return null;
+		}
+		$inhalt = file_get_contents( $pdf_pfad ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		if ( false === $inhalt || ! PdfText::looks_like_pdf( substr( $inhalt, 0, 8 ) ) ) {
+			return null;
+		}
+		$xml = ERechnungImporter::xml_aus_pdf_inhalt( $inhalt );
+		if ( '' === $xml ) {
+			return null;
+		}
+
+		return self::felder_aus_erechnung_xml( $xml, $heute );
+	}
+
+	/**
+	 * Formularfelder aus einer Rechnungs-XML.
+	 *
+	 * @param string $xml   XML-Inhalt.
+	 * @param string $heute Heutiges Datum Y-m-d.
+	 * @return array|null Wie ocr_felder, oder null, wenn weder Betrag noch Händler gelesen wurden.
+	 */
+	public static function felder_aus_erechnung_xml( $xml, $heute ) {
+		$x      = ERechnungImporter::felder_aus_xml( $xml );
+		$felder = array(
+			'betrag'     => '',
+			'datum'      => '',
+			'haendler'   => '',
+			'externe_nr' => '',
+			'mwst_satz'  => '',
+			'konto'      => '',
+		);
+		if ( (float) $x['betrag'] > 0 ) {
+			$felder['betrag'] = self::normalize_amount( (float) $x['betrag'] );
+		}
+		$datum = (string) $x['datum'];
+		// Ohne Datum in der XML setzt der Parser den heutigen Tag ein – das gilt nicht als gelesen.
+		if ( self::valid_date( $datum ) && $datum <= $heute && false !== stripos( $xml, 'IssueDate' ) ) {
+			$felder['datum'] = $datum;
+		}
+		$felder['haendler']   = mb_substr( trim( preg_replace( '/\s+/u', ' ', (string) $x['absender_name'] ) ), 0, 80 );
+		$felder['externe_nr'] = mb_substr( trim( (string) $x['rechnungsnummer_ext'] ), 0, 60 );
+
+		if ( '' === $felder['betrag'] && '' === $felder['haendler'] ) {
+			return null;
+		}
+
+		$k                = self::konto_fuer( $felder['haendler'], '', '' );
+		$felder['konto']  = $k['konto'];
+		$gefunden         = array();
+		foreach ( $felder as $key => $wert ) {
+			if ( '' !== $wert ) {
+				$gefunden[] = $key;
+			}
+		}
+
+		return array(
+			'felder'   => $felder,
+			'gefunden' => $gefunden,
+			'hinweise' => $k['hinweise'],
+		);
+	}
+
+	/**
+	 * Konto, das bei diesem Händler zuletzt gebucht wurde.
+	 *
+	 * @param string $haendler Händlername.
+	 * @return string Kontonummer oder '' (auch ohne Datenbank).
+	 */
+	public static function konto_gelernt( $haendler ) {
+		global $wpdb;
+
+		$haendler = trim( (string) $haendler );
+		if ( '' === $haendler || ! isset( $wpdb ) || ! is_object( $wpdb ) || ! method_exists( $wpdb, 'get_var' ) ) {
+			return '';
+		}
+
+		$t     = BelegRepository::table();
+		$konto = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT konto FROM {$t} WHERE REPLACE(LOWER(haendler), ' ', '') = %s AND konto <> '' AND storniert = 0 AND quelle = 'manuell' ORDER BY id DESC LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				str_replace( ' ', '', mb_strtolower( $haendler ) )
+			)
+		);
+
+		return is_string( $konto ) && Kontenrahmen::exists( $konto ) ? $konto : '';
 	}
 
 	/**
@@ -1520,7 +1682,38 @@ class BuchBelege {
 			DauerbuchungRepository::termin_erfasst( (int) $termin->id, $beleg_id );
 		}
 
+		self::lernen( $p, $c );
+
 		return self::nach_anlegen( $beleg_id, self::flag( isset( $p['festschreiben'] ) ? $p['festschreiben'] : false ), $anteil );
+	}
+
+	/**
+	 * Aus dem gespeicherten Beleg lernen, wenn das Formular den erkannten Text mitschickt.
+	 *
+	 * Ein Fehler hier darf das Speichern nie stören. Der Text selbst wird nicht aufbewahrt.
+	 *
+	 * @param array $p Roheingaben.
+	 * @param array $c Bereinigte Eingaben.
+	 */
+	protected static function lernen( array $p, array $c ) {
+		$text = isset( $p['ocr_text'] ) ? self::ocr_text_kuerzen( (string) $p['ocr_text'] ) : '';
+		if ( '' === trim( $text ) ) {
+			return;
+		}
+		try {
+			BelegLernen::speichern(
+				$text,
+				array(
+					'haendler'   => $c['haendler'],
+					'betrag'     => $c['betrag'],
+					'datum'      => $c['datum'],
+					'externe_nr' => $c['externe_nr'],
+					'konto'      => $c['konto'],
+				)
+			);
+		} catch ( \Throwable $e ) {
+			unset( $e );
+		}
 	}
 
 	/**
@@ -1838,6 +2031,41 @@ class BuchBelege {
 	}
 
 	/**
+	 * Gelernte Händlerprofile der Belegerkennung.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public static function lernen_liste() {
+		return new WP_REST_Response( array( 'ok' => true, 'profile' => BelegLernen::anzeige() ) );
+	}
+
+	/**
+	 * Ein gelerntes Händlerprofil löschen.
+	 *
+	 * @param WP_REST_Request $request Anfrage mit id.
+	 * @return WP_REST_Response
+	 */
+	public static function lernen_loeschen( WP_REST_Request $request ) {
+		if ( ! BelegLernen::loeschen( (int) $request['id'] ) ) {
+			return self::fail( __( 'Dieses gelernte Profil gibt es nicht (mehr).', 'lindenweg16' ), 404 );
+		}
+
+		return new WP_REST_Response( array( 'ok' => true, 'message' => __( 'Gelerntes Profil gelöscht. Beim nächsten Beleg dieses Händlers lernt das ERP neu.', 'lindenweg16' ) ) );
+	}
+
+	/**
+	 * Erkannten Text für den Rückweg ins Formular kürzen.
+	 *
+	 * Das Formular schickt ihn beim Speichern zurück, damit das ERP aus den Korrekturen lernt.
+	 *
+	 * @param string $text Text.
+	 * @return string
+	 */
+	public static function ocr_text_kuerzen( $text ) {
+		return function_exists( 'mb_substr' ) ? mb_substr( (string) $text, 0, 20000 ) : substr( (string) $text, 0, 20000 );
+	}
+
+	/**
 	 * Vorschlag für die Felder aus einem Foto oder PDF.
 	 *
 	 * Ohne Tesseract und ohne Textschicht kommen keine Felder zurück, sondern eine
@@ -1856,12 +2084,36 @@ class BuchBelege {
 			@set_time_limit( 60 ); // phpcs:ignore
 		}
 
+		// Enthält das PDF eine E-Rechnung (ZUGFeRD/XRechnung), sind die Felder dort exakt.
+		$er = self::erechnung_felder( $upload['file']['tmp_name'], gmdate( 'Y-m-d' ) );
+		if ( $er && $er['gefunden'] ) {
+			return new WP_REST_Response(
+				array(
+					'ok'       => true,
+					'erkannt'  => true,
+					'quelle'   => 'erechnung',
+					'felder'   => $er['felder'],
+					'gefunden' => $er['gefunden'],
+					'meldung'  => __( 'Felder aus der E-Rechnung im PDF übernommen. Bitte kurz prüfen.', 'lindenweg16' ),
+					'hinweise' => $er['hinweise'],
+				)
+			);
+		}
+
 		$result = BelegOcr::scan( $upload['file']['tmp_name'] );
+
+		// Ist der OCR-Worker erreichbar, liest er die Seite zusätzlich und genauer.
+		// Eine PDF mit Textschicht braucht ihn nicht. Das Ergebnis holt die Seite später ab.
+		$job = '';
+		if ( OcrQueue::online() && ( empty( $result['success'] ) || 'pdf' !== ( isset( $result['quelle'] ) ? $result['quelle'] : '' ) ) ) {
+			$job = OcrQueue::enqueue( $upload['file']['tmp_name'], $upload['typ']['ext'] );
+		}
 
 		if ( empty( $result['success'] ) ) {
 			return new WP_REST_Response(
 				array(
 					'ok'        => true,
+					'job'       => $job,
 					'erkannt'   => false,
 					'tesseract' => BelegOcr::is_available(),
 					'meldung'   => '' !== (string) $result['error'] ? $result['error'] : __( 'Aus diesem Beleg ließ sich nichts auslesen. Bitte die Felder von Hand ausfüllen.', 'lindenweg16' ),
@@ -1877,7 +2129,9 @@ class BuchBelege {
 		return new WP_REST_Response(
 			array(
 				'ok'       => true,
+				'job'      => $job,
 				'erkannt'  => (bool) $gefunden,
+				'text'     => self::ocr_text_kuerzen( (string) $result['raw_text'] ),
 				'quelle'   => isset( $result['quelle'] ) ? $result['quelle'] : 'ocr',
 				'felder'   => $vorschlag['felder'],
 				'gefunden' => $gefunden,
@@ -1887,6 +2141,82 @@ class BuchBelege {
 				'hinweise' => $vorschlag['hinweise'],
 			)
 		);
+	}
+
+	/**
+	 * Stand der Aufträge an den OCR-Worker. Fertige Aufträge liefern die Felder.
+	 *
+	 * @param WP_REST_Request $request Anfrage mit ids (Komma getrennt, in Seitenreihenfolge).
+	 * @return WP_REST_Response
+	 */
+	public static function ocr_job( WP_REST_Request $request ) {
+		$ids    = array_slice( array_filter( array_map( 'trim', explode( ',', (string) $request->get_param( 'ids' ) ) ), static function ( $id ) {
+			return (bool) preg_match( '/^[a-f0-9]{24}$/', $id );
+		} ), 0, 8 );
+		$jobs   = array();
+		$offen  = 0;
+		$texte  = array();
+		$engine = '';
+		foreach ( $ids as $id ) {
+			$j = OcrQueue::get( $id );
+			if ( null === $j || 'failed' === $j['status'] ) {
+				$jobs[] = array( 'id' => $id, 'status' => null === $j ? 'unbekannt' : 'failed' );
+				continue;
+			}
+			if ( 'done' !== $j['status'] ) {
+				++$offen;
+				$jobs[] = array( 'id' => $id, 'status' => $j['status'] );
+				continue;
+			}
+			$jobs[]  = array( 'id' => $id, 'status' => 'done' );
+			$texte[] = $j['text'];
+			$engine  = $j['engine'];
+		}
+
+		$antwort = array(
+			'ok'     => true,
+			'offen'  => $offen,
+			'jobs'   => $jobs,
+			'online' => OcrQueue::online(),
+		);
+		if ( 0 === $offen && $texte ) {
+			$vorschlag          = self::ocr_felder( implode( "\n", $texte ), gmdate( 'Y-m-d' ) );
+			$antwort['erkannt'] = (bool) $vorschlag['gefunden'];
+			$antwort['felder']  = $vorschlag['felder'];
+			$antwort['gefunden'] = $vorschlag['gefunden'];
+			$antwort['hinweise'] = $vorschlag['hinweise'];
+			$antwort['quelle']  = 'worker';
+			$antwort['engine']  = $engine;
+		}
+		return new WP_REST_Response( $antwort );
+	}
+
+	/**
+	 * Zustand des OCR-Workers für die Anzeige.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public static function ocr_worker() {
+		$s = OcrQueue::status();
+		return new WP_REST_Response(
+			array(
+				'ok'        => true,
+				'online'    => OcrQueue::online(),
+				'has_token' => OcrQueue::has_token(),
+				'version'   => $s['version'],
+				'engine'    => $s['engine'],
+				'last_seen' => $s['last_seen'] ? gmdate( 'c', $s['last_seen'] ) : '',
+			)
+		);
+	}
+
+	/**
+	 * Neues Token für den OCR-Worker. Es wird nur in dieser Antwort angezeigt.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public static function ocr_worker_token() {
+		return new WP_REST_Response( array( 'ok' => true, 'token' => OcrQueue::regenerate_token() ) );
 	}
 
 	/**
@@ -1911,6 +2241,7 @@ class BuchBelege {
 			array(
 				'ok'       => true,
 				'erkannt'  => (bool) $gefunden,
+				'text'     => self::ocr_text_kuerzen( $text ),
 				'quelle'   => 'browser',
 				'felder'   => $vorschlag['felder'],
 				'gefunden' => $gefunden,

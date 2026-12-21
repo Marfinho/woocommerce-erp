@@ -106,7 +106,8 @@ class CapacityPlanner {
 		$capacity = (float) $printer_count * (float) $net_hours;
 		$rate     = $capacity > 0 ? (float) $demand_h / $capacity : 0.0;
 
-		if ( $rate >= 0.9 ) {
+		// Ohne Kapazität ist jeder Bedarf eine Überlast, nicht „grün“.
+		if ( ( $capacity <= 0 && (float) $demand_h > 0 ) || $rate >= 0.9 ) {
 			$level = 'rot';
 		} elseif ( $rate >= 0.75 ) {
 			$level = 'gelb';

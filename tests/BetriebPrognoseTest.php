@@ -240,6 +240,41 @@ class BetriebPrognoseTest extends TestCase {
 	}
 
 	/**
+	 * Wochenbudget: 20 Platten à 5 h dürfen bei 65 h netto nicht 100 h in 7 Tagen ergeben.
+	 */
+	public function test_tagesplan_wochenbudget() {
+		$plates = array();
+		for ( $i = 0; $i < 20; $i++ ) {
+			$plates[] = array( 'article_id' => 1, 'sku' => 'A', 'name' => 'A', 'hours' => 5.0 );
+		}
+
+		$plan = DayPlan::build( $plates, 1, array( 'week_h' => 65.0, 'operator_h' => 10.0 ) );
+		$week = 0.0;
+		foreach ( $plan['days'] as $day ) {
+			if ( $day['day'] <= 7 ) {
+				$week += $day['machine_h'];
+			}
+		}
+		$this->assertLessThanOrEqual( 65.0, $week );
+	}
+
+	/**
+	 * Nachts wird höchstens eine Platte je Drucker gewechselt; ohne Drucker gibt es keinen Plan.
+	 */
+	public function test_tagesplan_eine_nachtplatte_und_null_drucker() {
+		$plates = array(
+			array( 'article_id' => 1, 'sku' => 'A', 'name' => 'A', 'hours' => 4.5 ),
+			array( 'article_id' => 1, 'sku' => 'A', 'name' => 'A', 'hours' => 4.5 ),
+		);
+		$plan = DayPlan::build( $plates, 1, array( 'night_h' => 10.0, 'long_h' => 4.0 ) );
+		$this->assertCount( 1, $plan['days'][0]['printers'][0]['night'] );
+
+		$none = DayPlan::build( $plates, 0 );
+		$this->assertSame( array(), $none['days'] );
+		$this->assertSame( 2, $none['left'] );
+	}
+
+	/**
 	 * Die Handarbeit des Tages begrenzt, wie viele Platten bestückt werden.
 	 */
 	public function test_tagesplan_handarbeit_begrenzt() {

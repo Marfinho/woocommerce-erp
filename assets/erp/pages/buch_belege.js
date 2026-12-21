@@ -257,6 +257,31 @@
 		render: function (host, ctx) { renderList(host, ctx || {}); }
 	};
 
+	/* OCR-Worker (Docker auf dem Unraid-Server): Zustand und Token. */
+	function ocrWorkerDialog() {
+		var h = H();
+		var body = h('div', { class: 'bb-body' });
+		var dlg = UI.dlg('OCR-Worker für Belege', body, false);
+		function paint(st, token) {
+			body.textContent = '';
+			body.appendChild(notice(st.online
+				? 'Der Worker ist erreichbar' + (st.engine ? ' (' + st.engine + ')' : '') + (st.version ? ', Version ' + st.version : '') + '.'
+				: (st.last_seen ? 'Der Worker hat sich zuletzt am ' + fmtDate(st.last_seen) + ' gemeldet und ist jetzt nicht erreichbar. Belege nutzen die schnelle Erkennung.' : 'Es hat sich noch kein Worker gemeldet. Belege nutzen die schnelle Erkennung.'), !st.online));
+			if (token) {
+				body.appendChild(h('p', null, 'Dieses Token wird nur jetzt angezeigt. Trage es als API_TOKEN in die Datei .env.ocr ein:'));
+				body.appendChild(h('input', { class: 'field', type: 'text', readonly: true, value: token, 'aria-label': 'Token', onclick: function (e) { e.target.select(); } }));
+			}
+			body.appendChild(h('p', null, st.has_token ? 'Ein Token ist vergeben. Ein neues Token macht das alte ungültig.' : 'Es ist noch kein Token vergeben.'));
+			body.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () {
+				if (st.has_token && !window.confirm('Neues Token erzeugen? Das alte Token wird sofort ungültig.')) { return; }
+				rq('buch/belege/ocr-worker/token', 'POST', {}).then(function (r) { st.has_token = true; paint(st, r.token); }).catch(function (e) { body.appendChild(notice(e.message, true)); });
+			} }, st.has_token ? 'Neues Token erzeugen' : 'Token erzeugen'));
+			body.appendChild(h('p', { class: 'bb-hint' }, 'Einrichtung: Betriebsanleitung, Kapitel „OCR-Worker für Belege“.'));
+		}
+		rq('buch/belege/ocr-worker').then(function (st) { paint(st, ''); }).catch(function (e) { body.appendChild(notice(e.message, true)); });
+		return dlg;
+	}
+
 	function renderList(host, ctx) {
 		var h = H();
 		var q = { suche: '', status: '', von: '', bis: '', konto: '', quelle: '', seite: 1 };
@@ -287,7 +312,8 @@
 				box.appendChild(h('div', { class: 'bb-head' },
 					h('button', { class: 'btn primary', type: 'button', onclick: function () { UI.belegCapture({ mode: 'camera', onSaved: reload }); } }, 'Beleg fotografieren'),
 					h('button', { class: 'btn', type: 'button', onclick: function () { UI.belegCapture({ mode: 'upload', onSaved: reload }); } }, 'Datei oder E-Rechnung hochladen'),
-					h('button', { class: 'bb-link', type: 'button', onclick: function () { UI.belegCapture({ mode: 'choose', onSaved: reload }); } }, 'Ohne Datei erfassen')));
+					h('button', { class: 'bb-link', type: 'button', onclick: function () { UI.belegCapture({ mode: 'choose', onSaved: reload }); } }, 'Ohne Datei erfassen'),
+					h('button', { class: 'bb-link', type: 'button', onclick: ocrWorkerDialog }, 'OCR-Worker')));
 			}
 
 			if (write && d.offen_anzahl > 0) { box.appendChild(openBanner(d)); }
@@ -360,6 +386,44 @@
 					h('span', { class: 'muted' }, 'Seite ' + d.seite + ' von ' + d.seiten),
 					h('button', { class: 'btn', type: 'button', disabled: d.seite >= d.seiten, onclick: function () { q.seite = d.seite + 1; load(); } }, 'Weiter')));
 			}
+
+			if (write) { box.appendChild(lernenBox()); }
+		}
+
+		/* Gelernte Händlerprofile der Belegerkennung: ansehen und löschen. */
+		function lernenBox() {
+			var inner = h('div');
+			var det = h('details', { class: 'bb-more' }, h('summary', null, 'Gelernte Händler (Belegerkennung)'), inner);
+			var loaded = false;
+			function fill() {
+				inner.textContent = '';
+				inner.appendChild(h('p', { class: 'muted' }, 'Wird geladen …'));
+				rq('buch/belege/lernen').then(function (r) {
+					inner.textContent = '';
+					var list = r.profile || [];
+					inner.appendChild(h('p', { class: 'muted', style: 'font-size:13px' }, 'Das ERP merkt sich pro Händler, welche Stichwörter bei Betrag, Datum und Rechnungsnummer stehen, und das Konto. Ab dem zweiten Beleg gilt das vor den allgemeinen Regeln. Ein Profil löschen heißt: beim nächsten Beleg lernt das ERP neu.'));
+					if (!list.length) { inner.appendChild(h('p', null, 'Noch nichts gelernt. Das passiert beim Speichern eines Belegs aus Foto oder PDF.')); return; }
+					list.forEach(function (p) {
+						var sw = p.stichwoerter || {};
+						var teile = [];
+						if (sw.betrag) { teile.push('Betrag: „' + sw.betrag + '“'); }
+						if (sw.datum) { teile.push('Datum: „' + sw.datum + '“'); }
+						if (sw.externe_nr) { teile.push('Nummer: „' + sw.externe_nr + '“'); }
+						if (p.konto) { teile.push('Konto ' + p.konto); }
+						var del = h('button', { class: 'btn', type: 'button', onclick: function () {
+							if (!window.confirm('Gelerntes Profil „' + p.haendler + '“ löschen?')) { return; }
+							del.disabled = true;
+							rq('buch/belege/lernen/' + p.id + '/loeschen', 'POST', {}).then(function (x) { UI.toast(x.message); fill(); })
+								.catch(function (e) { del.disabled = false; UI.toast(e.message, true); });
+						} }, 'Löschen');
+						inner.appendChild(h('div', { class: 'card', style: 'margin:8px 0' },
+							h('b', null, p.haendler), h('span', { class: 'muted' }, ' · aus ' + p.anzahl + (p.anzahl === 1 ? ' Beleg' : ' Belegen')),
+							h('div', { class: 'muted', style: 'font-size:13px' }, teile.join(' · ') || 'keine Stichwörter'), del));
+					});
+				}).catch(function (e) { inner.textContent = ''; inner.appendChild(notice(e.message, true)); });
+			}
+			det.addEventListener('toggle', function () { if (det.open && !loaded) { loaded = true; fill(); } });
+			return det;
 		}
 
 		function rowCard(b, pick) {
@@ -697,6 +761,9 @@
 			found: [],
 			ocrMessage: '',
 			ocrWarn: false,
+			jobs: [],           // Aufträge beim OCR-Worker
+			workerBox: h('div', { class: 'bb-worker' }),
+			late: null,         // übernimmt das Ergebnis des Workers ins offene Formular
 			hints: [],
 			erechnung: null,    // { id, format }
 			similar: [],
@@ -882,7 +949,7 @@
 
 		function resetBeleg() {
 			S.pages.forEach(function (p) { if (p.url) { URL.revokeObjectURL(p.url); } });
-			S.pages = []; S.fields = {}; S.found = []; S.hints = []; S.ocrMessage = ''; S.ocrWarn = false;
+			S.pages = []; S.fields = {}; S.found = []; S.hints = []; S.ocrMessage = ''; S.ocrWarn = false; S.ocrText = ''; S.jobs = []; S.late = null; S.workerBox.textContent = '';
 			S.erechnung = null; S.similar = [];
 		}
 
@@ -991,11 +1058,13 @@
 		}
 
 		function mergeOcr(results) {
-			var out = { felder: {}, gefunden: [], meldung: '', hinweise: [], tesseract: true, erkannt: false };
+			var out = { felder: {}, gefunden: [], meldung: '', hinweise: [], tesseract: true, erkannt: false, text: '', jobs: [] };
 			var keys = ['betrag', 'datum', 'haendler', 'externe_nr', 'mwst_satz', 'konto'];
 			results.forEach(function (r) {
 				if (r.tesseract === false) { out.tesseract = false; }
+				if (r.job) { out.jobs.push(r.job); }
 				if (r.erkannt) { out.erkannt = true; }
+				if (r.text) { out.text += (out.text ? '\n' : '') + r.text; }
 				if (!out.meldung || r.erkannt) { out.meldung = r.meldung || out.meldung; }
 				(r.hinweise || []).forEach(function (t) { if (out.hinweise.indexOf(t) < 0) { out.hinweise.push(t); } });
 				var f = r.felder || {};
@@ -1094,10 +1163,31 @@
 		}
 		function applyOcr(o) {
 			S.fields = o.felder || {};
+			S.ocrText = o.text || '';
 			S.found = o.gefunden || [];
 			S.hints = o.hinweise || [];
 			S.ocrWarn = !o.erkannt;
 			S.ocrMessage = o.meldung || '';
+		}
+
+		/* Wartet auf den OCR-Worker: alle 4 Sekunden nachfragen, höchstens 3 Minuten. */
+		function pollWorker(ids, tries) {
+			if (tries > 45 || !S.jobs.length || S.jobs[0] !== ids[0]) { return; }
+			setTimeout(function () {
+				if (!S.jobs.length || S.jobs[0] !== ids[0]) { return; }
+				rq('buch/belege/ocr-job?ids=' + encodeURIComponent(ids.join(','))).then(function (r) {
+					if (r.offen > 0) { pollWorker(ids, tries + 1); return; }
+					S.jobs = [];
+					if (!r.felder) {
+						S.workerBox.textContent = 'Der OCR-Worker konnte den Beleg nicht lesen. Es gilt die schnelle Erkennung oben.';
+						return;
+					}
+					var n = S.late ? S.late(r) : 0;
+					S.workerBox.textContent = n > 0
+						? 'Der OCR-Worker hat ' + n + (n === 1 ? ' Feld' : ' Felder') + ' ergänzt oder verbessert. Bitte alles prüfen.'
+						: 'Der OCR-Worker hat den Beleg gelesen. Es gab nichts zu ändern.';
+				}).catch(function () { pollWorker(ids, tries + 1); });
+			}, 4000);
 		}
 
 		function analyse() {
@@ -1132,12 +1222,17 @@
 				} else {
 					var o = res.ocr;
 					S.fields = o.felder;
+					S.ocrText = o.text || '';
 					S.found = o.gefunden;
 					S.hints = o.hinweise;
 					S.ocrWarn = !o.erkannt;
 					S.ocrMessage = o.meldung;
 					// Server ohne Tesseract: Foto oder PDF-Scan im Browser lesen. Die Datei verlässt dabei das Gerät nicht.
-					if (!o.erkannt && o.tesseract === false && (first.kind === 'image' || first.kind === 'pdf')) {
+					S.jobs = o.jobs || [];
+					if (S.jobs.length) {
+						S.workerBox.textContent = 'Der OCR-Worker liest den Beleg genauer. Das dauert bis zu 1 Minute. Die Felder füllen sich dann von selbst, sofern du sie nicht schon geändert hast.';
+					}
+					if (!S.jobs.length && !o.erkannt && o.tesseract === false && (first.kind === 'image' || first.kind === 'pdf')) {
 						browserOcr(S.pages).then(function (b) { applyOcr(b); stepForm(); }).catch(function (e) {
 							S.ocrWarn = true;
 							S.ocrMessage = e.message + ' Bitte die Felder von Hand ausfüllen.';
@@ -1147,6 +1242,7 @@
 					}
 				}
 				stepForm();
+				if (S.jobs && S.jobs.length) { pollWorker(S.jobs.slice(), 0); }
 			}).catch(function (e) {
 				clear();
 				body.appendChild(notice(e.message, true));
@@ -1223,6 +1319,47 @@
 			mark('externe_nr', wraps.externe_nr, extern); mark('konto', wraps.konto, konto); mark('mwst_satz', wraps.mwst_satz, mwst);
 			if (locked) { lockTag(wraps.betrag); lockTag(wraps.datum); lockTag(wraps.haendler); }
 
+			/* Ergebnis des OCR-Workers: nur Felder überschreiben, die niemand angefasst hat. */
+			var touched = {};
+			var lateFields = { betrag: betrag, datum: datum, haendler: haendler, externe_nr: extern, konto: konto, mwst_satz: mwst };
+			Object.keys(lateFields).forEach(function (k) {
+				var drop = function () { touched[k] = true; };
+				lateFields[k].addEventListener('input', drop);
+				lateFields[k].addEventListener('change', drop);
+			});
+			S.late = function (o) {
+				if (locked) { return 0; }
+				var n = 0;
+				Object.keys(lateFields).forEach(function (k) {
+					var v = (o.felder || {})[k];
+					if (!v || touched[k]) { return; }
+					var el = lateFields[k];
+					var neu = (k === 'betrag') ? String(v).replace('.', ',') : String(v);
+					if (el.value === neu) { return; }
+					if (el.tagName === 'SELECT') {
+						var ok = false;
+						for (var i = 0; i < el.options.length; i++) { if (el.options[i].value === neu) { ok = true; } }
+						if (!ok) { return; }
+					}
+					el.value = neu;
+					n++;
+					var wrap = wraps[k];
+					if (wrap && !wrap.classList.contains('bb-check')) {
+						wrap.classList.add('bb-check');
+						wrap.querySelector('.bb-l').appendChild(h('span', { class: 'bb-pruefen' }, 'bitte prüfen'));
+						var weg = function () {
+							wrap.classList.remove('bb-check');
+							var tag = wrap.querySelector('.bb-pruefen');
+							if (tag) { tag.remove(); }
+						};
+						el.addEventListener('input', weg);
+						el.addEventListener('change', weg);
+					}
+				});
+				kontoHint(opt, konto.value, khint);
+				return n;
+			};
+
 			kontoHint(opt, konto.value, khint);
 			konto.addEventListener('change', function () { kontoHint(opt, konto.value, khint); });
 
@@ -1270,7 +1407,8 @@
 					betrag: betrag.value, datum: datum.value, haendler: haendler.value, externe_nr: extern.value,
 					konto: konto.value, zahlungsart: zahl.value, mwst_satz: mwst.value,
 					kampagne_id: parseInt(kamp.value, 10) || 0, kampagne_anteil: anteil.value,
-					notiz: notiz.value, festschreiben: freeze ? 1 : 0, trotzdem: forceDup ? 1 : 0
+					notiz: notiz.value, festschreiben: freeze ? 1 : 0, trotzdem: forceDup ? 1 : 0,
+					ocr_text: S.ocrText || ''
 				};
 				var extra = opts.extra || {};
 				Object.keys(extra).forEach(function (k) { pl[k] = extra[k]; });
@@ -1349,6 +1487,7 @@
 				body.appendChild(notice('Ohne Datei: Später lässt sich keine Datei mehr anhängen, weil sie zur geschützten Belegprüfsumme gehört. Besser vorher ein Foto machen.', true));
 			}
 			if (S.ocrMessage) { body.appendChild(notice(S.ocrMessage, S.ocrWarn)); }
+			if (S.workerBox.textContent) { body.appendChild(S.workerBox); }
 			S.hints.forEach(function (t) { body.appendChild(notice(t, true)); });
 			if (S.found.length) { body.appendChild(h('p', { class: 'muted', style: 'margin:0;font-size:13px' }, 'Orange markierte Felder wurden automatisch gelesen und sind unsicher. Bitte mit dem Beleg abgleichen.')); }
 
