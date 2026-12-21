@@ -7,6 +7,16 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.171.2] – 2026-12-21
+
+### Behoben
+- EÜR als PDF: Die Ausgaben zeigten die Erlöse mit, im Dezember den Marktverkauf (270 €) zusätzlich unter „Ausgaben“. Das PDF listet jetzt die Ausgaben nach Gruppe und abziehbar, wie die Monatsübersicht und die EÜR-Seite. Der Gewinn war nie betroffen.
+- EÜR als PDF: Die Belege fehlten, weil nur JPEG-Fotos eingebettet wurden und alle vorhandenen Belegdateien PDFs sind. Das PDF enthält jetzt eine Belegliste (Nummer, Datum, Händler, Konto, Betrag, Verbleib) und hängt PDF-, JPEG- und PNG-Belege als nummerierte Anlagen an. Stornierte und noch nicht festgeschriebene Belege fehlen, wie in der EÜR.
+- Rückfallkette, damit kein Beleg still fehlt: 1. Die Datei wird direkt eingebettet. 2. Kann die freie FPDI-Fassung sie nicht lesen (PDF ab 1.5, Verschlüsselung nur mit Besitzerkennwort), wandeln qpdf, dann Ghostscript, dann Imagick sie um, soweit der Server sie hat (Anlage „umgewandelt“). 3. Sonst liefert der Export ein ZIP mit dem EÜR-PDF und den Originalen unter `belege-nicht-eingebettet/`. Die Belegliste nennt zu jeder Ausnahme den Grund: „im ZIP“ (nicht lesbar, beschädigt, zu groß zum Einbetten über 15 MB oder 40 Megapixel), „FEHLT“ (Datei auf dem Server weg oder leer) und „NICHT enthalten“ (auch fürs ZIP zu groß, Grenzen 25 MB je Datei und 40 MB gesamt). Ein Ghostscript-Lauf mit Fehlertext zählt nie als Erfolg, sonst stünde eine leere Seite im PDF.
+
+### Geändert
+- Neue mitgelieferte Bibliotheken unter `lib/`: FPDI 2.6.12 (MIT) und FPDF 1.9.0 (frei nutzbar). Sie laden nur beim PDF-Export, es braucht kein Composer zur Laufzeit.
+
 ## [0.171.1] – 2026-12-21
 
 ### Geändert

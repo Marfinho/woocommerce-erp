@@ -241,16 +241,39 @@ class BelegRepository {
 		$t    = self::table();
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT eur_kategorie, SUM(betrag) AS summe FROM {$t}
+				"SELECT konto, eur_kategorie, SUM(betrag) AS summe FROM {$t}
 				 WHERE festgeschrieben = 1 AND storniert = 0 AND quelle != 'storno' AND datum >= %s AND datum <= %s
-				 GROUP BY eur_kategorie ORDER BY eur_kategorie", // phpcs:ignore
+				 GROUP BY konto, eur_kategorie ORDER BY eur_kategorie", // phpcs:ignore
 				$from,
 				$to
 			)
 		);
+		return self::kategorien_aus_zeilen( $rows );
+	}
+
+	/**
+	 * Summen je EÜR-Kategorie aus Zeilen {konto, eur_kategorie, summe}.
+	 * Erlöskonten gehören nicht auf die Ausgabenseite (wie in sum_by_konto).
+	 *
+	 * @param array $rows Zeilen.
+	 * @return array Kategorie => Summe.
+	 */
+	public static function kategorien_aus_zeilen( array $rows ) {
 		$out = array();
 		foreach ( $rows as $r ) {
-			$out[ $r->eur_kategorie ? $r->eur_kategorie : __( 'ohne Kategorie', 'lindenweg16' ) ] = (float) $r->summe;
+			$konto = (string) $r->konto;
+			if ( '' === $konto ) {
+				$konto = Kontenrahmen::konto_fuer_kategorie( $r->eur_kategorie );
+			}
+			$eintrag = Kontenrahmen::get( $konto );
+			if ( $eintrag && 'einnahme' === $eintrag['typ'] ) {
+				continue;
+			}
+			$kat = $r->eur_kategorie ? $r->eur_kategorie : __( 'ohne Kategorie', 'lindenweg16' );
+			if ( ! isset( $out[ $kat ] ) ) {
+				$out[ $kat ] = 0.0;
+			}
+			$out[ $kat ] += (float) $r->summe;
 		}
 		return $out;
 	}
