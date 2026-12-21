@@ -14,6 +14,7 @@ und im Abschnitt „Umsetzungsstand“ der README.
 - **Belege lesen mit Worker:** Beim Hochladen füllt die schnelle Erkennung wie bisher sofort vor. Ist der Worker erreichbar, entsteht zusätzlich ein Auftrag. Sein Ergebnis verbessert Betrag, Datum, Händler, Nummer, MwSt-Satz und Konto, aber nur Felder, die noch nicht geändert wurden. Ist der Worker aus, gilt die bisherige Erkennung (`BelegRegeln`, `PdfText`, `BelegOcr`, Browser-Rückfall).
 - **Knopf „OCR-Worker“** in Buchhaltung, Belege: zeigt, ob der Worker erreichbar ist, und erzeugt das Token (nur einmal sichtbar, gespeichert wird nur die Prüfsumme).
 - Die Datei eines Auftrags wird gelöscht, sobald der Text da ist oder der Auftrag scheitert. Offene Aufträge verfallen nach 2 Stunden.
+- **Fertig für Unraid:** GitHub baut das Image (`ghcr.io/marfinho/lw16-ocr-worker`, Workflow `ocr-worker-image.yml`, prüft vor dem Veröffentlichen die Erkennung an einem deutschen Test-Beleg). Dazu eine Unraid-Vorlage `unraid/lw16-ocr-worker.xml` mit zwei Feldern (Shop-Adresse, Token). Kein Git und keine `.env` auf dem Server.
 - Betriebsanleitung: Abschnitt „OCR-Worker für Belege“ in Kapitel D.20.
 
 ## [0.166.1] – 2026-12-21

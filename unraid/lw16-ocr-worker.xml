@@ -11,7 +11,6 @@
   <Category>Tools:</Category>
   <WebUI/>
   <TemplateURL>https://raw.githubusercontent.com/Marfinho/woocommerce-erp/main/unraid/lw16-ocr-worker.xml</TemplateURL>
-  <Icon>https://raw.githubusercontent.com/Marfinho/woocommerce-erp/main/assets/icon-256x256.png</Icon>
   <ExtraParams>--cpus=2 --memory=3g --shm-size=512m</ExtraParams>
   <PostArgs/>
   <DonateText/>

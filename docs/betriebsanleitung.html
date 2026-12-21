@@ -6556,16 +6556,19 @@ svg.sv{display:block;width:100%;height:auto}
 <p><span class="weg">Buchhaltung → Belege → OCR-Worker</span></p>
 
 <ol class="schritte">
-	<li>Öffne <em>Buchhaltung → Belege</em> und tippe auf <strong>OCR-Worker</strong>, dann auf <strong>Token erzeugen</strong>. Kopiere das Token. Es wird nur einmal angezeigt.</li>
-	<li>Hole auf dem Server den Ordner <code>raspberry-pi</code> aus dem Plugin (<code>git clone</code> oder Plugin-ZIP entpacken).</li>
-	<li>Kopiere <code>.env.ocr.example</code> nach <code>.env.ocr</code>. Trage <code>WORDPRESS_URL</code> und das Token als <code>API_TOKEN</code> ein.</li>
-	<li>Starte den Container: <code>docker compose -f docker-compose.ocr-worker.yml up -d --build</code>. Der erste Bau dauert einige Minuten, weil die Modelle geladen werden.</li>
-	<li>Öffne wieder <em>OCR-Worker</em> im ERP. Nach etwa 30 Sekunden steht dort „Der Worker ist erreichbar“.</li>
+	<li>Öffne im ERP <em>Buchhaltung → Belege</em>, tippe auf <strong>OCR-Worker</strong> und dann auf <strong>Token erzeugen</strong>. Kopiere das Token. Es wird nur einmal angezeigt.</li>
+	<li>Öffne in Unraid den Reiter <strong>Docker</strong> und tippe auf <strong>Add Container</strong>.</li>
+	<li>Wähle im Feld <strong>Template</strong> die Vorlage <code>lw16-ocr-worker</code>. Fehlt sie, trage unter <em>Settings → Docker → Template repositories</em> die Adresse <code>https://github.com/Marfinho/woocommerce-erp</code> ein und öffne <strong>Add Container</strong> noch einmal.</li>
+	<li>Trage die Shop-Adresse und das Token ein. Tippe auf <strong>Apply</strong>. Unraid lädt das fertige Image. Es enthält schon die Modelle.</li>
+	<li>Öffne im ERP wieder <em>OCR-Worker</em>. Nach etwa 30 Sekunden steht dort „Der Worker ist erreichbar“.</li>
+	<li>Lade einen echten Beleg hoch und prüfe, ob die Felder besser werden.</li>
 </ol>
+
+<p>Updates: Unraid zeigt unter <em>Docker</em> „update ready“, sobald es ein neues Image gibt. Tippe dann auf <strong>apply update</strong>. Das Image baut GitHub selbst, auf dem Server ist kein Bau und kein Git nötig. Die Dateien <code>docker-compose.ocr-worker.yml</code> und <code>.env.ocr.example</code> bleiben für andere Server mit Docker.</p>
 
 <div class="kasten merke">
 	<span class="titel">Wenn der Worker nicht erreichbar ist</span>
-	<p>Das ERP zeigt es im Dialog <em>OCR-Worker</em>. Prüfe dann mit <code>docker compose -f docker-compose.ocr-worker.yml logs --tail 50</code> auf dem Server, ob der Container läuft. Meldet das Protokoll „Token abgelehnt“, erzeuge im ERP ein neues Token und trage es ein. Der Worker gilt nach 150 Sekunden ohne Abfrage als aus.</p>
+	<p>Das ERP zeigt es im Dialog <em>OCR-Worker</em>. Prüfe dann in Unraid unter <em>Docker</em>, ob der Container läuft, und öffne sein <em>Logs</em>. Meldet das Protokoll „Token abgelehnt“, erzeuge im ERP ein neues Token und trage es ein. Der Worker gilt nach 150 Sekunden ohne Abfrage als aus.</p>
 </div>
 
 <p>Der Worker liefert nur Text. Betrag, Datum und Händler zieht das ERP aus dem Text, mit denselben Regeln wie bei der schnellen Erkennung. Die Datei liegt nur bis zum Ergebnis im ERP und wird danach gelöscht.</p>
