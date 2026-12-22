@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.185.0">
+<meta name="anleitung-stand" content="0.186.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.185.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.186.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.185.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.186.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -1057,6 +1057,14 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Meldest du „Platte frei“, stößt das ERP die Planung im Hintergrund an. Das Slicen dauert einige Minuten. Danach startet der Druck von selbst, wenn die Sicherheitsprüfung (Kapitel A.13) grün ist. Gesperrte Drucker bekommen keine neue Platte; den Grund zeigt das ERP an. In den Workflow-Einstellungen lässt sich die Vorlaufzeit ändern. Schaltest du <em>Erst slicen, wenn der Drucker druckbereit ist</em> oder <em>Automatischer Start</em> aus, plant das ERP wie früher auf Vorrat (bis zur Obergrenze offener Platten).</p>
 
 <p>Auf der Startseite steht in der Karte <em>Drucker</em> je Drucker eine Zeile: der nächste Druck („Platte 12 – startet nach ‚Platte frei‘“) oder der Grund, warum nichts startet (zum Beispiel Fehlercode, pausiert, Wartung überfällig, noch nicht frei gemeldet).</p>
+
+<h3>Stichtag: Bedarf nur alle 24 Stunden bewerten</h3>
+<p>Das ERP bewertet den Bedarf nicht bei jeder Änderung neu, sondern zu einem <strong>Stichtag</strong>. Der Abstand steht in den Workflow-Einstellungen unter <em>Bedarf nur alle … Stunden neu bewerten</em> (Standard 24, 0 = immer sofort). Zum Stichtag hält das ERP fest, was fehlt. Bis zum nächsten Stichtag druckt es nur diese Platten ab.</p>
+<p>Ein Auftrag, der nach dem Stichtag eingeht, wartet auf den nächsten Stichtag. Was inzwischen gedeckt ist, fällt weg. Willst du einen Auftrag früher drucken, plane die Platte von Hand.</p>
+
+<h3>Qualitätsstufe „Fein“ für Artikel mit Überhängen</h3>
+<p>Öffne die Revision des Artikels, dann <em>Weitere Druckeinstellungen</em>, und wähle bei <em>Qualitätsstufe</em> „Fein (Überhänge)“. Das ERP druckt diese Artikel auf <strong>eigenen Platten</strong>, weil ein Prozessprofil nur eine Schichthöhe kennt. Bei Platten, die du von Hand berechnest, trennt es die Stufen von selbst.</p>
+<p>Die Werte der Stufe pflegst du unter <em>Produktion → Drucker → Bambu-Lab-Drucker → Slicing-Profile → Qualitätsstufen</em>. Voreingestellt ist die Schichthöhe 0,12 mm. Dort stellst du auch Stützen, das Tempo an Überhängen und das Brückentempo ein. Die Stufe gewinnt gegen Profil und Drucker. Rechne mit etwa 60 % mehr Druckzeit je Platte.</p>
 
 <h3>Arbeitsliste „Produktion“</h3>
 <p>Je Platte stehen dort der Inhalt, die Priorität (mit den betroffenen Aufträgen), der Zustand (geplant, slicing, Slice-Fehler, bereit, druckt, unklar …) und der nächste Schritt. Artikel, die nicht planbar sind, erscheinen als Zeile „Nicht planbar“ mit der Blockade, zum Beispiel „Keine Druckdatei hinterlegt“. Beheben, dann plant das ERP beim nächsten Lauf von selbst.</p>
@@ -7141,7 +7149,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.185.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.186.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

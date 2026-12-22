@@ -1505,6 +1505,9 @@ class ArticlesPage {
 		if ( ! empty( $row['supports'] ) ) {
 			echo '<input type="hidden" name="supports" value="1" />';
 		}
+		if ( ! empty( $row['print_quality'] ) ) {
+			printf( '<input type="hidden" name="print_quality" value="%s" />', esc_attr( (string) $row['print_quality'] ) );
+		}
 
 		echo '<input type="file" name="model" accept=".3mf" style="max-width:12em" /> ';
 		printf( '<button class="button button-small">%s</button>', esc_html__( 'anhängen', 'lindenweg16' ) );

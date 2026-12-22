@@ -407,6 +407,7 @@
 			root.appendChild(h('p', { class: 'muted' }, 'Je Material und Druckermodell braucht das automatische Slicen drei Profildateien aus OrcaSlicer oder Bambu Studio (Rechtsklick auf das Profil → Exportieren). Ein Profil mit gleichem Material, gleicher Farbe und gleichem Modell wird beim Hochladen ersetzt.'));
 			root.appendChild(listBlock());
 			root.appendChild(printerBlock());
+			root.appendChild(qualityBlock());
 			if (settings) { root.appendChild(settingsCard()); }
 			if (data.manage) { root.appendChild(formCard()); }
 			else { root.appendChild(h('div', { class: 'notice' }, 'Profile hochladen oder löschen darf nur, wer Stammdaten ändern darf.')); }
@@ -457,6 +458,32 @@
 			return wrap;
 		}
 
+		// Qualitätsstufen (z. B. Fein = 0,12 mm): Artikel mit dieser Stufe kommen auf eigene Platten.
+		function qualityBlock() {
+			var wrap = h('div', { style: 'margin-top:14px' }, h('h3', null, 'Qualitätsstufen'));
+			var list = data.qualities || [];
+			wrap.appendChild(h('p', { class: 'muted' }, 'Eine Stufe wird je Artikel in der Revision gewählt („Weitere Druckeinstellungen“). Artikel einer Stufe kommen auf eigene Platten. Die Einstellungen der Stufe gewinnen gegen Profil und Drucker.'));
+			var rows = h('div', { class: 'rows' });
+			list.forEach(function (q) {
+				var row = h('div', { class: 'row-card' }, h('div', { class: 'row-main' },
+					h('b', null, q.name),
+					h('small', { class: 'muted' }, q.settings + ' Einstellung' + (q.settings === 1 ? '' : 'en'))));
+				var btn = h('button', { class: 'btn', type: 'button', onclick: function () {
+					btn.disabled = true;
+					UI.api('bambu/slicing/qualitaet/' + encodeURIComponent(q.quality) + '/einstellungen').then(function (d) {
+						settings = d;
+						paint();
+						var el = root.querySelector('.bd-settings-form');
+						if (el && el.scrollIntoView) { el.scrollIntoView({ block: 'start' }); }
+					}).catch(function (e) { btn.disabled = false; UI.toast(e.message, true); });
+				} }, 'Slicer-Einstellungen');
+				row.appendChild(h('div', { class: 'label-area' }, btn));
+				rows.appendChild(row);
+			});
+			wrap.appendChild(rows);
+			return wrap;
+		}
+
 		// Einstellungen je Drucker: gewinnen gegen die Einstellungen des Profils.
 		function printerBlock() {
 			var wrap = h('div', { style: 'margin-top:14px' }, h('h3', null, 'Slicer-Einstellungen je Drucker'));
@@ -491,7 +518,7 @@
 			var controls = {};
 			var grid = h('div', { class: 'form-grid' });
 			settings.fields.forEach(function (f) {
-				var base = f.base === '' ? (settings.printer_id ? 'aus dem Slicing-Profil' : 'aus dem Systemprofil') : baseText(f);
+				var base = f.base === '' ? (settings.printer_id || settings.quality ? 'aus dem Slicing-Profil' : 'aus dem Systemprofil') : baseText(f);
 				var ctl;
 				if (f.type === 'enum') {
 					ctl = select([['', 'Wie im Profil (' + base + ')']].concat(f.options), f.value, { disabled: !data.manage });
@@ -512,7 +539,7 @@
 			var save = h('button', { class: 'btn primary', type: 'button', onclick: function () {
 				var values = {};
 				Object.keys(controls).forEach(function (k) { values[k] = controls[k].value; });
-				post(save, settings.printer_id ? 'bambu/slicing/drucker/' + encodeURIComponent(settings.printer_id) + '/einstellungen' : 'bambu/slicing/profil/' + settings.id + '/einstellungen', { values: values }, function (r) {
+				post(save, settings.quality ? 'bambu/slicing/qualitaet/' + encodeURIComponent(settings.quality) + '/einstellungen' : settings.printer_id ? 'bambu/slicing/drucker/' + encodeURIComponent(settings.printer_id) + '/einstellungen' : 'bambu/slicing/profil/' + settings.id + '/einstellungen', { values: values }, function (r) {
 					UI.toast(r.message);
 					settings = null;
 					load();

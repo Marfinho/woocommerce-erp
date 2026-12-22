@@ -4131,6 +4131,7 @@
 			var autoCap = h('input', { class: 'field', type: 'number', id: 'ws-auto-cap', min: '0', max: '50', value: String(s.auto_plan_cap) });
 			var autoJit = h('input', { type: 'checkbox', id: 'ws-auto-jit', checked: s.auto_plan_jit === undefined ? true : !!s.auto_plan_jit });
 			var autoLead = h('input', { class: 'field', type: 'number', id: 'ws-auto-lead', min: '0', max: '240', value: String(s.auto_slice_lead_min === undefined ? 15 : s.auto_slice_lead_min) });
+			var autoInterval = h('input', { class: 'field', type: 'number', id: 'ws-auto-interval', min: '0', max: '168', value: String(s.auto_plan_interval_h === undefined ? 24 : s.auto_plan_interval_h) });
 			var autoStart = h('input', { type: 'checkbox', id: 'ws-auto-start', checked: s.auto_start === undefined ? true : !!s.auto_start });
 			var autoAge = h('input', { class: 'field', type: 'number', id: 'ws-auto-age', min: '0', max: '720', value: String(s.auto_start_max_age_h === undefined ? 24 : s.auto_start_max_age_h) });
 			var dayNames = ['', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
@@ -4190,7 +4191,8 @@
 
 			body.appendChild(h('label', { class: 'chk', for: 'ws-auto-jit' }, autoJit, ' Erst slicen, wenn der Drucker druckbereit ist (nicht auf Vorrat)'));
 			body.appendChild(h('div', { class: 'form-grid' },
-				h('div', null, h('label', { for: 'ws-auto-lead' }, 'Nächste Platte so viele Minuten vor Druckende slicen'), autoLead)
+				h('div', null, h('label', { for: 'ws-auto-lead' }, 'Nächste Platte so viele Minuten vor Druckende slicen'), autoLead),
+				h('div', null, h('label', { for: 'ws-auto-interval' }, 'Bedarf nur alle … Stunden neu bewerten (0 = immer sofort)'), autoInterval)
 			));
 			body.appendChild(h('div', { class: 'muted small', style: 'margin-top:4px' }, 'Der Bedarf wird unmittelbar vor dem Slicen neu gerechnet, damit die Platte voll wird. Es liegt höchstens eine Platte je Drucker bereit.'));
 
@@ -4228,6 +4230,7 @@
 					auto_start: autoStart.checked ? 1 : 0,
 					auto_plan_jit: autoJit.checked ? 1 : 0,
 					auto_slice_lead_min: parseInt(autoLead.value, 10) || 0,
+					auto_plan_interval_h: parseInt(autoInterval.value, 10) || 0,
 					auto_start_max_age_h: parseInt(autoAge.value, 10) || 0,
 					print_windows: Object.keys(winInputs).reduce(function (o, k) { o[k] = winInputs[k].value; return o; }, {}),
 					window_buffer_min: parseInt(winBuffer.value, 10) || 0

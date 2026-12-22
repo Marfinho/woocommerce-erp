@@ -109,6 +109,8 @@ class BambuDruck {
 		self::route( 'bambu/slicing/profil/(?P<id>\d+)/loeschen', 'POST', 'profile_delete', $edit );
 		self::route( 'bambu/slicing/profil/(?P<id>\d+)/einstellungen', 'GET', 'profile_settings', $profile );
 		self::route( 'bambu/slicing/profil/(?P<id>\d+)/einstellungen', 'POST', 'profile_settings_save', $edit );
+		self::route( 'bambu/slicing/qualitaet/(?P<quality>[a-z_]+)/einstellungen', 'GET', 'quality_settings', $profile );
+		self::route( 'bambu/slicing/qualitaet/(?P<quality>[a-z_]+)/einstellungen', 'POST', 'quality_settings_save', $edit );
 		self::route( 'bambu/slicing/drucker/(?P<printer>[A-Za-z0-9_\-]+)/einstellungen', 'GET', 'printer_settings', $profile );
 		self::route( 'bambu/slicing/drucker/(?P<printer>[A-Za-z0-9_\-]+)/einstellungen', 'POST', 'printer_settings_save', $edit );
 
@@ -1111,6 +1113,7 @@ class BambuDruck {
 			array(
 				'profiles'  => $rows,
 				'printers'  => self::printer_settings_rows(),
+				'qualities' => self::quality_settings_rows(),
 				'materials' => RevisionRepository::MATERIALS,
 				'manage'    => Produktion::allowed( array( 'fertigung.bambu', 'fertigung.stammdaten.edit' ), 'lw16_manage_production' ),
 				'now'       => time(),
@@ -1270,6 +1273,75 @@ class BambuDruck {
 		$file = '' !== $path ? ProcessSettings::file_values( (string) file_get_contents( $path ) ) : array(); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 
 		return new WP_REST_Response( self::settings_payload( $profile, $file, ProcessSettings::for_profile( $id ) ) );
+	}
+
+	/**
+	 * Qualitätsstufen mit Zahl ihrer Slicer-Einstellungen.
+	 *
+	 * @return array<int,array>
+	 */
+	protected static function quality_settings_rows() {
+		$rows = array();
+
+		foreach ( ProcessSettings::qualities() as $key => $label ) {
+			$rows[] = array( 'quality' => $key, 'name' => $label, 'settings' => count( ProcessSettings::for_quality( $key ) ) );
+		}
+
+		return $rows;
+	}
+
+	/**
+	 * Slicer-Einstellungen einer Qualitätsstufe (z. B. Fein mit 0,12 mm).
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response
+	 */
+	public static function quality_settings( WP_REST_Request $request ) {
+		$quality = ProcessSettings::clean_quality( (string) $request['quality'] );
+
+		if ( '' === $quality ) {
+			return self::fail( __( 'Diese Qualitätsstufe gibt es nicht.', 'lindenweg16' ), 404 );
+		}
+
+		$payload = self::settings_payload( (object) array( 'id' => 0, 'material' => (string) ProcessSettings::qualities()[ $quality ], 'printer_model' => '' ), array(), ProcessSettings::for_quality( $quality ) );
+
+		$payload['quality'] = $quality;
+		$payload['title']   = (string) ProcessSettings::qualities()[ $quality ];
+
+		foreach ( $payload['fields'] as $i => $field ) {
+			$payload['fields'][ $i ]['base'] = '';
+		}
+
+		return new WP_REST_Response( $payload );
+	}
+
+	/**
+	 * Slicer-Einstellungen einer Qualitätsstufe speichern.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response
+	 */
+	public static function quality_settings_save( WP_REST_Request $request ) {
+		$quality = ProcessSettings::clean_quality( (string) $request['quality'] );
+
+		if ( '' === $quality ) {
+			return self::fail( __( 'Diese Qualitätsstufe gibt es nicht.', 'lindenweg16' ), 404 );
+		}
+
+		$body   = self::body( $request );
+		$input  = isset( $body['values'] ) && is_array( $body['values'] ) ? $body['values'] : array();
+		$result = ProcessSettings::clean( $input );
+
+		if ( ! empty( $result['errors'] ) ) {
+			return self::fail( implode( ' ', $result['errors'] ) );
+		}
+
+		$before = ProcessSettings::for_quality( $quality );
+		ProcessSettings::save_quality( $quality, $result['values'] );
+
+		AuditLog::record( 'slicing_qualitaet_einstellungen_geaendert', 'slicing_quality', 0, array( 'stufe' => $quality, 'vorher' => $before, 'nachher' => $result['values'] ) );
+
+		return self::done( __( 'Einstellungen der Qualitätsstufe gespeichert. Sie gelten für Platten, die ab jetzt geslict werden, und gewinnen gegen Profil und Drucker.', 'lindenweg16' ), array( 'values' => $result['values'] ) );
 	}
 
 	/**

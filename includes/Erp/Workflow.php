@@ -135,6 +135,8 @@ class Workflow {
 			'auto_plan_jit'        => 1,
 			// So viele Minuten vor dem Druckende wird die nächste Platte angeordnet und geslict.
 			'auto_slice_lead_min'  => 15,
+			// Der Bedarf wird nur alle so viele Stunden neu bewertet (Stichtag); dazwischen druckt das ERP die Platten des Stichtags ab. 0 = immer sofort.
+			'auto_plan_interval_h' => 24,
 		);
 	}
 
@@ -181,6 +183,7 @@ class Workflow {
 			'auto_plan'            => ! array_key_exists( 'auto_plan', $in ) ? $def['auto_plan'] : ( ! empty( $in['auto_plan'] ) ? 1 : 0 ),
 			'auto_plan_cap'        => min( 50, max( 0, (int) ( isset( $in['auto_plan_cap'] ) ? $in['auto_plan_cap'] : $def['auto_plan_cap'] ) ) ),
 			'auto_start'           => ! array_key_exists( 'auto_start', $in ) ? $def['auto_start'] : ( ! empty( $in['auto_start'] ) ? 1 : 0 ),
+			'auto_plan_interval_h' => min( 168, max( 0, (int) ( isset( $in['auto_plan_interval_h'] ) ? $in['auto_plan_interval_h'] : $def['auto_plan_interval_h'] ) ) ),
 			'auto_start_max_age_h' => min( 720, max( 0, (int) ( isset( $in['auto_start_max_age_h'] ) ? $in['auto_start_max_age_h'] : $def['auto_start_max_age_h'] ) ) ),
 			'auto_plan_jit'        => ! array_key_exists( 'auto_plan_jit', $in ) ? $def['auto_plan_jit'] : ( ! empty( $in['auto_plan_jit'] ) ? 1 : 0 ),
 			'auto_slice_lead_min'  => min( 240, max( 0, (int) ( isset( $in['auto_slice_lead_min'] ) ? $in['auto_slice_lead_min'] : $def['auto_slice_lead_min'] ) ) ),
@@ -421,7 +424,20 @@ class Workflow {
 			return array( 'ok' => false, 'plates' => array(), 'warnings' => array(), 'error' => __( 'Bitte mindestens eine Position wählen.', 'lindenweg16' ) );
 		}
 
-		$result = PlateService::build_plates( $bambu_id, $clean );
+		// Eine Platte = eine Qualitätsstufe (Schichthöhe): je Stufe getrennt anordnen.
+		$result = array( 'ok' => true, 'plate_ids' => array(), 'warnings' => array(), 'error' => '' );
+
+		foreach ( \Lindenweg16\Modules\Betrieb\Nesting\PlateQuality::split( $clean ) as $group ) {
+			$part = PlateService::build_plates( $bambu_id, $group );
+
+			if ( empty( $part['ok'] ) ) {
+				$result = $part;
+				break;
+			}
+
+			$result['plate_ids'] = array_merge( $result['plate_ids'], (array) $part['plate_ids'] );
+			$result['warnings']  = array_merge( $result['warnings'], (array) $part['warnings'] );
+		}
 
 		if ( empty( $result['ok'] ) ) {
 			// Die Hinweise zu einzelnen Artikeln sind die eigentliche Ursache;

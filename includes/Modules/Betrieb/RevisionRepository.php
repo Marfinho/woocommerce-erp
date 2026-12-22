@@ -202,6 +202,7 @@ class RevisionRepository {
 				'bed_temp'             => self::int_or( $input, 'bed_temp', 0 ),
 				'cooling_pct'          => self::int_or( $input, 'cooling_pct', 0 ),
 				'supports'             => self::flag( $input, 'supports' ),
+				'print_quality'        => \Lindenweg16\Modules\Betrieb\Nesting\ProcessSettings::clean_quality( isset( $input['print_quality'] ) ? $input['print_quality'] : '' ),
 				'orientation_note'     => isset( $input['orientation_note'] ) ? sanitize_textarea_field( $input['orientation_note'] ) : null,
 				'orientation_image_id' => self::int_or( $input, 'orientation_image_id', 0 ) ? self::int_or( $input, 'orientation_image_id', 0 ) : null,
 				'parts_per_plate'      => $parts,

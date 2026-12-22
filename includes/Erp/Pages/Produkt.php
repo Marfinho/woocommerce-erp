@@ -610,6 +610,7 @@ class Produkt {
 			'bed_temp'         => self::plain( $r['bed_temp'] ),
 			'cooling_pct'      => self::plain( $r['cooling_pct'] ),
 			'supports'         => (bool) $r['supports'],
+			'print_quality'    => isset( $r['print_quality'] ) ? (string) $r['print_quality'] : '',
 			'orientation_note' => self::plain( $r['orientation_note'] ),
 			'model'            => $has ? array(
 				'name'       => (string) $r['model_name'],
@@ -651,6 +652,7 @@ class Produkt {
 				'revisions'  => $rows,
 				'materials'  => RevisionRepository::MATERIALS,
 				'colors'     => $printed ? self::color_options() : array(),
+				'qualities'  => $printed ? \Lindenweg16\Modules\Betrieb\Nesting\ProcessSettings::quality_options() : array(),
 				'max_bytes'  => min( ModelFile::MAX_BYTES, (int) wp_max_upload_size() ),
 				'limit_note' => (int) wp_max_upload_size() < ModelFile::MAX_BYTES,
 			)

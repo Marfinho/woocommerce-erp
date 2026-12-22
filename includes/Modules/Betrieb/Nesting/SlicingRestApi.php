@@ -349,7 +349,9 @@ class SlicingRestApi {
 			$plate      = PlateJobRepository::find( (int) $job->plate_job_id );
 			$printer_id = $plate ? (string) $plate->printer_id : '';
 
-			return $this->serve_process_profile( $path, (int) $job->profile_id, $printer_id );
+			$quality    = $plate ? PlateQuality::of_placements( (string) $plate->placements ) : '';
+
+			return $this->serve_process_profile( $path, (int) $job->profile_id, $printer_id, $quality );
 		}
 
 		return $this->serve_file( $path, basename( $path ), 'application/json' );
@@ -394,16 +396,17 @@ class SlicingRestApi {
 	 * @param string $path       Pfad der hochgeladenen Profildatei.
 	 * @param int    $profile_id Slicing-Profil.
 	 * @param string $printer_id Drucker-ID (Einstellungen je Drucker).
+	 * @param string $quality    Qualitätsstufe der Platte.
 	 * @return WP_Error|void
 	 */
-	protected function serve_process_profile( $path, $profile_id = 0, $printer_id = '' ) {
+	protected function serve_process_profile( $path, $profile_id = 0, $printer_id = '', $quality = '' ) {
 		$groesse = filesize( $path );
 
 		if ( false === $groesse || $groesse > self::MAX_FILE_BYTES ) {
 			return new WP_Error( 'lw16_slicing_file_too_large', __( 'Datei ist unerwartet gross.', 'lindenweg16' ), array( 'status' => 500 ) );
 		}
 
-		$body = ProcessOverrides::apply_to_profile( (string) file_get_contents( $path ), $profile_id, $printer_id ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$body = ProcessOverrides::apply_to_profile( (string) file_get_contents( $path ), $profile_id, $printer_id, $quality ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 
 		nocache_headers();
 		header( 'Content-Type: application/json' );
