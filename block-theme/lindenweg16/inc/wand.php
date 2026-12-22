@@ -76,6 +76,23 @@ function lindenweg16_wand_produkte(): array {
 }
 
 /**
+ * Text am Ende der Wand, mit Ersparnis, wenn beide Sets eine haben.
+ */
+function lindenweg16_wand_ende_text(): string {
+	$text = __( 'Starte mit dem GARAGE-Set oder nimm gleich alle fünf Module.', 'lindenweg16' );
+	$sets = function_exists( 'lindenweg16_sets' ) ? lindenweg16_sets() : array();
+	$g    = (float) ( $sets['garage']['ersparnis'] ?? 0 );
+	$f    = (float) ( $sets['full-stack']['ersparnis'] ?? 0 );
+
+	if ( $g > 0 && $f > 0 ) {
+		/* translators: 1: Ersparnis GARAGE, 2: Ersparnis FULL STACK. */
+		$text .= ' ' . sprintf( __( 'Gegenüber Einzelkauf sparst du %1$s beim GARAGE-Set und %2$s bei FULL STACK.', 'lindenweg16' ), lindenweg16_set_betrag( $g ), lindenweg16_set_betrag( $f ) );
+	}
+
+	return $text;
+}
+
+/**
  * Schritte der Animation für das Skript und die Liste ohne Bewegung.
  *
  * Schritt 0 = fertige Wand, 1 = Stange, 2–6 = Module, 7 = Abschluss.
@@ -134,7 +151,7 @@ function lindenweg16_wand_schritte(): array {
 		'id'    => 'ende',
 		'kicker' => __( 'Klein anfangen, wachsen', 'lindenweg16' ),
 		'titel' => __( 'Deine Wand, dein Haster Haken.', 'lindenweg16' ),
-		'text'  => __( 'Starte mit dem GARAGE-Set oder nimm gleich alle fünf Module.', 'lindenweg16' ),
+		'text'  => lindenweg16_wand_ende_text(),
 		'preis' => '',
 		'url'   => $garage['url'] ?? $shop,
 		'link'  => '' !== ( $garage['preis'] ?? '' )

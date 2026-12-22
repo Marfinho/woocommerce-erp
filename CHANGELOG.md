@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.195.0] – 2026-12-22
+
+### Neu
+- **Startseite „Dein Weg“ (Theme 1.9.25):** Die Sets DAILY, GARAGE und FULL STACK stehen direkt unter der Wand als Karten mit Foto, Inhalt, Preis und Knopf. Jede Karte nennt die Ersparnis gegenüber dem Einzelkauf. Das Theme rechnet sie aus den WooCommerce-Preisen und der Stückliste des ERP. Fehlt die Stückliste oder ein Preis, erscheint keine Ersparnis. Der letzte Schritt der Wand nennt die Ersparnis von GARAGE und FULL STACK.
+
 ## [0.194.0] – 2026-12-22
 
 ### Neu

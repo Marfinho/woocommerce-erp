@@ -4,59 +4,19 @@
  * Slug: lindenweg16/hidden-set-stufen
  * Inserter: no
  *
- * Drei Sets als normale Produktkarten (Foto, Name, Preis, Knopf), im selben
- * Raster wie „Neu aus der Werkstatt“. Die Sets kommen über ihre Adressen
- * daily, garage und full-stack aus WooCommerce, GARAGE ist hervorgehoben.
- * Ein nicht veröffentlichtes
- * Set (Entwurf) erscheint nicht. Sind weniger als zwei Sets veröffentlicht,
- * entfällt der Abschnitt. Der Abschnitt nennt weder Lagerbestand noch
- * Lieferfrist.
+ * Drei Set-Karten mit Foto, Inhalt, Preis, Ersparnis und Knopf. GARAGE ist
+ * hervorgehoben. Ein nicht veröffentlichtes Set erscheint nicht. Sind weniger
+ * als zwei Sets veröffentlicht, entfällt der Abschnitt. Der Abschnitt nennt
+ * weder Lagerbestand noch Lieferfrist.
  *
  * @package Lindenweg16
  */
 
-$lindenweg16_ids    = array();
-$lindenweg16_garage = 0;
+$lindenweg16_sets = function_exists( 'lindenweg16_sets' ) ? lindenweg16_sets() : array();
 
-foreach ( array( 'daily', 'garage', 'full-stack' ) as $lindenweg16_slug ) {
-	$lindenweg16_post = get_page_by_path( $lindenweg16_slug, OBJECT, 'product' );
-
-	if ( $lindenweg16_post instanceof WP_Post && 'publish' === $lindenweg16_post->post_status ) {
-		$lindenweg16_ids[] = (int) $lindenweg16_post->ID;
-
-		if ( 'garage' === $lindenweg16_slug ) {
-			$lindenweg16_garage = (int) $lindenweg16_post->ID;
-		}
-	}
-}
-
-if ( count( $lindenweg16_ids ) < 2 ) {
+if ( count( $lindenweg16_sets ) < 2 ) {
 	return;
 }
-
-$lindenweg16_query = array(
-	'perPage'                      => count( $lindenweg16_ids ),
-	'pages'                        => 1,
-	'offset'                       => 0,
-	'postType'                     => 'product',
-	'order'                        => 'asc',
-	'orderBy'                      => 'price',
-	'search'                       => '',
-	'exclude'                      => array(),
-	'inherit'                      => false,
-	'taxQuery'                     => new stdClass(),
-	'isProductCollectionBlock'     => true,
-	'featured'                     => false,
-	'woocommerceOnSale'            => false,
-	'woocommerceStockStatus'       => array( 'instock', 'onbackorder', 'outofstock' ),
-	'woocommerceAttributes'        => array(),
-	'woocommerceHandPickedProducts' => $lindenweg16_ids,
-	'filterable'                   => false,
-	'relatedBy'                    => array(
-		'categories' => true,
-		'tags'       => true,
-	),
-);
 ?>
 <!-- wp:group {"tagName":"section","align":"wide","className":"lw16-section lw16-set-stufen","layout":{"type":"default"}} -->
 <section class="wp-block-group alignwide lw16-section lw16-set-stufen">
@@ -80,28 +40,59 @@ $lindenweg16_query = array(
 	<!-- /wp:group -->
 
 	<!-- wp:paragraph {"textColor":"text-muted"} -->
-	<p class="has-text-muted-color has-text-color"><?php esc_html_e( 'Modular aufgebaut: Du startest klein und ergänzt Module, wenn mehr Gear dazukommt.', 'lindenweg16' ); ?></p>
+	<p class="has-text-muted-color has-text-color"><?php esc_html_e( 'Eine Holzschiene für alle Sets. Module kannst du später nachrüsten.', 'lindenweg16' ); ?></p>
 	<!-- /wp:paragraph -->
 
-<?php if ( $lindenweg16_garage ) : ?>
 	<!-- wp:html -->
-	<style>.lw16-set-stufen .wc-block-product.post-<?php echo (int) $lindenweg16_garage; ?>{outline:3px solid var(--wp--preset--color--sale);outline-offset:-3px}</style>
-	<!-- /wp:html -->
-<?php endif; ?>
+	<div class="lw16-sets">
+<?php foreach ( $lindenweg16_sets as $lindenweg16_slug => $lindenweg16_set ) : ?>
+<?php
+	$lindenweg16_empfohlen = 'garage' === $lindenweg16_slug;
+	$lindenweg16_module    = $lindenweg16_set['module'];
+	$lindenweg16_inhalt    = '';
 
-	<!-- wp:woocommerce/product-collection <?php echo wp_json_encode( array(
-		'queryId'              => 71,
-		'query'                => $lindenweg16_query,
-		'tagName'              => 'div',
-		'displayLayout'        => array( 'type' => 'flex', 'columns' => 3, 'shrinkColumns' => true ),
-		'dimensions'           => array( 'widthType' => 'fill' ),
-		'hideControls'         => array( 'inherit', 'order', 'filterable' ),
-		'queryContextIncludes' => array( 'collection' ),
-		'className'            => 'lw16-products',
-	) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_json_encode eigener Werte. ?> -->
-	<div class="wp-block-woocommerce-product-collection lw16-products">
-		<?php echo lindenweg16_product_card_markup(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- feste Blockvorlage ohne Nutzerdaten. ?>
+	if ( 'full-stack' === $lindenweg16_slug && 6 === count( $lindenweg16_module ) ) {
+		$lindenweg16_inhalt = __( 'Basismodul und alle fünf Module.', 'lindenweg16' );
+	} elseif ( count( $lindenweg16_module ) > 1 ) {
+		$lindenweg16_letztes = array_pop( $lindenweg16_module );
+		/* translators: 1: Module durch Komma getrennt, 2: letztes Modul. */
+		$lindenweg16_inhalt = sprintf( __( '%1$s und %2$s.', 'lindenweg16' ), implode( ', ', $lindenweg16_module ), $lindenweg16_letztes );
+	}
+?>
+		<article class="lw16-set<?php echo $lindenweg16_empfohlen ? ' lw16-set--empfohlen' : ''; ?>">
+			<a class="lw16-set__foto" href="<?php echo esc_url( $lindenweg16_set['url'] ); ?>" tabindex="-1" aria-hidden="true">
+				<?php echo get_the_post_thumbnail( $lindenweg16_set['id'], 'large', array( 'alt' => '' ) ); ?>
+<?php if ( $lindenweg16_empfohlen ) : ?>
+				<span class="lw16-set__badge"><?php esc_html_e( 'Empfohlen', 'lindenweg16' ); ?></span>
+<?php endif; ?>
+			</a>
+			<div class="lw16-set__info">
+				<p class="is-style-eyebrow"><?php echo esc_html( $lindenweg16_set['name'] ); ?></p>
+				<h3 class="lw16-set__titel"><?php echo esc_html( $lindenweg16_set['titel'] ); ?></h3>
+<?php if ( '' !== $lindenweg16_inhalt ) : ?>
+				<p class="lw16-set__inhalt"><?php echo esc_html( $lindenweg16_inhalt ); ?></p>
+<?php endif; ?>
+				<p class="lw16-set__preis"><?php echo wp_kses_post( wc_price( $lindenweg16_set['preis'] ) ); ?></p>
+<?php if ( $lindenweg16_set['ersparnis'] > 0 ) : ?>
+				<p class="lw16-set__spar">
+					<?php
+					/* translators: %s: Betrag, z. B. „21 €“. */
+					echo esc_html( sprintf( __( 'Du sparst %s gegenüber Einzelkauf', 'lindenweg16' ), lindenweg16_set_betrag( $lindenweg16_set['ersparnis'] ) ) );
+					?>
+				</p>
+<?php endif; ?>
+				<div class="wp-block-button<?php echo $lindenweg16_empfohlen ? '' : ' is-style-soft'; ?>">
+					<a class="wp-block-button__link wp-element-button" href="<?php echo esc_url( $lindenweg16_set['url'] ); ?>">
+						<?php
+						/* translators: %s: Name des Sets. */
+						echo esc_html( sprintf( __( '%s ansehen', 'lindenweg16' ), $lindenweg16_set['name'] ) );
+						?>
+					</a>
+				</div>
+			</div>
+		</article>
+<?php endforeach; ?>
 	</div>
-	<!-- /wp:woocommerce/product-collection -->
+	<!-- /wp:html -->
 </section>
 <!-- /wp:group -->

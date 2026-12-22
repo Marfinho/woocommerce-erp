@@ -6317,3 +6317,27 @@ body .woocommerce-info {
 /* Übersicht, Prämienkarte, Punkte in Warenkorb und Kasse, Einlösen,
    Bewertungsfotos und Geburtstagsfeld gestaltet das ERP-Plugin selbst
    (assets/css/frontend.css) – mit den Farben dieses Themes. */
+
+/* „Dein Weg“: Set-Karten */
+.lw16-sets { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+.lw16-set { display: flex; flex-direction: column; overflow: hidden; background: var(--lw-surface); border-radius: var(--lw-r-card); box-shadow: var(--wp--preset--shadow--card); }
+.lw16-set--empfohlen { outline: 3px solid var(--lw-accent-1); outline-offset: -3px; }
+.lw16-set__foto { position: relative; display: block; aspect-ratio: 4 / 5; margin: 6px 6px 0; overflow: hidden; border-radius: calc(var(--lw-r-card) - 6px); background: var(--lw-bg); }
+.lw16-set__foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.lw16-set__badge { position: absolute; top: 12px; left: 12px; padding: .3rem .7rem; border-radius: 999px; background: var(--lw-accent-1); color: var(--lw-surface); font-size: .75rem; font-weight: 600; }
+.lw16-set__info { display: flex; flex: 1; flex-direction: column; align-items: flex-start; padding: 1.1rem 1.25rem 1.4rem; }
+.lw16-set__info > * { margin: 0 0 .5rem; }
+.lw16-set__titel { font-size: 1.3rem; }
+.lw16-set__inhalt { color: var(--wp--preset--color--text-muted); font-size: .9rem; }
+.lw16-set__info .lw16-set__preis { margin-top: auto; font-family: var(--wp--preset--font-family--heading); font-size: 1.7rem; font-weight: 800; line-height: 1.1; }
+.lw16-set__spar { padding: .25rem .7rem; border-radius: 12px; background: var(--lw-accent-2); font-size: .8rem; font-weight: 600; }
+.lw16-set__info .wp-block-button { margin: .4rem 0 0; }
+@media (max-width: 781px) {
+	.lw16-sets { grid-template-columns: 1fr; }
+	.lw16-set { flex-direction: row; }
+	.lw16-set__foto { flex: none; width: 38%; aspect-ratio: auto; margin: 6px 0 6px 6px; }
+	.lw16-set__info { min-width: 0; padding: 1rem; }
+	.lw16-set__titel { font-size: 1.1rem; }
+	.lw16-set__info .lw16-set__preis { font-size: 1.4rem; }
+	.lw16-set__badge { top: 8px; left: 8px; font-size: .65rem; }
+}

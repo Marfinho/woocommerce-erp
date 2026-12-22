@@ -341,8 +341,8 @@ function lindenweg16_front_page_sections(): array {
 		'lindenweg16_front_page_sections',
 		array(
 			'lindenweg16/wand-scroll',
-			'lindenweg16/trust-bar',
 			'lindenweg16/hidden-set-stufen',
+			'lindenweg16/trust-bar',
 			'lindenweg16/category-bento',
 			'lindenweg16/product-highlights',
 			'lindenweg16/how-it-works',
@@ -518,6 +518,7 @@ function lindenweg16_payment_methods(): array {
 require_once get_template_directory() . '/inc/colors.php';
 require_once get_template_directory() . '/inc/stil.php';
 require_once get_template_directory() . '/inc/wand.php';
+require_once get_template_directory() . '/inc/sets.php';
 require_once get_template_directory() . '/inc/haster-logo.php';
 require_once get_template_directory() . '/inc/newsletter.php';
 require_once get_template_directory() . '/inc/kundenstimmen.php';
