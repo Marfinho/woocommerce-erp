@@ -4131,6 +4131,7 @@
 			var autoCap = h('input', { class: 'field', type: 'number', id: 'ws-auto-cap', min: '0', max: '50', value: String(s.auto_plan_cap) });
 			var autoJit = h('input', { type: 'checkbox', id: 'ws-auto-jit', checked: s.auto_plan_jit === undefined ? true : !!s.auto_plan_jit });
 			var autoLead = h('input', { class: 'field', type: 'number', id: 'ws-auto-lead', min: '0', max: '240', value: String(s.auto_slice_lead_min === undefined ? 15 : s.auto_slice_lead_min) });
+			var autoInt = h('input', { class: 'field', type: 'number', id: 'ws-auto-int', min: '0', max: '168', value: String(s.auto_plan_interval_h === undefined ? 24 : s.auto_plan_interval_h) });
 			var autoStart = h('input', { type: 'checkbox', id: 'ws-auto-start', checked: s.auto_start === undefined ? true : !!s.auto_start });
 			var autoAge = h('input', { class: 'field', type: 'number', id: 'ws-auto-age', min: '0', max: '720', value: String(s.auto_start_max_age_h === undefined ? 24 : s.auto_start_max_age_h) });
 			var dayNames = ['', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
@@ -4188,6 +4189,11 @@
 			));
 			body.appendChild(h('div', { class: 'muted small', style: 'margin-top:4px' }, 'Aus dem Netto-Bedarf je Artikel entstehen Platten, sobald Aufträge oder der Mindestbestand es verlangen. Platten für Aufträge kommen vor Platten fürs Lager. Ist die Obergrenze erreicht, wartet der Rest, bis Platten fertig sind.'));
 
+			body.appendChild(h('div', { class: 'form-grid' },
+				h('div', null, h('label', { for: 'ws-auto-int' }, 'Bedarf prüfen alle … Stunden (0 = laufend)'), autoInt)
+			));
+			body.appendChild(h('div', { class: 'muted small', style: 'margin-top:4px' }, 'Neue Platten entstehen nur aus dem Bedarf der letzten Prüfung. Neuer Bedarf dazwischen wartet auf die nächste Prüfung. ' + (r.auto_plan_last ? 'Letzte Prüfung: ' + new Date(r.auto_plan_last * 1000).toLocaleString('de-DE') + '.' : 'Die erste Prüfung steht noch aus.') + ' Beim Ändern des Werts prüft das ERP sofort neu.'));
+
 			body.appendChild(h('label', { class: 'chk', for: 'ws-auto-jit' }, autoJit, ' Erst slicen, wenn der Drucker druckbereit ist (nicht auf Vorrat)'));
 			body.appendChild(h('div', { class: 'form-grid' },
 				h('div', null, h('label', { for: 'ws-auto-lead' }, 'Nächste Platte so viele Minuten vor Druckende slicen'), autoLead)
@@ -4228,6 +4234,7 @@
 					auto_start: autoStart.checked ? 1 : 0,
 					auto_plan_jit: autoJit.checked ? 1 : 0,
 					auto_slice_lead_min: parseInt(autoLead.value, 10) || 0,
+					auto_plan_interval_h: parseInt(autoInt.value, 10) || 0,
 					auto_start_max_age_h: parseInt(autoAge.value, 10) || 0,
 					print_windows: Object.keys(winInputs).reduce(function (o, k) { o[k] = winInputs[k].value; return o; }, {}),
 					window_buffer_min: parseInt(winBuffer.value, 10) || 0

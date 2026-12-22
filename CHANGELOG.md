@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.186.0] – 2026-12-22
+
+### Neu
+- **Rhythmus der Druck-Automatik (Workflow-Einstellungen → „Bedarf prüfen alle … Stunden“, Standard 24, 0 = laufend):** Neue Platten entstehen nur aus dem Bedarf der letzten Prüfung. Neuer Bedarf dazwischen wartet auf die nächste Prüfung (Qualität vor Tempo, volle Platten). Slicen und Start bei „Platte frei“ laufen unverändert; sie nehmen die nächste Platte aus dem festgehaltenen Bedarf. Beim Ändern des Werts prüft das ERP sofort neu. Die Zeitfenster zum Plattenwechsel bleiben unberührt.
+
 ## [0.185.0] – 2026-12-22
 
 ### Neu

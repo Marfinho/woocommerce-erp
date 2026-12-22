@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.185.0">
+<meta name="anleitung-stand" content="0.186.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.185.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.186.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.185.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.186.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -1055,6 +1055,9 @@ svg.sv{display:block;width:100%;height:auto}
 <h3>Slicen erst, wenn der Drucker bereit ist</h3>
 <p>Das ERP slict <strong>nicht auf Vorrat</strong>. Eine neue Platte entsteht erst, wenn der Drucker gesund ist und entweder die Platte frei gemeldet ist oder der laufende Druck in höchstens 15 Minuten endet. Unmittelbar davor rechnet das ERP den Bedarf neu und ordnet die Platte neu an. So ist sie so voll wie möglich. Platten für Aufträge kommen vor Platten fürs Lager. Je Drucker liegt höchstens eine Platte bereit.</p>
 <p>Meldest du „Platte frei“, stößt das ERP die Planung im Hintergrund an. Das Slicen dauert einige Minuten. Danach startet der Druck von selbst, wenn die Sicherheitsprüfung (Kapitel A.13) grün ist. Gesperrte Drucker bekommen keine neue Platte; den Grund zeigt das ERP an. In den Workflow-Einstellungen lässt sich die Vorlaufzeit ändern. Schaltest du <em>Erst slicen, wenn der Drucker druckbereit ist</em> oder <em>Automatischer Start</em> aus, plant das ERP wie früher auf Vorrat (bis zur Obergrenze offener Platten).</p>
+
+<h3>Bedarf nur im festen Rhythmus prüfen</h3>
+<p>Das ERP prüft den Bedarf nicht ständig, sondern alle <strong>24 Stunden</strong>. Den Wert stellst du in den Workflow-Einstellungen unter <em>Bedarf prüfen alle … Stunden</em> ein; 0 bedeutet laufend wie früher. Bei jeder Prüfung hält das ERP fest, was gedruckt werden muss. Neue Platten entstehen danach nur aus diesem Stand. Neuer Bedarf dazwischen wartet auf die nächste Prüfung. Das Slicen, der Start und „Platte frei“ laufen weiter wie beschrieben: Ist der Drucker bereit, nimmt das ERP die nächste Platte aus dem festgehaltenen Bedarf. Ändert sich der Wert, prüft das ERP sofort neu. Die Zeitfenster zum Plattenwechsel ändern sich nicht.</p>
 
 <p>Auf der Startseite steht in der Karte <em>Drucker</em> je Drucker eine Zeile: der nächste Druck („Platte 12 – startet nach ‚Platte frei‘“) oder der Grund, warum nichts startet (zum Beispiel Fehlercode, pausiert, Wartung überfällig, noch nicht frei gemeldet).</p>
 
@@ -7141,7 +7144,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.185.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.186.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·
