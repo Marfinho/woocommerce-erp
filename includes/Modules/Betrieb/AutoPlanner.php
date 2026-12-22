@@ -50,75 +50,6 @@ class AutoPlanner {
 	const HOOK_PRINTER = 'lw16_auto_plan_printer';
 
 	/**
-	 * Option: Bedarf zum letzten Stichtag ({at, needs: Schlüssel => {auftrag, lager}}).
-	 */
-	const SNAPSHOT_OPTION = 'lw16_auto_plan_snapshot';
-
-	/**
-	 * Bedarf auf den Stichtag begrenzen (reine Regel, getestet).
-	 *
-	 * Nur Artikel und Farben, die zum Stichtag fehlten, werden geplant, und
-	 * höchstens in der Menge vom Stichtag. Neuer Bedarf wartet auf den
-	 * nächsten Stichtag; was inzwischen gedeckt ist, fällt weg.
-	 *
-	 * @param array $needs    Liste aus needs_by_color().
-	 * @param array $snapshot Schlüssel „Artikel|Farbe“ => {auftrag, lager}.
-	 * @return array Gleiche Form wie $needs.
-	 */
-	public static function limit_to_snapshot( array $needs, array $snapshot ) {
-		$out = array();
-
-		foreach ( $needs as $need ) {
-			$key = (int) $need['article_id'] . '|' . (string) $need['color'];
-
-			if ( ! isset( $snapshot[ $key ] ) ) {
-				continue;
-			}
-
-			$need['auftrag'] = min( (float) $need['auftrag'], (float) $snapshot[ $key ]['auftrag'] );
-			$need['lager']   = min( (float) $need['lager'], (float) $snapshot[ $key ]['lager'] );
-
-			if ( $need['auftrag'] + $need['lager'] > 0.0005 ) {
-				$out[] = $need;
-			}
-		}
-
-		return $out;
-	}
-
-	/**
-	 * Bedarf nach Stichtag: Ist der letzte Stichtag älter als das
-	 * Intervall (Einstellung auto_plan_interval_h), gilt der aktuelle Bedarf
-	 * und wird als neuer Stichtag gespeichert.
-	 *
-	 * @param array $needs Liste aus needs_by_color().
-	 * @return array
-	 */
-	protected static function by_interval( array $needs ) {
-		$hours = (int) Workflow::settings()['auto_plan_interval_h'];
-
-		if ( $hours <= 0 ) {
-			return $needs;
-		}
-
-		$saved = get_option( self::SNAPSHOT_OPTION, array() );
-
-		if ( is_array( $saved ) && ! empty( $saved['at'] ) && (int) $saved['at'] + $hours * HOUR_IN_SECONDS > time() ) {
-			return self::limit_to_snapshot( $needs, isset( $saved['needs'] ) ? (array) $saved['needs'] : array() );
-		}
-
-		$snapshot = array();
-
-		foreach ( $needs as $need ) {
-			$snapshot[ (int) $need['article_id'] . '|' . (string) $need['color'] ] = array( 'auftrag' => (float) $need['auftrag'], 'lager' => (float) $need['lager'] );
-		}
-
-		update_option( self::SNAPSHOT_OPTION, array( 'at' => time(), 'needs' => $snapshot ), false );
-
-		return $needs;
-	}
-
-	/**
 	 * Druckstammdaten eines Artikels und die daraus folgenden Blockaden.
 	 *
 	 * @param int    $article_id   Artikel.
@@ -328,7 +259,7 @@ class AutoPlanner {
 		$used = array();
 
 		$articles = ArticleRepository::all_by_id();
-		$needs    = self::by_interval( self::needs_by_color( SupplyDemand::all(), $articles ) );
+		$needs    = self::needs_by_color( SupplyDemand::all(), $articles );
 		$blocked  = array();
 
 		if ( ! $needs ) {

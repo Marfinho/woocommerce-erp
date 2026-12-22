@@ -1058,10 +1058,6 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Auf der Startseite steht in der Karte <em>Drucker</em> je Drucker eine Zeile: der nächste Druck („Platte 12 – startet nach ‚Platte frei‘“) oder der Grund, warum nichts startet (zum Beispiel Fehlercode, pausiert, Wartung überfällig, noch nicht frei gemeldet).</p>
 
-<h3>Stichtag: Bedarf nur alle 24 Stunden bewerten</h3>
-<p>Das ERP bewertet den Bedarf nicht bei jeder Änderung neu, sondern zu einem <strong>Stichtag</strong>. Der Abstand steht in den Workflow-Einstellungen unter <em>Bedarf nur alle … Stunden neu bewerten</em> (Standard 24, 0 = immer sofort). Zum Stichtag hält das ERP fest, was fehlt. Bis zum nächsten Stichtag druckt es nur diese Platten ab.</p>
-<p>Ein Auftrag, der nach dem Stichtag eingeht, wartet auf den nächsten Stichtag. Was inzwischen gedeckt ist, fällt weg. Willst du einen Auftrag früher drucken, plane die Platte von Hand.</p>
-
 <h3>Qualitätsstufe „Fein“ für Artikel mit Überhängen</h3>
 <p>Öffne die Revision des Artikels, dann <em>Weitere Druckeinstellungen</em>, und wähle bei <em>Qualitätsstufe</em> „Fein (Überhänge)“. Das ERP druckt diese Artikel auf <strong>eigenen Platten</strong>, weil ein Prozessprofil nur eine Schichthöhe kennt. Bei Platten, die du von Hand berechnest, trennt es die Stufen von selbst.</p>
 <p>Die Werte der Stufe pflegst du unter <em>Produktion → Drucker → Bambu-Lab-Drucker → Slicing-Profile → Qualitätsstufen</em>. Voreingestellt ist die Schichthöhe 0,12 mm. Dort stellst du auch Stützen, das Tempo an Überhängen und das Brückentempo ein. Die Stufe gewinnt gegen Profil und Drucker. Rechne mit etwa 60 % mehr Druckzeit je Platte.</p>

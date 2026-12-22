@@ -1,17 +1,16 @@
 <?php
 /**
- * Qualitätsstufen (feine Schichthöhe) und Stichtag der Druckplanung.
+ * Qualitätsstufen (feine Schichthöhe).
  *
  * @package Lindenweg16
  */
 
 use PHPUnit\Framework\TestCase;
-use Lindenweg16\Modules\Betrieb\AutoPlanner;
 use Lindenweg16\Modules\Betrieb\Nesting\ProcessOverrides;
 use Lindenweg16\Modules\Betrieb\Nesting\ProcessSettings;
 
 /**
- * Prüft Stufe „fein“ im Prozessprofil und die Begrenzung auf den Stichtag.
+ * Prüft Stufe „fein“ im Prozessprofil .
  */
 class PrintQualityTest extends TestCase {
 
@@ -49,26 +48,5 @@ class PrintQualityTest extends TestCase {
 		$bad = ProcessSettings::clean( array( 'overhang_4_4_speed' => '9999' ) );
 
 		$this->assertNotEmpty( $bad['errors'] );
-	}
-
-	/**
-	 * Stichtag: Neuer Bedarf wartet, gedeckter fällt weg, Mengen sinken nur.
-	 */
-	public function test_stichtag_begrenzt_bedarf() {
-		$snapshot = array(
-			'5|weiß' => array( 'auftrag' => 2.0, 'lager' => 3.0 ),
-			'6|weiß' => array( 'auftrag' => 1.0, 'lager' => 0.0 ),
-		);
-		$needs    = array(
-			array( 'article_id' => 5, 'color' => 'weiß', 'auftrag' => 2.0, 'lager' => 8.0 ),
-			array( 'article_id' => 6, 'color' => 'weiß', 'auftrag' => 0.0, 'lager' => 0.0 ),
-			array( 'article_id' => 7, 'color' => 'weiß', 'auftrag' => 4.0, 'lager' => 0.0 ),
-		);
-
-		$out = AutoPlanner::limit_to_snapshot( $needs, $snapshot );
-
-		$this->assertCount( 1, $out );
-		$this->assertSame( 5, $out[0]['article_id'] );
-		$this->assertSame( 3.0, $out[0]['lager'] );
 	}
 }
