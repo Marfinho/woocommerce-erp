@@ -7,6 +7,12 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.196.1] – 2026-12-22
+
+### Behoben
+
+- **Keine Platte mehr in Beige statt Weiß:** Die automatische Wahl des AMS-Fachs hielt Beige für Weiß und nahm das erste dieser Fächer. Ein Fach passt jetzt nur noch, wenn seine Farbe keiner anderen Farbe näher ist als der gesuchten. Liegt kein passendes Filament im AMS, hält der Druckauftrag an.
+
 ## [0.196.0] – 2026-12-22
 
 ### Neu
