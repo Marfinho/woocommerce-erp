@@ -39,21 +39,21 @@ $lindenweg16_url   = get_permalink( $lindenweg16_garage->get_id() );
 		<!-- wp:column {"verticalAlignment":"center","width":"55%"} -->
 		<div class="wp-block-column is-vertically-aligned-center" style="flex-basis:55%">
 			<!-- wp:paragraph {"className":"is-style-eyebrow"} -->
-			<p class="is-style-eyebrow"><?php esc_html_e( 'GARAGE-Set', 'lindenweg16' ); ?></p>
+			<p class="is-style-eyebrow"><?php esc_html_e( 'Handgemacht in Haste', 'lindenweg16' ); ?></p>
 			<!-- /wp:paragraph -->
 
 			<!-- wp:heading {"level":2,"fontSize":"xx-large"} -->
-			<h2 class="wp-block-heading has-xx-large-font-size" id="lw16-garage-einstieg-titel"><?php esc_html_e( 'Alles für deine nächste Ausfahrt. An einem Platz.', 'lindenweg16' ); ?></h2>
+			<h2 class="wp-block-heading has-xx-large-font-size" id="lw16-garage-einstieg-titel"><?php esc_html_e( 'Dein Rad hat eine Garage verdient.', 'lindenweg16' ); ?></h2>
 			<!-- /wp:heading -->
 
 			<!-- wp:paragraph {"textColor":"text-muted","fontSize":"large"} -->
-			<p class="has-text-muted-color has-text-color has-large-font-size"><?php esc_html_e( 'Die modulare Wandstation für Helm, Radschuhe und Zubehör.', 'lindenweg16' ); ?></p>
+			<p class="has-text-muted-color has-text-color has-large-font-size"><?php esc_html_e( 'Massivholz und 3D-Druck, modular gebaut. Fang mit dem GARAGE-Set an und baue deine Wand weiter, wenn dein Gear wächst.', 'lindenweg16' ); ?></p>
 			<!-- /wp:paragraph -->
 
 			<!-- wp:paragraph {"className":"lw16-garage-einstieg__preis"} -->
 			<p class="lw16-garage-einstieg__preis"><?php
 				/* translators: %s: Preis des GARAGE-Sets, z. B. „64,00 €“. */
-				printf( esc_html__( 'GARAGE-Set für %s', 'lindenweg16' ), wp_kses_post( wc_price( $lindenweg16_price ) ) );
+				printf( esc_html__( 'GARAGE-Set: Helm, Radschuhe und Ablage für %s', 'lindenweg16' ), wp_kses_post( wc_price( $lindenweg16_price ) ) );
 			?></p>
 			<!-- /wp:paragraph -->
 
@@ -61,6 +61,10 @@ $lindenweg16_url   = get_permalink( $lindenweg16_garage->get_id() );
 			<div class="wp-block-buttons">
 				<!-- wp:button {"className":"is-style-primary"} -->
 				<div class="wp-block-button is-style-primary"><a class="wp-block-button__link wp-element-button" href="<?php echo esc_url( $lindenweg16_url ); ?>"><?php esc_html_e( 'GARAGE-Set ansehen', 'lindenweg16' ); ?></a></div>
+				<!-- /wp:button -->
+
+				<!-- wp:button {"className":"is-style-soft"} -->
+				<div class="wp-block-button is-style-soft"><a class="wp-block-button__link wp-element-button" href="<?php echo esc_url( lindenweg16_category_url( 'sets' ) ); ?>"><?php esc_html_e( 'Alle Sets ansehen', 'lindenweg16' ); ?></a></div>
 				<!-- /wp:button -->
 			</div>
 			<!-- /wp:buttons -->
