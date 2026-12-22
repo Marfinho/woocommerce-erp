@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.189.0] – 2026-12-22
+
+### Geändert
+- **Ganze Startseite auf das GARAGE-Set und die Kernbotschaften ausgerichtet:** Neue Überschrift „Schluss mit herumfliegender Ausrüstung.“, Hauptknopf „GARAGE-Set für 64 €“ (Preis aus WooCommerce). Der Sticker „Lagerware in 48 h“ ist entfallen. Neuer Abschnitt mit drei Karten (jedes Teil an seinem Platz, modular erweiterbar, handgemacht in Haste), danach die Set-Stufen BASE, GARAGE, FULL STACK. Texte von Kategorien, „So einfach geht’s“, FAQ und Abschlussbanner passen jetzt zur echten Montage (zwei Wandanker, Stange einklicken). Der eigene GARAGE-Einstieg über dem Hero ist entfallen. Theme-Update nötig (neues Theme-ZIP). Eine als Seite angelegte Startseite behält ihren Inhalt: Dort „Startseite als Seite anlegen“ neu ausführen.
+
 ## [0.188.0] – 2026-12-22
 
 ### Geändert

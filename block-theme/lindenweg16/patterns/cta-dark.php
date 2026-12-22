@@ -19,11 +19,11 @@ $lindenweg16_shop = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_per
 	<!-- /wp:paragraph -->
 
 	<!-- wp:heading {"textAlign":"center","fontSize":"hero"} -->
-	<h2 class="wp-block-heading has-text-align-center has-hero-font-size"><?php esc_html_e( 'Dein Rad verdient einen festen Platz.', 'lindenweg16' ); ?></h2>
+	<h2 class="wp-block-heading has-text-align-center has-hero-font-size"><?php esc_html_e( 'Dein Gear verdient einen festen Platz.', 'lindenweg16' ); ?></h2>
 	<!-- /wp:heading -->
 
 	<!-- wp:paragraph {"align":"center","fontSize":"large"} -->
-	<p class="has-text-align-center has-large-font-size"><?php esc_html_e( 'Starte mit dem Haster-Haken-Set und erweitere es Modul für Modul.', 'lindenweg16' ); ?></p>
+	<p class="has-text-align-center has-large-font-size"><?php esc_html_e( 'Starte mit dem GARAGE-Set und erweitere es Modul für Modul.', 'lindenweg16' ); ?></p>
 	<!-- /wp:paragraph -->
 
 	<!-- wp:buttons {"layout":{"type":"flex","justifyContent":"center"}} -->
