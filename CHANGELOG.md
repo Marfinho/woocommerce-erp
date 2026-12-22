@@ -7,7 +7,7 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
-## [0.187.0] – 2026-12-22
+## [0.188.0] – 2026-12-22
 
 ### Neu
 - **Qualitätsstufe „Fein“ je Artikel (z. B. Schuhhalter mit Überhängen):** In der Revision (Weitere Druckeinstellungen → Qualitätsstufe) lässt sich „Fein (Überhänge)“ wählen. Artikel einer Stufe kommen auf eigene Platten, auch bei „Platten berechnen“ und beim automatischen Planen; gemischte Platten kippen so nicht. Die Stufe „Fein“ slict mit 0,12 mm (ca. 60 % mehr Druckzeit).
@@ -18,6 +18,12 @@ und im Abschnitt „Umsetzungsstand“ der README.
 ### Technisch
 - Neue Spalte `article_revisions.print_quality` (DB_VERSION 87), Spalte `article_revisions.slicer_settings` (JSON), Klasse `Nesting\PlateQuality`, Option `lw16_slicing_quality_settings`.
 - Neue Routen `GET/POST /erp/bambu/slicing/qualitaet/{stufe}/einstellungen` und `POST /erp/produkte/{id}/testdruck`.
+
+## [0.187.0] – 2026-12-22
+
+### Neu
+- **SEO für alle Produkte:** Jedes Produkt hat im Bearbeiten-Bildschirm das Feld „SEO (Suchergebnis)“ mit Meta-Titel, Meta-Beschreibung und Fokus-Keyword. Das Theme (1.9.20) gibt Titel und Beschreibung auf der Produktseite aus; ohne Eintrag gilt wie bisher die Kurzbeschreibung.
+- Neue Route `POST /erp/seo/produkte` (Recht „Artikel bearbeiten“): setzt SEO-Felder, Kurz- und Langtexte, Schlagwörter, Bild-Alt-Texte und die Beschreibung der Warengruppen für GARAGE, FULL STACK, DAILY, BASE, BSM, alle Module und den Gutschein. Ohne `anwenden: true` ist es eine Trockenübung. Die Texte machen keine Aussage zu Lager oder Lieferfrist.
 
 ## [0.186.0] – 2026-12-22
 
