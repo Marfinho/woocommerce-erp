@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.189.2] – 2026-12-22
+
+### Neu
+- **Offene Kontaktanfragen auf der Startseite:** Solange eine Anfrage aus dem Kontaktformular nicht als erledigt markiert ist, steht sie auf der Startseite in der Karte Hinweise („2 Kontaktanfragen offen“, mit Namen) und führt zu **Verkauf → Kunden → Kontaktanfragen**. Nur mit dem Recht „Kontaktanfragen“; an der Wand erscheint sie nicht.
+
 ## [0.189.1] – 2026-12-22
 
 ### Behoben
