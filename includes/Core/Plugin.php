@@ -146,6 +146,8 @@ class Plugin {
 			'newsletter'   => NewsletterModule::class,
 			'kontakt'      => KontaktModule::class,
 			'affiliate'    => AffiliateModule::class,
+			// Google-Produktfeed und strukturierte Daten.
+			'feed'         => \Lindenweg16\Modules\Feed\FeedModule::class,
 			// Lager-Hub: lädt REST-Teile nur unter /lw16/v1/lager/, schaltbar im ERP.
 			'lager'        => LagerModule::class,
 		);

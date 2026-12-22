@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.195.0">
+<meta name="anleitung-stand" content="0.196.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.195.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.196.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.195.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.196.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -387,11 +387,12 @@ svg.sv{display:block;width:100%;height:auto}
 		<li><a href="#adm-fehler"><span class="nr">D.24</span> Wenn etwas nicht geht</a></li>
 		<li><a href="#adm-mailbox"><span class="nr">D.25</span> Mailbox: Postfächer einrichten und nutzen</a></li>
 		<li><a href="#adm-shopmails"><span class="nr">D.26</span> Shop-Mails über ein ERP-Postfach senden</a></li>
-		<li><a href="#adm-kontakt"><span class="nr">D.27</span> Kontaktformular und Kontaktanfragen</a></li>
-		<li><a href="#adm-claude"><span class="nr">D.28</span> Claude-Zugang (MCP)</a></li>
-		<li><a href="#adm-erp"><span class="nr">D.29</span> Offline, Storno und Deinstallation</a></li>
-		<li><a href="#adm-garage"><span class="nr">D.30</span> Startseite: GARAGE-Einstieg und Verfügbarkeitstext</a></li>
-		<li><a href="#adm-wand"><span class="nr">D.31</span> Startseite: Wand-Animation</a></li>
+		<li><a href="#adm-google-feed"><span class="nr">D.27</span> Google: Produktfeed und Sichtbarkeit</a></li>
+		<li><a href="#adm-kontakt"><span class="nr">D.28</span> Kontaktformular und Kontaktanfragen</a></li>
+		<li><a href="#adm-claude"><span class="nr">D.29</span> Claude-Zugang (MCP)</a></li>
+		<li><a href="#adm-erp"><span class="nr">D.30</span> Offline, Storno und Deinstallation</a></li>
+		<li><a href="#adm-garage"><span class="nr">D.31</span> Startseite: GARAGE-Einstieg und Verfügbarkeitstext</a></li>
+		<li><a href="#adm-wand"><span class="nr">D.32</span> Startseite: Wand-Animation</a></li>
 	</ol>
 </div>
 
@@ -6977,7 +6978,35 @@ svg.sv{display:block;width:100%;height:auto}
 </table>
 </div>
 
-<h2 id="adm-kontakt"><span class="nr">D.27</span> Kontaktformular und Kontaktanfragen</h2>
+<h2 id="adm-google-feed"><span class="nr">D.27</span> Google: Produktfeed und Sichtbarkeit</h2>
+<p><span class="weg">Adresse: lindenweg16.de/google-produkte.xml</span></p>
+<!-- schaubild:adm-google-feed -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Wie deine Produkte zu Google kommen">
+<div class="sb-kopf">Schaubild · Wie deine Produkte zu Google kommen</div>
+<ol class="fluss c5">
+	<li class="du"><b>Produkt pflegen</b><span>Bild, Beschreibung, Preis, SEO-Titel</span></li>
+	<li class="erp"><b>Erzeugt den Feed</b><span>/google-produkte.xml, immer aktuell</span></li>
+	<li class="du"><b>Feed im Merchant Center eintragen</b><span>einmalig, Abruf täglich</span></li>
+	<li class="ext"><b>Google prüft die Produkte</b><span>Fehler stehen im Merchant Center</span></li>
+	<li class="ok"><b>Kostenlose Einträge</b><span>ohne Werbekosten</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span> <span class="ok">Ergebnis</span></p>
+</figure>
+<!-- /schaubild:adm-google-feed -->
+
+<p>Das ERP stellt deine Produkte selbst als Liste für Google bereit. Das Plugin „Google for WooCommerce“ brauchst du dafür nicht.</p>
+
+<ol class="schritte">
+	<li>Öffne <em>merchants.google.com</em>.</li>
+	<li>Lege eine Datenquelle „Datei über einen Link“ an.</li>
+	<li>Trage <em>https://lindenweg16.de/google-produkte.xml</em> ein.</li>
+	<li>Wähle den täglichen Abruf, Land Deutschland, Sprache Deutsch.</li>
+	<li>Prüfe nach dem ersten Abruf die Fehlerliste im Merchant Center.</li>
+</ol>
+
+<p>Ein Produkt fehlt im Feed, wenn es kein Bild, keinen Preis oder keine Beschreibung hat. Gutscheine fehlen immer. Nachzufertigende Artikel nennen das Datum, ab dem du versendest.</p>
+
+<h2 id="adm-kontakt"><span class="nr">D.28</span> Kontaktformular und Kontaktanfragen</h2>
 <p><span class="weg">Verkauf → Kunden → Kontaktanfragen</span></p>
 <!-- schaubild:adm-kontakt -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Vom Kontaktformular ins ERP">
@@ -7020,7 +7049,7 @@ svg.sv{display:block;width:100%;height:auto}
 </table>
 </div>
 
-<h2 id="adm-claude"><span class="nr">D.28</span> Claude-Zugang (MCP)</h2>
+<h2 id="adm-claude"><span class="nr">D.29</span> Claude-Zugang (MCP)</h2>
 <p><span class="weg">Profilmenü → Claude-Zugang</span> (nur Vollzugriff und WordPress-Rolle Administrator)</p>
 <!-- schaubild:adm-claude -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Wie Claude Shop und ERP liest">
@@ -7097,7 +7126,7 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 
-<h2 id="adm-erp"><span class="nr">D.29</span> Offline, Storno und Deinstallation</h2>
+<h2 id="adm-erp"><span class="nr">D.30</span> Offline, Storno und Deinstallation</h2>
 <!-- schaubild:adm-erp -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Offline, Storno, Deinstallation">
 <div class="sb-kopf">Schaubild · Offline, Storno, Deinstallation</div>
@@ -7135,7 +7164,7 @@ svg.sv{display:block;width:100%;height:auto}
 <h3 id="adm-erp-deinstall">Plugin löschen</h3>
 <p>Beim Löschen des Plugins bleiben <strong>alle Daten erhalten</strong>, denn Belege, Rechnungen und Buchungen müssen aufbewahrt werden (§ 147 AO, GoBD). Wer wirklich alles entfernen will, trägt vorher in <code>wp-config.php</code> die Zeile <code>define( 'LW16_REMOVE_ALL_DATA', true );</code> ein. Dann werden beim Löschen alle Tabellen <code>lw16_*</code>, die Einstellungen, die Rollen und die Nutzermerker gelöscht. Hochgeladene Dateien (Belege, Modelle, Mailanhänge) bleiben liegen und müssen von Hand entfernt werden. Vorher unbedingt eine Sicherung ziehen (siehe D.23).</p>
 
-<h2 id="adm-garage"><span class="nr">D.30</span> Startseite: GARAGE-Einstieg und Verfügbarkeitstext</h2>
+<h2 id="adm-garage"><span class="nr">D.31</span> Startseite: GARAGE-Einstieg und Verfügbarkeitstext</h2>
 <p><span class="weg">Produkte → GARAGE</span></p>
 <!-- schaubild:adm-garage -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Woher GARAGE-Einstieg und Verfügbarkeitstext kommen">
@@ -7161,7 +7190,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Die Produktseite eines Sets zeigt genau einen Verfügbarkeitstext. Ist mindestens eine veröffentlichte Variante ohne Bestand bestellbar (Nachbestellung erlaubt), dann steht dort „Wird für dich gefertigt – Versand in ca. N Tagen“. Die Warteliste erscheint nur, wenn keine Variante bestellbar ist.</p>
 
-<h2 id="adm-wand"><span class="nr">D.31</span> Startseite: Wand-Animation</h2>
+<h2 id="adm-wand"><span class="nr">D.32</span> Startseite: Wand-Animation</h2>
 <p><span class="weg">Produkte → Produkt öffnen</span></p>
 <!-- schaubild:adm-wand -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Wie die Wand-Animation ihre Texte und Preise bekommt">
@@ -7189,7 +7218,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.195.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.196.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

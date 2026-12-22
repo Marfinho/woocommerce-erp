@@ -190,3 +190,112 @@ function lindenweg16_product_seo_save( $post_id ): void {
 	}
 }
 add_action( 'save_post_product', 'lindenweg16_product_seo_save' );
+
+/**
+ * Sprechende Seitentitel für Startseite, Shop und Produktkategorien.
+ *
+ * @param string $title Titel von WordPress.
+ * @return string
+ */
+function lindenweg16_page_seo_title( $title ) {
+	if ( lindenweg16_has_seo_plugin() || lindenweg16_jetpack_seo_active() ) {
+		return $title;
+	}
+
+	if ( is_front_page() ) {
+		return __( 'Haster Haken: Wandhalter für dein Radzubehör | Lindenweg16', 'lindenweg16' );
+	}
+
+	if ( function_exists( 'is_shop' ) && is_shop() ) {
+		return __( 'Shop: Fahrrad-Wandsystem und Halter | Lindenweg16', 'lindenweg16' );
+	}
+
+	if ( function_exists( 'is_product_category' ) && is_product_category( 'module' ) ) {
+		return __( 'Halter für Helm, Radschuhe und Brille | Lindenweg16', 'lindenweg16' );
+	}
+
+	if ( function_exists( 'is_product_category' ) && is_product_category( 'sets' ) ) {
+		return __( 'Wandhalter-Sets für Radzubehör | Lindenweg16', 'lindenweg16' );
+	}
+
+	return $title;
+}
+add_filter( 'pre_get_document_title', 'lindenweg16_page_seo_title', 20 );
+
+/**
+ * Canonical für Übersichtsseiten – WordPress setzt ihn nur auf Einzelseiten.
+ */
+function lindenweg16_archive_canonical(): void {
+	if ( lindenweg16_has_seo_plugin() || is_singular() || is_search() ) {
+		return;
+	}
+
+	$url = '';
+
+	if ( function_exists( 'is_shop' ) && is_shop() ) {
+		$url = (string) get_permalink( wc_get_page_id( 'shop' ) );
+	} elseif ( is_category() || is_tag() || is_tax() ) {
+		$link = get_term_link( get_queried_object() );
+		$url  = is_wp_error( $link ) ? '' : (string) $link;
+	} elseif ( is_home() && ! is_front_page() ) {
+		$url = (string) get_permalink( (int) get_option( 'page_for_posts' ) );
+	}
+
+	if ( '' === $url ) {
+		return;
+	}
+
+	$page = (int) get_query_var( 'paged' );
+	if ( $page > 1 ) {
+		$url = trailingslashit( $url ) . 'page/' . $page . '/';
+	}
+
+	printf( '<link rel="canonical" href="%s">' . "\n", esc_url( $url ) );
+}
+add_action( 'wp_head', 'lindenweg16_archive_canonical', 2 );
+
+/**
+ * Testseiten gehören nicht in Suchmaschinen.
+ *
+ * @param array $robots Angaben für Suchmaschinen.
+ * @return array
+ */
+function lindenweg16_noindex_test_pages( $robots ) {
+	if ( is_page( 'startseite-test' ) ) {
+		$robots['noindex'] = true;
+	}
+
+	return $robots;
+}
+add_filter( 'wp_robots', 'lindenweg16_noindex_test_pages' );
+
+/**
+ * Testseite aus der Sitemap nehmen.
+ *
+ * @param array  $args      Abfrage.
+ * @param string $post_type Inhaltstyp.
+ * @return array
+ */
+function lindenweg16_sitemap_pages( $args, $post_type ) {
+	if ( 'page' === $post_type ) {
+		$test = get_page_by_path( 'startseite-test' );
+		if ( $test ) {
+			$args['post__not_in'] = array_merge( isset( $args['post__not_in'] ) ? (array) $args['post__not_in'] : array(), array( $test->ID ) );
+		}
+	}
+
+	return $args;
+}
+add_filter( 'wp_sitemaps_posts_query_args', 'lindenweg16_sitemap_pages', 10, 2 );
+
+/**
+ * Keine Autorenliste in der Sitemap: Sie nennt nur Benutzernamen.
+ *
+ * @param mixed  $provider Anbieter.
+ * @param string $name     Name.
+ * @return mixed
+ */
+function lindenweg16_sitemap_no_users( $provider, $name ) {
+	return 'users' === $name ? false : $provider;
+}
+add_filter( 'wp_sitemaps_add_provider', 'lindenweg16_sitemap_no_users', 10, 2 );
