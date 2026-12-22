@@ -187,6 +187,9 @@ class RevisionRepository {
 		// Profil dieses Materials (siehe SlicingProfileRepository).
 		$color = isset( $input['color'] ) ? sanitize_text_field( $input['color'] ) : '';
 
+		$slicer = \Lindenweg16\Modules\Betrieb\Nesting\ProcessSettings::clean_revision( isset( $input['slicer_settings'] ) ? $input['slicer_settings'] : '' );
+		$errors = array_merge( $errors, $slicer['errors'] );
+
 		return array(
 			'data'   => array(
 				'article_id'           => $article_id,
@@ -202,6 +205,7 @@ class RevisionRepository {
 				'bed_temp'             => self::int_or( $input, 'bed_temp', 0 ),
 				'cooling_pct'          => self::int_or( $input, 'cooling_pct', 0 ),
 				'supports'             => self::flag( $input, 'supports' ),
+				'slicer_settings'      => $slicer['json'] ? $slicer['json'] : null,
 				'print_quality'        => \Lindenweg16\Modules\Betrieb\Nesting\ProcessSettings::clean_quality( isset( $input['print_quality'] ) ? $input['print_quality'] : '' ),
 				'orientation_note'     => isset( $input['orientation_note'] ) ? sanitize_textarea_field( $input['orientation_note'] ) : null,
 				'orientation_image_id' => self::int_or( $input, 'orientation_image_id', 0 ) ? self::int_or( $input, 'orientation_image_id', 0 ) : null,

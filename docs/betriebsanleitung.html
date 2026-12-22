@@ -1065,6 +1065,10 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Öffne die Revision des Artikels, dann <em>Weitere Druckeinstellungen</em>, und wähle bei <em>Qualitätsstufe</em> „Fein (Überhänge)“. Das ERP druckt diese Artikel auf <strong>eigenen Platten</strong>, weil ein Prozessprofil nur eine Schichthöhe kennt. Bei Platten, die du von Hand berechnest, trennt es die Stufen von selbst.</p>
 <p>Die Werte der Stufe pflegst du unter <em>Produktion → Drucker → Bambu-Lab-Drucker → Slicing-Profile → Qualitätsstufen</em>. Voreingestellt ist die Schichthöhe 0,12 mm. Dort stellst du auch Stützen, das Tempo an Überhängen und das Brückentempo ein. Die Stufe gewinnt gegen Profil und Drucker. Rechne mit etwa 60 % mehr Druckzeit je Platte.</p>
 
+<h3>Eigene Slicer-Einstellungen und Testdruck je Artikel</h3>
+<p>Öffne die Revision des Artikels, dann <em>Eigene Slicer-Einstellungen (nur dieser Artikel)</em>. Dort setzt du zum Beispiel die Schichthöhe, die Wände oder das Tempo an Überhängen. Ein leeres Feld nimmt den Wert aus Slicing-Profil, Drucker und Qualitätsstufe. Artikel mit unterschiedlichen Werten kommen auf eigene Platten.</p>
+<p>Mit <em>Testdruck (1 Stück) mit diesen Einstellungen</em> legst du eine Platte mit einem Stück an. Die Werte gelten auch, wenn du sie noch nicht gespeichert hast. Der Testdruck nutzt die aktive Revision, das ERP slict ihn und er startet nach den üblichen Regeln. Beim Melden wählst du, ob das Stück Gut (geht ins Lager) oder Ausschuss ist. Gefällt dir das Ergebnis, speichere die Werte in der Revision.</p>
+
 <h3>Arbeitsliste „Produktion“</h3>
 <p>Je Platte stehen dort der Inhalt, die Priorität (mit den betroffenen Aufträgen), der Zustand (geplant, slicing, Slice-Fehler, bereit, druckt, unklar …) und der nächste Schritt. Artikel, die nicht planbar sind, erscheinen als Zeile „Nicht planbar“ mit der Blockade, zum Beispiel „Keine Druckdatei hinterlegt“. Beheben, dann plant das ERP beim nächsten Lauf von selbst.</p>
 

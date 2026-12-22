@@ -49,4 +49,37 @@ class PrintQualityTest extends TestCase {
 
 		$this->assertNotEmpty( $bad['errors'] );
 	}
+
+	/**
+	 * Eigene Werte einer Revision: prüfen, sortiert speichern, wieder lesen.
+	 */
+	public function test_revisionswerte() {
+		$r = ProcessSettings::clean_revision( '{"wall_loops":"4","layer_height":"0,1","unbekannt":"x"}' );
+
+		$this->assertSame( array(), $r['errors'] );
+		$this->assertSame( array( 'layer_height' => '0.1', 'wall_loops' => '4' ), ProcessSettings::decode_revision( $r['json'] ) );
+		$this->assertSame( '', ProcessSettings::clean_revision( '' )['json'] );
+		$this->assertNotEmpty( ProcessSettings::clean_revision( '{"layer_height":"5"}' )['errors'] );
+	}
+
+	/**
+	 * Eigene Werte gewinnen zuletzt, auch gegen die Stufe.
+	 */
+	public function test_eigene_werte_gewinnen() {
+		$json = '{"type":"process","inherits":"x","layer_height":"0.2"}';
+		$data = json_decode( ProcessOverrides::apply_to_profile( $json, 0, '', 'fein', array( 'layer_height' => '0.08', 'unbekannt' => '1' ) ), true );
+
+		$this->assertSame( '0.08', $data['layer_height'] );
+		$this->assertArrayNotHasKey( 'unbekannt', $data );
+	}
+
+	/**
+	 * Ein Testdruck bringt seine Werte in der Plattenanordnung mit.
+	 */
+	public function test_testdruck_werte_in_platte() {
+		$placements = '{"items":[{"article_id":5}],"process_overrides":{"wall_loops":"6"},"test_quality":"fein"}';
+
+		$this->assertSame( array( 'wall_loops' => '6' ), \Lindenweg16\Modules\Betrieb\Nesting\PlateQuality::settings_of_placements( $placements ) );
+		$this->assertSame( 'fein', \Lindenweg16\Modules\Betrieb\Nesting\PlateQuality::of_placements( $placements ) );
+	}
 }

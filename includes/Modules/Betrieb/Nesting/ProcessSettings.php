@@ -84,6 +84,42 @@ class ProcessSettings {
 	}
 
 	/**
+	 * Eigene Slicer-Werte einer Revision prüfen und als JSON-Text speichern.
+	 *
+	 * @param mixed $raw JSON-Text oder Liste Schlüssel => Wert.
+	 * @return array{json:string,errors:string[]} Leerer Text = keine eigenen Werte.
+	 */
+	public static function clean_revision( $raw ) {
+		$data = is_string( $raw ) ? json_decode( $raw, true ) : $raw;
+
+		if ( ! is_array( $data ) || ! $data ) {
+			return array( 'json' => '', 'errors' => array() );
+		}
+
+		$result = self::clean( $data );
+
+		if ( ! $result['values'] ) {
+			return array( 'json' => '', 'errors' => $result['errors'] );
+		}
+
+		ksort( $result['values'] );
+
+		return array( 'json' => (string) wp_json_encode( $result['values'], JSON_UNESCAPED_UNICODE ), 'errors' => $result['errors'] );
+	}
+
+	/**
+	 * Gespeicherte Werte einer Revision (nur bekannte Schlüssel).
+	 *
+	 * @param mixed $json JSON-Text aus der Revision.
+	 * @return array<string,string>
+	 */
+	public static function decode_revision( $json ) {
+		$data = json_decode( (string) $json, true );
+
+		return is_array( $data ) ? array_map( 'strval', array_intersect_key( $data, self::fields() ) ) : array();
+	}
+
+	/**
 	 * Gespeicherte Einstellungen einer Stufe (sonst die Vorgaben).
 	 *
 	 * @param string $quality Stufe.

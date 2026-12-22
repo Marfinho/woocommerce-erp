@@ -379,7 +379,7 @@ class AutoPlanner {
 			}
 
 			// Eine Platte = ein Filament und eine Qualitätsstufe (Schichthöhe).
-			$quality = \Lindenweg16\Modules\Betrieb\Nesting\PlateQuality::of_article( $article_id );
+			$quality = \Lindenweg16\Modules\Betrieb\Nesting\PlateQuality::signature( $article_id );
 
 			$by_printer[ $data['printers'][0]['printer_id'] . '|' . $quality . '|' . $need['color'] ][ $article_id ] = array(
 				'auftrag' => $need['auftrag'],

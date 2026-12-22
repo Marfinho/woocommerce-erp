@@ -28,7 +28,7 @@ class ProductFile {
 	/**
 	 * Felder des Revisionsformulars.
 	 */
-	const REVISION_FIELDS = array( 'version', 'material', 'color', 'weight_g', 'parts_per_plate', 'print_time_plate_h', 'nozzle_mm', 'layer_mm', 'perimeters', 'infill_pct', 'infill_pattern', 'nozzle_temp', 'bed_temp', 'cooling_pct', 'supports', 'print_quality', 'orientation_note' );
+	const REVISION_FIELDS = array( 'version', 'material', 'color', 'weight_g', 'parts_per_plate', 'print_time_plate_h', 'nozzle_mm', 'layer_mm', 'perimeters', 'infill_pct', 'infill_pattern', 'nozzle_temp', 'bed_temp', 'cooling_pct', 'supports', 'print_quality', 'slicer_settings', 'orientation_note' );
 
 	/**
 	 * Felder der Stücklistenzeile.

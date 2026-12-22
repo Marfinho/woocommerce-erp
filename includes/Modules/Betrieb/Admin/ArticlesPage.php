@@ -1505,6 +1505,9 @@ class ArticlesPage {
 		if ( ! empty( $row['supports'] ) ) {
 			echo '<input type="hidden" name="supports" value="1" />';
 		}
+		if ( ! empty( $row['slicer_settings'] ) ) {
+			printf( '<input type="hidden" name="slicer_settings" value="%s" />', esc_attr( (string) $row['slicer_settings'] ) );
+		}
 		if ( ! empty( $row['print_quality'] ) ) {
 			printf( '<input type="hidden" name="print_quality" value="%s" />', esc_attr( (string) $row['print_quality'] ) );
 		}
