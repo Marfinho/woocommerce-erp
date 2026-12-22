@@ -13,11 +13,10 @@
  * @package Lindenweg16
  */
 
-// Der GARAGE-Einstieg steht immer ganz oben, auch wenn die Startseite als
-// Seite bearbeitet wird. Preis und Bild kommen aus dem WooCommerce-Produkt.
+// Bearbeitest du die Startseite als Seite, zeigt sie deren Inhalt. Sonst
+// erscheinen die Abschnitte aus lindenweg16_front_page_sections().
 ?>
-<!-- wp:pattern {"slug":"lindenweg16/hidden-garage-einstieg"} /-->
-<!-- wp:pattern {"slug":"lindenweg16/hidden-set-stufen"} /-->
+
 	<?php
 if ( lindenweg16_editable_front_page_id() ) :
 	?>

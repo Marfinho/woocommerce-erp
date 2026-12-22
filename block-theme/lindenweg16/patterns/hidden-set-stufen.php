@@ -71,7 +71,7 @@ if ( count( $lindenweg16_karten ) < 2 ) {
 	<!-- /wp:heading -->
 
 	<!-- wp:paragraph {"textColor":"text-muted"} -->
-	<p class="has-text-muted-color has-text-color"><?php esc_html_e( 'Drei Stufen, ein System. Alle Module passen an dieselbe Holzschiene.', 'lindenweg16' ); ?></p>
+	<p class="has-text-muted-color has-text-color"><?php esc_html_e( 'Modular aufgebaut: Du startest klein und ergänzt Module, wenn mehr Gear dazukommt.', 'lindenweg16' ); ?></p>
 	<!-- /wp:paragraph -->
 
 	<!-- wp:html -->

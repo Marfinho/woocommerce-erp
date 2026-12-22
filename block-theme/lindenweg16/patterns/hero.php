@@ -12,6 +12,26 @@
 
 $lindenweg16_photo = lindenweg16_front_image( 'hero' );
 $lindenweg16_shop = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'shop' ) : home_url( '/shop/' );
+
+// Der Hauptknopf führt zum FULL-STACK-Set. Der Preis kommt aus dem WooCommerce-
+// Produkt „full-stack“. Fehlt es oder ist es nicht veröffentlicht, führt der
+// Knopf in den Shop.
+$lindenweg16_main_url   = $lindenweg16_shop;
+$lindenweg16_main_label = __( 'Zum Shop', 'lindenweg16' );
+
+if ( function_exists( 'wc_get_product' ) ) {
+	$lindenweg16_main_post    = get_page_by_path( 'full-stack', OBJECT, 'product' );
+	$lindenweg16_main_product = $lindenweg16_main_post instanceof WP_Post && 'publish' === $lindenweg16_main_post->post_status ? wc_get_product( $lindenweg16_main_post->ID ) : null;
+
+	if ( $lindenweg16_main_product ) {
+		$lindenweg16_main_price = $lindenweg16_main_product->is_type( 'variable' )
+			? (float) $lindenweg16_main_product->get_variation_price( 'min', true )
+			: (float) wc_get_price_to_display( $lindenweg16_main_product );
+		$lindenweg16_main_url   = get_permalink( $lindenweg16_main_product->get_id() );
+		/* translators: %s: Preis, z. B. „94 €“. */
+		$lindenweg16_main_label = sprintf( __( 'FULL STACK für %s', 'lindenweg16' ), html_entity_decode( wp_strip_all_tags( wc_price( $lindenweg16_main_price ) ), ENT_QUOTES, 'UTF-8' ) );
+	}
+}
 ?>
 <!-- wp:group {"tagName":"section","align":"wide","className":"lw16-section lw16-hero","layout":{"type":"default"}} -->
 <section class="wp-block-group alignwide lw16-section lw16-hero">
@@ -48,7 +68,7 @@ $lindenweg16_shop = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_per
 			<!-- wp:buttons -->
 			<div class="wp-block-buttons">
 				<!-- wp:button {"className":"is-style-primary"} -->
-				<div class="wp-block-button is-style-primary"><a class="wp-block-button__link wp-element-button" href="<?php echo esc_url( $lindenweg16_shop ); ?>"><?php esc_html_e( 'Zum Shop', 'lindenweg16' ); ?></a></div>
+				<div class="wp-block-button is-style-primary"><a class="wp-block-button__link wp-element-button" href="<?php echo esc_url( $lindenweg16_main_url ); ?>"><?php echo esc_html( $lindenweg16_main_label ); ?></a></div>
 				<!-- /wp:button -->
 
 				<!-- wp:button {"className":"is-style-soft"} -->
@@ -78,7 +98,7 @@ $lindenweg16_shop = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_per
 				<!-- /wp:paragraph -->
 
 				<!-- wp:paragraph {"className":"is-style-sticker lw16-hero__sticker lw16-hero__sticker--bottom lw16-icon lw16-icon--truck","backgroundColor":"accent-4"} -->
-				<p class="is-style-sticker lw16-hero__sticker lw16-hero__sticker--bottom lw16-icon lw16-icon--truck has-accent-4-background-color has-background"><?php esc_html_e( 'Lagerware in 48 h', 'lindenweg16' ); ?></p>
+				<p class="is-style-sticker lw16-hero__sticker lw16-hero__sticker--bottom lw16-icon lw16-icon--truck has-accent-4-background-color has-background"><?php esc_html_e( 'Modular erweiterbar', 'lindenweg16' ); ?></p>
 				<!-- /wp:paragraph -->
 			</div>
 			<!-- /wp:group -->

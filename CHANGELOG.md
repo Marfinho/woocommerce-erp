@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.190.0] – 2026-12-22
+
+### Geändert
+- **Startseite: Abschnitt „Dein Weg: klein anfangen, wachsen“ mit den Stufen BASE, GARAGE (hervorgehoben) und FULL STACK:** Er steht im bestehenden Design direkt unter der Vertrauensleiste. Namen, Preise und Links kommen aus den WooCommerce-Produkten. Der Hauptknopf im Hero führt zum FULL-STACK-Set („FULL STACK für 94 €“, Preis aus WooCommerce). Der Sticker „Lagerware in 48 h“ im Hero heißt jetzt „Modular erweiterbar“, weil nicht alle Sets vorrätig sind. Die Texte von „So einfach geht’s“ und der FAQ beschreiben die echte Montage (zwei Wandanker, Stange einklicken). Der GARAGE-Einstieg über dem Hero ist entfallen. Theme-Update nötig (neues Theme-ZIP). Eine als Seite angelegte Startseite behält ihren Inhalt: Dort „Startseite als Seite anlegen“ neu ausführen.
+
 ## [0.189.2] – 2026-12-22
 
 ### Neu

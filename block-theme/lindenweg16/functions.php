@@ -342,6 +342,7 @@ function lindenweg16_front_page_sections(): array {
 		array(
 			'lindenweg16/hero',
 			'lindenweg16/trust-bar',
+			'lindenweg16/hidden-set-stufen',
 			'lindenweg16/category-bento',
 			'lindenweg16/product-highlights',
 			'lindenweg16/how-it-works',

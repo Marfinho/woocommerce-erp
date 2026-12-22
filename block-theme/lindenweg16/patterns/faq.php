@@ -13,7 +13,7 @@
 $lindenweg16_faq = array(
 	array(
 		__( 'Was ist der Unterschied zwischen Sets und Modulen?', 'lindenweg16' ),
-		__( 'Ein Set enthält die Holzschiene und eine Auswahl an Modulen – damit kannst du sofort loslegen. Module kaufst du einzeln, wenn du deinen Haster Haken erweitern oder umbauen willst.', 'lindenweg16' ),
+		__( 'Ein Set enthält die Holzstange mit Basismodul und eine Auswahl an Modulen – damit kannst du sofort loslegen. Module kaufst du einzeln, wenn du deinen Haster Haken erweitern oder umbauen willst.', 'lindenweg16' ),
 	),
 	array(
 		__( 'Kann ich später weitere Module nachkaufen?', 'lindenweg16' ),
@@ -21,7 +21,7 @@ $lindenweg16_faq = array(
 	),
 	array(
 		__( 'Wie wird der Haster Haken montiert?', 'lindenweg16' ),
-		__( 'Die Holzschiene wird an der Wand verschraubt, die Module hängst du anschließend einfach ein. Eine kurze Anleitung liegt jedem Paket bei.', 'lindenweg16' ),
+		__( 'Zwei Wandanker werden an die Wand geschraubt, die Holzstange klickst du ein, die Module klemmst du fest. Anzeichen-Clips für die Bohrlöcher und eine kurze Anleitung liegen bei.', 'lindenweg16' ),
 	),
 	array(
 		__( 'Welche Dübel brauche ich für meine Wand?', 'lindenweg16' ),

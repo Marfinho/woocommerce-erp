@@ -14,17 +14,17 @@ $lindenweg16_steps = array(
 	array(
 		'color' => 'accent-1',
 		'title' => __( 'Aussuchen', 'lindenweg16' ),
-		'text'  => __( 'Starter-Set oder einzelne Module – du stellst deinen Haken so zusammen, wie dein Alltag mit dem Rad aussieht.', 'lindenweg16' ),
+		'text'  => __( 'Starte mit dem GARAGE-Set oder stell einzelne Module zusammen, so wie dein Gear aussieht.', 'lindenweg16' ),
 	),
 	array(
 		'color' => 'accent-3',
 		'title' => __( 'Bestellen', 'lindenweg16' ),
-		'text'  => __( 'Sicher bezahlen, und wir bauen dein Set in unserer Werkstatt in Haste zusammen.', 'lindenweg16' ),
+		'text'  => __( 'Sicher bezahlen. Wir drucken und bauen dein Set in unserer Werkstatt in Haste.', 'lindenweg16' ),
 	),
 	array(
 		'color' => 'accent-4',
 		'title' => __( 'Auspacken', 'lindenweg16' ),
-		'text'  => __( 'Zwei Schrauben, zehn Minuten – und dein Rad-Gear hat endlich ein Zuhause.', 'lindenweg16' ),
+		'text'  => __( 'Anzeichnen, zwei Wandanker anschrauben, Stange einklicken, Module einhängen. Dein Gear hat endlich ein Zuhause.', 'lindenweg16' ),
 	),
 );
 ?>

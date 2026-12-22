@@ -6318,20 +6318,7 @@ body .woocommerce-info {
    Bewertungsfotos und Geburtstagsfeld gestaltet das ERP-Plugin selbst
    (assets/css/frontend.css) – mit den Farben dieses Themes. */
 
-/* GARAGE-Einstieg ganz oben auf der Startseite. */
-.lw16-garage-einstieg__bild {
-	display: block;
-	width: 100%;
-	height: auto;
-	border-radius: var(--wp--custom--radius--large);
-}
-
-.lw16-garage-einstieg__preis {
-	font-weight: 600;
-	margin-block: var(--wp--preset--spacing--20);
-}
-
-/* Set-Stufen unter dem GARAGE-Einstieg: BASE, GARAGE, FULL STACK. */
+/* Set-Stufen auf der Startseite: BASE, GARAGE, FULL STACK. */
 .lw16-set-stufen__raster {
 	display: grid;
 	grid-template-columns: repeat(3, 1fr);
