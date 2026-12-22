@@ -7,6 +7,12 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.187.0] – 2026-12-22
+
+### Neu
+- **SEO für alle Produkte:** Jedes Produkt hat im Bearbeiten-Bildschirm das Feld „SEO (Suchergebnis)“ mit Meta-Titel, Meta-Beschreibung und Fokus-Keyword. Das Theme (1.9.20) gibt Titel und Beschreibung auf der Produktseite aus; ohne Eintrag gilt wie bisher die Kurzbeschreibung.
+- Neue Route `POST /erp/seo/produkte` (Recht „Artikel bearbeiten“): setzt SEO-Felder, Kurz- und Langtexte, Schlagwörter, Bild-Alt-Texte und die Beschreibung der Warengruppen für GARAGE, FULL STACK, DAILY, BASE, BSM, alle Module und den Gutschein. Ohne `anwenden: true` ist es eine Trockenübung. Die Texte machen keine Aussage zu Lager oder Lieferfrist.
+
 ## [0.186.0] – 2026-12-22
 
 ### Neu
