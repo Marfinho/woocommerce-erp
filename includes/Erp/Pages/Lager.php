@@ -1308,6 +1308,7 @@ class Lager {
 			),
 			'kinds'      => self::kinds(),
 			'weeks'      => 4,
+			'label_printer' => $can_label && '' !== \Lindenweg16\Erp\Workflow::settings()['label_printer'],
 			'label_sheet' => $can_label
 				? \Lindenweg16\Erp\Shell::nonce_url(
 					add_query_arg(
@@ -2134,6 +2135,7 @@ class Lager {
 				'kinds'     => array_values( \Lindenweg16\Modules\Betrieb\BinRepository::KINDS ),
 				'can_edit'  => self::is_lead(),
 				'sheet_url' => $sheet,
+				'label_printer' => $labels && '' !== \Lindenweg16\Erp\Workflow::settings()['label_printer'],
 			)
 		);
 	}

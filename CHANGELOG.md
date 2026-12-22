@@ -7,6 +7,12 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.184.0] – 2026-12-22
+
+### Neu
+- **Lager-Etiketten drucken automatisch:** In Lager → Bestand und Lager → Plätze heißt der Knopf jetzt „Etikett drucken“. Das Etikett geht in die Druck-Warteschlange, und der Etikettendrucker (Pi „haster-print“) druckt es ohne Browser-Druckdialog. „Etiketten aller Artikel drucken“ und „Alle Etiketten drucken“ legen je Etikett einen Auftrag an. Steht kein Etikettendrucker in den Einstellungen, bleibt das PDF.
+- Neue Route `POST /erp/etiketten/drucken` (Recht „Etikettendrucker“, Felder `was` = articles oder bins, `code` optional).
+
 ## [0.183.0] – 2026-12-21
 
 ### Neu
