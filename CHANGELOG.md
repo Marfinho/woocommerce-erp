@@ -7,6 +7,13 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.191.0] – 2026-12-22
+
+### Behoben
+
+- **Theme-Update wurde in WordPress nicht angezeigt.** Der Updater meldet das Theme nur, wenn die Version in `style.css` steigt. Die Startseiten- und SEO-Änderungen der letzten Versionen ließen sie bei 1.9.20 stehen. Das Theme steht jetzt auf 1.9.21 und das ZIP ist neu gebaut.
+- Die CI prüft jetzt: Ändert ein Pull Request Dateien unter `block-theme/lindenweg16/`, muss die Theme-Version steigen.
+
 ## [0.190.0] – 2026-12-22
 
 ### Geändert

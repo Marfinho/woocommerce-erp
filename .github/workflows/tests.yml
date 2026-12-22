@@ -25,6 +25,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Theme-Version angehoben, wenn das Theme geändert wurde
+        if: github.event_name == 'pull_request'
+        run: |
+          base="origin/${{ github.base_ref }}"
+          if ! git diff --quiet "$base"...HEAD -- block-theme/lindenweg16 ':!block-theme/lindenweg16/style.css'; then
+            alt=$(git show "$base:block-theme/lindenweg16/style.css" | grep -m1 '^Version:')
+            neu=$(grep -m1 '^Version:' block-theme/lindenweg16/style.css)
+            if [ "$alt" = "$neu" ]; then
+              echo "::error::Theme geändert, aber Version in style.css nicht angehoben ($neu). Ohne neue Version zeigt WordPress kein Theme-Update."
+              exit 1
+            fi
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 22
