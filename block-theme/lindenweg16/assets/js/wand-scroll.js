@@ -121,7 +121,8 @@
 		var mitteX = breit ? w * 0.67 : w * 0.5;
 		var mitteY = breit ? 0.48 : 0.36;
 		// Zum Schluss zieht die Kamera zurück und zeigt die ganze Wand.
-		var z = ease( clamp( ( p - 0.86 ) / 0.12 ) );
+		// Am Anfang steht die fertige Wand, dann baut sie sich neu auf.
+		var z = Math.max( 1 - ease( clamp( ( p - 0.03 ) / 0.15 ) ), ease( clamp( ( p - 0.86 ) / 0.12 ) ) );
 		var kGanz = Math.min( kBasis, ( h - ( breit ? 60 : 250 ) ) / 2000 );
 		var k = kBasis + ( kGanz - kBasis ) * z;
 		var cy = camY( p ) * ( 1 - z ) + 1330 * z;
@@ -134,14 +135,15 @@
 		szene.style.setProperty( '--wand-y', ty.toFixed( 1 ) + 'px' );
 
 		var r = ease( clamp( ( p - T0 ) / TR ) );
-		stange.style.opacity = r;
-		stange.style.transform = 'translateY(' + ( ( 1 - r ) * -40 ).toFixed( 1 ) + 'px)';
+		stange.style.opacity = 1;
+		stange.style.transform = '';
 
 		var last = -1;
 		module.forEach( function ( m, i ) {
 			var t = ease( clamp( ( p - ( T1 - 0.02 + TM * i ) ) / ( TM * 0.7 ) ) );
-			m.style.opacity = t;
-			m.style.transform = 'translateY(' + ( ( 1 - t ) * -34 ).toFixed( 1 ) + 'px)';
+			var sicht = Math.max( t, 1 - ease( clamp( ( p - 0.04 ) / 0.11 ) ) );
+			m.style.opacity = sicht;
+			m.style.transform = 'translateY(' + ( ( 1 - sicht ) * -34 ).toFixed( 1 ) + 'px)';
 			if ( t > 0.5 ) {
 				last = i;
 			}

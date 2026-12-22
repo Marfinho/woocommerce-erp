@@ -23,6 +23,7 @@ $lindenweg16_prozent  = static fn ( float $wert, int $gesamt ): string => rtrim(
 	<!-- wp:html -->
 	<div class="lw16-wand__spur" data-lw16-wand data-schritte="<?php echo esc_attr( (string) wp_json_encode( $lindenweg16_schritte, JSON_UNESCAPED_UNICODE ) ); ?>">
 		<script>(function(e){if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){e.classList.add('is-aktiv')}})(document.currentScript.parentNode);</script>
+		<h1 class="screen-reader-text"><?php echo esc_html( $lindenweg16_schritte[0]['titel'] ); ?></h1>
 		<div class="lw16-wand__buehne">
 			<div class="lw16-wand__fenster">
 				<div class="lw16-wand__szene" aria-hidden="true" style="--szene-h:<?php echo (int) $lindenweg16_szene_h; ?>">

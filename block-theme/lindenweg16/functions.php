@@ -340,7 +340,6 @@ function lindenweg16_front_page_sections(): array {
 	return (array) apply_filters(
 		'lindenweg16_front_page_sections',
 		array(
-			'lindenweg16/hero',
 			'lindenweg16/wand-scroll',
 			'lindenweg16/trust-bar',
 			'lindenweg16/hidden-set-stufen',

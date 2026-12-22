@@ -1102,8 +1102,8 @@ sb('adm-garage', 'Woher GARAGE-Einstieg und Verfügbarkeitstext kommen',
 sb('adm-wand', 'Wie die Wand-Animation ihre Texte und Preise bekommt',
    du('Produkte pflegen', 'Name, Kurzbeschreibung, Preis und Veröffentlichung in WooCommerce'),
    erp('Startseite liest die Produkte', 'Kürzel am Anfang des Slugs: bsm, hmhr, bhr, fhr, mfa, shr'),
-   erp('Wand füllt sich beim Scrollen', 'erst die Stange, dann Modul für Modul'),
-   ext('Besucher klickt', 'Link zum Produkt oder zum Set FULL STACK'),
+   erp('Wand baut sich beim Scrollen auf', 'fertige Wand, dann Stange, dann Modul für Modul'),
+   ext('Besucher klickt', 'Link zum Produkt oder zu den Sets GARAGE und FULL STACK'),
    ok('Ohne Bewegung', 'fertige Wand mit Modulliste, auch ohne JavaScript'))
 
 sb('adm-kontakt', 'Vom Kontaktformular ins ERP',

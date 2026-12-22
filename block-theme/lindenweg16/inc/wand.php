@@ -78,7 +78,7 @@ function lindenweg16_wand_produkte(): array {
 /**
  * Schritte der Animation für das Skript und die Liste ohne Bewegung.
  *
- * Schritt 0 = leere Wand, 1 = Stange, 2–6 = Module, 7 = Abschluss.
+ * Schritt 0 = fertige Wand, 1 = Stange, 2–6 = Module, 7 = Abschluss.
  *
  * @return array<int, array<string, string>>
  */
@@ -91,9 +91,9 @@ function lindenweg16_wand_schritte(): array {
 	$schritte = array(
 		array(
 			'id'    => 'wand',
-			'kicker' => __( 'Haster Haken', 'lindenweg16' ),
-			'titel' => __( 'Eine leere Wand.', 'lindenweg16' ),
-			'text'  => __( 'Scrolle – und sie füllt sich.', 'lindenweg16' ),
+			'kicker' => __( 'Handgemacht in Haste', 'lindenweg16' ),
+			'titel' => __( 'Helm, Schuhe, Zubehör. Alles an einem Platz.', 'lindenweg16' ),
+			'text'  => __( 'Massivholz und 3D-Druck, modular gebaut. Scrolle und baue sie Modul für Modul.', 'lindenweg16' ),
 			'preis' => '',
 			'url'   => '',
 			'link'  => '',
@@ -128,20 +128,24 @@ function lindenweg16_wand_schritte(): array {
 		);
 	}
 
-	$set        = $produkte['full-stack'] ?? array();
+	$garage     = $produkte['garage'] ?? array();
+	$alles      = $produkte['full-stack'] ?? array();
 	$schritte[] = array(
 		'id'    => 'ende',
-		'kicker' => __( 'Dein Haster Haken', 'lindenweg16' ),
-		'titel' => __( 'Dein Haster Haken – Modul für Modul.', 'lindenweg16' ),
-		'text'  => __( 'Fang mit dem Basismodul an und häng dazu, was du brauchst. Oder nimm gleich alles.', 'lindenweg16' ),
-		'preis' => $set['preis'] ?? '',
-		'url'   => $set['url'] ?? $shop,
-		'link'  => isset( $set['preis'] ) && '' !== $set['preis']
-			/* translators: %s: Preis, z. B. „94 €“. */
-			? sprintf( __( 'FULL STACK für %s', 'lindenweg16' ), $set['preis'] )
+		'kicker' => __( 'Klein anfangen, wachsen', 'lindenweg16' ),
+		'titel' => __( 'Deine Wand, dein Haster Haken.', 'lindenweg16' ),
+		'text'  => __( 'Starte mit dem GARAGE-Set oder nimm gleich alle fünf Module.', 'lindenweg16' ),
+		'preis' => '',
+		'url'   => $garage['url'] ?? $shop,
+		'link'  => '' !== ( $garage['preis'] ?? '' )
+			/* translators: %s: Preis, z. B. „64 €“. */
+			? sprintf( __( 'GARAGE-Set für %s', 'lindenweg16' ), $garage['preis'] )
 			: __( 'Zum Shop', 'lindenweg16' ),
-		'url2'  => lindenweg16_category_url( 'module' ),
-		'link2' => __( 'Alle Module', 'lindenweg16' ),
+		'url2'  => $alles['url'] ?? lindenweg16_category_url( 'module' ),
+		'link2' => '' !== ( $alles['preis'] ?? '' )
+			/* translators: %s: Preis, z. B. „94 €“. */
+			? sprintf( __( 'FULL STACK für %s', 'lindenweg16' ), $alles['preis'] )
+			: __( 'Alle Module', 'lindenweg16' ),
 	);
 
 	return $schritte;

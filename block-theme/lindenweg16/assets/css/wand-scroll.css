@@ -242,7 +242,7 @@
 	display: block;
 	height: 100%;
 	width: 100%;
-	background: var(--lw-accent-2);
+	background: var(--lw-accent-1);
 	transform: scaleX(0);
 	transform-origin: left;
 }
@@ -278,5 +278,13 @@
 @media (prefers-reduced-motion: reduce) {
 	.lw16-wand__text {
 		transition: none;
+	}
+}
+
+/* Auf dem Handy bleibt Platz für die Ankündigungsleiste über dem Kopf. */
+@media (max-width: 899px) {
+	.lw16-wand__spur.is-aktiv .lw16-wand__buehne {
+		height: calc(100vh - var(--wand-kopf) - 3.5rem);
+		height: calc(100svh - var(--wand-kopf) - 3.5rem);
 	}
 }
