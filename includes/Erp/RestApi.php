@@ -392,6 +392,16 @@ class RestApi {
 
 		register_rest_route(
 			self::NAMESPACE_V1,
+			'/erp/etiketten/drucken',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( $this, 'etiketten_drucken' ),
+				'permission_callback' => $this->needs( array( 'verwaltung.etiketten' ) ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_V1,
 			'/erp/produkte',
 			array(
 				'methods'             => 'GET',
@@ -1134,6 +1144,18 @@ class RestApi {
 	 */
 	public function material_spule_etikett( WP_REST_Request $request ) {
 		$res = Spools::print_label( (string) $request->get_param( 'code' ) );
+
+		return new WP_REST_Response( $res, $res['ok'] ? 200 : 400 );
+	}
+
+	/**
+	 * Lager-Etiketten (Artikel, Lagerplätze) direkt auf den Etikettendrucker.
+	 *
+	 * @param WP_REST_Request $request Anfrage (was: articles|bins, code optional).
+	 * @return WP_REST_Response
+	 */
+	public function etiketten_drucken( WP_REST_Request $request ) {
+		$res = LabelPrint::print_labels( (string) $request->get_param( 'was' ), (string) $request->get_param( 'code' ) );
 
 		return new WP_REST_Response( $res, $res['ok'] ? 200 : 400 );
 	}
