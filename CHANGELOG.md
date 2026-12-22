@@ -7,6 +7,12 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.192.0] – 2026-12-22
+
+### Behoben
+
+- **Update wurde nach dem Merge bis zu 6 Stunden nicht gefunden.** GitHub hält Dateien bei `raw.githubusercontent.com` 5 Minuten im Zwischenspeicher. Wer in dieser Zeit „Jetzt nach Updates suchen“ drückte, bekam den alten Stand und der Updater merkte ihn sich 6 Stunden. Der Updater hängt jetzt einen wechselnden Parameter an die Adresse und umgeht so den Zwischenspeicher.
+
 ## [0.191.0] – 2026-12-22
 
 ### Behoben
