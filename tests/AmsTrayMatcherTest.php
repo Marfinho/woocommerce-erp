@@ -78,4 +78,20 @@ class AmsTrayMatcherTest extends TestCase {
 		$ams[0]['trays'][3]['remain'] = 0;
 		$this->assertNull( AmsTrayMatcher::pick( 'PLA', 'weiß', $ams )['tray'] );
 	}
+
+	/** AMS wie am 22.12.2026: Beige (E8DBB7) liegt vor den beiden weißen Fächern. */
+	public function test_beige_zaehlt_nicht_als_weiss(): void {
+		$trays = array(
+			array( 'id' => 1, 'type' => 'PLA', 'color' => 'E8DBB7FF', 'remain' => 47 ),
+			array( 'id' => 2, 'type' => 'PLA', 'color' => 'FFFFFFFF', 'remain' => 82 ),
+		);
+		$ams   = array( array( 'id' => 0, 'trays' => $trays ) );
+
+		$this->assertSame( 2, AmsTrayMatcher::pick( 'PLA', 'weiss', $ams )['tray'] );
+		$this->assertSame( 1, AmsTrayMatcher::pick( 'PLA', 'beige', $ams )['tray'] );
+
+		$nur_beige = array( array( 'id' => 0, 'trays' => array( $trays[0] ) ) );
+
+		$this->assertNull( AmsTrayMatcher::pick( 'PLA', 'weiss', $nur_beige )['tray'] );
+	}
 }

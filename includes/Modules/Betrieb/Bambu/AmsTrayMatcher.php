@@ -18,6 +18,10 @@ defined( 'ABSPATH' ) || exit;
  * dafür nicht: Sie steht für eine Filamentsorte, nicht für eine Farbe –
  * Weiß, Beige und Lila tragen dieselbe ID.
  *
+ * Ein Fach passt nur, wenn seine Farbe keiner anderen Farbe aus der Liste
+ * näher ist als der gesuchten. Sonst gilt Beige (E8DBB7) als Weiß, weil der
+ * reine Farbabstand dafür klein genug ist – live so passiert.
+ *
  * Passen mehrere Fächer, gilt das erste (kleinste Fachnummer). Der Drucker
  * wechselt bei leerer Rolle selbst zur nächsten gleichen Rolle. Passt kein
  * Fach, gibt es kein Fach. Der Aufrufer startet den Druck dann nicht,
@@ -115,6 +119,10 @@ class AmsTrayMatcher {
 					continue;
 				}
 
+				if ( self::is_other_color( $target, $hex ) ) {
+					continue;
+				}
+
 				$scored[] = array(
 					'tray'     => $unit_id * 4 + ( isset( $tray['id'] ) ? (int) $tray['id'] : 0 ),
 					'distance' => self::distance( $target, $hex ),
@@ -147,6 +155,25 @@ class AmsTrayMatcher {
 		}
 
 		return array( 'tray' => (int) $scored[0]['tray'], 'reason' => '' );
+	}
+
+	/**
+	 * Liegt die Fachfarbe näher an einer anderen bekannten Farbe?
+	 *
+	 * @param string $target Gesuchte Farbe (RRGGBB).
+	 * @param string $hex    Farbe des Fachs (RRGGBB).
+	 * @return bool
+	 */
+	protected static function is_other_color( $target, $hex ) {
+		$own = self::distance( $target, $hex );
+
+		foreach ( self::NAMES as $other ) {
+			if ( self::distance( $other, $hex ) < $own ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
