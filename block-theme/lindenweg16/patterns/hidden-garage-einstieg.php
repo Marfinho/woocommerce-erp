@@ -43,7 +43,7 @@ $lindenweg16_url   = get_permalink( $lindenweg16_garage->get_id() );
 			<!-- /wp:paragraph -->
 
 			<!-- wp:heading {"level":2,"fontSize":"xx-large"} -->
-			<h2 class="wp-block-heading has-xx-large-font-size" id="lw16-garage-einstieg-titel"><?php esc_html_e( 'Dein Rad hat eine Garage verdient.', 'lindenweg16' ); ?></h2>
+			<h2 class="wp-block-heading has-xx-large-font-size" id="lw16-garage-einstieg-titel"><?php esc_html_e( 'Helm, Schuhe, Zubehör. Alles an einem Platz.', 'lindenweg16' ); ?></h2>
 			<!-- /wp:heading -->
 
 			<!-- wp:paragraph {"textColor":"text-muted","fontSize":"large"} -->
