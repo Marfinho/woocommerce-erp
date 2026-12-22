@@ -1099,6 +1099,13 @@ sb('adm-garage', 'Woher GARAGE-Einstieg und Verfügbarkeitstext kommen',
    ext('Kunde wählt Variante', 'Text und Kaufbutton passen zusammen'),
    ok('Genau ein Verfügbarkeitstext', 'keine Warteliste neben einer bestellbaren Variante'))
 
+sb('adm-wand', 'Wie die Wand-Animation ihre Texte und Preise bekommt',
+   du('Produkte pflegen', 'Name, Kurzbeschreibung, Preis und Veröffentlichung in WooCommerce'),
+   erp('Startseite liest die Produkte', 'Kürzel am Anfang des Slugs: bsm, hmhr, bhr, fhr, mfa, shr'),
+   erp('Wand füllt sich beim Scrollen', 'erst die Stange, dann Modul für Modul'),
+   ext('Besucher klickt', 'Link zum Produkt oder zum Set FULL STACK'),
+   ok('Ohne Bewegung', 'fertige Wand mit Modulliste, auch ohne JavaScript'))
+
 sb('adm-kontakt', 'Vom Kontaktformular ins ERP',
    ext('Besucher schreibt', 'Name, E-Mail, Nachricht, Einwilligung'),
    erp('Prüft den Spam-Schutz', 'Köderfeld, Mindestzeit, Links, Begrenzung je Adresse'),

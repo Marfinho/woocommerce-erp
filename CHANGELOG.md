@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.194.0] – 2026-12-22
+
+### Neu
+- **Startseite: Wand-Animation (Theme 1.9.23):** Direkt unter dem Hero ist zuerst eine leere Wand zu sehen. Beim Scrollen hängt zuerst die Holzschiene (Basismodul), dann kommen Helmhalter, Brillenhalter, Flaschenhalter, Multifunktionsablage und Schuhhalter einzeln dazu; zum Schluss zeigt die Kamera die ganze Wand. Name, Beschreibung, Preis und Link jedes Moduls kommen aus dem veröffentlichten WooCommerce-Produkt (Slug beginnt mit dem Kürzel, z. B. `bhr-brillenhalter`), der Abschluss verweist auf FULL STACK. Aussagen zu Lagerbestand oder Lieferzeit stehen dort nicht. Bei „Bewegung reduzieren“ und ohne JavaScript zeigt der Abschnitt die fertige Wand mit einer Modulliste. Die Bilder sind ausgeschnittene Frontalfotos (`assets/images/wand/`) und lassen sich später durch neue Fotos in denselben Maßen ersetzen. Der Abschnitt gehört zu den Startseiten-Abschnitten beider Stile (Verspielt und Werkstatt-Journal).
+
 ## [0.193.0] – 2026-12-22
 
 ### Geändert

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.193.0">
+<meta name="anleitung-stand" content="0.194.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.193.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.194.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.193.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.194.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -391,6 +391,7 @@ svg.sv{display:block;width:100%;height:auto}
 		<li><a href="#adm-claude"><span class="nr">D.28</span> Claude-Zugang (MCP)</a></li>
 		<li><a href="#adm-erp"><span class="nr">D.29</span> Offline, Storno und Deinstallation</a></li>
 		<li><a href="#adm-garage"><span class="nr">D.30</span> Startseite: GARAGE-Einstieg und Verfügbarkeitstext</a></li>
+		<li><a href="#adm-wand"><span class="nr">D.31</span> Startseite: Wand-Animation</a></li>
 	</ol>
 </div>
 
@@ -7160,9 +7161,35 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Die Produktseite eines Sets zeigt genau einen Verfügbarkeitstext. Ist mindestens eine veröffentlichte Variante ohne Bestand bestellbar (Nachbestellung erlaubt), dann steht dort „Wird für dich gefertigt – Versand in ca. N Tagen“. Die Warteliste erscheint nur, wenn keine Variante bestellbar ist.</p>
 
+<h2 id="adm-wand"><span class="nr">D.31</span> Startseite: Wand-Animation</h2>
+<p><span class="weg">Produkte → Produkt öffnen</span></p>
+<!-- schaubild:adm-wand -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Wie die Wand-Animation ihre Texte und Preise bekommt">
+<div class="sb-kopf">Schaubild · Wie die Wand-Animation ihre Texte und Preise bekommt</div>
+<ol class="fluss c5">
+	<li class="du"><b>Produkte pflegen</b><span>Name, Kurzbeschreibung, Preis und Veröffentlichung in WooCommerce</span></li>
+	<li class="erp"><b>Startseite liest die Produkte</b><span>Kürzel am Anfang des Slugs: bsm, hmhr, bhr, fhr, mfa, shr</span></li>
+	<li class="erp"><b>Wand füllt sich beim Scrollen</b><span>erst die Stange, dann Modul für Modul</span></li>
+	<li class="ext"><b>Besucher klickt</b><span>Link zum Produkt oder zum Set FULL STACK</span></li>
+	<li class="ok"><b>Ohne Bewegung</b><span>fertige Wand mit Modulliste, auch ohne JavaScript</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span> <span class="ok">Ergebnis</span></p>
+</figure>
+<!-- /schaubild:adm-wand -->
+
+<p>Unter dem Hero zeigt die Startseite eine Wand, die sich beim Scrollen füllt: erst die Holzschiene (Basismodul), dann Helmhalter, Brillenhalter, Flaschenhalter, Multifunktionsablage und Schuhhalter. Name, Kurzbeschreibung, Preis und Link jedes Schritts kommen aus dem veröffentlichten WooCommerce-Produkt. Das Theme findet es über das Kürzel am Anfang des Slugs, zum Beispiel <code>bhr-brillenhalter</code>. Der Abschluss verweist auf FULL STACK.</p>
+
+<ol class="schritte">
+	<li>Öffne <span class="weg">Produkte</span> und das Produkt, dessen Text oder Preis sich ändern soll.</li>
+	<li>Ändere Name, Kurzbeschreibung oder Preis und speichere.</li>
+	<li>Wenn das Produkt nicht veröffentlicht ist, dann zeigt der Schritt den Standardtext des Themes und keinen Preis.</li>
+</ol>
+
+<p>Besucher mit der Einstellung „Bewegung reduzieren“ sehen statt der Animation die fertige Wand und eine Liste der Module. Die Bilder liegen im Theme unter <code>assets/images/wand/</code>. Neue Fotos in denselben Maßen ersetzen sie.</p>
+
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.193.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.194.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·
