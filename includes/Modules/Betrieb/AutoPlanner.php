@@ -50,6 +50,11 @@ class AutoPlanner {
 	const HOOK_PRINTER = 'lw16_auto_plan_printer';
 
 	/**
+	 * Option: Bedarfsstand der letzten Prüfung im festen Rhythmus ({at, needs}).
+	 */
+	const RHYTHM_OPTION = 'lw16_auto_plan_rhythm';
+
+	/**
 	 * Druckstammdaten eines Artikels und die daraus folgenden Blockaden.
 	 *
 	 * @param int    $article_id   Artikel.
@@ -248,6 +253,99 @@ class AutoPlanner {
 	}
 
 	/**
+	 * Ist eine neue Bedarfsprüfung fällig?
+	 *
+	 * @param int $last  Zeitpunkt der letzten Prüfung (0 = nie).
+	 * @param int $now   Jetzt.
+	 * @param int $hours Rhythmus in Stunden (0 = immer).
+	 * @return bool
+	 */
+	public static function rhythm_due( $last, $now, $hours ) {
+		if ( (int) $hours <= 0 || (int) $last <= 0 ) {
+			return true;
+		}
+
+		return (int) $now - (int) $last >= (int) $hours * 3600;
+	}
+
+	/**
+	 * Bedarf auf den Stand der letzten Prüfung begrenzen.
+	 *
+	 * Neuer Bedarf nach der Prüfung zählt erst bei der nächsten. Was seit der
+	 * Prüfung schon geplant wurde, ist im aktuellen Netto-Bedarf abgezogen.
+	 *
+	 * @param array $needs    Aktueller Bedarf (needs_by_color).
+	 * @param array $snapshot Bedarf der letzten Prüfung (Schlüssel Artikel|Farbe => {auftrag, lager}).
+	 * @return array
+	 */
+	public static function limit_to_snapshot( array $needs, array $snapshot ) {
+		$out = array();
+
+		foreach ( $needs as $need ) {
+			$key = (int) $need['article_id'] . '|' . (string) $need['color'];
+
+			if ( ! isset( $snapshot[ $key ] ) ) {
+				continue;
+			}
+
+			$need['auftrag'] = min( (float) $need['auftrag'], (float) $snapshot[ $key ]['auftrag'] );
+			$need['lager']   = min( (float) $need['lager'], (float) $snapshot[ $key ]['lager'] );
+
+			if ( $need['auftrag'] + $need['lager'] > 0.0005 ) {
+				$out[] = $need;
+			}
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Rhythmus anwenden: nur alle X Stunden zählt ein neuer Bedarf.
+	 *
+	 * @param array $needs Aktueller Bedarf (needs_by_color).
+	 * @return array Bedarf, der jetzt geplant werden darf.
+	 */
+	public static function apply_rhythm( array $needs ) {
+		$hours = (int) Workflow::settings()['auto_plan_interval_h'];
+
+		if ( $hours <= 0 ) {
+			return $needs;
+		}
+
+		$saved = get_option( self::RHYTHM_OPTION, array() );
+		$saved = is_array( $saved ) ? $saved : array();
+		$last  = isset( $saved['at'] ) ? (int) $saved['at'] : 0;
+
+		if ( self::rhythm_due( $last, time(), $hours ) ) {
+			$snapshot = array();
+
+			foreach ( $needs as $need ) {
+				$snapshot[ (int) $need['article_id'] . '|' . (string) $need['color'] ] = array(
+					'auftrag' => (float) $need['auftrag'],
+					'lager'   => (float) $need['lager'],
+				);
+			}
+
+			update_option( self::RHYTHM_OPTION, array( 'at' => time(), 'needs' => $snapshot ), false );
+
+			return $needs;
+		}
+
+		return self::limit_to_snapshot( $needs, isset( $saved['needs'] ) ? (array) $saved['needs'] : array() );
+	}
+
+	/**
+	 * Zeitpunkt der letzten Bedarfsprüfung (0 = nie).
+	 *
+	 * @return int
+	 */
+	public static function rhythm_last() {
+		$saved = get_option( self::RHYTHM_OPTION, array() );
+
+		return is_array( $saved ) && isset( $saved['at'] ) ? (int) $saved['at'] : 0;
+	}
+
+	/**
 	 * Planen: Platten für alles, was netto fehlt.
 	 *
 	 * @return array {released, held, blocked, message}
@@ -259,7 +357,7 @@ class AutoPlanner {
 		$used = array();
 
 		$articles = ArticleRepository::all_by_id();
-		$needs    = self::needs_by_color( SupplyDemand::all(), $articles );
+		$needs    = self::apply_rhythm( self::needs_by_color( SupplyDemand::all(), $articles ) );
 		$blocked  = array();
 
 		if ( ! $needs ) {

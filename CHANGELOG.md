@@ -7,7 +7,7 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
-## [0.186.0] – 2026-12-22
+## [0.187.0] – 2026-12-22
 
 ### Neu
 - **Qualitätsstufe „Fein“ je Artikel (z. B. Schuhhalter mit Überhängen):** In der Revision (Weitere Druckeinstellungen → Qualitätsstufe) lässt sich „Fein (Überhänge)“ wählen. Artikel einer Stufe kommen auf eigene Platten, auch bei „Platten berechnen“ und beim automatischen Planen; gemischte Platten kippen so nicht. Die Stufe „Fein“ slict mit 0,12 mm (ca. 60 % mehr Druckzeit).
@@ -16,6 +16,11 @@ und im Abschnitt „Umsetzungsstand“ der README.
 ### Technisch
 - Neue Spalte `article_revisions.print_quality` (DB_VERSION 87), Klasse `Nesting\PlateQuality`, Option `lw16_slicing_quality_settings`.
 - Neue Routen `GET/POST /erp/bambu/slicing/qualitaet/{stufe}/einstellungen`.
+
+## [0.186.0] – 2026-12-22
+
+### Neu
+- **Rhythmus der Druck-Automatik (Workflow-Einstellungen → „Bedarf prüfen alle … Stunden“, Standard 24, 0 = laufend):** Neue Platten entstehen nur aus dem Bedarf der letzten Prüfung. Neuer Bedarf dazwischen wartet auf die nächste Prüfung (Qualität vor Tempo, volle Platten). Slicen und Start bei „Platte frei“ laufen unverändert; sie nehmen die nächste Platte aus dem festgehaltenen Bedarf. Beim Ändern des Werts prüft das ERP sofort neu. Die Zeitfenster zum Plattenwechsel bleiben unberührt.
 
 ## [0.185.0] – 2026-12-22
 
