@@ -1,12 +1,13 @@
 <?php
 /**
- * Title: Dein Weg (Sets BASE, GARAGE, FULL STACK)
+ * Title: Dein Weg (Sets DAILY, GARAGE, FULL STACK)
  * Slug: lindenweg16/hidden-set-stufen
  * Inserter: no
  *
  * Drei Sets als normale Produktkarten (Foto, Name, Preis, Knopf), im selben
  * Raster wie „Neu aus der Werkstatt“. Die Sets kommen über ihre Adressen
- * base, garage und full-stack aus WooCommerce. Ein nicht veröffentlichtes
+ * daily, garage und full-stack aus WooCommerce, GARAGE ist hervorgehoben.
+ * Ein nicht veröffentlichtes
  * Set (Entwurf) erscheint nicht. Sind weniger als zwei Sets veröffentlicht,
  * entfällt der Abschnitt. Der Abschnitt nennt weder Lagerbestand noch
  * Lieferfrist.
@@ -14,13 +15,18 @@
  * @package Lindenweg16
  */
 
-$lindenweg16_ids = array();
+$lindenweg16_ids    = array();
+$lindenweg16_garage = 0;
 
-foreach ( array( 'base', 'garage', 'full-stack' ) as $lindenweg16_slug ) {
+foreach ( array( 'daily', 'garage', 'full-stack' ) as $lindenweg16_slug ) {
 	$lindenweg16_post = get_page_by_path( $lindenweg16_slug, OBJECT, 'product' );
 
 	if ( $lindenweg16_post instanceof WP_Post && 'publish' === $lindenweg16_post->post_status ) {
 		$lindenweg16_ids[] = (int) $lindenweg16_post->ID;
+
+		if ( 'garage' === $lindenweg16_slug ) {
+			$lindenweg16_garage = (int) $lindenweg16_post->ID;
+		}
 	}
 }
 
@@ -76,6 +82,12 @@ $lindenweg16_query = array(
 	<!-- wp:paragraph {"textColor":"text-muted"} -->
 	<p class="has-text-muted-color has-text-color"><?php esc_html_e( 'Modular aufgebaut: Du startest klein und ergänzt Module, wenn mehr Gear dazukommt.', 'lindenweg16' ); ?></p>
 	<!-- /wp:paragraph -->
+
+<?php if ( $lindenweg16_garage ) : ?>
+	<!-- wp:html -->
+	<style>.lw16-set-stufen .wc-block-product.post-<?php echo (int) $lindenweg16_garage; ?>{outline:3px solid var(--wp--preset--color--sale);outline-offset:-3px}</style>
+	<!-- /wp:html -->
+<?php endif; ?>
 
 	<!-- wp:woocommerce/product-collection <?php echo wp_json_encode( array(
 		'queryId'              => 71,

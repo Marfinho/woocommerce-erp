@@ -10,7 +10,7 @@ und im Abschnitt „Umsetzungsstand“ der README.
 ## [0.193.0] – 2026-12-22
 
 ### Geändert
-- **Startseite „Dein Weg“ sieht jetzt aus wie der Rest der Seite (Theme 1.9.22):** Statt der eigenen Textboxen zeigt der Abschnitt die normalen Produktkarten mit Foto, Preis und Knopf in derselben Breite wie „Neu aus der Werkstatt“. BASE erscheint, sobald das Produkt veröffentlicht ist.
+- **Startseite „Dein Weg“ sieht jetzt aus wie der Rest der Seite (Theme 1.9.22):** Statt der eigenen Textboxen zeigt der Abschnitt die normalen Produktkarten mit Foto, Preis und Knopf in derselben Breite wie „Neu aus der Werkstatt“. Gezeigt werden DAILY, GARAGE (hervorgehoben) und FULL STACK statt BASE.
 
 ## [0.192.0] – 2026-12-22
 
