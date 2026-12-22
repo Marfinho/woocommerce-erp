@@ -7,10 +7,22 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
-## [0.188.1] – 2026-12-22
+## [0.189.1] – 2026-12-22
 
 ### Behoben
 - **Zeitzone:** WordPress lief auf UTC, daher zeigte das ERP alle Uhrzeiten 1 bis 2 Stunden zu früh. Das Update stellt die Zeitzone einmal auf Europe/Berlin, wenn noch keine gesetzt ist. Eine von Hand gewählte Zeitzone bleibt unverändert. Bereits gespeicherte Zeitstempel bleiben unverändert (UTC); neue Einträge nutzen die Ortszeit. Belegdaten und die GoBD-Hash-Ketten ändern sich nicht.
+
+## [0.189.0] – 2026-12-22
+
+### Neu
+- **Qualitätsstufe „Fein“ je Artikel (z. B. Schuhhalter mit Überhängen):** In der Revision (Weitere Druckeinstellungen → Qualitätsstufe) lässt sich „Fein (Überhänge)“ wählen. Artikel einer Stufe kommen auf eigene Platten, auch bei „Platten berechnen“ und beim automatischen Planen; gemischte Platten kippen so nicht. Die Stufe „Fein“ slict mit 0,12 mm (ca. 60 % mehr Druckzeit).
+- **Eigene Slicer-Einstellungen je Artikel (Produktakte → Revision → „Eigene Slicer-Einstellungen“):** Schichthöhe, Wände, Stützen, Tempo an Überhängen u. a. lassen sich je Revision setzen. Leere Felder nehmen den Wert aus Profil, Drucker und Stufe. Artikel mit unterschiedlichen Werten kommen auf eigene Platten.
+- **Testdruck mit neuen Einstellungen:** In der Revision legt „Testdruck (1 Stück) mit diesen Einstellungen“ eine Platte mit einem Stück an. Die Werte gelten auch ungespeichert, die Platte wird geslict und startet nach den üblichen Regeln. Beim Melden entscheidest du, ob das Stück Gut oder Ausschuss ist.
+- **Einstellungen je Stufe (Produktion → Drucker → Bambu-Lab-Drucker → Slicing-Profile → Qualitätsstufen):** Schichthöhe, Stützen, Tempo an Überhängen (vier Stufen), Brückentempo, Z-Contouring, Nahtposition u. a. Die Stufe gewinnt gegen Profil und Drucker.
+
+### Technisch
+- Neue Spalte `article_revisions.print_quality` (DB_VERSION 87), Spalte `article_revisions.slicer_settings` (JSON), Klasse `Nesting\PlateQuality`, Option `lw16_slicing_quality_settings`.
+- Neue Routen `GET/POST /erp/bambu/slicing/qualitaet/{stufe}/einstellungen` und `POST /erp/produkte/{id}/testdruck`.
 
 ## [0.188.0] – 2026-12-22
 

@@ -431,7 +431,20 @@ class Workflow {
 			return array( 'ok' => false, 'plates' => array(), 'warnings' => array(), 'error' => __( 'Bitte mindestens eine Position wählen.', 'lindenweg16' ) );
 		}
 
-		$result = PlateService::build_plates( $bambu_id, $clean );
+		// Eine Platte = eine Qualitätsstufe (Schichthöhe): je Stufe getrennt anordnen.
+		$result = array( 'ok' => true, 'plate_ids' => array(), 'warnings' => array(), 'error' => '' );
+
+		foreach ( \Lindenweg16\Modules\Betrieb\Nesting\PlateQuality::split( $clean ) as $group ) {
+			$part = PlateService::build_plates( $bambu_id, $group );
+
+			if ( empty( $part['ok'] ) ) {
+				$result = $part;
+				break;
+			}
+
+			$result['plate_ids'] = array_merge( $result['plate_ids'], (array) $part['plate_ids'] );
+			$result['warnings']  = array_merge( $result['warnings'], (array) $part['warnings'] );
+		}
 
 		if ( empty( $result['ok'] ) ) {
 			// Die Hinweise zu einzelnen Artikeln sind die eigentliche Ursache;

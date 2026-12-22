@@ -35,13 +35,17 @@ class ProcessOverrides {
 	 * @param int    $profile_id Slicing-Profil (0 = nur feste Vorgaben).
 	 * @param string $printer_id Drucker-ID ('' = keine Druckereinstellungen).
 	 *                           Die Einstellungen des Druckers gewinnen gegen die des Profils.
+	 * @param string $quality    Qualitätsstufe der Platte ('' = Standard). Sie gewinnt gegen
+	 *                           Profil und Drucker, weil sie nur das ändert, was die Stufe braucht.
 	 * @return array<string,string>
 	 */
-	public static function values( $profile_id = 0, $printer_id = '' ) {
+	public static function values( $profile_id = 0, $printer_id = '', $quality = '', array $extra = array() ) {
 		$values = array_merge(
 			array( 'brim_type' => 'no_brim' ),
 			ProcessSettings::for_profile( $profile_id ),
-			ProcessSettings::for_printer( $printer_id )
+			ProcessSettings::for_printer( $printer_id ),
+			ProcessSettings::for_quality( $quality ),
+			array_intersect_key( array_map( 'strval', $extra ), ProcessSettings::fields() )
 		);
 
 		return function_exists( 'apply_filters' ) ? (array) apply_filters( 'lw16_slicing_process_overrides', $values, (int) $profile_id, (string) $printer_id ) : $values;
@@ -53,10 +57,11 @@ class ProcessOverrides {
 	 * @param string $json       Profilinhalt.
 	 * @param int    $profile_id Slicing-Profil (0 = nur feste Vorgaben).
 	 * @param string $printer_id Drucker-ID ('' = keine Druckereinstellungen).
+	 * @param string $quality    Qualitätsstufe der Platte ('' = Standard).
 	 * @return string Unveränderter Text, wenn das Profil kein JSON-Objekt ist
 	 *                oder schon alle Vorgaben trägt.
 	 */
-	public static function apply_to_profile( $json, $profile_id = 0, $printer_id = '' ) {
+	public static function apply_to_profile( $json, $profile_id = 0, $printer_id = '', $quality = '', array $extra = array() ) {
 		// Als Objekt dekodieren: Ein leeres Objekt {} bliebe sonst nicht erhalten.
 		$data = json_decode( (string) $json );
 
@@ -65,7 +70,7 @@ class ProcessOverrides {
 		}
 
 		$changed = false;
-		foreach ( self::values( $profile_id, $printer_id ) as $key => $value ) {
+		foreach ( self::values( $profile_id, $printer_id, $quality, $extra ) as $key => $value ) {
 			if ( ! isset( $data->$key ) || $data->$key !== $value ) {
 				$data->$key = $value;
 				$changed    = true;

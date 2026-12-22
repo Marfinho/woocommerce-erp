@@ -214,9 +214,10 @@ class Installer {
 	 * DB_VERSION 85: Pausenzeit des Drucks (Erp\PauseClock): runs um print_paused_s/print_pause_at,
 	 * bambu_jobs um paused_s/pause_at, bambu_printers um pause_s/pause_since.
 	 *
+	 * DB_VERSION 87: article_revisions um print_quality (Qualitätsstufe, z. B. „fein“ = 0,12 mm) und slicer_settings (eigene Slicer-Werte je Revision, JSON).
 	 * DB_VERSION 86: Filamentbuchung (Spalten an print_jobs, filament_rolls, bambu_jobs, runs).
 	 */
-	const DB_VERSION = '86';
+	const DB_VERSION = '87';
 
 	/**
 	 * Aktivierungsroutine.

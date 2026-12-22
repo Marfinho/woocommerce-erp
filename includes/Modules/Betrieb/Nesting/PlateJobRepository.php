@@ -153,6 +153,29 @@ class PlateJobRepository {
 	}
 
 	/**
+	 * Zusätzliche Angaben in die Anordnung (JSON) einer Platte schreiben,
+	 * z. B. die Werte eines Testdrucks. Die Positionen bleiben unverändert.
+	 *
+	 * @param int   $id    Platte.
+	 * @param array $extra Schlüssel => Wert auf oberster Ebene.
+	 * @return bool
+	 */
+	public static function merge_placements( $id, array $extra ) {
+		global $wpdb;
+
+		$plate = self::find( $id );
+
+		if ( ! $plate ) {
+			return false;
+		}
+
+		$data = json_decode( (string) $plate->placements, true );
+		$data = is_array( $data ) ? array_merge( $data, $extra ) : $extra;
+
+		return false !== $wpdb->update( self::table(), array( 'placements' => wp_json_encode( $data ), 'updated_at' => current_time( 'mysql', true ) ), array( 'id' => (int) $id ) );
+	}
+
+	/**
 	 * Verworfene Vorschau-Platten aufräumen: Status „entworfen“, älter als
 	 * DRAFT_RETENTION_DAYS und von keiner Werkstatt-Platte (runs) benutzt.
 	 * Eine solche Platte wurde nie geslict und nie freigegeben – an ihr
