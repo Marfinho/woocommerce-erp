@@ -340,7 +340,7 @@ function lindenweg16_front_page_sections(): array {
 	return (array) apply_filters(
 		'lindenweg16_front_page_sections',
 		array(
-			'lindenweg16/hero',
+			'lindenweg16/wand-scroll',
 			'lindenweg16/trust-bar',
 			'lindenweg16/hidden-set-stufen',
 			'lindenweg16/category-bento',
@@ -517,6 +517,7 @@ function lindenweg16_payment_methods(): array {
 
 require_once get_template_directory() . '/inc/colors.php';
 require_once get_template_directory() . '/inc/stil.php';
+require_once get_template_directory() . '/inc/wand.php';
 require_once get_template_directory() . '/inc/haster-logo.php';
 require_once get_template_directory() . '/inc/newsletter.php';
 require_once get_template_directory() . '/inc/kundenstimmen.php';

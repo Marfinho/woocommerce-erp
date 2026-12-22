@@ -1,0 +1,290 @@
+/**
+ * Lindenweg16 – wand-scroll.css
+ *
+ * Die Wand-Animation der Startseite (Pattern lindenweg16/wand-scroll).
+ * Grundzustand = ohne Animation: die fertige Wand mit Text und Modulliste
+ * (ohne JavaScript und bei „Bewegung reduzieren“). Mit Animation setzt ein
+ * kleines Skript die Klasse .is-aktiv, dann klebt die Bühne beim Scrollen.
+ * Farben kommen nur aus den Rollen des Themes.
+ */
+
+.lw16-wand__spur {
+	position: relative;
+	--wand-kopf: calc(var(--lw-header-top) + var(--lw-header-space));
+}
+
+/* ---- Grundzustand: fertige Wand ---------------------------------------- */
+
+.lw16-wand__buehne {
+	display: grid;
+	gap: var(--wp--preset--spacing--40);
+	align-items: center;
+	max-width: var(--wp--style--global--wide-size, 1280px);
+	margin-inline: auto;
+	padding-inline: var(--wp--preset--spacing--30);
+}
+
+@media (min-width: 900px) {
+	.lw16-wand__buehne {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: var(--wp--preset--spacing--60);
+	}
+}
+
+.lw16-wand__fenster {
+	position: relative;
+	width: min(100%, 520px);
+	aspect-ratio: 1200 / 2100;
+	margin-inline: auto;
+	overflow: hidden;
+	order: 2;
+}
+
+@media (min-width: 900px) {
+	.lw16-wand__fenster {
+		order: 2;
+	}
+}
+
+.lw16-wand__szene {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 1200 / 3000;
+	transform: translateY(-8.3%);
+}
+
+.lw16-wand__szene img {
+	position: absolute;
+	display: block;
+	max-width: none;
+	margin: 0;
+	pointer-events: none;
+	user-select: none;
+}
+
+.lw16-wand__statisch {
+	order: 1;
+}
+
+.lw16-wand__text,
+.lw16-wand__bar {
+	display: none;
+}
+
+.lw16-wand__titel {
+	margin: 0 0 var(--wp--preset--spacing--20);
+	font-size: clamp(1.9rem, 4.2vw, 3.2rem);
+	line-height: 1.08;
+	text-wrap: balance;
+}
+
+.lw16-wand__beschreibung {
+	margin: 0 0 var(--wp--preset--spacing--30);
+	color: var(--lw-text-muted);
+	font-size: var(--wp--preset--font-size--large);
+	max-width: 34ch;
+}
+
+.lw16-wand__preis {
+	margin: 0 0 var(--wp--preset--spacing--30);
+	font-size: var(--wp--preset--font-size--large);
+	font-weight: 700;
+}
+
+.lw16-wand__aktionen {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+}
+
+.lw16-wand__liste {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+	gap: var(--wp--preset--spacing--30);
+	max-width: var(--wp--style--global--wide-size, 1280px);
+	margin: var(--wp--preset--spacing--50) auto 0;
+	padding: 0 var(--wp--preset--spacing--30);
+	list-style: none;
+}
+
+.lw16-wand__eintrag {
+	padding: var(--wp--preset--spacing--30);
+	background: var(--lw-surface);
+	border-radius: var(--lw-r-card);
+	box-shadow: var(--wp--preset--shadow--card);
+}
+
+.lw16-wand__eintrag-titel {
+	margin: 0 0 0.4rem;
+	font-size: var(--wp--preset--font-size--large);
+}
+
+.lw16-wand__eintrag p {
+	margin: 0 0 0.4rem;
+	color: var(--lw-text-muted);
+}
+
+.lw16-wand__eintrag .lw16-wand__preis {
+	margin: 0;
+	color: var(--lw-text);
+	font-size: 1rem;
+}
+
+/* ---- Mit Animation ------------------------------------------------------ */
+
+.lw16-wand__spur.is-aktiv {
+	height: 640svh;
+}
+
+.is-aktiv .lw16-wand__buehne {
+	position: sticky;
+	top: var(--wand-kopf);
+	display: block;
+	height: calc(100vh - var(--wand-kopf));
+	height: calc(100svh - var(--wand-kopf));
+	max-width: none;
+	padding: 0;
+	overflow: hidden;
+}
+
+.is-aktiv .lw16-wand__fenster {
+	position: absolute;
+	inset: 0;
+	width: auto;
+	aspect-ratio: auto;
+	margin: 0;
+}
+
+.is-aktiv .lw16-wand__szene {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: calc(1200px * var(--wand-k, 0.4));
+	aspect-ratio: 1200 / 3000;
+	transform: translate3d(var(--wand-x, 0), var(--wand-y, 0), 0);
+	will-change: transform;
+}
+
+.is-aktiv .lw16-wand__stange,
+.is-aktiv .lw16-wand__modul {
+	opacity: 0;
+	will-change: opacity, transform;
+}
+
+.is-aktiv .lw16-wand__statisch,
+.is-aktiv .lw16-wand__liste {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.is-aktiv .lw16-wand__text {
+	position: absolute;
+	z-index: 2;
+	display: block;
+	left: var(--wp--preset--spacing--30);
+	right: var(--wp--preset--spacing--30);
+	bottom: calc(var(--wp--preset--spacing--30) + env(safe-area-inset-bottom, 0px));
+	padding: var(--wp--preset--spacing--30);
+	background: color-mix(in srgb, var(--lw-bg) 88%, transparent);
+	-webkit-backdrop-filter: blur(10px);
+	backdrop-filter: blur(10px);
+	border-radius: var(--lw-r-card);
+	transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.is-aktiv .lw16-wand__text.is-wechsel {
+	opacity: 0;
+	transform: translateY(6px);
+}
+
+.is-aktiv .lw16-wand__titel {
+	font-size: clamp(1.4rem, 5.6vw, 2.2rem);
+	margin-bottom: 0.35rem;
+}
+
+.is-aktiv .lw16-wand__beschreibung {
+	margin-bottom: 0.6rem;
+	font-size: 0.95rem;
+	max-width: none;
+}
+
+.is-aktiv .lw16-wand__zaehler {
+	margin-bottom: 0.5rem;
+}
+
+.is-aktiv .lw16-wand__preis {
+	margin-bottom: 0.6rem;
+	font-size: 1.05rem;
+}
+
+.is-aktiv .lw16-wand__aktionen:empty {
+	display: none;
+}
+
+.is-aktiv .lw16-wand__bar {
+	position: absolute;
+	z-index: 3;
+	display: block;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: 3px;
+	background: color-mix(in srgb, var(--lw-line) 60%, transparent);
+}
+
+.is-aktiv .lw16-wand__bar span {
+	display: block;
+	height: 100%;
+	width: 100%;
+	background: var(--lw-accent-1);
+	transform: scaleX(0);
+	transform-origin: left;
+}
+
+@media (min-width: 900px) {
+	.is-aktiv .lw16-wand__text {
+		top: 50%;
+		bottom: auto;
+		right: auto;
+		left: max(var(--wp--preset--spacing--40), calc((100vw - var(--wp--style--global--wide-size, 1280px)) / 2 + var(--wp--preset--spacing--40)));
+		width: min(26rem, 34vw);
+		padding: 0;
+		background: none;
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+		transform: translateY(-50%);
+	}
+
+	.is-aktiv .lw16-wand__text.is-wechsel {
+		transform: translateY(calc(-50% + 6px));
+	}
+
+	.is-aktiv .lw16-wand__titel {
+		font-size: clamp(2rem, 3.6vw, 3.2rem);
+	}
+
+	.is-aktiv .lw16-wand__beschreibung {
+		font-size: var(--wp--preset--font-size--large);
+		max-width: 30ch;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.lw16-wand__text {
+		transition: none;
+	}
+}
+
+/* Auf dem Handy bleibt Platz für die Ankündigungsleiste über dem Kopf. */
+@media (max-width: 899px) {
+	.lw16-wand__spur.is-aktiv .lw16-wand__buehne {
+		height: calc(100vh - var(--wand-kopf) - 3.5rem);
+		height: calc(100svh - var(--wand-kopf) - 3.5rem);
+	}
+}

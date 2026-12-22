@@ -119,7 +119,7 @@ add_action( 'wp_enqueue_scripts', 'lindenweg16_stil_assets', 20 );
  */
 function lindenweg16_stil_front_page_sections( array $sections ): array {
 	if ( 'journal' === lindenweg16_stil() ) {
-		return array( 'lindenweg16/journal-start', 'lindenweg16/journal-geschichte', 'lindenweg16/journal-sets', 'lindenweg16/faq', 'lindenweg16/newsletter' );
+		return array( 'lindenweg16/journal-start', 'lindenweg16/wand-scroll', 'lindenweg16/journal-geschichte', 'lindenweg16/journal-sets', 'lindenweg16/faq', 'lindenweg16/newsletter' );
 	}
 
 	return $sections;
