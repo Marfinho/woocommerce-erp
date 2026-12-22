@@ -206,6 +206,12 @@ class Updater {
 	 * @return string Inhalt oder '' bei Fehler.
 	 */
 	protected static function fetch( $url ) {
+		// raw.githubusercontent.com hält Dateien 5 Minuten im Zwischenspeicher und ignoriert
+		// „no-cache“. Eine wechselnde Adresse umgeht das: sonst fehlt ein frisch gemergtes Update.
+		if ( 0 === strpos( $url, 'https://raw.githubusercontent.com/' ) ) {
+			$url = add_query_arg( 'lw16', (string) time(), $url );
+		}
+
 		$response = wp_remote_get(
 			$url,
 			array(
