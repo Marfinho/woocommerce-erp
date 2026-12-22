@@ -21,6 +21,14 @@
 				pairs.map(function (p) { return opt(p[0], p[1], String(p[0]) === String(value)); }));
 		}
 
+		// Etikett(en) an den Etikettendrucker schicken (Warteschlange, Pi holt ab).
+		function printLabels(was, code, btn) {
+			btn.disabled = true;
+			ui.api('etiketten/drucken', { method: 'POST', body: { was: was, code: code || '' } })
+				.then(function (r) { btn.disabled = false; ui.toast(r.message); })
+				.catch(function (er) { btn.disabled = false; ui.toast(er.message, true); });
+		}
+
 		function row(label, control, hint) {
 			return h('label', { class: 'lg-f' },
 				h('span', { class: 'lg-l' }, label),
@@ -406,7 +414,9 @@
 				if (d.can_target) {
 					actions.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () { targetDialog(d, r, reload); } }, 'Soll'));
 				}
-				if (r.label_url) {
+				if (r.label_url && d.label_printer) {
+					actions.appendChild(h('button', { class: 'btn', type: 'button', title: 'Etikett mit QR-Code für diesen Artikel auf den Etikettendrucker schicken', onclick: function (e) { printLabels('articles', r.sku, e.target); } }, 'Etikett drucken'));
+				} else if (r.label_url) {
 					actions.appendChild(h('a', { class: 'btn', href: r.label_url, target: '_blank', rel: 'noopener', title: 'Etikett mit QR-Code für diesen Artikel (PDF)' }, 'Etikett'));
 				}
 				if (state.openJournal) {
@@ -421,7 +431,8 @@
 
 			search.addEventListener('input', function () { state.q = search.value; paint(); });
 			box.appendChild(h('div', { class: 'lg-bar' }, search));
-			if (d.label_sheet) { box.appendChild(h('p', null, h('a', { class: 'btn', href: d.label_sheet, target: '_blank', rel: 'noopener' }, 'Etiketten aller Artikel mit QR-Code (PDF)'))); }
+			if (d.label_sheet && d.label_printer) { box.appendChild(h('p', null, h('button', { class: 'btn', type: 'button', onclick: function (e) { printLabels('articles', '', e.target); } }, 'Etiketten aller Artikel drucken'), ' ', h('a', { href: d.label_sheet, target: '_blank', rel: 'noopener' }, 'als PDF'))); }
+			else if (d.label_sheet) { box.appendChild(h('p', null, h('a', { class: 'btn', href: d.label_sheet, target: '_blank', rel: 'noopener' }, 'Etiketten aller Artikel mit QR-Code (PDF)'))); }
 			box.appendChild(chipBox);
 			box.appendChild(list);
 			box.appendChild(setList(d));
@@ -688,6 +699,7 @@
 			var box = h('div');
 			var actions = h('div', { class: 'lg-btns lg-gap0' });
 			if (d.can_edit) { actions.appendChild(h('button', { class: 'btn primary', type: 'button', onclick: function () { binDialog(d, null, reload); } }, 'Lagerplatz anlegen')); }
+			if (d.sheet_url && d.label_printer) { actions.appendChild(h('button', { class: 'btn', type: 'button', onclick: function (e) { printLabels('bins', '', e.target); } }, 'Alle Etiketten drucken')); }
 			if (d.sheet_url) { actions.appendChild(h('a', { class: 'btn', href: d.sheet_url, target: '_blank', rel: 'noopener' }, 'Alle Etiketten als PDF')); }
 			box.appendChild(actions);
 			if (!d.bins.length) {
@@ -704,7 +716,8 @@
 						h('details', { class: 'lg-det' }, h('summary', null, 'Was liegt dort?'), content)),
 					h('div', { class: 'lg-num' }),
 					h('div', { class: 'lg-btns' },
-						b.label_url ? h('a', { class: 'btn', href: b.label_url, target: '_blank', rel: 'noopener' }, 'Etikett') : null,
+						b.label_url && d.label_printer ? h('button', { class: 'btn', type: 'button', onclick: function (e) { printLabels('bins', b.code, e.target); } }, 'Etikett drucken') : null,
+						b.label_url ? h('a', { class: 'btn', href: b.label_url, target: '_blank', rel: 'noopener' }, d.label_printer ? 'PDF' : 'Etikett') : null,
 						d.can_edit ? h('button', { class: 'btn', type: 'button', onclick: function () { binDialog(d, b, reload); } }, 'Bearbeiten') : null)));
 			});
 			box.appendChild(list);
