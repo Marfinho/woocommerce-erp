@@ -1415,6 +1415,7 @@ class RestApi {
 				'fields'         => $fields,
 				'queue_printers' => Workflow::queue_printers(),
 				'webmaster'      => current_user_can( 'manage_options' ),
+				'auto_plan_last' => \Lindenweg16\Modules\Betrieb\AutoPlanner::rhythm_last(),
 			)
 		);
 	}

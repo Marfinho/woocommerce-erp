@@ -135,6 +135,8 @@ class Workflow {
 			'auto_plan_jit'        => 1,
 			// So viele Minuten vor dem Druckende wird die nächste Platte angeordnet und geslict.
 			'auto_slice_lead_min'  => 15,
+			// Rhythmus der Bedarfsprüfung in Stunden: Nur alle X Stunden zählt neuer Bedarf für neue Platten (0 = laufend).
+			'auto_plan_interval_h' => 24,
 		);
 	}
 
@@ -184,6 +186,7 @@ class Workflow {
 			'auto_start_max_age_h' => min( 720, max( 0, (int) ( isset( $in['auto_start_max_age_h'] ) ? $in['auto_start_max_age_h'] : $def['auto_start_max_age_h'] ) ) ),
 			'auto_plan_jit'        => ! array_key_exists( 'auto_plan_jit', $in ) ? $def['auto_plan_jit'] : ( ! empty( $in['auto_plan_jit'] ) ? 1 : 0 ),
 			'auto_slice_lead_min'  => min( 240, max( 0, (int) ( isset( $in['auto_slice_lead_min'] ) ? $in['auto_slice_lead_min'] : $def['auto_slice_lead_min'] ) ) ),
+			'auto_plan_interval_h' => min( 168, max( 0, (int) ( isset( $in['auto_plan_interval_h'] ) ? $in['auto_plan_interval_h'] : $def['auto_plan_interval_h'] ) ) ),
 		);
 
 		// Ohne irgendeinen Inhalt wäre das Etikett leer.
@@ -201,9 +204,16 @@ class Workflow {
 	 * @return array Gespeicherte Einstellungen.
 	 */
 	public static function save_settings( array $in ) {
-		$settings = self::sanitize_settings( array_merge( self::settings(), $in ) );
+		$before   = self::settings();
+		$settings = self::sanitize_settings( array_merge( $before, $in ) );
 
 		update_option( self::OPTION, $settings, false );
+
+		// Neuer Rhythmus: Die nächste Planung prüft den Bedarf sofort neu.
+		if ( isset( $in['auto_plan_interval_h'] ) && (int) $in['auto_plan_interval_h'] !== (int) $before['auto_plan_interval_h'] ) {
+			delete_option( 'lw16_auto_plan_rhythm' );
+		}
+
 		delete_transient( 'lw16_erp_sales_' . $settings['weeks'] );
 
 		return $settings;
