@@ -10,7 +10,12 @@ und im Abschnitt „Umsetzungsstand“ der README.
 ## [0.190.0] – 2026-12-22
 
 ### Geändert
-- **Ganze Startseite auf das GARAGE-Set und die Kernbotschaften ausgerichtet:** Neue Überschrift „Schluss mit herumfliegender Ausrüstung.“, Hauptknopf „GARAGE-Set für 64 €“ (Preis aus WooCommerce). Der Sticker „Lagerware in 48 h“ ist entfallen. Neuer Abschnitt mit drei Karten (jedes Teil an seinem Platz, modular erweiterbar, handgemacht in Haste), danach die Set-Stufen BASE, GARAGE, FULL STACK. Texte von Kategorien, „So einfach geht’s“, FAQ und Abschlussbanner passen jetzt zur echten Montage (zwei Wandanker, Stange einklicken). Der eigene GARAGE-Einstieg über dem Hero ist entfallen. Theme-Update nötig (neues Theme-ZIP). Eine als Seite angelegte Startseite behält ihren Inhalt: Dort „Startseite als Seite anlegen“ neu ausführen.
+- **Startseite: Abschnitt „Dein Weg: klein anfangen, wachsen“ mit den Stufen BASE, GARAGE (hervorgehoben) und FULL STACK:** Er steht im bestehenden Design direkt unter der Vertrauensleiste. Namen, Preise und Links kommen aus den WooCommerce-Produkten. Der Hauptknopf im Hero führt zum FULL-STACK-Set („FULL STACK für 94 €“, Preis aus WooCommerce). Der Sticker „Lagerware in 48 h“ im Hero heißt jetzt „Modular erweiterbar“, weil nicht alle Sets vorrätig sind. Die Texte von „So einfach geht’s“ und der FAQ beschreiben die echte Montage (zwei Wandanker, Stange einklicken). Der GARAGE-Einstieg über dem Hero ist entfallen. Theme-Update nötig (neues Theme-ZIP). Eine als Seite angelegte Startseite behält ihren Inhalt: Dort „Startseite als Seite anlegen“ neu ausführen.
+
+## [0.189.1] – 2026-12-22
+
+### Behoben
+- **Zeitzone:** WordPress lief auf UTC, daher zeigte das ERP alle Uhrzeiten 1 bis 2 Stunden zu früh. Das Update stellt die Zeitzone einmal auf Europe/Berlin, wenn noch keine gesetzt ist. Eine von Hand gewählte Zeitzone bleibt unverändert. Bereits gespeicherte Zeitstempel bleiben unverändert (UTC); neue Einträge nutzen die Ortszeit. Belegdaten und die GoBD-Hash-Ketten ändern sich nicht.
 
 ## [0.189.0] – 2026-12-22
 

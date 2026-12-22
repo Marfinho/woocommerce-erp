@@ -17,7 +17,7 @@ $lindenweg16_tiles = array(
 		'image' => 'kachel-sets.svg',
 		'slot'  => 'sets',
 		'title' => __( 'Sets', 'lindenweg16' ),
-		'text'  => __( 'Fertig zusammengestellt: Basismodul und passende Module in einem Paket, von BASE bis FULL STACK.', 'lindenweg16' ),
+		'text'  => __( 'Fertig zusammengestellt: Schiene und passende Module in einem Paket. Auspacken, anschrauben, losfahren.', 'lindenweg16' ),
 		'url'   => lindenweg16_category_url( 'sets' ),
 	),
 	array(
@@ -26,7 +26,7 @@ $lindenweg16_tiles = array(
 		'image' => 'kachel-module.svg',
 		'slot'  => 'module',
 		'title' => __( 'Module', 'lindenweg16' ),
-		'text'  => __( 'Einzeln nachrüsten, wann du willst. Jedes Modul passt an dieselbe Holzschiene.', 'lindenweg16' ),
+		'text'  => __( 'Einzeln nachrüsten, wann du willst – jedes Modul passt auf jede Haster-Haken-Schiene.', 'lindenweg16' ),
 		'url'   => lindenweg16_category_url( 'module' ),
 	),
 );
