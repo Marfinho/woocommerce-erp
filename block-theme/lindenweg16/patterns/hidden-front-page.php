@@ -17,6 +17,7 @@
 // Seite bearbeitet wird. Preis und Bild kommen aus dem WooCommerce-Produkt.
 ?>
 <!-- wp:pattern {"slug":"lindenweg16/hidden-garage-einstieg"} /-->
+<!-- wp:pattern {"slug":"lindenweg16/hidden-set-stufen"} /-->
 	<?php
 if ( lindenweg16_editable_front_page_id() ) :
 	?>

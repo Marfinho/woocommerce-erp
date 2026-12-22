@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.188.0] – 2026-12-22
+
+### Geändert
+- **Startseite auf das GARAGE-Set ausgerichtet:** Der Einstieg ganz oben heißt jetzt „Helm, Schuhe, Zubehör. Alles an einem Platz.“ mit zwei Knöpfen (GARAGE-Set ansehen, Alle Sets ansehen). Darunter zeigt der neue Abschnitt „Dein Weg: klein anfangen, wachsen“ die Stufen BASE, GARAGE (hervorgehoben) und FULL STACK. Namen, Preise und Links kommen aus den WooCommerce-Produkten. Es gibt keinen Lagerhinweis und keine Lieferfrist. Theme-Update nötig (neues Theme-ZIP).
+
 ## [0.187.0] – 2026-12-22
 
 ### Neu
