@@ -316,4 +316,31 @@ class PlattenfreigabeTest extends TestCase {
 		$this->assertCount( 1, $this->db->releases );
 		$this->assertTrue( BambuJobRepository::claim( 7, 'x1c_1' ), 'Der wartende Druck startet wieder.' );
 	}
+
+	/**
+	 * Rhythmus der Bedarfsprüfung: fällig erst nach X Stunden.
+	 */
+	public function test_rhythm_due() {
+		$this->assertTrue( AutoPlanner::rhythm_due( 0, 1000, 24 ) );
+		$this->assertTrue( AutoPlanner::rhythm_due( 500, 1000, 0 ) );
+		$this->assertFalse( AutoPlanner::rhythm_due( 1000, 1000 + 24 * 3600 - 1, 24 ) );
+		$this->assertTrue( AutoPlanner::rhythm_due( 1000, 1000 + 24 * 3600, 24 ) );
+	}
+
+	/**
+	 * Neuer Bedarf nach der Prüfung wartet; Geplantes zählt nicht doppelt.
+	 */
+	public function test_limit_to_snapshot() {
+		$snap  = array( '1|weiss' => array( 'auftrag' => 3.0, 'lager' => 2.0 ) );
+		$needs = array(
+			array( 'article_id' => 1, 'color' => 'weiss', 'auftrag' => 5.0, 'lager' => 1.0 ),
+			array( 'article_id' => 2, 'color' => 'weiss', 'auftrag' => 4.0, 'lager' => 0.0 ),
+		);
+		$out   = AutoPlanner::limit_to_snapshot( $needs, $snap );
+
+		$this->assertCount( 1, $out );
+		$this->assertSame( 3.0, $out[0]['auftrag'] );
+		$this->assertSame( 1.0, $out[0]['lager'] );
+		$this->assertSame( array(), AutoPlanner::limit_to_snapshot( $needs, array() ) );
+	}
 }
