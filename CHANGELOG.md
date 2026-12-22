@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.185.0] – 2026-12-22
+
+### Neu
+- **Slicer-Einstellungen je Drucker (Produktion → Drucker → Bambu-Lab-Drucker → Slicing-Profile):** Jeder Drucker hat eigene Slicer-Einstellungen. Sie gewinnen gegen die Einstellungen des Slicing-Profils und gelten für Platten, die ab jetzt geslict werden. Neue Felder (auch je Profil): Glätten, Nahtposition und Tempo der Außenwand. Adaptive Schichthöhe fehlt, weil OrcaSlicer 2.4.2 sie nicht als Profilwert kennt. Der Slicing-Worker braucht kein Update.
+
 ## [0.184.0] – 2026-12-22
 
 ### Neu

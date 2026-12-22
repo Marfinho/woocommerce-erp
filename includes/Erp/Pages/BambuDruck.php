@@ -109,6 +109,8 @@ class BambuDruck {
 		self::route( 'bambu/slicing/profil/(?P<id>\d+)/loeschen', 'POST', 'profile_delete', $edit );
 		self::route( 'bambu/slicing/profil/(?P<id>\d+)/einstellungen', 'GET', 'profile_settings', $profile );
 		self::route( 'bambu/slicing/profil/(?P<id>\d+)/einstellungen', 'POST', 'profile_settings_save', $edit );
+		self::route( 'bambu/slicing/drucker/(?P<printer>[A-Za-z0-9_\-]+)/einstellungen', 'GET', 'printer_settings', $profile );
+		self::route( 'bambu/slicing/drucker/(?P<printer>[A-Za-z0-9_\-]+)/einstellungen', 'POST', 'printer_settings_save', $edit );
 
 		// Slicing-Worker auf dem Pi: ansehen mit dem Produktionsrecht,
 		// Einstellungen, Neustart und Update wie Profile ändern.
@@ -1108,6 +1110,7 @@ class BambuDruck {
 		return new WP_REST_Response(
 			array(
 				'profiles'  => $rows,
+				'printers'  => self::printer_settings_rows(),
 				'materials' => RevisionRepository::MATERIALS,
 				'manage'    => Produktion::allowed( array( 'fertigung.bambu', 'fertigung.stammdaten.edit' ), 'lw16_manage_production' ),
 				'now'       => time(),
@@ -1267,6 +1270,94 @@ class BambuDruck {
 		$file = '' !== $path ? ProcessSettings::file_values( (string) file_get_contents( $path ) ) : array(); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 
 		return new WP_REST_Response( self::settings_payload( $profile, $file, ProcessSettings::for_profile( $id ) ) );
+	}
+
+	/**
+	 * Drucker mit Zahl ihrer gespeicherten Slicer-Einstellungen.
+	 *
+	 * @return array<int,array>
+	 */
+	protected static function printer_settings_rows() {
+		$rows = array();
+
+		foreach ( BambuPrinterRepository::all() as $printer ) {
+			$rows[] = array(
+				'printer_id' => (string) $printer->printer_id,
+				'name'       => (string) $printer->name,
+				'model'      => (string) $printer->printer_model,
+				'settings'   => count( ProcessSettings::for_printer( (string) $printer->printer_id ) ),
+			);
+		}
+
+		return $rows;
+	}
+
+	/**
+	 * Slicer-Einstellungen eines Druckers. Sie gewinnen gegen die des
+	 * Slicing-Profils. Leeres Feld = Wert des Profils.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response
+	 */
+	public static function printer_settings( WP_REST_Request $request ) {
+		$printer = BambuPrinterRepository::find_by_printer_id( (string) $request['printer'] );
+
+		if ( ! $printer ) {
+			return self::fail( __( 'Diesen Drucker gibt es nicht (mehr). Bitte die Seite neu laden.', 'lindenweg16' ), 404 );
+		}
+
+		return new WP_REST_Response( self::printer_settings_payload( $printer, ProcessSettings::for_printer( (string) $printer->printer_id ) ) );
+	}
+
+	/**
+	 * Antwort für die Einstellungsmaske eines Druckers (reine Logik, getestet).
+	 *
+	 * @param object $printer Druckerzeile.
+	 * @param array  $saved   Gespeicherte Werte des Druckers.
+	 * @return array
+	 */
+	public static function printer_settings_payload( $printer, array $saved ) {
+		$payload = self::settings_payload( (object) array( 'id' => 0, 'material' => (string) $printer->name, 'printer_model' => (string) $printer->printer_model ), array(), $saved );
+
+		$payload['printer_id'] = (string) $printer->printer_id;
+		$payload['title']      = (string) $printer->name;
+
+		foreach ( $payload['fields'] as $i => $field ) {
+			// Ohne Wert gilt der Wert des Slicing-Profils (Profildatei oder dessen ERP-Einstellung).
+			$payload['fields'][ $i ]['base'] = 'brim_type' === $field['key'] ? 'no_brim' : '';
+		}
+
+		return $payload;
+	}
+
+	/**
+	 * Slicer-Einstellungen eines Druckers speichern.
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response
+	 */
+	public static function printer_settings_save( WP_REST_Request $request ) {
+		$printer = BambuPrinterRepository::find_by_printer_id( (string) $request['printer'] );
+
+		if ( ! $printer ) {
+			return self::fail( __( 'Diesen Drucker gibt es nicht (mehr). Bitte die Seite neu laden.', 'lindenweg16' ), 404 );
+		}
+
+		$body   = self::body( $request );
+		$input  = isset( $body['values'] ) && is_array( $body['values'] ) ? $body['values'] : array();
+		$result = ProcessSettings::clean( $input );
+
+		if ( ! empty( $result['errors'] ) ) {
+			return self::fail( implode( ' ', $result['errors'] ) );
+		}
+
+		$id     = (string) $printer->printer_id;
+		$before = ProcessSettings::for_printer( $id );
+		ProcessSettings::save_printer( $id, $result['values'] );
+
+		AuditLog::record( 'slicing_drucker_einstellungen_geaendert', 'bambu_printer', 0, array( 'drucker' => $id, 'vorher' => $before, 'nachher' => $result['values'] ) );
+
+		return self::done( __( 'Slicer-Einstellungen des Druckers gespeichert. Sie gelten für Platten, die ab jetzt geslict werden, und gewinnen gegen die Einstellungen des Profils.', 'lindenweg16' ), array( 'values' => $result['values'] ) );
 	}
 
 	/**
