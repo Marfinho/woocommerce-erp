@@ -53,6 +53,7 @@ class Tasks {
 			'rechnung'  => 8,
 			'auszahlung' => 8,
 			'dauerbeleg' => 9,
+			'kontakt'   => 3.5,
 			'nachfassen' => 10,
 			'mail'      => 11,
 		);
@@ -337,6 +338,18 @@ class Tasks {
 			}
 		}
 
+		// Offene Kontaktanfragen aus dem Kontaktformular, bis sie als erledigt markiert sind.
+		// Namen von Besuchern gehören nicht an die Wand.
+		if ( ! $everything && Access::can( 'verkauf.kontaktanfragen' ) ) {
+			global $wpdb;
+			$t    = \Lindenweg16\Modules\Kontakt\KontaktModule::table();
+			$open = (array) $wpdb->get_results( "SELECT name, nachricht FROM {$t} WHERE status = 'neu' ORDER BY id DESC LIMIT 50", ARRAY_A ); // phpcs:ignore WordPress.DB
+			$task = self::kontakt_task( $open );
+			if ( $task ) {
+				$tasks[] = $task;
+			}
+		}
+
 		// Dauerbuchungen „auf Rechnung warten“: Termin fällig, Rechnung fehlt noch.
 		// Buchhaltung gehört nicht an die Wand (Händler und Beträge).
 		if ( ! $everything && Access::can( 'finanzen.buchhaltung' ) ) {
@@ -510,6 +523,37 @@ class Tasks {
 			'sub'   => $sub,
 			'cta'   => __( 'Zu den Affiliates', 'lindenweg16' ),
 			'href'  => '#/seite/affiliates',
+		);
+	}
+
+	/**
+	 * Aufgabe „Kontaktanfragen beantworten“ – reine Regel.
+	 *
+	 * @param array $offen Offene Anfragen (name, nachricht), neueste zuerst.
+	 * @return array|null Aufgabe oder null, wenn nichts offen ist.
+	 */
+	public static function kontakt_task( array $offen ) {
+		$n = count( $offen );
+		if ( 0 === $n ) {
+			return null;
+		}
+
+		$names = array();
+		foreach ( $offen as $o ) {
+			$names[] = (string) $o['name'];
+		}
+		$sub = implode( ', ', array_slice( $names, 0, 2 ) ) . ( $n > 2 ? ' …' : '' );
+		if ( 1 === $n ) {
+			$text = trim( preg_replace( '/\s+/', ' ', (string) $offen[0]['nachricht'] ) );
+			$sub .= ': ' . ( function_exists( 'mb_substr' ) ? mb_substr( $text, 0, 70 ) : substr( $text, 0, 70 ) ) . ( strlen( $text ) > 70 ? ' …' : '' );
+		}
+
+		return array(
+			'kind'  => 'kontakt',
+			'title' => self::count_text( $n, __( '%d Kontaktanfrage offen', 'lindenweg16' ), __( '%d Kontaktanfragen offen', 'lindenweg16' ) ),
+			'sub'   => $sub,
+			'cta'   => __( 'Zu den Kontaktanfragen', 'lindenweg16' ),
+			'href'  => '#/seite/kontaktanfragen',
 		);
 	}
 

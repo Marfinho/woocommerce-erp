@@ -12,6 +12,11 @@ und im Abschnitt „Umsetzungsstand“ der README.
 ### Geändert
 - **Startseite: Abschnitt „Dein Weg: klein anfangen, wachsen“ mit den Stufen BASE, GARAGE (hervorgehoben) und FULL STACK:** Er steht im bestehenden Design direkt unter der Vertrauensleiste. Namen, Preise und Links kommen aus den WooCommerce-Produkten. Der Hauptknopf im Hero führt zum FULL-STACK-Set („FULL STACK für 94 €“, Preis aus WooCommerce). Der Sticker „Lagerware in 48 h“ im Hero heißt jetzt „Modular erweiterbar“, weil nicht alle Sets vorrätig sind. Die Texte von „So einfach geht’s“ und der FAQ beschreiben die echte Montage (zwei Wandanker, Stange einklicken). Der GARAGE-Einstieg über dem Hero ist entfallen. Theme-Update nötig (neues Theme-ZIP). Eine als Seite angelegte Startseite behält ihren Inhalt: Dort „Startseite als Seite anlegen“ neu ausführen.
 
+## [0.189.2] – 2026-12-22
+
+### Neu
+- **Offene Kontaktanfragen auf der Startseite:** Solange eine Anfrage aus dem Kontaktformular nicht als erledigt markiert ist, steht sie auf der Startseite in der Karte Hinweise („2 Kontaktanfragen offen“, mit Namen) und führt zu **Verkauf → Kunden → Kontaktanfragen**. Nur mit dem Recht „Kontaktanfragen“; an der Wand erscheint sie nicht.
+
 ## [0.189.1] – 2026-12-22
 
 ### Behoben

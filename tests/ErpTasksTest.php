@@ -104,4 +104,23 @@ class ErpTasksTest extends TestCase {
 		$this->assertStringNotContainsString( 'Anna', $wand['sub'] );
 		$this->assertStringNotContainsString( '€', $wand['sub'] );
 	}
+
+	public function test_kontaktanfragen_erscheinen_als_aufgabe_bis_sie_erledigt_sind() {
+		$this->assertNull( Tasks::kontakt_task( array() ) );
+
+		$eine = Tasks::kontakt_task( array( array( 'name' => 'Erika', 'nachricht' => "Frage zum\nBrillenhalter" ) ) );
+		$this->assertSame( 'kontakt', $eine['kind'] );
+		$this->assertSame( '1 Kontaktanfrage offen', $eine['title'] );
+		$this->assertSame( 'Erika: Frage zum Brillenhalter', $eine['sub'] );
+		$this->assertSame( '#/seite/kontaktanfragen', $eine['href'] );
+
+		$drei = Tasks::kontakt_task( array(
+			array( 'name' => 'A', 'nachricht' => 'x' ),
+			array( 'name' => 'B', 'nachricht' => 'y' ),
+			array( 'name' => 'C', 'nachricht' => 'z' ),
+		) );
+		$this->assertSame( '3 Kontaktanfragen offen', $drei['title'] );
+		$this->assertSame( 'A, B …', $drei['sub'] );
+		$this->assertArrayHasKey( 'kontakt', Tasks::ranks() );
+	}
 }
