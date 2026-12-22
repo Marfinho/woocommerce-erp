@@ -7,6 +7,12 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.196.0] – 2026-12-22
+
+### Neu
+- **Google-Produktfeed:** `/google-produkte.xml` liefert alle Produkte und Varianten für das Merchant Center, mit Versandkosten, Verfügbarkeit und Lieferdatum. Kontrolle über `GET /lw16/v1/erp/google-feed`.
+- **Suchmaschinen (Theme 1.9.26):** Produktdaten nennen Marke, Zustand, Rückgabe und Versand. Startseite, Shop und Kategorien haben sprechende Titel. Übersichtsseiten haben einen Canonical. Die Testseite und die Autorenliste stehen nicht mehr in der Sitemap.
+
 ## [0.195.0] – 2026-12-22
 
 ### Neu

@@ -1092,6 +1092,13 @@ sb('adm-shopmails', 'Wie der Shop seine Mails sendet',
    ext('Gesendet über IONOS-SMTP', 'Bestellmails, Passwort-Reset, Rechnungen, Kontaktformular'),
    ok('Liste der letzten 50 Mails', 'mit Fehlertext, wenn etwas schiefgeht'))
 
+sb('adm-google-feed', 'Wie deine Produkte zu Google kommen',
+   du('Produkt pflegen', 'Bild, Beschreibung, Preis, SEO-Titel'),
+   erp('Erzeugt den Feed', '/google-produkte.xml, immer aktuell'),
+   du('Feed im Merchant Center eintragen', 'einmalig, Abruf täglich'),
+   ext('Google prüft die Produkte', 'Fehler stehen im Merchant Center'),
+   ok('Kostenlose Einträge', 'ohne Werbekosten'))
+
 sb('adm-garage', 'Woher GARAGE-Einstieg und Verfügbarkeitstext kommen',
    du('Produkt „GARAGE“ pflegen', 'Preis, Bild, Varianten und Nachbestellung in WooCommerce'),
    erp('Startseite zeigt den GARAGE-Einstieg', 'Preis und Bild kommen aus dem Produkt'),
