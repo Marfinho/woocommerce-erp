@@ -17,6 +17,7 @@ namespace Lindenweg16\Erp\Pages;
 
 defined( 'ABSPATH' ) || exit;
 
+use Lindenweg16\Core\AuditLog;
 use Lindenweg16\Erp\Access;
 use Lindenweg16\Erp\ProductFile;
 use Lindenweg16\Erp\RestApi;
@@ -83,6 +84,7 @@ class Produkt {
 		// 3MF und Revisionen.
 		$route( $base . '/revisionen', 'GET', array( __CLASS__, 'revisions_get' ), $view );
 		$route( $base . '/revisionen', 'POST', array( __CLASS__, 'revision_create' ), $edit );
+		$route( $base . '/testdruck', 'POST', array( __CLASS__, 'test_print' ), $edit );
 		$route( $rev, 'POST', array( __CLASS__, 'revision_update' ), $edit );
 		$route( $rev . '/aktivieren', 'POST', array( __CLASS__, 'revision_activate' ), $edit );
 		$route( $rev . '/datei', 'GET', array( __CLASS__, 'model_download' ), $view );
@@ -610,6 +612,8 @@ class Produkt {
 			'bed_temp'         => self::plain( $r['bed_temp'] ),
 			'cooling_pct'      => self::plain( $r['cooling_pct'] ),
 			'supports'         => (bool) $r['supports'],
+			'print_quality'    => isset( $r['print_quality'] ) ? (string) $r['print_quality'] : '',
+			'slicer_settings'  => (object) \Lindenweg16\Modules\Betrieb\Nesting\ProcessSettings::decode_revision( isset( $r['slicer_settings'] ) ? $r['slicer_settings'] : '' ),
 			'orientation_note' => self::plain( $r['orientation_note'] ),
 			'model'            => $has ? array(
 				'name'       => (string) $r['model_name'],
@@ -651,6 +655,8 @@ class Produkt {
 				'revisions'  => $rows,
 				'materials'  => RevisionRepository::MATERIALS,
 				'colors'     => $printed ? self::color_options() : array(),
+				'slicer_fields' => $printed ? self::slicer_fields() : array(),
+				'qualities'  => $printed ? \Lindenweg16\Modules\Betrieb\Nesting\ProcessSettings::quality_options() : array(),
 				'max_bytes'  => min( ModelFile::MAX_BYTES, (int) wp_max_upload_size() ),
 				'limit_note' => (int) wp_max_upload_size() < ModelFile::MAX_BYTES,
 			)
@@ -706,6 +712,106 @@ class Produkt {
 		}
 
 		return self::done( __( 'Revision angelegt. Sie ist noch nicht aktiv – setze sie in der Liste aktiv.', 'lindenweg16' ), array( 'revision' => $new ), 201 );
+	}
+
+	/**
+	 * Felder für die eigenen Slicer-Werte einer Revision.
+	 *
+	 * @return array<int,array>
+	 */
+	protected static function slicer_fields() {
+		$out = array();
+
+		foreach ( \Lindenweg16\Modules\Betrieb\Nesting\ProcessSettings::fields() as $key => $def ) {
+			$options = array();
+			foreach ( isset( $def['options'] ) ? $def['options'] : array() as $value => $label ) {
+				$options[] = array( 'value' => (string) $value, 'label' => $label );
+			}
+
+			$out[] = array(
+				'key'     => $key,
+				'label'   => $def['label'],
+				'type'    => $def['type'],
+				'unit'    => isset( $def['unit'] ) ? $def['unit'] : '',
+				'options' => $options,
+			);
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Testdruck: ein Stück des Artikels mit den eingegebenen (noch nicht
+	 * gespeicherten) Slicer-Werten anordnen, slicen und in die Warteschlange
+	 * legen. Gemeldet wird er wie jede Platte; ob das Stück ins Lager geht,
+	 * entscheidest du beim Melden (Gut oder Ausschuss).
+	 *
+	 * @param WP_REST_Request $request Anfrage.
+	 * @return WP_REST_Response
+	 */
+	public static function test_print( WP_REST_Request $request ) {
+		$article = self::article( $request );
+
+		if ( ! $article ) {
+			return self::no_article();
+		}
+
+		$id     = (int) $article['id'];
+		$params = (array) $request->get_json_params();
+		$clean  = \Lindenweg16\Modules\Betrieb\Nesting\ProcessSettings::clean_revision( isset( $params['slicer_settings'] ) ? $params['slicer_settings'] : '' );
+
+		if ( $clean['errors'] ) {
+			return self::fail( implode( ' ', $clean['errors'] ) );
+		}
+
+		$values  = \Lindenweg16\Modules\Betrieb\Nesting\ProcessSettings::decode_revision( $clean['json'] );
+		$quality = \Lindenweg16\Modules\Betrieb\Nesting\ProcessSettings::clean_quality( isset( $params['print_quality'] ) ? $params['print_quality'] : '' );
+		$data    = \Lindenweg16\Modules\Betrieb\AutoPlanner::master_data( $id );
+
+		if ( $data['blockers'] || empty( $data['printers'] ) ) {
+			return self::fail( __( 'Der Testdruck ist nicht möglich: Dem Artikel fehlen Druckstammdaten (Datei, Material, Slicing-Profil oder Drucker). Siehe Arbeitsliste „Produktion“.', 'lindenweg16' ) );
+		}
+
+		$printer = isset( $params['printer'] ) && is_scalar( $params['printer'] ) ? (string) $params['printer'] : '';
+		$known   = array_column( $data['printers'], 'printer_id' );
+		$printer = in_array( $printer, $known, true ) ? $printer : (string) $known[0];
+
+		$preview = \Lindenweg16\Erp\Workflow::preview( array( array( 'article_id' => $id, 'qty' => 1 ) ), $printer );
+
+		if ( empty( $preview['ok'] ) || empty( $preview['plates'][0]['plate_id'] ) ) {
+			return self::fail( '' !== (string) $preview['error'] ? (string) $preview['error'] : __( 'Die Platte konnte nicht angeordnet werden.', 'lindenweg16' ) );
+		}
+
+		$plate_id = (int) $preview['plates'][0]['plate_id'];
+
+		\Lindenweg16\Modules\Betrieb\Nesting\PlateJobRepository::merge_placements( $plate_id, array( 'process_overrides' => $values, 'test_quality' => $quality, 'test' => 1 ) );
+
+		$released = \Lindenweg16\Erp\Workflow::release( array( $plate_id ), false, true );
+
+		if ( empty( $released['ok'] ) ) {
+			return self::fail( (string) $released['error'] );
+		}
+
+		$run = \Lindenweg16\Erp\RunRepository::find_by_plate( $plate_id );
+
+		if ( $run ) {
+			$items = array_map(
+				static function ( $item ) {
+					$item['test'] = 1;
+					return $item;
+				},
+				(array) $run['items']
+			);
+			\Lindenweg16\Erp\RunRepository::update( (int) $run['id'], array( 'items' => $items ) );
+		}
+
+		AuditLog::record( 'testdruck_angelegt', 'run', $run ? (int) $run['id'] : 0, array( 'artikel' => $id, 'platte' => $plate_id, 'werte' => $values, 'stufe' => $quality ) );
+
+		return self::done(
+			/* translators: %d: Plattennummer. */
+			sprintf( __( 'Testdruck als Platte %d angelegt. Er wird geslict und startet nach den üblichen Regeln. Beim Melden entscheidest du, ob das Stück Gut oder Ausschuss ist.', 'lindenweg16' ), $run ? (int) $run['id'] : $plate_id ),
+			array( 'run' => $run ? (int) $run['id'] : 0 )
+		);
 	}
 
 	/**
