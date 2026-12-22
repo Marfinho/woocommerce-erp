@@ -195,6 +195,8 @@ class Schema {
 			bed_temp SMALLINT UNSIGNED NULL,
 			cooling_pct SMALLINT UNSIGNED NULL,
 			supports TINYINT(1) NOT NULL DEFAULT 0,
+			print_quality VARCHAR(20) NOT NULL DEFAULT '',
+			slicer_settings TEXT NULL,
 			orientation_note TEXT NULL,
 			orientation_image_id BIGINT UNSIGNED NULL,
 			model_file VARCHAR(190) NULL,

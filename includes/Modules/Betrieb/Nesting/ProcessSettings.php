@@ -29,6 +29,142 @@ class ProcessSettings {
 	/** Option mit den Einstellungen je Drucker: printer_id => Schlüssel => Wert. */
 	const PRINTER_OPTION = 'lw16_slicing_printer_settings';
 
+	/** Option mit den Einstellungen je Qualitätsstufe: Stufe => Schlüssel => Wert. */
+	const QUALITY_OPTION = 'lw16_slicing_quality_settings';
+
+	/**
+	 * Qualitätsstufen eines Artikels (Revision). Leer = Standard, es gilt das
+	 * Slicing-Profil. Eine Platte druckt nur Artikel einer Stufe, weil ein
+	 * Prozessprofil nur eine Schichthöhe kennt.
+	 *
+	 * @return array<string,string> Schlüssel => Name.
+	 */
+	public static function qualities() {
+		return array(
+			'fein' => __( 'Fein (Überhänge)', 'lindenweg16' ),
+		);
+	}
+
+	/**
+	 * Vorgaben der Stufen, solange im ERP nichts anderes gespeichert ist.
+	 *
+	 * @return array<string,array<string,string>>
+	 */
+	public static function quality_defaults() {
+		return array(
+			'fein' => array( 'layer_height' => '0.12' ),
+		);
+	}
+
+	/**
+	 * Auswahlliste für die Artikelmaske.
+	 *
+	 * @return array<int,array{value:string,label:string}>
+	 */
+	public static function quality_options() {
+		$out = array();
+
+		foreach ( self::qualities() as $key => $label ) {
+			$out[] = array( 'value' => $key, 'label' => $label );
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Stufe prüfen: unbekannt oder leer wird zu '' (Standard).
+	 *
+	 * @param mixed $quality Eingabe.
+	 * @return string
+	 */
+	public static function clean_quality( $quality ) {
+		$quality = is_scalar( $quality ) ? (string) $quality : '';
+
+		return isset( self::qualities()[ $quality ] ) ? $quality : '';
+	}
+
+	/**
+	 * Eigene Slicer-Werte einer Revision prüfen und als JSON-Text speichern.
+	 *
+	 * @param mixed $raw JSON-Text oder Liste Schlüssel => Wert.
+	 * @return array{json:string,errors:string[]} Leerer Text = keine eigenen Werte.
+	 */
+	public static function clean_revision( $raw ) {
+		$data = is_string( $raw ) ? json_decode( $raw, true ) : $raw;
+
+		if ( ! is_array( $data ) || ! $data ) {
+			return array( 'json' => '', 'errors' => array() );
+		}
+
+		$result = self::clean( $data );
+
+		if ( ! $result['values'] ) {
+			return array( 'json' => '', 'errors' => $result['errors'] );
+		}
+
+		ksort( $result['values'] );
+
+		return array( 'json' => (string) wp_json_encode( $result['values'], JSON_UNESCAPED_UNICODE ), 'errors' => $result['errors'] );
+	}
+
+	/**
+	 * Gespeicherte Werte einer Revision (nur bekannte Schlüssel).
+	 *
+	 * @param mixed $json JSON-Text aus der Revision.
+	 * @return array<string,string>
+	 */
+	public static function decode_revision( $json ) {
+		$data = json_decode( (string) $json, true );
+
+		return is_array( $data ) ? array_map( 'strval', array_intersect_key( $data, self::fields() ) ) : array();
+	}
+
+	/**
+	 * Gespeicherte Einstellungen einer Stufe (sonst die Vorgaben).
+	 *
+	 * @param string $quality Stufe.
+	 * @return array<string,string>
+	 */
+	public static function for_quality( $quality ) {
+		$quality = self::clean_quality( $quality );
+
+		if ( '' === $quality ) {
+			return array();
+		}
+
+		$all = function_exists( 'get_option' ) ? get_option( self::QUALITY_OPTION, array() ) : array();
+
+		if ( is_array( $all ) && isset( $all[ $quality ] ) && is_array( $all[ $quality ] ) ) {
+			return array_map( 'strval', array_intersect_key( $all[ $quality ], self::fields() ) );
+		}
+
+		$defaults = self::quality_defaults();
+
+		return isset( $defaults[ $quality ] ) ? $defaults[ $quality ] : array();
+	}
+
+	/**
+	 * Einstellungen einer Stufe speichern. Eine leere Liste bleibt leer
+	 * (die Vorgaben gelten dann nicht mehr).
+	 *
+	 * @param string               $quality Stufe.
+	 * @param array<string,string> $values  Geprüfte Werte aus clean().
+	 */
+	public static function save_quality( $quality, array $values ) {
+		$quality = self::clean_quality( $quality );
+
+		if ( '' === $quality ) {
+			return;
+		}
+
+		$all = get_option( self::QUALITY_OPTION, array() );
+		$all = is_array( $all ) ? $all : array();
+
+		$all[ $quality ] = $values;
+
+		update_option( self::QUALITY_OPTION, $all, false );
+	}
+
 	/**
 	 * Erlaubte Felder.
 	 *
@@ -100,6 +236,19 @@ class ProcessSettings {
 				),
 			),
 			'outer_wall_speed'      => array( 'type' => 'float', 'label' => __( 'Tempo Außenwand', 'lindenweg16' ), 'unit' => 'mm/s', 'min' => 10, 'max' => 500 ),
+			'enable_overhang_speed' => array(
+				'type'    => 'enum',
+				'label'   => __( 'Tempo an Überhängen bremsen', 'lindenweg16' ),
+				'options' => array(
+					'0' => __( 'Aus', 'lindenweg16' ),
+					'1' => __( 'An', 'lindenweg16' ),
+				),
+			),
+			'overhang_1_4_speed'    => array( 'type' => 'float', 'label' => __( 'Tempo Überhang 10–25 %', 'lindenweg16' ), 'unit' => 'mm/s', 'min' => 0, 'max' => 500 ),
+			'overhang_2_4_speed'    => array( 'type' => 'float', 'label' => __( 'Tempo Überhang 25–50 %', 'lindenweg16' ), 'unit' => 'mm/s', 'min' => 0, 'max' => 500 ),
+			'overhang_3_4_speed'    => array( 'type' => 'float', 'label' => __( 'Tempo Überhang 50–75 %', 'lindenweg16' ), 'unit' => 'mm/s', 'min' => 0, 'max' => 500 ),
+			'overhang_4_4_speed'    => array( 'type' => 'float', 'label' => __( 'Tempo Überhang 75–100 %', 'lindenweg16' ), 'unit' => 'mm/s', 'min' => 0, 'max' => 500 ),
+			'bridge_speed'          => array( 'type' => 'float', 'label' => __( 'Tempo Brücken', 'lindenweg16' ), 'unit' => 'mm/s', 'min' => 1, 'max' => 500 ),
 			'enable_support'        => array(
 				'type'    => 'enum',
 				'label'   => __( 'Stützen', 'lindenweg16' ),

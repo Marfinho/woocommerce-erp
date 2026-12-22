@@ -436,7 +436,31 @@
 		f.bed_temp = kit.num(v.bed_temp, { inputmode: 'numeric' });
 		f.cooling = kit.num(v.cooling_pct, { inputmode: 'numeric' });
 		f.supports = kit.check('Stützen', v.supports);
+		f.quality = kit.select(r.qualities || [], v.print_quality || '', 'Standard (Profil)');
 		f.note = kit.area(v.orientation_note, 2);
+		// Eigene Slicer-Werte nur dieses Artikels; leer = Wert aus Profil, Drucker und Stufe.
+		f.slicer = {};
+		var slicerGrid = h('div', { class: 'pf-grid3' });
+		(r.slicer_fields || []).forEach(function (sf) {
+			var cur = v.slicer_settings && v.slicer_settings[sf.key] !== undefined ? String(v.slicer_settings[sf.key]) : '';
+			var ctl = sf.type === 'enum'
+				? kit.select(sf.options, cur, 'Wie im Profil')
+				: kit.text(cur, { placeholder: 'Wie im Profil', inputmode: 'decimal' });
+			f.slicer[sf.key] = ctl;
+			slicerGrid.appendChild(kit.field(sf.label + (sf.unit ? ' (' + sf.unit + ')' : ''), ctl));
+		});
+		function slicerValues() {
+			var out = {};
+			Object.keys(f.slicer).forEach(function (k) { if (f.slicer[k].value !== '') { out[k] = f.slicer[k].value; } });
+			return out;
+		}
+		var testBtn = h('button', { type: 'button', class: 'btn' }, 'Testdruck (1 Stück) mit diesen Einstellungen');
+		var testMsg = h('p', { class: 'muted', role: 'status' });
+		testBtn.addEventListener('click', function () {
+			kit.run(testBtn, testMsg, function () {
+				return kit.post('produkte/' + r.article.id + '/testdruck', { slicer_settings: JSON.stringify(slicerValues()), print_quality: f.quality.value });
+			}, 'Wird angelegt …').then(function (res) { if (res) { kit.say(testMsg, res.message, false); } });
+		});
 		f.reason = kit.text('', { placeholder: 'z. B. Plattenzeit nach Messung korrigiert' });
 		f.file = h('input', { type: 'file', accept: '.3mf', class: 'pf-file' });
 
@@ -470,9 +494,16 @@
 				h('div', { class: 'pf-grid3' },
 					kit.field('Düse (mm)', f.nozzle), kit.field('Schichthöhe (mm)', f.layer), kit.field('Perimeter', f.perimeters),
 					kit.field('Infill (Anteil, z. B. 0,35)', f.infill), kit.field('Infill-Muster', f.pattern), kit.field('Kühlung (%)', f.cooling),
-					kit.field('Düsentemperatur (°C)', f.nozzle_temp), kit.field('Betttemperatur (°C)', f.bed_temp)),
+					kit.field('Düsentemperatur (°C)', f.nozzle_temp), kit.field('Betttemperatur (°C)', f.bed_temp),
+					kit.field('Qualitätsstufe', f.quality, 'Fein = eigene Platte mit feinerer Schichthöhe, z. B. für Überhänge. Werte unter Bambu-Druck → Slicing-Profile.')),
 				h('div', { class: 'pf-checks' }, f.supports),
 				kit.field('Orientierung', f.note, 'z. B. Last quer zur Z-Achse')),
+			(r.slicer_fields || []).length ? h('details', { class: 'pf-more' },
+				h('summary', null, 'Eigene Slicer-Einstellungen (nur dieser Artikel)'),
+				h('p', { class: 'muted' }, 'Leere Felder nehmen den Wert aus Slicing-Profil, Drucker und Qualitätsstufe. Artikel mit unterschiedlichen Werten kommen auf eigene Platten. Der Testdruck nutzt die aktive Revision mit den Werten hier, auch ungespeichert.'),
+				slicerGrid,
+				isNew ? null : h('div', { class: 'pf-actions' }, testBtn),
+				testMsg) : null,
 			isNew ? null : kit.field('Begründung der Änderung', f.reason, 'Erscheint im Protokoll.'),
 			msg,
 			h('div', { class: 'pf-actions' }, save)
@@ -489,7 +520,7 @@
 				version: f.version.value, material: f.material.value, color: f.color.value, weight_g: f.weight_g.value,
 				parts_per_plate: f.parts.value, print_time_plate_h: f.plate_h.value, nozzle_mm: f.nozzle.value, layer_mm: f.layer.value,
 				perimeters: f.perimeters.value, infill_pct: f.infill.value, infill_pattern: f.pattern.value, nozzle_temp: f.nozzle_temp.value,
-				bed_temp: f.bed_temp.value, cooling_pct: f.cooling.value, supports: f.supports.input.checked, orientation_note: f.note.value
+				bed_temp: f.bed_temp.value, cooling_pct: f.cooling.value, supports: f.supports.input.checked, print_quality: f.quality.value, slicer_settings: JSON.stringify(slicerValues()), orientation_note: f.note.value
 			};
 			if (!isNew) { body.reason = f.reason.value; }
 
@@ -512,7 +543,7 @@
 		return form;
 	}
 
-	var BLANK_REVISION = { id: 0, version: '', material: 'PETG', color: '', weight_g: '', parts_per_plate: '', print_time_plate_h: '', nozzle_mm: '', layer_mm: '', perimeters: '', infill_pct: '', infill_pattern: '', nozzle_temp: '', bed_temp: '', cooling_pct: '', supports: false, orientation_note: '' };
+	var BLANK_REVISION = { id: 0, version: '', material: 'PETG', color: '', weight_g: '', parts_per_plate: '', print_time_plate_h: '', nozzle_mm: '', layer_mm: '', perimeters: '', infill_pct: '', infill_pattern: '', nozzle_temp: '', bed_temp: '', cooling_pct: '', supports: false, print_quality: '', slicer_settings: {}, orientation_note: '' };
 
 	UI.productTabs['rev'] = function (d, box, ui) {
 		shell(d, box, ui, 'rev', function (s) {
@@ -671,7 +702,7 @@
 					id: rev.id, version: rev.version, material: rev.material, color: rev.color, weight_g: rev.weight_g,
 					parts_per_plate: rev.parts_per_plate, print_time_plate_h: rev.print_time_plate_h, nozzle_mm: rev.nozzle_mm, layer_mm: rev.layer_mm,
 					perimeters: rev.perimeters, infill_pct: rev.infill_pct, infill_pattern: rev.infill_pattern, nozzle_temp: rev.nozzle_temp,
-					bed_temp: rev.bed_temp, cooling_pct: rev.cooling_pct, supports: rev.supports, orientation_note: rev.orientation_note
+					bed_temp: rev.bed_temp, cooling_pct: rev.cooling_pct, supports: rev.supports, print_quality: rev.print_quality, slicer_settings: rev.slicer_settings, orientation_note: rev.orientation_note
 				} : BLANK_REVISION, r, !rev, function (res) {
 					dlg.close();
 					ui.toast(res.message, !!res.warn);

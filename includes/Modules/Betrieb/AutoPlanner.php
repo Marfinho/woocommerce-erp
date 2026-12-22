@@ -378,7 +378,10 @@ class AutoPlanner {
 				continue;
 			}
 
-			$by_printer[ $data['printers'][0]['printer_id'] . '|' . $need['color'] ][ $article_id ] = array(
+			// Eine Platte = ein Filament und eine Qualitätsstufe (Schichthöhe).
+			$quality = \Lindenweg16\Modules\Betrieb\Nesting\PlateQuality::signature( $article_id );
+
+			$by_printer[ $data['printers'][0]['printer_id'] . '|' . $quality . '|' . $need['color'] ][ $article_id ] = array(
 				'auftrag' => $need['auftrag'],
 				'lager'   => $need['lager'],
 				'colors'  => array( $need['color'] ),
@@ -402,8 +405,7 @@ class AutoPlanner {
 		}
 
 		foreach ( $by_printer as $group_key => $group ) {
-			$printer_id  = (string) substr( $group_key, 0, (int) strpos( $group_key, '|' ) );
-			$group_color = (string) substr( $group_key, (int) strpos( $group_key, '|' ) + 1 );
+			list( $printer_id, , $group_color ) = array_pad( explode( '|', (string) $group_key, 3 ), 3, '' );
 
 			if ( $jit ) {
 				if ( '' !== (string) $only_printer && (string) $only_printer !== $printer_id ) {
