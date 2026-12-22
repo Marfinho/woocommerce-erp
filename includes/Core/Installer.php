@@ -285,6 +285,16 @@ class Installer {
 			update_option( 'lw16_flush_rewrite', 1 );
 		}
 
+		// Zeitzone einmal auf Europe/Berlin stellen, wenn WordPress noch auf UTC steht
+		// (leere timezone_string, Versatz 0). Ohne das zeigen alle Uhrzeiten UTC.
+		if ( '1' !== (string) get_option( 'lw16_zeitzone_gesetzt', '' ) ) {
+			update_option( 'lw16_zeitzone_gesetzt', '1' );
+			if ( self::zeitzone_ist_leer() ) {
+				update_option( 'timezone_string', 'Europe/Berlin' );
+				\Lindenweg16\Core\Log::normal( 'system', 'Zeitzone von UTC auf Europe/Berlin gestellt.' );
+			}
+		}
+
 		// „Platte frei“ als Freigabe (seit DB 81): Drucker, die beim Update schon als
 		// frei markiert waren, bekommen ihre eine Freigabe nachgereicht.
 		if ( '1' !== (string) get_option( 'lw16_bed_release_nachgezogen', '' ) ) {
@@ -310,6 +320,14 @@ class Installer {
 				add_action( 'init', array( __CLASS__, 'backfill_reservations' ), 20 );
 			}
 		}
+	}
+
+	/**
+	 * Steht WordPress noch auf UTC (keine Zeitzone, kein Versatz)?
+	 */
+	public static function zeitzone_ist_leer(): bool {
+		return '' === trim( (string) get_option( 'timezone_string', '' ) )
+			&& 0.0 === (float) get_option( 'gmt_offset', 0 );
 	}
 
 	/**
