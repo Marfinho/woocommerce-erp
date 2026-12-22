@@ -118,7 +118,7 @@ function lindenweg16_sets(): array {
 			}
 
 			$einzeln += $teil * $zeile['menge'];
-			$module[] = trim( (string) preg_replace( '/^[A-Za-z]+\s*[-–]\s*/u', '', (string) get_the_title( $zeile['wc_id'] ) ) );
+			$module[] = trim( (string) preg_replace( '/^[A-Za-z]+\s*[-–]\s*/u', '', (string) get_post_field( 'post_title', $zeile['wc_id'] ) ) );
 		}
 
 		$sets[ $slug ] = array(

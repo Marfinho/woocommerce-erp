@@ -288,3 +288,6 @@
 		height: calc(100svh - var(--wand-kopf) - 3.5rem);
 	}
 }
+
+/* Hinter der Wand liegt eine Farbe ohne Verlauf, wie auf den Fotos. */
+.lw16-wand { background: var(--lw-bg); }
