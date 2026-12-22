@@ -26,6 +26,9 @@ class ProcessSettings {
 	/** Option mit allen Einstellungen: Profil-ID => Schlüssel => Wert. */
 	const OPTION = 'lw16_slicing_process_settings';
 
+	/** Option mit den Einstellungen je Drucker: printer_id => Schlüssel => Wert. */
+	const PRINTER_OPTION = 'lw16_slicing_printer_settings';
+
 	/**
 	 * Erlaubte Felder.
 	 *
@@ -75,6 +78,28 @@ class ProcessSettings {
 					'1' => __( 'An', 'lindenweg16' ),
 				),
 			),
+			'ironing_type'          => array(
+				'type'    => 'enum',
+				'label'   => __( 'Glätten (Ironing)', 'lindenweg16' ),
+				'options' => array(
+					'no ironing' => __( 'Aus', 'lindenweg16' ),
+					'top'        => __( 'Alle Deckflächen', 'lindenweg16' ),
+					'topmost'    => __( 'Nur oberste Fläche', 'lindenweg16' ),
+					'solid'      => __( 'Alle festen Schichten', 'lindenweg16' ),
+				),
+			),
+			'seam_position'         => array(
+				'type'    => 'enum',
+				'label'   => __( 'Nahtposition', 'lindenweg16' ),
+				'options' => array(
+					'nearest'      => __( 'Nächste', 'lindenweg16' ),
+					'aligned'      => __( 'Ausgerichtet', 'lindenweg16' ),
+					'aligned_back' => __( 'Ausgerichtet, hinten', 'lindenweg16' ),
+					'back'         => __( 'Hinten', 'lindenweg16' ),
+					'random'       => __( 'Zufällig', 'lindenweg16' ),
+				),
+			),
+			'outer_wall_speed'      => array( 'type' => 'float', 'label' => __( 'Tempo Außenwand', 'lindenweg16' ), 'unit' => 'mm/s', 'min' => 10, 'max' => 500 ),
 			'enable_support'        => array(
 				'type'    => 'enum',
 				'label'   => __( 'Stützen', 'lindenweg16' ),
@@ -182,6 +207,44 @@ class ProcessSettings {
 
 		// Nur bekannte Schlüssel ausliefern, falls die Option von Hand geändert wurde.
 		return array_map( 'strval', array_intersect_key( $all[ $id ], self::fields() ) );
+	}
+
+	/**
+	 * Gespeicherte Einstellungen eines Druckers. Sie gewinnen gegen die
+	 * Einstellungen des Slicing-Profils.
+	 *
+	 * @param string $printer_id Drucker-ID (z. B. x1c_1).
+	 * @return array<string,string>
+	 */
+	public static function for_printer( $printer_id ) {
+		$all = function_exists( 'get_option' ) ? get_option( self::PRINTER_OPTION, array() ) : array();
+		$id  = (string) $printer_id;
+
+		if ( '' === $id || ! is_array( $all ) || empty( $all[ $id ] ) || ! is_array( $all[ $id ] ) ) {
+			return array();
+		}
+
+		return array_map( 'strval', array_intersect_key( $all[ $id ], self::fields() ) );
+	}
+
+	/**
+	 * Einstellungen eines Druckers speichern (leere Liste = löschen).
+	 *
+	 * @param string               $printer_id Drucker-ID.
+	 * @param array<string,string> $values     Geprüfte Werte aus clean().
+	 */
+	public static function save_printer( $printer_id, array $values ) {
+		$all = get_option( self::PRINTER_OPTION, array() );
+		$all = is_array( $all ) ? $all : array();
+		$id  = (string) $printer_id;
+
+		if ( empty( $values ) ) {
+			unset( $all[ $id ] );
+		} else {
+			$all[ $id ] = $values;
+		}
+
+		update_option( self::PRINTER_OPTION, $all, false );
 	}
 
 	/**

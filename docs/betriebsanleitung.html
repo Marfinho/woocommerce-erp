@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.183.0">
+<meta name="anleitung-stand" content="0.184.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.183.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.184.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.183.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.184.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -6511,7 +6511,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <ol class="schritte">
 	<li>Tippe am Profil auf <strong>Slicer-Einstellungen</strong>.</li>
-	<li>Trage die gewünschten Werte ein: Brim, Brim-Breite, Infill-Dichte, Infill-Muster, Wände, Deck- und Bodenschichten, Schichthöhe, Z-Contouring, Stützen und Art der Stützen.</li>
+	<li>Trage die gewünschten Werte ein: Brim, Brim-Breite, Infill-Dichte, Infill-Muster, Wände, Deck- und Bodenschichten, Schichthöhe, Z-Contouring, Glätten, Nahtposition, Tempo der Außenwand, Stützen und Art der Stützen.</li>
 	<li>Lass ein Feld leer, wenn der Wert aus der Profildatei gelten soll. Unter jedem Feld steht der Wert aus der Datei.</li>
 	<li>Tippe auf <strong>Einstellungen speichern</strong>.</li>
 </ol>
@@ -6521,6 +6521,22 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="kasten merke">
 	<span class="titel">Gilt nur für neu geslicte Platten</span>
 	<p>Schon geslicte Platten behalten ihre alten Werte. Wenn eine Platte die neuen Werte bekommen soll, brich sie ab und gib sie neu frei. Ohne Eintrag beim Brim schaltet das ERP den Brim ab, weil die Teile nur 5&nbsp;mm Abstand haben. Die Werte gelten für alle Artikel mit diesem Profil.</p>
+</div>
+
+<h4>Slicer-Einstellungen je Drucker</h4>
+
+<p>Dieselben Felder gibt es auch je Drucker. Du brauchst sie, wenn ein Drucker andere Werte bekommen soll, zum Beispiel mehr Wände oder eine andere Nahtposition. Die Werte eines Druckers gewinnen gegen die Werte des Profils.</p>
+
+<ol class="schritte">
+	<li>Öffne <strong>Slicing-Profile</strong> und suche den Block <strong>Slicer-Einstellungen je Drucker</strong>.</li>
+	<li>Tippe beim Drucker auf <strong>Slicer-Einstellungen</strong>.</li>
+	<li>Trage nur die Werte ein, die von den Werten des Profils abweichen sollen. Lass die anderen Felder leer.</li>
+	<li>Tippe auf <strong>Einstellungen speichern</strong>.</li>
+</ol>
+
+<div class="kasten merke">
+	<span class="titel">Adaptive Schichthöhe gibt es nicht</span>
+	<p>OrcaSlicer 2.4.2 kennt „Adaptive Schichthöhe“ nicht als Profilwert. Das ERP kann sie deshalb nicht einstellen. Für glattere schräge Flächen nutze <strong>Z-Contouring</strong>.</p>
 </div>
 
 <h4>Wenn eine Platte auf „Fehlgeschlagen“ steht</h4>
@@ -7125,7 +7141,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.183.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.184.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

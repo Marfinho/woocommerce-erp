@@ -406,6 +406,7 @@
 			root.textContent = '';
 			root.appendChild(h('p', { class: 'muted' }, 'Je Material und Druckermodell braucht das automatische Slicen drei Profildateien aus OrcaSlicer oder Bambu Studio (Rechtsklick auf das Profil → Exportieren). Ein Profil mit gleichem Material, gleicher Farbe und gleichem Modell wird beim Hochladen ersetzt.'));
 			root.appendChild(listBlock());
+			root.appendChild(printerBlock());
 			if (settings) { root.appendChild(settingsCard()); }
 			if (data.manage) { root.appendChild(formCard()); }
 			else { root.appendChild(h('div', { class: 'notice' }, 'Profile hochladen oder löschen darf nur, wer Stammdaten ändern darf.')); }
@@ -456,6 +457,33 @@
 			return wrap;
 		}
 
+		// Einstellungen je Drucker: gewinnen gegen die Einstellungen des Profils.
+		function printerBlock() {
+			var wrap = h('div', { style: 'margin-top:14px' }, h('h3', null, 'Slicer-Einstellungen je Drucker'));
+			var list = data.printers || [];
+			if (!list.length) { wrap.appendChild(h('div', { class: 'notice' }, 'Noch kein Drucker angelegt.')); return wrap; }
+			wrap.appendChild(h('p', { class: 'muted' }, 'Einstellungen eines Druckers gewinnen gegen die des Profils, z. B. Infill, Wände oder Nahtposition nur für diesen Drucker.'));
+			var rows = h('div', { class: 'rows' });
+			list.forEach(function (p) {
+				var row = h('div', { class: 'row-card' }, h('div', { class: 'row-main' },
+					h('b', null, p.name),
+					h('small', { class: 'muted' }, (p.model ? p.model + ' · ' : '') + (p.settings ? p.settings + ' Einstellung' + (p.settings === 1 ? '' : 'en') + ' nur für diesen Drucker' : 'keine eigenen Einstellungen (Profil gilt)'))));
+				var btn = h('button', { class: 'btn', type: 'button', onclick: function () {
+					btn.disabled = true;
+					UI.api('bambu/slicing/drucker/' + encodeURIComponent(p.printer_id) + '/einstellungen').then(function (d) {
+						settings = d;
+						paint();
+						var el = root.querySelector('.bd-settings-form');
+						if (el && el.scrollIntoView) { el.scrollIntoView({ block: 'start' }); }
+					}).catch(function (e) { btn.disabled = false; UI.toast(e.message, true); });
+				} }, 'Slicer-Einstellungen');
+				row.appendChild(h('div', { class: 'label-area' }, btn));
+				rows.appendChild(row);
+			});
+			wrap.appendChild(rows);
+			return wrap;
+		}
+
 		// Maske für Brim, Infill, Wände, Schichten und Stützen. Leeres Feld =
 		// Wert aus der Profildatei; das ERP setzt die Werte beim Ausliefern
 		// des Prozessprofils an den Slicing-Worker ein (ProcessSettings).
@@ -463,7 +491,7 @@
 			var controls = {};
 			var grid = h('div', { class: 'form-grid' });
 			settings.fields.forEach(function (f) {
-				var base = f.base === '' ? 'aus dem Systemprofil' : baseText(f);
+				var base = f.base === '' ? (settings.printer_id ? 'aus dem Slicing-Profil' : 'aus dem Systemprofil') : baseText(f);
 				var ctl;
 				if (f.type === 'enum') {
 					ctl = select([['', 'Wie im Profil (' + base + ')']].concat(f.options), f.value, { disabled: !data.manage });
@@ -484,7 +512,7 @@
 			var save = h('button', { class: 'btn primary', type: 'button', onclick: function () {
 				var values = {};
 				Object.keys(controls).forEach(function (k) { values[k] = controls[k].value; });
-				post(save, 'bambu/slicing/profil/' + settings.id + '/einstellungen', { values: values }, function (r) {
+				post(save, settings.printer_id ? 'bambu/slicing/drucker/' + encodeURIComponent(settings.printer_id) + '/einstellungen' : 'bambu/slicing/profil/' + settings.id + '/einstellungen', { values: values }, function (r) {
 					UI.toast(r.message);
 					settings = null;
 					load();

@@ -125,4 +125,35 @@ class ProcessSettingsTest extends TestCase {
 		$this->assertSame( '30', $by_key['sparse_infill_density']['value'] );
 		$this->assertSame( '', $by_key['wall_loops']['base'] );
 	}
+
+	public function test_drucker_einstellungen_gewinnen_gegen_profil() {
+		ProcessSettings::save( 7, array( 'sparse_infill_density' => '15%', 'wall_loops' => '3' ) );
+		ProcessSettings::save_printer( 'x1c_1', array( 'sparse_infill_density' => '40%', 'seam_position' => 'back' ) );
+
+		$source = '{"type":"process","sparse_infill_density":"10%"}';
+		$x1c    = json_decode( ProcessOverrides::apply_to_profile( $source, 7, 'x1c_1' ), true );
+		$other  = json_decode( ProcessOverrides::apply_to_profile( $source, 7, 'p1s_2' ), true );
+
+		$this->assertSame( '40%', $x1c['sparse_infill_density'] );
+		$this->assertSame( 'back', $x1c['seam_position'] );
+		$this->assertSame( '3', $x1c['wall_loops'] );
+		$this->assertSame( '15%', $other['sparse_infill_density'] );
+		$this->assertArrayNotHasKey( 'seam_position', $other );
+
+		ProcessSettings::save_printer( 'x1c_1', array() );
+		$this->assertSame( array(), ProcessSettings::for_printer( 'x1c_1' ) );
+	}
+
+	public function test_maske_fuer_drucker() {
+		$payload = BambuDruck::printer_settings_payload( (object) array( 'printer_id' => 'x1c_1', 'name' => 'X1C-1', 'printer_model' => 'X1C' ), array( 'wall_loops' => '4' ) );
+		$by_key  = array();
+		foreach ( $payload['fields'] as $f ) {
+			$by_key[ $f['key'] ] = $f;
+		}
+
+		$this->assertSame( 'x1c_1', $payload['printer_id'] );
+		$this->assertSame( 'X1C-1', $payload['title'] );
+		$this->assertSame( '4', $by_key['wall_loops']['value'] );
+		$this->assertSame( '', $by_key['sparse_infill_density']['base'] );
+	}
 }
