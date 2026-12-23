@@ -665,6 +665,8 @@ class RestApi {
 				$class::register( $this );
 			}
 		}
+
+		Automatik::register( $this );
 	}
 
 	/**
@@ -1744,7 +1746,7 @@ class RestApi {
 	 * @return WP_REST_Response
 	 */
 	public function heute() {
-		$out = array( 'druck_rest' => null, 'kontostand' => null );
+		$out = array( 'druck_rest' => null, 'kontostand' => null, 'erledigt' => Automatik::done_since_yesterday() );
 
 		if ( Access::can( 'fertigung.druckfarm' ) || Access::can( 'fertigung.workflow' ) ) {
 			$out['druck_rest'] = self::print_rest_minutes( BambuPrinterRepository::all() );

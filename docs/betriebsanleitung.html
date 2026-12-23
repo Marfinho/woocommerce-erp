@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.198.0">
+<meta name="anleitung-stand" content="0.199.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.198.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.199.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.198.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.199.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -695,7 +695,28 @@ svg.sv{display:block;width:100%;height:auto}
 	<li>Wähle je Ablauf <strong>Von selbst</strong> oder <strong>Ich selbst</strong>.</li>
 </ol>
 
-<p>Du schaltest dort das Planen der Platten, den Druckstart und das Plattenetikett. Den Schalter für die Zahlungszuordnung findest du unter <span class="weg">Geld → Bank</span>. Mails und Bestellungen an Lieferanten verschickt das ERP dadurch nicht von selbst.</p>
+<p>Du schaltest dort das Planen der Platten, den Druckstart, das Plattenetikett, die Mahnschreiben und das DHL-Etikett. Den Schalter für die Zahlungszuordnung findest du unter <span class="weg">Geld → Bank → Bankabgleich</span>.</p>
+
+<div class="kasten merke">
+	<span class="titel">Vor dem Einschalten</span>
+	<p><strong>Mahnschreiben</strong> gehen an Kunden. Alte offene Rechnungen bekommen schon am nächsten Tag eine Erinnerung. <strong>DHL-Etiketten</strong> kosten Porto. Beide Schalter sind ab Werk aus.</p>
+</div>
+
+<ul>
+	<li><strong>Mahnschreiben:</strong> Das ERP verschickt einmal am Tag höchstens 10 Erinnerungen und 1. Mahnungen. Die 2. Mahnung verschickst du selbst.</li>
+	<li><strong>Kein Mahnschreiben,</strong> wenn die Bankdaten älter als 3 Tage sind. Auch nicht, wenn ein offener Zahlungseingang zu Betrag oder Rechnungsnummer passt.</li>
+	<li><strong>DHL-Etikett:</strong> Das ERP prüft jede Stunde die versandbereiten Aufträge. Schlägt ein Versuch fehl, steht der Auftrag auf „Label-Fehler“ und wartet auf dich.</li>
+</ul>
+
+<p>Auf <strong>Heute</strong> steht unter <strong>Seit gestern selbst erledigt</strong>, was das ERP ohne dich getan hat.</p>
+
+<h3>Sammellisten und Bestellvorschlag</h3>
+
+<ul>
+	<li><span class="weg">Verkauf → Service</span> zeigt Reklamationen, Anfragen und Tickets in einer Liste. Am längsten wartend steht oben.</li>
+	<li><span class="weg">Geld → Bank</span> zeigt überfällige Rechnungen und Bankumsätze ohne Zuordnung in einer Liste.</li>
+	<li><span class="weg">Werkstatt → Einkauf → Bestellvorschlag</span> zeigt je Lieferant, was fehlt. Kopiere den Bestelltext und vermerke die Positionen als bestellt. Das ERP verschickt nichts.</li>
+</ul>
 
 <h3>Wenn etwas fehlt: Platte planen</h3>
 <!-- schaubild:prod-heute|Wenn etwas fehlt: Platte planen -->
@@ -7186,7 +7207,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.198.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.199.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

@@ -31,7 +31,11 @@ class ErpNavigationTest extends TestCase {
 
 	public function test_each_permission_with_a_page_has_exactly_one_item() {
 		$count = array();
-		foreach ( Navigation::items() as $item ) {
+		foreach ( Navigation::items() as $id => $item ) {
+			// Sammellisten zeigen nur, was das Recht der eigentlichen Seite ohnehin erlaubt.
+			if ( in_array( $id, Navigation::OVERVIEWS, true ) ) {
+				continue;
+			}
 			$count[ $item['perm'] ] = ( isset( $count[ $item['perm'] ] ) ? $count[ $item['perm'] ] : 0 ) + 1;
 		}
 

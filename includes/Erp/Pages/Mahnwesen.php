@@ -950,6 +950,20 @@ class Mahnwesen {
 	}
 
 	/**
+	 * Die nächste Stufe eines Postens mit dem Vorgabetext verschicken (Automatik).
+	 *
+	 * @param array $item Posten aus all_items().
+	 * @return bool
+	 */
+	public static function send_default( array $item ) {
+		if ( ! is_email( $item['email'] ) ) {
+			return false;
+		}
+
+		return (bool) self::deliver( $item, (int) $item['next_level'], $item['email'], '', '' )['ok'];
+	}
+
+	/**
 	 * Alle fälligen Stufen mit den Vorgabetexten verschicken.
 	 *
 	 * @return WP_REST_Response

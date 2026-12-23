@@ -776,6 +776,15 @@
 			var last = group('geld', 'Büro', office);
 			last.classList.add('office');
 			groups.appendChild(last);
+
+			var auto = (data.today && data.today.erledigt) || [];
+			if (auto.length) {
+				var done = group('heute', 'Seit gestern selbst erledigt', auto.map(function (e) {
+					return todayRow('', e.count + ' × ' + e.label, '', 'Ansehen', e.href);
+				}));
+				done.querySelector('h3 span').textContent = '';
+				groups.appendChild(done);
+			}
 		}
 
 		function paintAll() { paintNums(); paintQuick(); paintGroups(); }

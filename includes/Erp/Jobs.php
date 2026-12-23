@@ -32,6 +32,7 @@ class Jobs {
 	 */
 	public static function daily() {
 		Pages\Mahnwesen::refresh_base_rate();
+		Automatik::run_reminders();
 	}
 
 	/**
@@ -44,6 +45,7 @@ class Jobs {
 		// Läuft stündlich: passender Moment für den Nachtschicht-Push.
 		Pages\Nachtschicht::maybe_push();
 		Pages\Rueckblick::maybe_send();
+		Automatik::run_labels();
 		// Der Tagesjob läuft zu keiner festen Uhrzeit; der Überblick soll morgens kommen.
 		Digest::run();
 	}

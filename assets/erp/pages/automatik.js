@@ -20,6 +20,35 @@
 		var box = h('div', null, h('p', { class: 'muted' }, 'Wird geladen …'));
 		ui.view().appendChild(box);
 
+		var SENDS = [
+			{ key: 'mahnungen', label: 'Erinnerung und 1. Mahnung verschicken', hint: 'Höchstens 10 am Tag. Nur mit Bankdaten, die höchstens 3 Tage alt sind.' },
+			{ key: 'etiketten', label: 'DHL-Etikett für versandbereite Aufträge kaufen', hint: 'Kostet Porto. Höchstens 10 je Stunde.' }
+		];
+		var more = h('div');
+		ui.view().appendChild(more);
+
+		function paintSends(settings) {
+			more.textContent = '';
+			SENDS.forEach(function (f) {
+				if (settings[f.key] === undefined) { return; }
+				more.appendChild(row(f, !!settings[f.key], function (value) {
+					var body = {};
+					body[f.key] = value ? 1 : 0;
+					ui.api('automatik', { method: 'POST', body: body })
+						.then(function (r) { paintSends(r.settings); ui.toast('Gespeichert.'); })
+						.catch(function (e) { ui.toast(e.message, true); });
+				}));
+			});
+		}
+
+		function row(f, on, set) {
+			return h('div', { class: 'today-row' },
+				h('div', { class: 'grow' }, h('b', null, f.label), h('small', null, f.hint)),
+				h('div', { class: 'seg', role: 'group', 'aria-label': f.label },
+					h('button', { type: 'button', 'aria-pressed': on ? 'true' : 'false', onclick: function () { set(true); } }, 'Von selbst'),
+					h('button', { type: 'button', 'aria-pressed': on ? 'false' : 'true', onclick: function () { set(false); } }, 'Ich selbst')));
+		}
+
 		function paint(settings) {
 			box.textContent = '';
 			FLOWS.forEach(function (f) {
@@ -31,11 +60,7 @@
 						.then(function (r) { paint(r.settings); ui.toast('Gespeichert.'); })
 						.catch(function (e) { ui.toast(e.message, true); });
 				}
-				box.appendChild(h('div', { class: 'today-row' },
-					h('div', { class: 'grow' }, h('b', null, f.label), h('small', null, f.hint)),
-					h('div', { class: 'seg', role: 'group', 'aria-label': f.label },
-						h('button', { type: 'button', 'aria-pressed': on ? 'true' : 'false', onclick: function () { set(true); } }, 'Von selbst'),
-						h('button', { type: 'button', 'aria-pressed': on ? 'false' : 'true', onclick: function () { set(false); } }, 'Ich selbst'))));
+				box.appendChild(row(f, on, set));
 			});
 			if (ui.can('finanzen.bank')) {
 				box.appendChild(h('div', { class: 'today-row' },
@@ -44,6 +69,7 @@
 			}
 		}
 
+		ui.api('automatik').then(function (r) { paintSends(r.settings); }).catch(function () {});
 		ui.api('workflow/einstellungen').then(function (r) { paint(r.settings); }).catch(function (e) {
 			box.textContent = '';
 			box.appendChild(h('div', { class: 'notice warn' }, e.message));

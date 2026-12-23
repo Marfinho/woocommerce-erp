@@ -28,6 +28,9 @@ defined( 'ABSPATH' ) || exit;
  */
 class Navigation {
 
+	/** Sammellisten: kein eigenes Recht, sie teilen es mit der Seite, deren Daten sie vor allem zeigen. */
+	const OVERVIEWS = array( 'service', 'geldstand', 'bestellvorschlag' );
+
 	/**
 	 * Bereiche.
 	 *
@@ -91,6 +94,7 @@ class Navigation {
 			'nachkauf' => array( 'verkauf', __( 'Kunden', 'lindenweg16' ) ),
 			'loyalty' => array( 'verkauf', __( 'Kunden', 'lindenweg16' ) ),
 			'affiliates' => array( 'verkauf', __( 'Kunden', 'lindenweg16' ) ),
+			'service' => array( 'verkauf', __( 'Service', 'lindenweg16' ) ),
 			'reklamationen' => array( 'verkauf', __( 'Service', 'lindenweg16' ) ),
 			'kontaktanfragen' => array( 'verkauf', __( 'Service', 'lindenweg16' ) ),
 			'support' => array( 'verkauf', __( 'Service', 'lindenweg16' ) ),
@@ -118,6 +122,7 @@ class Navigation {
 			'scannen' => array( 'werkstatt', __( 'Lager', 'lindenweg16' ) ),
 			'inventur' => array( 'werkstatt', __( 'Lager', 'lindenweg16' ) ),
 			'einkauf' => array( 'werkstatt', __( 'Einkauf', 'lindenweg16' ) ),
+			'bestellvorschlag' => array( 'werkstatt', __( 'Einkauf', 'lindenweg16' ) ),
 			'lieferantenbestellungen' => array( 'werkstatt', __( 'Einkauf', 'lindenweg16' ) ),
 			'druckjournal' => array( 'werkstatt', __( 'Protokoll', 'lindenweg16' ) ),
 			'qualitaet' => array( 'werkstatt', __( 'Protokoll', 'lindenweg16' ) ),
@@ -138,6 +143,7 @@ class Navigation {
 			'prognose' => array( 'geld', __( 'Übersicht', 'lindenweg16' ) ),
 			'liquiditaet' => array( 'geld', __( 'Übersicht', 'lindenweg16' ) ),
 			'buchhaltung' => array( 'geld', __( 'Belege', 'lindenweg16' ) ),
+			'geldstand' => array( 'geld', __( 'Bank', 'lindenweg16' ) ),
 			'bank' => array( 'geld', __( 'Bank', 'lindenweg16' ) ),
 			'mahnwesen' => array( 'geld', __( 'Bank', 'lindenweg16' ) ),
 			'steuer' => array( 'geld', __( 'Abschluss', 'lindenweg16' ) ),
@@ -268,6 +274,7 @@ class Navigation {
 			self::item( 'mailversand', 'verkauf', __( 'Shop-Mails', 'lindenweg16' ), 'verkauf.mailversand', '', 'native' ),
 			self::item( 'affiliates', 'verkauf', __( 'Affiliates', 'lindenweg16' ), 'verkauf.affiliates', '', 'native' ),
 			self::item( 'angebote', 'verkauf', __( 'Angebote', 'lindenweg16' ), 'verkauf.angebote', '', 'native' ),
+			self::item( 'service', 'verkauf', __( 'Offene Anliegen', 'lindenweg16' ), 'verkauf.reklamationen', '', 'native' ),
 			self::item( 'reklamationen', 'verkauf', __( 'Reklamationen', 'lindenweg16' ), 'verkauf.reklamationen', '', 'native' ),
 			self::item( 'nachkauf', 'verkauf', __( 'Nachkauf', 'lindenweg16' ), 'verkauf.nachkauf', '', 'native' ),
 
@@ -295,6 +302,7 @@ class Navigation {
 			self::item( 'einkauf', 'lager', __( 'Einkauf', 'lindenweg16' ), 'lager.einkauf', '', 'native' ),
 			self::item( 'bedarf', 'lager', __( 'Bedarf', 'lindenweg16' ), 'lager.bedarf', '', 'native', '', 'lw16-betrieb-bedarf' ),
 			self::item( 'inventur', 'lager', __( 'Inventur', 'lindenweg16' ), 'lager.inventur', '', 'native' ),
+			self::item( 'bestellvorschlag', 'lager', __( 'Bestellvorschlag', 'lindenweg16' ), 'lager.einkauf', '', 'native' ),
 			self::item( 'lieferantenbestellungen', 'lager', __( 'Bestellungen an Lieferanten', 'lindenweg16' ), 'lager.bestellungen', '', 'native' ),
 
 			self::item( 'prognose', 'finanzen', __( 'Prognose & Planung', 'lindenweg16' ), 'finanzen.prognose', '', 'native' ),
@@ -302,6 +310,7 @@ class Navigation {
 			self::item( 'buchhaltung', 'finanzen', __( 'Buchhaltung', 'lindenweg16' ), 'finanzen.buchhaltung', '', 'native', '', 'lw16-buchhaltung' ),
 			self::item( 'reporting', 'finanzen', __( 'Reporting', 'lindenweg16' ), 'finanzen.reporting', '', 'native', '', 'lw16-reporting' ),
 			self::item( 'finanz-dashboard', 'finanzen', __( 'Dashboard Finanzen', 'lindenweg16' ), 'finanzen.dashboard', '', 'native', '', 'lindenweg16' ),
+			self::item( 'geldstand', 'finanzen', __( 'Zu klären', 'lindenweg16' ), 'finanzen.bank', '', 'native' ),
 			self::item( 'bank', 'finanzen', __( 'Bankabgleich', 'lindenweg16' ), 'finanzen.bank', '', 'native' ),
 			self::item( 'mahnwesen', 'finanzen', __( 'Offene Posten', 'lindenweg16' ), 'finanzen.mahnwesen', '', 'native' ),
 			self::item( 'steuer', 'finanzen', __( 'Steuer & DATEV', 'lindenweg16' ), 'finanzen.steuer', '', 'native' ),

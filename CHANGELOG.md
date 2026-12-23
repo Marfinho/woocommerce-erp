@@ -7,6 +7,15 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.199.0] – 2026-12-23
+
+### Neu
+
+- Automatik für Erinnerung und 1. Mahnung sowie für DHL-Etiketten. Beides ist ab Werk aus.
+- Sammellisten „Service“ und „Bank“.
+- Seite „Bestellvorschlag“ je Lieferant.
+- „Seit gestern selbst erledigt“ auf der Startseite.
+
 ## [0.198.0] – 2026-12-23
 
 ### Neu
