@@ -11,7 +11,7 @@ und im Abschnitt „Umsetzungsstand“ der README.
 
 ### Neu
 
-- **Testdruck je Revision:** Im Reiter Revisionen hat jede Revision mit Projekt-3MF den Knopf „Testdruck (1 Stück)“, auch wenn sie nicht aktiv ist. Datei, Material, Farbe, Slicer-Werte und Filamentgewicht kommen aus dieser Revision. Die aktive Revision bleibt unverändert.
+- **Testdruck je Revision:** Im Reiter Revisionen hat jede Revision mit Projekt-3MF den Knopf „Testdruck (1 Stück)“, auch wenn sie nicht aktiv ist. Datei, Material, Farbe, Slicer-Werte und Filamentgewicht kommen aus dieser Revision. Die aktive Revision bleibt unverändert. Der Testdruck einer inaktiven Revision zählt nicht als Menge: kein Nachschub, kein Lagerzugang, keine Ausschussquote. Filament und Druckzeit werden gebucht.
 
 ## [0.196.1] – 2026-12-22
 

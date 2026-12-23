@@ -661,7 +661,7 @@
 					if (m && m.kind === 'modell') {
 						var test = h('button', { class: 'btn', type: 'button' }, 'Testdruck (1 Stück)');
 						test.addEventListener('click', function () {
-							confirmDlg(ui, 'Testdruck starten?', 'Von Revision ' + rev.version + ' wird 1 Stück geslict und in die Warteschlange des Druckers gelegt. Die aktive Revision bleibt unverändert.', 'Testdruck starten', function () {
+							confirmDlg(ui, 'Testdruck starten?', 'Von Revision ' + rev.version + ' wird 1 Stück geslict und in die Warteschlange des Druckers gelegt. ' + (rev.active ? 'Beim Melden zählt ein gutes Stück zum Bestand.' : 'Die Revision ist inaktiv: Das Stück zählt nicht als Menge und geht nicht ins Lager. Die aktive Revision bleibt unverändert.'), 'Testdruck starten', function () {
 								kit.run(test, msg, function () { return kit.post('produkte/' + d.id + '/testdruck', { revision: rev.id }); }, 'Wird angelegt …')
 									.then(function (res) { if (res) { kit.say(msg, res.message, false); } });
 							});

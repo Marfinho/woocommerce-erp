@@ -819,13 +819,18 @@ class Produkt {
 		}
 
 		$run = \Lindenweg16\Erp\RunRepository::find_by_plate( $plate_id );
+		// Testdruck einer inaktiven Revision: ein Muster, keine Menge (kein Bestand, kein Zugang).
+		$sample = $rid && $revision && empty( $revision['is_active'] );
 
 		if ( $run ) {
 			$items = array_map(
-				static function ( $item ) use ( $rid ) {
+				static function ( $item ) use ( $rid, $sample ) {
 					$item['test'] = 1;
 					if ( $rid ) {
 						$item['revision'] = $rid;
+					}
+					if ( $sample ) {
+						$item['no_stock'] = 1;
 					}
 					return $item;
 				},
@@ -836,9 +841,13 @@ class Produkt {
 
 		AuditLog::record( 'testdruck_angelegt', 'run', $run ? (int) $run['id'] : 0, array( 'artikel' => $id, 'revision' => $rid, 'platte' => $plate_id, 'werte' => $values, 'stufe' => $quality ) );
 
+		$after = $sample
+			? __( 'Die Revision ist inaktiv: Das Stück zählt nicht als Menge und geht nicht ins Lager.', 'lindenweg16' )
+			: __( 'Beim Melden entscheidest du, ob das Stück Gut oder Ausschuss ist.', 'lindenweg16' );
+
 		return self::done(
-			/* translators: %d: Plattennummer. */
-			sprintf( __( 'Testdruck als Platte %d angelegt. Er wird geslict und startet nach den üblichen Regeln. Beim Melden entscheidest du, ob das Stück Gut oder Ausschuss ist.', 'lindenweg16' ), $run ? (int) $run['id'] : $plate_id ),
+			/* translators: 1: Plattennummer, 2: was beim Melden passiert. */
+			sprintf( __( 'Testdruck als Platte %1$d angelegt. Er wird geslict und startet nach den üblichen Regeln. %2$s', 'lindenweg16' ), $run ? (int) $run['id'] : $plate_id, $after ),
 			array( 'run' => $run ? (int) $run['id'] : 0 )
 		);
 	}
