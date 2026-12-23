@@ -7,6 +7,29 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.199.0] – 2026-12-23
+
+### Neu
+
+- Automatik für Erinnerung und 1. Mahnung sowie für DHL-Etiketten. Beides ist ab Werk aus.
+- Sammellisten „Service“ und „Bank“.
+- Seite „Bestellvorschlag“ je Lieferant.
+- „Seit gestern selbst erledigt“ auf der Startseite.
+
+## [0.198.0] – 2026-12-23
+
+### Neu
+
+- Neue ERP-Oberfläche: Menü oben mit Heute, Verkauf, Werkstatt, Produkte und Geld, je Bereich eine Farbe.
+- Startseite „Heute“ mit vier Zahlen, sechs Knöpfen und den Gruppen Versenden, Drucker, Montage und Büro.
+- Tafel mit Spalten über der Auftragsliste.
+- Seite „Automatik“ und Werkstatt-Bildschirm mit großen Knöpfen.
+
+### Geändert
+
+- Alle Seiten sind neu einsortiert. Die Seitenleiste entfällt.
+- Hell und dunkel folgen dem Gerät.
+
 ## [0.197.0] – 2026-12-23
 
 ### Neu

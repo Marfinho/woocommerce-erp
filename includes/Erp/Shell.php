@@ -316,7 +316,7 @@ class Shell {
 				'scope'            => '' !== $path ? $path : '/',
 				'display'          => 'standalone',
 				'background_color' => '#f4f2ee',
-				'theme_color'      => '#2b323a',
+				'theme_color'      => '#ffffff',
 				'lang'             => 'de',
 				'icons'            => $icons,
 			)
@@ -370,7 +370,7 @@ class Shell {
 		echo '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">';
 		echo '<meta name="robots" content="noindex, nofollow">';
 		echo '<meta name="color-scheme" content="light dark">';
-		echo '<meta name="theme-color" content="#2b323a">';
+		echo '<meta name="theme-color" content="#ffffff">';
 		echo '<link rel="manifest" href="' . esc_url( self::url() . 'manifest.webmanifest' ) . '">';
 		echo '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">';
 		echo '<title>' . esc_html( 'ERP · ' . $config['siteName'] ) . '</title>';

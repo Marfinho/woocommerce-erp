@@ -28,6 +28,9 @@ defined( 'ABSPATH' ) || exit;
  */
 class Navigation {
 
+	/** Sammellisten: kein eigenes Recht, sie teilen es mit der Seite, deren Daten sie vor allem zeigen. */
+	const OVERVIEWS = array( 'service', 'geldstand', 'bestellvorschlag' );
+
 	/**
 	 * Bereiche.
 	 *
@@ -47,102 +50,119 @@ class Navigation {
 	 * Die Plätze der Menüführung.
 	 *
 	 * Die Bereiche (areas) gehören den Rechten: Sie gruppieren den Katalog der
-	 * Berechtigungen. Die Plätze hier gehören der Oberfläche: sechs links in
-	 * der Leiste, dazu Mailbox und Profilmenü. Beides ist bewusst getrennt,
-	 * damit sich die Menüführung ändern lässt, ohne Rechte anzufassen.
+	 * Berechtigungen. Die Plätze hier gehören der Oberfläche: vier in der
+	 * oberen Leiste neben „Heute“, rechts Zeit, Post und Mehr. Beides ist
+	 * bewusst getrennt, damit sich die Menüführung ändern lässt, ohne Rechte
+	 * anzufassen.
 	 *
 	 * @return array Kennung => [Titel, Symbol, Hinweis, in der Leiste].
 	 */
 	public static function sections() {
 		return array(
-			'produktion' => array( __( 'Produktion', 'lindenweg16' ), 'hammer', __( 'Planen, rüsten, drucken, melden', 'lindenweg16' ), true ),
-			'verkauf'    => array( __( 'Verkauf', 'lindenweg16' ), 'cart', __( 'Von der Bestellung bis zum Paket', 'lindenweg16' ), true ),
-			'lager'      => array( __( 'Lager', 'lindenweg16' ), 'box', __( 'Was da ist, was kommt, was fehlt', 'lindenweg16' ), true ),
-			'katalog'    => array( __( 'Katalog', 'lindenweg16' ), 'book', __( 'Alles, was verkauft wird, an einem Ort', 'lindenweg16' ), true ),
-			'newsletter' => array( __( 'Newsletter', 'lindenweg16' ), 'send', __( 'Schreiben, in Paketen senden, auswerten', 'lindenweg16' ), true ),
-			'zahlen'     => array( __( 'Zahlen', 'lindenweg16' ), 'euro', __( 'Was kam rein, was blieb übrig', 'lindenweg16' ), true ),
-			'mail'       => array( __( 'Mailbox', 'lindenweg16' ), 'mail', __( 'Postfächer und Nachrichten', 'lindenweg16' ), false ),
-			'profil'     => array( __( 'Profil und Einstellungen', 'lindenweg16' ), 'cog', __( 'Selten gebraucht', 'lindenweg16' ), false ),
+			'heute' => array( __( 'Heute', 'lindenweg16' ), 'home', __( 'Aufgaben und Woche', 'lindenweg16' ), false ),
+			'verkauf' => array( __( 'Verkauf', 'lindenweg16' ), 'cart', __( 'Von der Bestellung bis zum Paket', 'lindenweg16' ), true ),
+			'werkstatt' => array( __( 'Werkstatt', 'lindenweg16' ), 'hammer', __( 'Drucken, montieren, lagern', 'lindenweg16' ), true ),
+			'produkte' => array( __( 'Produkte', 'lindenweg16' ), 'book', __( 'Alles, was verkauft wird', 'lindenweg16' ), true ),
+			'geld' => array( __( 'Geld', 'lindenweg16' ), 'euro', __( 'Belege, Bank und Abschluss', 'lindenweg16' ), true ),
+			'zeit' => array( __( 'Zeit', 'lindenweg16' ), 'clock', __( 'Stempeluhr und Urlaub', 'lindenweg16' ), false ),
+			'mail' => array( __( 'Post', 'lindenweg16' ), 'mail', __( 'Postfächer und Nachrichten', 'lindenweg16' ), false ),
+			'profil' => array( __( 'Mehr', 'lindenweg16' ), 'cog', __( 'Einstellungen', 'lindenweg16' ), false ),
 		);
 	}
 
 	/**
-	 * Wohin eine Seite in der Menüführung gehört: Platz und Reiter.
+	 * Wohin eine Seite in der Menüführung gehört: Platz und Ansicht.
 	 *
-	 * Seiten mit demselben Reiter liegen unter diesem Reiter als Auswahl
-	 * nebeneinander; die Reihenfolge hier ist die Reihenfolge dort. Eine Seite
-	 * ohne Eintrag landet im Profilmenü, damit nichts verschwindet.
+	 * Seiten derselben Ansicht gehören zusammen: Die erste ist die Ansicht
+	 * selbst, die übrigen stehen als Knöpfe neben der Überschrift. Eine Seite
+	 * ohne Eintrag landet unter „Mehr“, damit nichts verschwindet.
 	 *
-	 * @return array Seitenkennung => [Platz, Reiter].
+	 * @return array Seitenkennung => [Platz, Ansicht].
 	 */
 	public static function layout() {
 		return array(
-			'workflow'         => array( 'produktion', __( 'Plan und Board', 'lindenweg16' ) ),
-			'druckfarm'        => array( 'produktion', __( 'Drucker', 'lindenweg16' ) ),
-			'drucker'          => array( 'produktion', __( 'Drucker', 'lindenweg16' ) ),
-			'bambu'            => array( 'produktion', __( 'Drucker', 'lindenweg16' ) ),
-			'tagesplan'        => array( 'produktion', __( 'Tagesplan', 'lindenweg16' ) ),
-			'nachtschicht'     => array( 'produktion', __( 'Tagesplan', 'lindenweg16' ) ),
-			'kalender'         => array( 'produktion', __( 'Kalender', 'lindenweg16' ) ),
-			'sollist'          => array( 'produktion', __( 'Soll gegen Ist', 'lindenweg16' ) ),
-			'kapazitaet'       => array( 'produktion', __( 'Soll gegen Ist', 'lindenweg16' ) ),
-			'druckjournal'     => array( 'produktion', __( 'Journal', 'lindenweg16' ) ),
-			'qualitaet'        => array( 'produktion', __( 'Journal', 'lindenweg16' ) ),
+			'kalender' => array( 'heute', __( 'Woche', 'lindenweg16' ) ),
 
-			'versand'          => array( 'verkauf', __( 'Bestellungen', 'lindenweg16' ) ),
-			'versandmonitor'   => array( 'verkauf', __( 'Bestellungen', 'lindenweg16' ) ),
-			'auftraege'        => array( 'verkauf', __( 'Bestellungen', 'lindenweg16' ) ),
-			'picken'           => array( 'verkauf', __( 'Bestellungen', 'lindenweg16' ) ),
-			'shop-bestellungen' => array( 'verkauf', __( 'Bestellungen', 'lindenweg16' ) ),
-			'kontakte'         => array( 'verkauf', __( 'Kunden', 'lindenweg16' ) ),
-			'loyalty'          => array( 'verkauf', __( 'Kunden', 'lindenweg16' ) ),
-			'kasse'            => array( 'verkauf', __( 'Kasse', 'lindenweg16' ) ),
-			'marketing'        => array( 'verkauf', __( 'Marketing', 'lindenweg16' ) ),
-			'kurzlinks'        => array( 'verkauf', __( 'Marketing', 'lindenweg16' ) ),
-			'besucher'         => array( 'verkauf', __( 'Marketing', 'lindenweg16' ) ),
-			'affiliates'       => array( 'verkauf', __( 'Marketing', 'lindenweg16' ) ),
-			'angebote'         => array( 'verkauf', __( 'Angebote', 'lindenweg16' ) ),
-			'reklamationen'    => array( 'verkauf', __( 'Kunden', 'lindenweg16' ) ),
-			'kontaktanfragen'  => array( 'verkauf', __( 'Kunden', 'lindenweg16' ) ),
-			'nachkauf'         => array( 'verkauf', __( 'Kunden', 'lindenweg16' ) ),
+			'auftraege' => array( 'verkauf', __( 'Aufträge', 'lindenweg16' ) ),
+			'versand' => array( 'verkauf', __( 'Aufträge', 'lindenweg16' ) ),
+			'picken' => array( 'verkauf', __( 'Aufträge', 'lindenweg16' ) ),
+			'shop-bestellungen' => array( 'verkauf', __( 'Aufträge', 'lindenweg16' ) ),
+			'kasse' => array( 'verkauf', __( 'Aufträge', 'lindenweg16' ) ),
+			'versandmonitor' => array( 'verkauf', __( 'Sendungen', 'lindenweg16' ) ),
+			'angebote' => array( 'verkauf', __( 'Angebote', 'lindenweg16' ) ),
+			'kontakte' => array( 'verkauf', __( 'Kunden', 'lindenweg16' ) ),
+			'nachkauf' => array( 'verkauf', __( 'Kunden', 'lindenweg16' ) ),
+			'loyalty' => array( 'verkauf', __( 'Kunden', 'lindenweg16' ) ),
+			'affiliates' => array( 'verkauf', __( 'Kunden', 'lindenweg16' ) ),
+			'service' => array( 'verkauf', __( 'Service', 'lindenweg16' ) ),
+			'reklamationen' => array( 'verkauf', __( 'Service', 'lindenweg16' ) ),
+			'kontaktanfragen' => array( 'verkauf', __( 'Service', 'lindenweg16' ) ),
+			'support' => array( 'verkauf', __( 'Service', 'lindenweg16' ) ),
+			'newsletter' => array( 'verkauf', __( 'Werbung', 'lindenweg16' ) ),
+			'newsletter-neu' => array( 'verkauf', __( 'Werbung', 'lindenweg16' ) ),
+			'newsletter-empfaenger' => array( 'verkauf', __( 'Werbung', 'lindenweg16' ) ),
+			'newsletter-auswertung' => array( 'verkauf', __( 'Werbung', 'lindenweg16' ) ),
+			'newsletter-einstellungen' => array( 'verkauf', __( 'Werbung', 'lindenweg16' ) ),
+			'marketing' => array( 'verkauf', __( 'Werbung', 'lindenweg16' ) ),
+			'besucher' => array( 'verkauf', __( 'Werbung', 'lindenweg16' ) ),
+			'kurzlinks' => array( 'verkauf', __( 'Werbung', 'lindenweg16' ) ),
 
-			'lager'            => array( 'lager', __( 'Bestand', 'lindenweg16' ) ),
-			'lagerplaetze'     => array( 'lager', __( 'Bestand', 'lindenweg16' ) ),
-			'lagerhub'         => array( 'lager', __( 'Bestand', 'lindenweg16' ) ),
-			'scannen'          => array( 'lager', __( 'Bestand', 'lindenweg16' ) ),
-			'inventur'         => array( 'lager', __( 'Bestand', 'lindenweg16' ) ),
-			'material'         => array( 'lager', __( 'Material', 'lindenweg16' ) ),
-			'einkauf'          => array( 'lager', __( 'Einkauf', 'lindenweg16' ) ),
-			'bedarf'           => array( 'lager', __( 'Einkauf', 'lindenweg16' ) ),
-			'lieferantenbestellungen' => array( 'lager', __( 'Einkauf', 'lindenweg16' ) ),
+			'druckfarm' => array( 'werkstatt', __( 'Drucker', 'lindenweg16' ) ),
+			'drucker' => array( 'werkstatt', __( 'Drucker', 'lindenweg16' ) ),
+			'bambu' => array( 'werkstatt', __( 'Drucker', 'lindenweg16' ) ),
+			'workflow' => array( 'werkstatt', __( 'Plan', 'lindenweg16' ) ),
+			'tagesplan' => array( 'werkstatt', __( 'Plan', 'lindenweg16' ) ),
+			'nachtschicht' => array( 'werkstatt', __( 'Plan', 'lindenweg16' ) ),
+			'bedarf' => array( 'werkstatt', __( 'Plan', 'lindenweg16' ) ),
+			'produktion' => array( 'werkstatt', __( 'Plan', 'lindenweg16' ) ),
+			'lager' => array( 'werkstatt', __( 'Lager', 'lindenweg16' ) ),
+			'lagerplaetze' => array( 'werkstatt', __( 'Lager', 'lindenweg16' ) ),
+			'lagerhub' => array( 'werkstatt', __( 'Lager', 'lindenweg16' ) ),
+			'material' => array( 'werkstatt', __( 'Lager', 'lindenweg16' ) ),
+			'scannen' => array( 'werkstatt', __( 'Lager', 'lindenweg16' ) ),
+			'inventur' => array( 'werkstatt', __( 'Lager', 'lindenweg16' ) ),
+			'einkauf' => array( 'werkstatt', __( 'Einkauf', 'lindenweg16' ) ),
+			'bestellvorschlag' => array( 'werkstatt', __( 'Einkauf', 'lindenweg16' ) ),
+			'lieferantenbestellungen' => array( 'werkstatt', __( 'Einkauf', 'lindenweg16' ) ),
+			'druckjournal' => array( 'werkstatt', __( 'Protokoll', 'lindenweg16' ) ),
+			'qualitaet' => array( 'werkstatt', __( 'Protokoll', 'lindenweg16' ) ),
+			'sollist' => array( 'werkstatt', __( 'Protokoll', 'lindenweg16' ) ),
+			'kapazitaet' => array( 'werkstatt', __( 'Protokoll', 'lindenweg16' ) ),
 
-			'artikel'          => array( 'katalog', __( 'Produkte', 'lindenweg16' ) ),
-			'shop-produkte'    => array( 'katalog', __( 'Produkte', 'lindenweg16' ) ),
-			'verpackung'       => array( 'katalog', __( 'Produkte', 'lindenweg16' ) ),
-			'konfigurator'     => array( 'katalog', __( 'Konfigurator', 'lindenweg16' ) ),
-			'arview'           => array( 'katalog', __( 'AR-Ansicht', 'lindenweg16' ) ),
+			'artikel' => array( 'produkte', __( 'Alle', 'lindenweg16' ) ),
+			'shop-produkte' => array( 'produkte', __( 'Alle', 'lindenweg16' ) ),
+			'verpackung' => array( 'produkte', __( 'Alle', 'lindenweg16' ) ),
+			'arview' => array( 'produkte', __( 'Alle', 'lindenweg16' ) ),
+			'konfigurator' => array( 'produkte', __( 'Konfigurator', 'lindenweg16' ) ),
 
-			'newsletter'          => array( 'newsletter', __( 'Sendungen', 'lindenweg16' ) ),
-			'newsletter-neu'      => array( 'newsletter', __( 'Neue Sendung', 'lindenweg16' ) ),
-			'newsletter-empfaenger' => array( 'newsletter', __( 'Empfänger', 'lindenweg16' ) ),
-			'newsletter-auswertung' => array( 'newsletter', __( 'Auswertung', 'lindenweg16' ) ),
-			'newsletter-einstellungen' => array( 'newsletter', __( 'Einstellungen', 'lindenweg16' ) ),
-			'mailversand'         => array( 'newsletter', __( 'Shop-Mails', 'lindenweg16' ) ),
+			'finanz-dashboard' => array( 'geld', __( 'Übersicht', 'lindenweg16' ) ),
+			'berichte' => array( 'geld', __( 'Übersicht', 'lindenweg16' ) ),
+			'reporting' => array( 'geld', __( 'Übersicht', 'lindenweg16' ) ),
+			'rueckblick' => array( 'geld', __( 'Übersicht', 'lindenweg16' ) ),
+			'stundenlohn' => array( 'geld', __( 'Übersicht', 'lindenweg16' ) ),
+			'prognose' => array( 'geld', __( 'Übersicht', 'lindenweg16' ) ),
+			'liquiditaet' => array( 'geld', __( 'Übersicht', 'lindenweg16' ) ),
+			'buchhaltung' => array( 'geld', __( 'Belege', 'lindenweg16' ) ),
+			'geldstand' => array( 'geld', __( 'Bank', 'lindenweg16' ) ),
+			'bank' => array( 'geld', __( 'Bank', 'lindenweg16' ) ),
+			'mahnwesen' => array( 'geld', __( 'Bank', 'lindenweg16' ) ),
+			'steuer' => array( 'geld', __( 'Abschluss', 'lindenweg16' ) ),
 
-			'finanz-dashboard' => array( 'zahlen', __( 'Übersicht', 'lindenweg16' ) ),
-			'rueckblick'       => array( 'zahlen', __( 'Übersicht', 'lindenweg16' ) ),
-			'berichte'         => array( 'zahlen', __( 'Berichte', 'lindenweg16' ) ),
-			'prognose'         => array( 'zahlen', __( 'Prognose', 'lindenweg16' ) ),
-			'reporting'        => array( 'zahlen', __( 'Berichte', 'lindenweg16' ) ),
-			'buchhaltung'      => array( 'zahlen', __( 'Buchhaltung', 'lindenweg16' ) ),
-			'bank'             => array( 'zahlen', __( 'Bank & Posten', 'lindenweg16' ) ),
-			'mahnwesen'        => array( 'zahlen', __( 'Bank & Posten', 'lindenweg16' ) ),
-			'liquiditaet'      => array( 'zahlen', __( 'Prognose', 'lindenweg16' ) ),
-			'stundenlohn'      => array( 'zahlen', __( 'Berichte', 'lindenweg16' ) ),
-			'steuer'           => array( 'zahlen', __( 'Steuer', 'lindenweg16' ) ),
+			'zeit' => array( 'zeit', __( 'Stoppuhr', 'lindenweg16' ) ),
+			'abwesenheit' => array( 'zeit', __( 'Urlaub', 'lindenweg16' ) ),
 
-			'mailbox'          => array( 'mail', __( 'Mailbox', 'lindenweg16' ) ),
-			'mailbox-konten'   => array( 'mail', __( 'Mailbox', 'lindenweg16' ) ),
+			'mailbox' => array( 'mail', __( 'Post', 'lindenweg16' ) ),
+
+			'automatik' => array( 'profil', '' ),
+			'einstellungen' => array( 'profil', '' ),
+			'rechte' => array( 'profil', '' ),
+			'loehne' => array( 'profil', '' ),
+			'mailbox-konten' => array( 'profil', '' ),
+			'mailversand' => array( 'profil', '' ),
+			'etiketten' => array( 'profil', '' ),
+			'claude' => array( 'profil', '' ),
+			'import' => array( 'profil', '' ),
+			'anleitungen' => array( 'profil', '' ),
 		);
 	}
 
@@ -254,6 +274,7 @@ class Navigation {
 			self::item( 'mailversand', 'verkauf', __( 'Shop-Mails', 'lindenweg16' ), 'verkauf.mailversand', '', 'native' ),
 			self::item( 'affiliates', 'verkauf', __( 'Affiliates', 'lindenweg16' ), 'verkauf.affiliates', '', 'native' ),
 			self::item( 'angebote', 'verkauf', __( 'Angebote', 'lindenweg16' ), 'verkauf.angebote', '', 'native' ),
+			self::item( 'service', 'verkauf', __( 'Offene Anliegen', 'lindenweg16' ), 'verkauf.reklamationen', '', 'native' ),
 			self::item( 'reklamationen', 'verkauf', __( 'Reklamationen', 'lindenweg16' ), 'verkauf.reklamationen', '', 'native' ),
 			self::item( 'nachkauf', 'verkauf', __( 'Nachkauf', 'lindenweg16' ), 'verkauf.nachkauf', '', 'native' ),
 
@@ -281,6 +302,7 @@ class Navigation {
 			self::item( 'einkauf', 'lager', __( 'Einkauf', 'lindenweg16' ), 'lager.einkauf', '', 'native' ),
 			self::item( 'bedarf', 'lager', __( 'Bedarf', 'lindenweg16' ), 'lager.bedarf', '', 'native', '', 'lw16-betrieb-bedarf' ),
 			self::item( 'inventur', 'lager', __( 'Inventur', 'lindenweg16' ), 'lager.inventur', '', 'native' ),
+			self::item( 'bestellvorschlag', 'lager', __( 'Bestellvorschlag', 'lindenweg16' ), 'lager.einkauf', '', 'native' ),
 			self::item( 'lieferantenbestellungen', 'lager', __( 'Bestellungen an Lieferanten', 'lindenweg16' ), 'lager.bestellungen', '', 'native' ),
 
 			self::item( 'prognose', 'finanzen', __( 'Prognose & Planung', 'lindenweg16' ), 'finanzen.prognose', '', 'native' ),
@@ -288,6 +310,7 @@ class Navigation {
 			self::item( 'buchhaltung', 'finanzen', __( 'Buchhaltung', 'lindenweg16' ), 'finanzen.buchhaltung', '', 'native', '', 'lw16-buchhaltung' ),
 			self::item( 'reporting', 'finanzen', __( 'Reporting', 'lindenweg16' ), 'finanzen.reporting', '', 'native', '', 'lw16-reporting' ),
 			self::item( 'finanz-dashboard', 'finanzen', __( 'Dashboard Finanzen', 'lindenweg16' ), 'finanzen.dashboard', '', 'native', '', 'lindenweg16' ),
+			self::item( 'geldstand', 'finanzen', __( 'Zu klären', 'lindenweg16' ), 'finanzen.bank', '', 'native' ),
 			self::item( 'bank', 'finanzen', __( 'Bankabgleich', 'lindenweg16' ), 'finanzen.bank', '', 'native' ),
 			self::item( 'mahnwesen', 'finanzen', __( 'Offene Posten', 'lindenweg16' ), 'finanzen.mahnwesen', '', 'native' ),
 			self::item( 'steuer', 'finanzen', __( 'Steuer & DATEV', 'lindenweg16' ), 'finanzen.steuer', '', 'native' ),
@@ -299,6 +322,7 @@ class Navigation {
 			self::item( 'abwesenheit', 'verwaltung', __( 'Urlaub & Abwesenheit', 'lindenweg16' ), 'verwaltung.abwesenheit', '', 'native' ),
 			self::item( 'mailbox', 'verwaltung', __( 'Mailbox', 'lindenweg16' ), 'verwaltung.mailbox', '', 'native', '', 'lw16-mailbox' ),
 			self::item( 'mailbox-konten', 'verwaltung', __( 'Postfächer', 'lindenweg16' ), 'verwaltung.mailbox_konten', '', 'native', '', 'lw16-mailbox-konten' ),
+			self::item( 'automatik', 'fertigung', __( 'Automatik', 'lindenweg16' ), 'fertigung.workflow.plan', '', 'native' ),
 			self::item( 'etiketten', 'verwaltung', __( 'Etikettendrucker', 'lindenweg16' ), 'verwaltung.etiketten', '', 'native', '', 'lw16-betrieb-druckwarteschlange-drucker' ),
 			self::item( 'rechte', 'verwaltung', __( 'Benutzer & Rechte', 'lindenweg16' ), 'verwaltung.rechte', '', 'native' ),
 			self::item( 'claude', 'verwaltung', __( 'Claude-Zugang', 'lindenweg16' ), 'verwaltung.claude', '', 'native', 'manage_options' ),

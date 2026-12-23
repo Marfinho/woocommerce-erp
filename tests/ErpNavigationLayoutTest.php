@@ -13,26 +13,34 @@ use PHPUnit\Framework\TestCase;
  */
 class ErpNavigationLayoutTest extends TestCase {
 
-	public function test_verkaufsseiten_haben_einen_platz() {
+	public function test_jede_seite_hat_einen_platz() {
 		$layout = Navigation::layout();
 
-		foreach ( Navigation::items() as $item ) {
-			if ( 'verkauf' === $item['area'] ) {
-				$this->assertArrayHasKey( $item['id'], $layout, 'Seite ohne Platz im Menü: ' . $item['id'] );
-			}
+		foreach ( array_keys( Navigation::items() ) as $id ) {
+			// „rechte“ und die übrigen Einstellungen stehen ausdrücklich unter „Mehr“.
+			$this->assertArrayHasKey( $id, $layout, 'Seite ohne Platz im Menü: ' . $id );
 		}
 	}
 
-	public function test_newsletter_hat_einen_eigenen_platz_mit_fuenf_seiten() {
-		$this->assertArrayHasKey( 'newsletter', Navigation::sections() );
+	public function test_jeder_platz_im_layout_ist_bekannt() {
+		$sections = Navigation::sections();
 
-		$ids = array( 'newsletter', 'newsletter-neu', 'newsletter-empfaenger', 'newsletter-auswertung', 'newsletter-einstellungen' );
-		$tabs = array();
-		foreach ( $ids as $id ) {
-			list( $section, $tab ) = Navigation::place( $id );
-			$this->assertSame( 'newsletter', $section, $id );
-			$tabs[] = $tab;
+		foreach ( Navigation::layout() as $id => $place ) {
+			$this->assertArrayHasKey( $place[0], $sections, $id );
+			$this->assertNotNull( Navigation::find( $id ), 'Unbekannte Seite im Layout: ' . $id );
 		}
-		$this->assertCount( 5, array_unique( $tabs ), 'Jede Newsletter-Seite hat ihren eigenen Reiter' );
+	}
+
+	public function test_vier_bereiche_in_der_leiste() {
+		$rail = array_keys(
+			array_filter(
+				Navigation::sections(),
+				function ( $s ) {
+					return $s[3];
+				}
+			)
+		);
+
+		$this->assertSame( array( 'verkauf', 'werkstatt', 'produkte', 'geld' ), $rail );
 	}
 }

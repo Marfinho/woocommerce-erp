@@ -13,6 +13,7 @@ namespace Lindenweg16\Erp;
 
 defined( 'ABSPATH' ) || exit;
 
+use Lindenweg16\Modules\Betrieb\Bambu\BambuPrinterRepository;
 use Lindenweg16\Core\AuditLog;
 use Lindenweg16\Modules\Betrieb\Nesting\PrintTilt;
 use Lindenweg16\Modules\Betrieb\RevisionRepository;
@@ -65,6 +66,16 @@ class RestApi {
 				'methods'             => 'GET',
 				'callback'            => array( $this, 'drucker_akte' ),
 				'permission_callback' => $this->needs( array( 'fertigung.druckfarm' ) ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_V1,
+			'/erp/heute',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( $this, 'heute' ),
+				'permission_callback' => array( $this, 'can_use' ),
 			)
 		);
 
@@ -654,6 +665,8 @@ class RestApi {
 				$class::register( $this );
 			}
 		}
+
+		Automatik::register( $this );
 	}
 
 	/**
@@ -1723,6 +1736,46 @@ class RestApi {
 				'mail'  => Tasks::unread_mail(),
 			)
 		);
+	}
+
+	/**
+	 * Zwei Zahlen für „Heute“, die keine andere Route liefert: die längste
+	 * laufende Restdruckzeit und der Kontostand. Ohne Recht bleibt der Wert null
+	 * und die Zahl erscheint nicht.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public function heute() {
+		$out = array( 'druck_rest' => null, 'kontostand' => null, 'erledigt' => Automatik::done_since_yesterday() );
+
+		if ( Access::can( 'fertigung.druckfarm' ) || Access::can( 'fertigung.workflow' ) ) {
+			$out['druck_rest'] = self::print_rest_minutes( BambuPrinterRepository::all() );
+		}
+
+		if ( Access::can( 'finanzen.bank' ) || Access::can( 'finanzen.liquiditaet' ) ) {
+			$balance           = Pages\Bank::latest_balance();
+			$out['kontostand'] = $balance ? (float) $balance['amount'] : null;
+		}
+
+		return new WP_REST_Response( $out );
+	}
+
+	/**
+	 * Bis wann die laufenden Drucke brauchen: die längste Restzeit in Minuten.
+	 *
+	 * @param array $printers Zeilen aus BambuPrinterRepository.
+	 * @return int 0, wenn nichts druckt.
+	 */
+	public static function print_rest_minutes( array $printers ) {
+		$rest = 0;
+
+		foreach ( $printers as $printer ) {
+			if ( BambuPrinterRepository::is_online( $printer ) && in_array( strtolower( (string) $printer->status ), BambuPrinterRepository::PRINTING_STATES, true ) ) {
+				$rest = max( $rest, (int) $printer->remaining_minutes );
+			}
+		}
+
+		return $rest;
 	}
 
 	/**

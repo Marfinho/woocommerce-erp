@@ -51,7 +51,7 @@ class Tours {
 			array(
 				'id'          => 'oberflaeche',
 				'titel'       => __( 'Die Oberfläche kennenlernen', 'lindenweg16' ),
-				'kurz'        => __( 'Bereiche, Suche, „Dein Nächstes“ und dein Profil – der Rundgang für den ersten Tag.', 'lindenweg16' ),
+				'kurz'        => __( 'Bereiche, Suche, „Heute“ und das Menü „Mehr“ – der Rundgang für den ersten Tag.', 'lindenweg16' ),
 				'minuten'     => 2,
 				'start'       => 'start',
 				'recht_seite' => '',
@@ -60,7 +60,7 @@ class Tours {
 					array(
 						'ziel'  => array( 'navigation' ),
 						'titel' => __( 'Die Bereiche', 'lindenweg16' ),
-						'text'  => __( 'Hier wechselst du zwischen den Bereichen wie Verkauf, Fertigung oder Lager. Am Handy stehen sie unten. Du siehst nur, wofür du ein Recht hast.', 'lindenweg16' ),
+						'text'  => __( 'Hier wechselst du zwischen den Bereichen wie Verkauf, Werkstatt oder Geld. Am Handy stehen sie unten. Du siehst nur, wofür du ein Recht hast.', 'lindenweg16' ),
 					),
 					array(
 						'ziel'  => array( 'suche' ),
@@ -69,8 +69,8 @@ class Tours {
 					),
 					array(
 						'ziel'  => array( 'naechstes' ),
-						'titel' => __( 'Dein Nächstes', 'lindenweg16' ),
-						'text'  => __( 'Die Startseite zeigt oben die Kennzahlen, darunter Aufträge, Drucker, Montage und Kalender. Im Bereich Drucker steht, was als Nächstes auf dich wartet. Ein Klick bringt dich direkt hin.', 'lindenweg16' ),
+						'titel' => __( 'Heute', 'lindenweg16' ),
+						'text'  => __( 'Die Startseite zeigt oben vier Zahlen und die häufigsten Handgriffe, darunter Versenden, Drucker, Montage und Büro. Ein Klick bringt dich direkt hin.', 'lindenweg16' ),
 					),
 					array(
 						'ziel'     => array( 'stempeluhr' ),
@@ -80,13 +80,13 @@ class Tours {
 					),
 					array(
 						'ziel'  => array( 'profil' ),
-						'titel' => __( 'Profil und Einstellungen', 'lindenweg16' ),
+						'titel' => __( 'Mehr und Einstellungen', 'lindenweg16' ),
 						'text'  => __( 'Hell oder Dunkel, Benachrichtigungen aufs Handy, angemeldete Geräte, die geführten Touren und Abmelden findest du hier.', 'lindenweg16' ),
 					),
 					array(
 						'ziel'  => array(),
 						'titel' => __( 'Hilfe gibt es jederzeit', 'lindenweg16' ),
-						'text'  => __( 'Über dein Profil → „Geführte Touren“ startest du jede Tour neu, auch diese. Die Betriebsanleitung steht unter Verwaltung → Anleitungen.', 'lindenweg16' ),
+						'text'  => __( 'Über „Mehr“ → „Geführte Touren“ startest du jede Tour neu, auch diese. Die Betriebsanleitung steht unter Mehr → Anleitungen.', 'lindenweg16' ),
 					),
 				),
 			),

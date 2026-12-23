@@ -355,10 +355,9 @@
 
 	function lastSeen() { return readJson(LAST_KEY, {}); }
 
-	function remember(section, tab, id) {
+	function remember(section, id) {
 		var last = lastSeen();
 		last[section] = id;
-		last[section + ':' + tab] = id;
 		writeJson(LAST_KEY, last);
 	}
 
@@ -372,16 +371,15 @@
 		return sec.items.length ? sec.items[0].id : '';
 	}
 
+	// Eine Ansicht beginnt immer mit ihrer ersten Seite; die übrigen sind ihre Knöpfe.
 	function tabTarget(sec, tab) {
-		var last = lastSeen();
-		var id = last[sec.id + ':' + tab.label];
-		return id && hasItem(tab.items, id) ? id : tab.items[0].id;
+		return tab.items[0].id;
 	}
 
 	/* ---------- Tastatur ---------- */
 
-	// G, dann ein Buchstabe, springt in einen Bereich. Fertigung = F, Finanzen = Z (Zahlen).
-	var AREA_KEYS = { start: 'H', verkauf: 'V', fertigung: 'F', lager: 'L', finanzen: 'Z', verwaltung: 'W', mail: 'M' };
+	// G, dann ein Buchstabe, springt in einen Bereich.
+	var AREA_KEYS = { start: 'H', verkauf: 'V', werkstatt: 'W', produkte: 'P', geld: 'G', zeit: 'Z', mail: 'M' };
 
 	function railAreas() {
 		return S.boot.nav.filter(function (s) { return s.rail; });
@@ -389,61 +387,70 @@
 
 	/* ---------- Gerüst ---------- */
 
+	var darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+	// Ohne eigene Wahl folgt die Oberfläche dem Gerät.
+	function applyTheme() {
+		var theme = store('lw16erp-theme') || (darkQuery.matches ? 'dark' : 'light');
+		document.documentElement.setAttribute('data-theme', theme);
+		var meta = document.querySelector('meta[name="theme-color"]');
+		if (meta) { meta.setAttribute('content', theme === 'dark' ? '#161618' : '#ffffff'); }
+		if (el.themeBtn) { syncTheme(); }
+	}
+
 	function buildShell() {
 		var boot = S.boot;
-		var theme = store('lw16erp-theme');
-		if (theme) { document.documentElement.setAttribute('data-theme', theme); }
+
+		function navLink(attrs, label) {
+			attrs.class = 'navlink';
+			return h('a', attrs, label);
+		}
 
 		var rail = h('nav', { class: 'nav', 'aria-label': 'Bereiche', 'data-tour': 'navigation' });
 		el.nav = rail;
-		rail.appendChild(h('a', { class: 'rail-link', href: '#/start', 'data-r': 'start', 'data-key': AREA_KEYS.start, title: 'Heute (G dann ' + AREA_KEYS.start + ')' }, ico('home'), h('span', null, 'Heute')));
+		rail.appendChild(navLink({ href: '#/start', 'data-area': 'heute', title: 'Heute (G dann ' + AREA_KEYS.start + ')' }, 'Heute'));
 		railAreas().forEach(function (area) {
-			rail.appendChild(h('a', { class: 'rail-link', href: '#/bereich/' + area.id, 'data-area': area.id, 'data-key': AREA_KEYS[area.id], title: area.title + (AREA_KEYS[area.id] ? ' (G dann ' + AREA_KEYS[area.id] + ')' : '') }, ico(area.icon), h('span', null, area.title)));
+			rail.appendChild(navLink({ href: '#/bereich/' + area.id, 'data-area': area.id, title: area.title + (AREA_KEYS[area.id] ? ' (G dann ' + AREA_KEYS[area.id] + ')' : '') }, area.title));
 		});
 
 		var mail = areaOf('mail');
-		el.mailBtn = mail ? h('a', { class: 'rail-mini', href: '#/bereich/mail', 'data-area': 'mail', 'aria-label': 'Mailbox' }, ico('mail'), h('b', { class: 'badge', hidden: true })) : null;
-		el.avatarBtn = h('button', { class: 'avatar-btn', type: 'button', 'data-tour': 'profil', 'aria-label': 'Profil und Einstellungen', 'aria-haspopup': 'true', onclick: function (e) { e.stopPropagation(); toggleProfile(); } },
-			h('img', { src: boot.user.avatar, alt: '', width: 40, height: 40 }));
-
-		var side = h('aside', { class: 'side rail', id: 'side' },
-			h('div', { class: 'brand' }, h('div', { class: 'brand-mark', 'aria-hidden': 'true' }, 'L')),
-			rail,
-			h('div', { class: 'rail-foot' }, el.mailBtn, el.avatarBtn)
-		);
+		el.mailBtn = mail ? h('a', { class: 'tool', href: '#/bereich/mail', 'data-area': 'mail' }, 'Post', h('b', { class: 'badge', hidden: true })) : null;
+		el.avatarBtn = h('button', { class: 'tool', type: 'button', 'data-tour': 'profil', 'data-area': 'profil', 'aria-label': 'Profil und Einstellungen', 'aria-haspopup': 'true', onclick: function (e) { e.stopPropagation(); toggleProfile(); } }, 'Mehr');
 
 		el.net = h('button', { class: 'net-pill', type: 'button', hidden: true, title: 'Jetzt senden', onclick: flush });
-		el.title = h('h1', null, '');
-		el.crumb = h('span', { class: 'crumb' }, '');
+		el.title = h('h1', { class: 'sr' }, '');
+		el.crumb = h('span', { class: 'sr' }, '');
 		el.themeBtn = h('button', { class: 'pop-item', type: 'button', onclick: toggleTheme }, ico('moon'), h('span', null, 'Hell/Dunkel'));
 
 		var time = findItem('zeit');
 		var top = h('header', { class: 'top' },
-			h('div', { class: 'top-title' }, el.crumb, el.title),
-			el.net,
-			h('button', { class: 'search-btn', type: 'button', 'data-tour': 'suche', onclick: openPalette }, ico('search'), 'Gehe zu … Seite', h('kbd', null, navigator.platform.indexOf('Mac') > -1 ? '⌘K' : 'Strg K')),
-			h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Suchen', id: 'search-icon', 'data-tour': 'suche', onclick: openPalette }, ico('search')),
-			h('a', { class: 'live-link', href: '#/live', title: 'Live-Dashboard für den Vollbildschirm' }, '● Live'),
-			time ? h('a', { class: 'clock-pill', href: '#/seite/zeit', id: 'clock-pill', 'data-tour': 'stempeluhr', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: 'Stempeluhr', onclick: function (e) { if (UI.clockBubble) { e.preventDefault(); UI.clockBubble(e.currentTarget); } } }, ico('clock'), el.clockLabel = h('span', null, 'Zeit')) : null,
-			el.mailBtn ? h('a', { class: 'icon-btn mobile-only', href: '#/bereich/mail', 'aria-label': 'Mailbox' }, ico('mail')) : null
+			h('a', { class: 'brand-mark', href: '#/start', 'aria-label': 'Heute' }, 'L16'),
+			rail,
+			el.title,
+			el.crumb,
+			h('div', { class: 'tools' },
+				el.net,
+				h('button', { class: 'tool', type: 'button', 'data-tour': 'suche', title: 'Suchen (' + (navigator.platform.indexOf('Mac') > -1 ? '⌘K' : 'Strg K') + ')', onclick: openPalette }, 'Suchen'),
+				h('a', { class: 'tool live-link', href: '#/live', title: 'Live-Dashboard für den Vollbildschirm' }, 'Live'),
+				time ? h('a', { class: 'tool clock-pill', href: '#/seite/zeit', id: 'clock-pill', 'data-area': 'zeit', 'data-tour': 'stempeluhr', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: 'Stempeluhr', onclick: function (e) { if (UI.clockBubble) { e.preventDefault(); UI.clockBubble(e.currentTarget); } } }, el.clockLabel = h('span', null, 'Zeit')) : null,
+				el.mailBtn,
+				el.avatarBtn
+			)
 		);
 
 		el.sub = h('div', { class: 'subnav', hidden: true });
 		el.view = h('main', { class: 'view', id: 'view', tabindex: '-1' });
 
 		var tabs = h('nav', { class: 'tabbar', 'aria-label': 'Bereiche', 'data-tour': 'navigation' },
-			h('a', { class: 'tab', href: '#/start', 'data-r': 'start' }, ico('home'), 'Heute')
+			h('a', { class: 'tab', href: '#/start', 'data-area': 'heute' }, 'Heute')
 		);
-		var rails = railAreas();
-		rails.slice(0, 3).forEach(function (area) {
-			tabs.appendChild(h('a', { class: 'tab', href: '#/bereich/' + area.id, 'data-area': area.id }, ico(area.icon), area.title));
+		railAreas().forEach(function (area) {
+			tabs.appendChild(h('a', { class: 'tab', href: '#/bereich/' + area.id, 'data-area': area.id }, area.title));
 		});
-		tabs.appendChild(h('button', { class: 'tab', type: 'button', 'data-more': '1', onclick: openMore }, ico('dots'), 'Mehr'));
 
 		el.pop = h('div', { class: 'pop', hidden: true, role: 'menu' });
 
 		el.app = h('div', { class: 'erp' },
-			side,
 			h('div', { class: 'main' }, top, el.sub, el.view),
 			tabs,
 			el.pop
@@ -452,23 +459,17 @@
 		root.textContent = '';
 		root.className = '';
 		root.appendChild(el.app);
-		el.tabs = tabs;
-		el.moreAreas = rails.slice(3);
-		syncTheme();
+		document.documentElement.classList.toggle('werkstatt', !!store('lw16erp-werkstatt'));
+		applyTheme();
+		if (darkQuery.addEventListener) { darkQuery.addEventListener('change', applyTheme); }
 
 		document.addEventListener('click', function (e) {
 			if (!el.pop.hidden && !el.pop.contains(e.target)) { el.pop.hidden = true; }
 		});
 
-		// Auf dem Desktop zeigt das große Suchfeld, auf dem Handy nur das Symbol.
-		var mq = window.matchMedia('(min-width: 900px)');
-		var iconBtn = document.getElementById('search-icon');
-		function mqSync() { iconBtn.style.display = mq.matches ? 'none' : 'inline-grid'; }
-		mqSync();
-		if (mq.addEventListener) { mq.addEventListener('change', mqSync); }
-
 		// Bildschirmtastatur: Solange ein Eingabefeld den Fokus hat und der sichtbare
 		// Bereich deutlich kleiner ist, die Leiste unten ausblenden (Klasse kb-open).
+		var mq = window.matchMedia('(min-width: 900px)');
 		function editable(t) {
 			if (!t || !t.tagName) { return false; }
 			if (t.isContentEditable) { return true; }
@@ -508,35 +509,21 @@
 		el.pop.appendChild(h('button', { class: 'pop-item', type: 'button', onclick: function () { el.pop.hidden = true; if (UI.tourDialog) { UI.tourDialog(); } } }, ico('flow'), h('span', null, 'Geführte Touren')));
 		el.pop.appendChild(h('button', { class: 'pop-item', type: 'button', onclick: function () { el.pop.hidden = true; if (UI.sessionsDialog) { UI.sessionsDialog(); } } }, ico('lock'), h('span', null, 'Angemeldete Geräte')));
 		el.pop.appendChild(el.themeBtn);
+		var wall = document.documentElement.classList.contains('werkstatt');
+		el.pop.appendChild(h('button', { class: 'pop-item', type: 'button', 'aria-pressed': wall ? 'true' : 'false', onclick: function () {
+			store('lw16erp-werkstatt', wall ? '' : '1');
+			document.documentElement.classList.toggle('werkstatt', !wall);
+			el.pop.hidden = true;
+		} }, ico('hammer'), h('span', null, wall ? 'Werkstatt-Bildschirm beenden' : 'Werkstatt-Bildschirm')));
 		el.pop.appendChild(h('a', { class: 'pop-item', href: boot.shop.url }, ico('shop'), h('span', null, 'Zum Shop')));
 		if (boot.user.full) { el.pop.appendChild(h('a', { class: 'pop-item', href: C.adminUrl }, ico('ext'), h('span', null, 'WordPress-Verwaltung'))); }
 		el.pop.appendChild(h('a', { class: 'pop-item', href: C.logout }, ico('logout'), h('span', null, 'Abmelden')));
 		el.pop.hidden = false;
 	}
 
-	// Handy: alles, was nicht in die untere Leiste passt.
-	function openMore() {
-		var body = h('div', { class: 'more' });
-		el.moreAreas.forEach(function (a) {
-			body.appendChild(h('a', { class: 'more-item', href: '#/bereich/' + a.id, onclick: closeDlg }, ico(a.icon), h('span', null, a.title)));
-		});
-		if (areaOf('mail')) { body.appendChild(h('a', { class: 'more-item', href: '#/bereich/mail', onclick: closeDlg }, ico('mail'), h('span', null, 'Mailbox'))); }
-		profileItems().forEach(function (i) {
-			body.appendChild(h('a', { class: 'more-item', href: '#/seite/' + i.id, onclick: closeDlg }, ico('cog'), h('span', null, i.title)));
-		});
-		body.appendChild(h('button', { class: 'more-item', type: 'button', onclick: function () { closeDlg(); if (UI.pushDialog) { UI.pushDialog(); } } }, ico('bell'), h('span', null, 'Benachrichtigungen')));
-		body.appendChild(h('button', { class: 'more-item', type: 'button', onclick: function () { closeDlg(); if (UI.tourDialog) { UI.tourDialog(); } } }, ico('flow'), h('span', null, 'Geführte Touren')));
-		body.appendChild(h('button', { class: 'more-item', type: 'button', onclick: function () { closeDlg(); if (UI.sessionsDialog) { UI.sessionsDialog(); } } }, ico('lock'), h('span', null, 'Angemeldete Geräte')));
-		body.appendChild(h('a', { class: 'more-item', href: S.boot.shop.url }, ico('shop'), h('span', null, 'Zum Shop')));
-		body.appendChild(h('a', { class: 'more-item', href: C.logout }, ico('logout'), h('span', null, 'Abmelden')));
-		dlg('Mehr', body);
-
-		function closeDlg() { var d = document.querySelector('dialog.sheet[open]'); if (d) { d.close(); } }
-	}
-
 	function isDark() {
 		var t = document.documentElement.getAttribute('data-theme');
-		return t !== 'light';
+		return t === 'dark';
 	}
 
 	function syncTheme() {
@@ -547,73 +534,75 @@
 
 	function toggleTheme() {
 		var next = isDark() ? 'light' : 'dark';
-		document.documentElement.setAttribute('data-theme', next);
-		store('lw16erp-theme', next);
-		syncTheme();
+		// Entspricht die Wahl dem Gerät, folgt die Oberfläche wieder dem Gerät.
+		store('lw16erp-theme', next === (darkQuery.matches ? 'dark' : 'light') ? '' : next);
+		applyTheme();
 	}
+
+	var ROUTE_AREAS = { start: 'heute', ueberblick: 'heute', drucker: 'werkstatt', platte: 'werkstatt', montage: 'werkstatt', produkt: 'produkte', 'produkt-neu': 'produkte', bestellung: 'verkauf', shop: 'verkauf', kontakt: 'verkauf', kampagne: 'verkauf' };
 
 	function syncNav() {
 		var r = route();
-		var activeArea = '';
+		var activeArea = ROUTE_AREAS[r.name] || '';
 
 		if (r.name === 'bereich') { activeArea = r.id; }
 		if (r.name === 'seite') {
 			var f = findItem(r.id);
 			activeArea = f ? f.area.id : '';
 		}
-		if (r.name === 'drucker') { activeArea = 'produktion'; }
-		if (r.name === 'produkt') { activeArea = 'katalog'; }
-		if (r.name === 'bestellung') { activeArea = 'verkauf'; }
 
-		Array.prototype.forEach.call(el.app.querySelectorAll('[data-r]'), function (a) {
-			a.classList.toggle('active', a.getAttribute('data-r') === r.name);
-		});
+		// Die Farbe des Bereichs gilt für die ganze Oberfläche, auch für Dialoge.
+		document.documentElement.setAttribute('data-bereich', activeArea || 'heute');
 		Array.prototype.forEach.call(el.app.querySelectorAll('[data-area]'), function (a) {
 			a.classList.toggle('active', activeArea === a.getAttribute('data-area'));
 		});
-		var more = el.tabs.querySelector('[data-more]');
-		var inRail = railAreas().slice(0, 3).some(function (a) { return a.id === activeArea; });
-		if (more) { more.classList.toggle('active', !!activeArea && !inRail); }
 	}
 
-	// Reiter des Bereichs und, wenn ein Reiter mehrere Seiten hat, deren Auswahl.
+	// Überschrift des Bereichs, seine Ansichten und die Knöpfe der Ansicht.
+	// Untermenüs gibt es nicht: Weitere Seiten einer Ansicht sind Knöpfe.
 	function renderSub(f) {
 		el.sub.textContent = '';
 		var sec = f ? f.area : null;
 
-		if (!sec || sec.id === 'profil' || !sec.tabs) {
+		if (!sec || !sec.tabs) {
 			el.sub.hidden = true;
-			el.app.classList.remove('has-sub');
-			document.documentElement.style.setProperty('--sub', '0px');
 			return;
 		}
 
 		var active = null;
 		var strip = h('div', { class: 'tabs', role: 'tablist' });
 
+		if (sec.id === 'heute') {
+			strip.appendChild(h('a', { class: 'tabx' + (f.item ? '' : ' on'), role: 'tab', 'aria-selected': f.item ? 'false' : 'true', href: '#/start' }, 'Aufgaben'));
+		}
 		sec.tabs.forEach(function (t) {
-			var on = hasItem(t.items, f.item.id);
+			var on = !!f.item && hasItem(t.items, f.item.id);
 			if (on) { active = t; }
+			// Unter „Mehr“ hat jede Seite ihren eigenen Reiter.
+			if (sec.id === 'profil') {
+				t.items.forEach(function (i) {
+					var sel = !!f.item && i.id === f.item.id;
+					strip.appendChild(h('a', { class: 'tabx' + (sel ? ' on' : ''), role: 'tab', 'aria-selected': sel ? 'true' : 'false', href: '#/seite/' + i.id }, i.title));
+				});
+				return;
+			}
 			strip.appendChild(h('a', { class: 'tabx' + (on ? ' on' : ''), role: 'tab', 'aria-selected': on ? 'true' : 'false', href: '#/seite/' + tabTarget(sec, t) }, t.label));
 		});
 
-		el.sub.appendChild(h('div', { class: 'sec-title' }, h('h2', null, sec.title), h('span', null, sec.hint)));
-		if (sec.tabs.length > 1) { el.sub.appendChild(strip); }
-
-		if (active && active.items.length > 1) {
-			var pills = h('div', { class: 'pills' });
-			active.items.forEach(function (i) {
-				pills.appendChild(h('a', { class: 'pill' + (i.id === f.item.id ? ' on' : ''), href: '#/seite/' + i.id }, i.title));
+		var acts = h('div', { class: 'sec-acts' });
+		if (active && sec.id !== 'profil' && active.items.length > 1) {
+			// Die erste Seite ist die Ansicht selbst: dorthin führt ihr Reiter.
+			active.items.slice(1).forEach(function (i) {
+				var on = i.id === f.item.id;
+				acts.appendChild(h('a', { class: 'btn small' + (on ? ' primary' : ''), href: '#/seite/' + i.id, 'aria-current': on ? 'page' : null }, i.title));
 			});
-			el.sub.appendChild(pills);
 		}
 
+		el.sub.appendChild(h('div', { class: 'sec-title' }, h('h2', null, sec.id === 'profil' ? 'Einstellungen' : sec.title), acts));
+		if (strip.childNodes.length > 1) { el.sub.appendChild(strip); }
+
 		el.sub.hidden = false;
-		el.app.classList.add('has-sub');
-		if (active) { remember(sec.id, active.label, f.item.id); }
-		window.requestAnimationFrame(function () {
-			document.documentElement.style.setProperty('--sub', el.sub.offsetHeight + 'px');
-		});
+		if (f.item) { remember(sec.id, f.item.id); }
 	}
 
 	function setHead(title, crumb) {
@@ -648,8 +637,6 @@
 		el.view.textContent = '';
 
 		el.sub.hidden = true;
-		el.app.classList.remove('has-sub');
-		document.documentElement.style.setProperty('--sub', '0px');
 
 		if (r.name === 'bereich' && areaOf(r.id)) {
 			var target = sectionTarget(areaOf(r.id));
@@ -666,259 +653,164 @@
 		return viewStart();
 	}
 
+	// Heute: vier Zahlen, die häufigsten Handgriffe, dann die Aufgaben in der
+	// Reihenfolge Versenden, Drucker, Montage, Büro.
 	function viewStart() {
-		var boot = S.boot;
-		var hour = new Date().getHours();
-		var hello = hour < 11 ? 'Guten Morgen' : (hour < 18 ? 'Guten Tag' : 'Guten Abend');
-		setHead('Heute', boot.shop.name);
-
-		el.view.appendChild(h('div', { class: 'page-head today-head' },
-			h('div', null,
-				h('p', { class: 'muted', style: 'margin:0' }, new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })),
-				h('h2', null, hello + ', ' + boot.user.name.split(' ')[0]))
-		));
-
-		// Reihenfolge von oben nach unten: Kennzahlen, Aufträge, Drucker, Montage,
-		// Kalender, Hinweise. Jeder Bereich ist eine Karte: Titel, Knopf rechts, wenige Zeilen.
-		var pills = h('div', { class: 'pills' });
-		var ordersSec = h('div', { class: 'card sec', 'data-tour': 'arbeitslisten' });
-		var printerSec = h('div', { class: 'card sec', 'data-tour': 'naechstes' });
-		var montageSec = h('div', { class: 'card sec' });
-		var calCard = can('fertigung.kalender') ? h('div', { class: 'card sec' }) : null;
-		var hintsSec = h('div', { class: 'card sec' });
-		var worklists = null;
-		var taskData = null;
-		var dashData = null;
-
-		el.view.appendChild(h('div', { class: 'today' }, pills, ordersSec, printerSec, montageSec, calCard, hintsSec,
-			h('a', { class: 'muted', href: '#/ueberblick', style: 'display:inline-block;margin-top:2px' }, 'Alle offenen Punkte im Überblick (Mahnungen, Angebote, Reklamationen …) →')));
-
-		// Kalender-Karte nur mit Recht; sie lädt selbst und entfernt sich bei einem Fehler.
-		if (calCard && UI.widgets && UI.widgets.kalender) { UI.widgets.kalender(calCard, UI); }
-
-		// Welche Aufgabe in welchen Bereich gehört.
-		var PRINTER_KINDS = ['melden', 'ruesten', 'platte_raeumen'];
-		var ORDER_KINDS = ['auftrag', 'kommissionieren', 'packen', 'bestellen', 'lieferung', 'rechnung', 'nachfassen'];
-
-		function secHead(title, count, href, label) {
-			return h('div', { class: 'sec-head' },
-				h('h3', null, title, count ? ' ' : null, count ? h('span', { class: 'wl-count' }, String(count)) : null),
-				href ? h('a', { class: 'btn small', href: href }, label) : null);
+		setHead('Heute', S.boot.shop.name);
+		if (areaOf('heute')) {
+			renderSub({ area: areaOf('heute'), item: null });
+		} else {
+			el.view.appendChild(h('div', { class: 'page-head' }, h('h2', null, 'Heute')));
 		}
 
-		function taskRow(t) {
-			return h('a', { class: 'task t-' + t.kind, href: t.href },
-				h('div', { class: 'task-main' }, h('b', null, t.title), h('small', null, t.sub)),
-				h('span', { class: 'task-cta' }, t.cta, ico('chev')));
-		}
+		var PRINTER_KINDS = ['platte_raeumen', 'melden', 'ruesten', 'planen', 'wartung'];
+		var SEND_KINDS = ['kommissionieren', 'packen'];
+		var SEND_STATES = ['pickbereit', 'in_kommissionierung', 'versandbereit', 'label_fehler', 'label_unklar'];
+
+		var data = { lists: null, tasks: null, dash: S.dash || null, today: null };
+		var nums = h('div', { class: 'nums' });
+		var quick = h('div', { class: 'quick' });
+		var groups = h('div', { class: 'today' });
+		el.view.appendChild(h('p', { class: 'muted today-date' }, new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })));
+		el.view.appendChild(nums);
+		el.view.appendChild(quick);
+		el.view.appendChild(groups);
+		el.view.appendChild(h('a', { class: 'muted today-more', href: '#/ueberblick' }, 'Alle offenen Punkte im Überblick →'));
 
 		function tasksOf(kinds, inverse) {
-			return ((taskData && taskData.tasks) || []).filter(function (t) { return (kinds.indexOf(t.kind) > -1) !== !!inverse; });
+			return ((data.tasks && data.tasks.tasks) || []).filter(function (t) { return (kinds.indexOf(t.kind) > -1) !== !!inverse; });
 		}
 
-		function worklistTable(title, data, cols, rowFn) {
-			var head = h('tr');
-			cols.forEach(function (c) { head.appendChild(h('th', null, c)); });
-			var body = h('tbody');
-			data.rows.forEach(function (r) { body.appendChild(rowFn(r)); });
-			return h('div', { class: 'tbl-scroll' }, h('table', { class: 'tbl' }, h('thead', null, head), body));
+		function firstHref(kinds, fallback) {
+			var t = tasksOf(kinds)[0];
+			return t ? t.href : fallback;
 		}
 
-		function paintOrders() {
-			ordersSec.textContent = '';
-			var a = worklists && worklists.auftraege;
-			var openTasks = tasksOf(ORDER_KINDS);
-			ordersSec.appendChild(secHead('Aufträge', a ? a.total : 0, '#/seite/auftraege', 'Alle Aufträge'));
-			if (a && a.rows.length) {
-				ordersSec.appendChild(worklistTable('Aufträge', a, ['Auftrag', 'Nächster Schritt', 'Zuständig', 'Blockade', 'Termin'], function (r) {
-					return h('tr', { class: r.ueberfaellig ? 'late' : '' },
-						h('td', null, h('a', { href: r.href }, '#' + r.number), r.vorgezogen ? ' ↑' : ''),
-						h('td', null, r.schritt || r.label),
-						h('td', null, r.wer),
-						h('td', null, r.blockade),
-						h('td', null, r.termin + (r.ueberfaellig ? ' · überfällig' : '')));
-				}));
-			} else if (!openTasks.length) {
-				ordersSec.appendChild(h('p', { class: 'muted sec-empty' }, 'Nichts offen.'));
+		function whole(value, currency) {
+			return new Intl.NumberFormat('de-DE', { style: 'currency', currency: currency || 'EUR', maximumFractionDigits: 0 }).format(value);
+		}
+
+		function number(value, label, href, area) {
+			return h('a', { class: 'num-tile', href: href, 'data-area': area }, h('b', null, value), h('span', null, label));
+		}
+
+		function paintNums() {
+			nums.textContent = '';
+			var a = data.lists && data.lists.auftraege;
+			var t = data.today;
+			var month = data.dash && data.dash.tiles.filter(function (x) { return x.id === 'sales-month'; })[0];
+			if (a) { nums.appendChild(number(String(a.total), 'offene Aufträge', '#/seite/auftraege', 'verkauf')); }
+			if (t && t.druck_rest !== null) {
+				var m = t.druck_rest;
+				nums.appendChild(number(m ? (m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) : m + ' min') : '–', 'Restdruckzeit', '#/seite/druckfarm', 'werkstatt'));
 			}
-			if (openTasks.length) { ordersSec.appendChild(h('div', { class: 'tasks' }, openTasks.map(taskRow))); }
+			if (month) { nums.appendChild(number(whole(month.value, data.dash.currency), 'Umsatz Monat', '#/seite/berichte', 'geld')); }
+			if (t && t.kontostand !== null) { nums.appendChild(number(whole(t.kontostand, 'EUR'), 'Kontostand', '#/seite/bank', 'geld')); }
+		}
 
-			var d = dashData;
-			if (d && d.orders && d.orders.length) {
-				ordersSec.appendChild(h('h4', { class: 'sec-sub' }, 'Letzte Bestellungen'));
-				var tb = h('tbody');
-				d.orders.forEach(function (o) {
-					tb.appendChild(h('tr', null,
-						h('td', null, h('b', null, '#' + o.number), h('div', { class: 'muted', style: 'font-size:12px' }, when(o.ts))),
-						h('td', null, o.name, h('div', { class: 'muted', style: 'font-size:12px' }, o.status)),
-						h('td', { class: 'num' }, money(o.total, d.currency))
-					));
-				});
-				ordersSec.appendChild(h('table', { class: 'list' }, tb));
-			} else if (d) {
-				ordersSec.appendChild(h('h4', { class: 'sec-sub' }, 'Letzte Bestellungen'));
-				ordersSec.appendChild(h('p', { class: 'muted sec-empty' }, d.tiles.length || d.shop ? 'Keine Bestellungen oder keine Berechtigung.' : 'Keine Bestellungen.'));
+		function paintQuick() {
+			quick.textContent = '';
+			function add(label, area, perm, href, action) {
+				if (!can(perm)) { return; }
+				quick.appendChild(action
+					? h('button', { class: 'btn', type: 'button', 'data-area': area, onclick: action }, label)
+					: h('a', { class: 'btn', 'data-area': area, href: href }, label));
+			}
+			add('Platte frei', 'werkstatt', 'fertigung.druckfarm', firstHref(['platte_raeumen', 'melden'], '#/seite/druckfarm'));
+			add('Druck starten', 'werkstatt', 'fertigung.workflow', firstHref(['ruesten'], '#/seite/workflow'));
+			add('Etikett drucken', 'verkauf', 'verkauf.versand', '#/seite/versand/packen');
+			add('Montage melden', 'werkstatt', 'fertigung.workflow', firstHref(['montage'], '#/seite/workflow'));
+			add('Spule scannen', 'werkstatt', 'lager.material', '#/seite/material');
+			if (UI.belegCapture) {
+				add('Beleg fotografieren', 'geld', 'finanzen.buchhaltung', '', function () { UI.belegCapture({}); });
 			}
 		}
 
-		// Drucker: Platte mit Inhalt, Zustand als Etikett, Fortschritt als Balken,
-		// nächster Schritt rechts. Der laufende Druck ist hinterlegt. Blockade und
-		// Termin erscheinen nur, wenn mindestens eine Zeile etwas darin hat.
-		function printerTable(data) {
-			var hasBlock = data.rows.some(function (r) { return !!r.blockade; });
-			var hasDate = data.rows.some(function (r) { return !!r.termin; });
-			var cols = ['Platte / Inhalt', 'Zustand', 'Fortschritt', 'Nächster Schritt'];
-			if (hasBlock) { cols.push('Blockade'); }
-			if (hasDate) { cols.push('Termin'); }
+		function todayRow(tone, title, sub, cta, href) {
+			return h('div', { class: 'today-row' },
+				h('i', { class: 'dot ' + tone, 'aria-hidden': 'true' }),
+				h('div', { class: 'grow' }, h('b', null, title), sub ? h('small', null, sub) : null),
+				href ? h('a', { class: 'btn small', href: href }, cta) : null);
+		}
 
-			var head = h('tr');
-			cols.forEach(function (c, i) { head.appendChild(h('th', i === 3 ? { class: 'num' } : null, c)); });
-			var body = h('tbody');
+		function fromTask(t) {
+			return todayRow(t.kind === 'platte_raeumen' || t.kind === 'wartung' ? 'warn' : '', t.title, t.sub, t.cta, t.href);
+		}
 
-			data.rows.forEach(function (r) {
-				var state = r.state || '';
-				var running = state === 'druckt';
-				var problem = !!r.blockade || state === 'unklar' || state === 'slice_fehler' || state === 'fehlgeschlagen' || state === 'blockiert';
-				var tone = running ? 'run' : (problem ? 'bad' : (state === 'bereit' || state === 'abraeumen' ? 'ready' : 'idle'));
-				var title = r.id ? 'Platte ' + r.id : r.job;
-				var sub = [r.inhalt, r.prioritaet].filter(Boolean).join(' · ');
-				var hasProg = running && r.fortschritt !== null && r.fortschritt !== undefined;
+		function group(area, title, rows) {
+			var box = h('section', { class: 'today-group', 'data-area': area, 'data-tour': title === 'Versenden' ? 'arbeitslisten' : (title === 'Drucker' ? 'naechstes' : null) },
+				h('h3', null, title, h('span', null, rows.length ? String(rows.length) : '')));
+			if (!rows.length) { box.appendChild(h('p', { class: 'muted sec-empty' }, 'Nichts offen.')); }
+			rows.forEach(function (r) { box.appendChild(r); });
+			return box;
+		}
 
-				var next;
-				if (hasProg && r.rest) {
-					next = [h('b', { class: 'mono' }, 'noch ' + r.rest), r.fertig_um ? h('div', { class: 'muted small' }, 'fertig ca. ' + r.fertig_um) : null];
-				} else if (running) {
-					next = h('span', { class: 'muted' }, r.schritt_kurz || r.schritt);
-				} else if (r.klaeren) {
-					next = h('a', { class: 'btn small', href: r.klaeren }, 'Klären');
-				} else if (r.href && (r.schritt_kurz || r.schritt)) {
-					next = h('a', { class: 'btn small', href: r.href }, r.schritt_kurz || r.schritt);
-				} else {
-					next = r.schritt_kurz || r.schritt || '';
-				}
+		function paintGroups() {
+			groups.textContent = '';
+			if (!data.tasks) { groups.appendChild(h('p', { class: 'muted' }, 'Wird geladen …')); return; }
 
-				var tr = h('tr', { class: 'pw-' + tone },
-					h('td', null,
-						r.href ? h('a', { class: 'pw-plate', href: r.href }, title) : h('b', null, title),
-						r.auto ? h('span', { class: 'pw-tag' }, 'automatisch') : null,
-						sub ? h('span', { class: 'pw-sub' }, sub) : null),
-					h('td', null, h('span', { class: 'pw-state pw-' + tone }, h('i'), r.zustand || r.label)),
-					h('td', null, hasProg
-						? h('div', { class: 'pw-prog' }, h('div', { class: 'pw-bar', role: 'progressbar', 'aria-valuenow': String(r.fortschritt), 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', { style: 'width:' + r.fortschritt + '%' })), h('span', { class: 'mono small' }, r.fortschritt + ' %'))
-						: h('span', { class: 'muted' }, '–')),
-					h('td', { class: 'num' }, next));
-				if (hasBlock) { tr.appendChild(h('td', { class: 'pw-block' }, r.blockade || '')); }
-				if (hasDate) { tr.appendChild(h('td', null, r.termin || '')); }
-				body.appendChild(tr);
+			var a = data.lists && data.lists.auftraege;
+			var send = a
+				? a.rows.filter(function (r) { return SEND_STATES.indexOf(r.state) > -1; }).map(function (r) {
+					return todayRow(r.ueberfaellig ? 'bad' : '', 'Auftrag #' + r.number, [r.label, r.blockade, r.ueberfaellig ? 'überfällig' : ''].filter(Boolean).join(' · '), r.schritt || 'Öffnen', r.href);
+				})
+				: tasksOf(SEND_KINDS).map(fromTask);
+
+			var printer = tasksOf(PRINTER_KINDS).map(fromTask);
+			((data.lists && data.lists.druck_auto) || []).forEach(function (x) {
+				printer.push(todayRow(x.ton === 'warn' ? 'warn' : '', x.drucker, x.text, '', ''));
 			});
-			return h('div', { class: 'tbl-scroll' }, h('table', { class: 'pw-tbl' }, h('thead', null, head), body));
-		}
 
-		function paintPrinter() {
-			printerSec.textContent = '';
-			var p = worklists && worklists.produktion;
-			var mine = tasksOf(PRINTER_KINDS);
-			printerSec.appendChild(secHead('Drucker', p ? p.total : 0, '#/seite/druckfarm', 'Zur Druckfarm'));
-			var auto = (worklists && worklists.druck_auto) || [];
+			((data.lists && data.lists.produktion && data.lists.produktion.rows) || []).forEach(function (r) {
+				if (r.state === 'druckt') {
+					printer.push(todayRow('', r.job, r.rest ? 'noch ' + r.rest + (r.fertig_um ? ' · fertig ca. ' + r.fertig_um : '') : r.zustand, 'Ansehen', r.href));
+				}
+			});
+
+			var montage = tasksOf(['montage']).map(fromTask);
+			var office = tasksOf(PRINTER_KINDS.concat(SEND_KINDS, ['montage']), true).map(fromTask);
+
+			groups.appendChild(group('verkauf', 'Versenden', send));
+			groups.appendChild(group('werkstatt', 'Drucker', printer));
+			groups.appendChild(group('werkstatt', 'Montage', montage));
+			var last = group('geld', 'Büro', office);
+			last.classList.add('office');
+			groups.appendChild(last);
+
+			var auto = (data.today && data.today.erledigt) || [];
 			if (auto.length) {
-				printerSec.appendChild(h('div', { class: 'tasks' }, auto.map(function (a) {
-					return h('div', { class: 'muted small', style: a.ton === 'warn' ? 'color:#b45309' : null }, h('b', null, a.drucker + ': '), a.text);
-				})));
-			}
-			if (mine.length) {
-				var first = mine[0];
-				printerSec.appendChild(h('div', { class: 'next' },
-					h('small', null, 'Dein Nächstes'),
-					h('b', null, first.title),
-					h('span', null, first.sub),
-					h('a', { class: 'next-go', href: first.href }, first.cta)));
-				if (mine.length > 1) { printerSec.appendChild(h('div', { class: 'tasks' }, mine.slice(1).map(taskRow))); }
-			}
-			if (p && p.rows.length) {
-				printerSec.appendChild(printerTable(p));
-			} else if (!mine.length) {
-				printerSec.appendChild(h('p', { class: 'muted sec-empty' }, 'Nichts offen.'));
+				var done = group('heute', 'Seit gestern selbst erledigt', auto.map(function (e) {
+					return todayRow('', e.count + ' × ' + e.label, '', 'Ansehen', e.href);
+				}));
+				done.querySelector('h3 span').textContent = '';
+				groups.appendChild(done);
 			}
 		}
 
-		function paintMontage() {
-			montageSec.textContent = '';
-			var m = tasksOf(['montage']);
-			montageSec.hidden = !taskData;
-			montageSec.appendChild(secHead('Montage', m.length, '#/seite/workflow', 'Zum Workflow'));
-			if (!m.length) {
-				montageSec.appendChild(h('p', { class: 'muted sec-empty' }, 'Nichts offen.'));
-				return;
-			}
-			montageSec.appendChild(h('div', { class: 'tasks' }, m.slice(0, 3).map(taskRow)));
-			if (m.length > 3) {
-				montageSec.appendChild(h('a', { class: 'muted sec-more', href: '#/seite/workflow' }, '+ ' + (m.length - 3) + ' weitere'));
-			}
-		}
-
-		function paintHints() {
-			hintsSec.textContent = '';
-			var rest = tasksOf(PRINTER_KINDS.concat(ORDER_KINDS, ['montage']), true);
-			hintsSec.hidden = !rest.length;
-			if (!rest.length) { return; }
-			hintsSec.appendChild(secHead('Hinweise', rest.length));
-			hintsSec.appendChild(h('div', { class: 'tasks' }, rest.map(taskRow)));
-		}
-
-		function paintAll() { paintOrders(); paintPrinter(); paintMontage(); paintHints(); }
-
-		function paintWorklists(d) { worklists = d; paintAll(); }
-
-		function paintTasks(d) {
-			taskData = d;
-			if (el.mailBtn) {
-				var badge = el.mailBtn.querySelector('.badge');
-				badge.textContent = String(d.mail || 0);
-				badge.hidden = !d.mail;
-			}
-			paintAll();
-		}
-
-		var skel = ['a', 'b', 'c', 'd', 'e'].map(function () { return h('div', { class: 'pill skeleton' }, h('span', { class: 'lab' }, ' '), h('span', { class: 'val' })); });
-		skel.forEach(function (s) { pills.appendChild(s); });
-		paintAll();
+		function paintAll() { paintNums(); paintQuick(); paintGroups(); }
 
 		function load() {
 			return Promise.all([
-				api('arbeitslisten').then(paintWorklists).catch(function () { worklists = null; paintAll(); }),
-				api('aufgaben').then(paintTasks).catch(function (e) { montageSec.textContent = ''; montageSec.appendChild(h('div', { class: 'notice warn' }, e.message)); }),
-				api('dashboard').then(paint)
-			]);
+				api('arbeitslisten').then(function (d) { data.lists = d; }).catch(function () { data.lists = null; }),
+				api('aufgaben').then(function (d) {
+					data.tasks = d;
+					if (el.mailBtn) {
+						var badge = el.mailBtn.querySelector('.badge');
+						badge.textContent = String(d.mail || 0);
+						badge.hidden = !d.mail;
+					}
+				}),
+				api('dashboard').then(function (d) { S.dash = d; data.dash = d; }),
+				api('heute').then(function (d) { data.today = d; }).catch(function () { data.today = null; })
+			]).then(paintAll);
 		}
 
-		function paint(d) {
-			S.dash = d;
-			dashData = d;
-			pills.textContent = '';
-			d.tiles.forEach(function (t) {
-				var tag = t.go ? 'a' : 'div';
-				pills.appendChild(h(tag, { class: 'pill', href: t.go ? '#/seite/' + t.go : null },
-					h('span', { class: 'lab' }, t.label),
-					h('span', { class: 'val' }, t.type === 'money' ? money(t.value, d.currency) : String(t.value)),
-					t.note ? h('span', { class: 'note' }, t.note) : null
-				));
-			});
-			if (!d.tiles.length) {
-				pills.appendChild(h('div', { class: 'notice' }, d.shop ? 'Für dein Profil gibt es keine Kennzahlen.' : 'WooCommerce ist nicht aktiv – keine Shop-Kennzahlen.'));
-			}
-			paintOrders();
-		}
-
-		function fail(e) {
-			pills.textContent = '';
-			pills.appendChild(h('div', { class: 'notice warn' }, e.message));
-		}
-
-		// Erst die zuletzt bekannten Zahlen zeigen, dann frisch laden und
-		// danach jede Minute – ein Monitor in der Werkstatt soll nicht
-		// veralten. Im Hintergrund-Tab wird nicht nachgeladen.
-		if (S.dash) { paint(S.dash); }
-		load().catch(fail);
+		paintAll();
+		load().catch(function (e) {
+			groups.textContent = '';
+			groups.appendChild(h('div', { class: 'notice warn' }, e.message));
+		});
+		// Jede Minute neu – der Bildschirm in der Werkstatt soll nicht veralten.
 		timers.push(poll(function () { load().catch(function () {}); }, 60000));
 	}
 
@@ -1962,13 +1854,45 @@
 
 	var ORDER_FILTERS = [['', 'Alle'], ['entwurf', 'Entwürfe'], ['bestaetigt', 'Bestätigt'], ['storniert', 'Storniert']];
 
+	// Tafel der offenen Aufträge: eine Spalte je Arbeitsschritt.
+	var ORDER_COLUMNS = [
+		['Neu', ['neu', 'wartet_zahlung']],
+		['Wartet', ['wartet_teile', 'fehlmenge', 'klaeren']],
+		['Packen', ['pickbereit', 'in_kommissionierung', 'montage']],
+		['Versenden', ['versandbereit', 'label_fehler', 'label_unklar']],
+		['Übergabe', ['wartet_uebergabe']]
+	];
+
+	function orderBoard(host) {
+		api('arbeitslisten').then(function (d) {
+			var a = d && d.auftraege;
+			if (!a) { return; }
+			host.textContent = '';
+			host.appendChild(h('div', { class: 'order-board' }, ORDER_COLUMNS.map(function (c) {
+				var rows = a.rows.filter(function (r) { return c[1].indexOf(r.state) > -1; });
+				return h('div', { class: 'ob-col' },
+					h('h3', null, c[0], h('span', null, String(rows.length))),
+					rows.map(function (r) {
+						return h('a', { class: 'ob-card' + (r.ueberfaellig ? ' late' : ''), href: r.href },
+							h('b', null, '#' + r.number + (r.vorgezogen ? ' ↑' : '')),
+							h('small', null, r.label),
+							r.blockade ? h('small', null, r.blockade) : null,
+							h('small', null, r.termin + (r.ueberfaellig ? ' · überfällig' : '')));
+					}));
+			})));
+		}).catch(function () {});
+	}
+
 	function viewOrders(item) {
 		pageHead('Aufträge', 'Bestellungen im Betrieb – aus dem Shop und von Hand.', classicBtn(item));
 		var filter = S.orderFilter || '';
 		var chips = h('div', { class: 'presets' });
 		var box = h('div');
+		var board = h('div');
+		el.view.appendChild(board);
 		el.view.appendChild(chips);
 		el.view.appendChild(box);
+		orderBoard(board);
 
 		function drawChips() {
 			chips.textContent = '';
@@ -4837,7 +4761,7 @@
 		if (k === '/') { e.preventDefault(); openPalette(); }
 		else if (k === '?') { e.preventDefault(); openKeyHelp(); }
 		else if (k === 'g') {
-			gHint = h('div', { class: 'key-hint', role: 'status' }, 'G … Bereich wählen: H V F L Z W M');
+			gHint = h('div', { class: 'key-hint', role: 'status' }, 'G … Bereich wählen: H V W P G Z M');
 			document.body.appendChild(gHint);
 			gWait = setTimeout(gEnd, 1500);
 		}
