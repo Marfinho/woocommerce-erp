@@ -72,7 +72,7 @@ class SlicingService {
 		$material = '';
 		$color    = '';
 		if ( $article_id ) {
-			$revision = RevisionRepository::active_for_article( $article_id );
+			$revision = self::plate_revision( $placements, $article_id );
 			$material = $revision ? strtoupper( (string) $revision['material'] ) : '';
 			$color    = $revision ? (string) $revision['color'] : '';
 		}
@@ -222,6 +222,25 @@ class SlicingService {
 	}
 
 	/**
+	 * Revision einer Platte: beim Testdruck die getestete, sonst die aktive.
+	 *
+	 * @param array $placements Anordnung der Platte.
+	 * @param int   $article_id Erster Artikel der Platte.
+	 * @return array|null
+	 */
+	protected static function plate_revision( $placements, $article_id ) {
+		if ( ! empty( $placements['test_revision'] ) ) {
+			$revision = RevisionRepository::find( (int) $placements['test_revision'] );
+
+			if ( $revision && (int) $revision['article_id'] === (int) $article_id ) {
+				return $revision;
+			}
+		}
+
+		return RevisionRepository::active_for_article( $article_id );
+	}
+
+	/**
 	 * AMS-Fach für eine Platte: Material und Farbe des ersten Artikels
 	 * (wie bei der Profilwahl in enqueue_plate()) gegen die vom Drucker
 	 * gemeldeten Fächer.
@@ -232,7 +251,7 @@ class SlicingService {
 	protected static function tray_for_plate( $plate ) {
 		$placements = json_decode( (string) $plate->placements, true );
 		$article_id = is_array( $placements ) && ! empty( $placements['items'][0]['article_id'] ) ? (int) $placements['items'][0]['article_id'] : 0;
-		$revision   = $article_id ? RevisionRepository::active_for_article( $article_id ) : null;
+		$revision   = $article_id ? self::plate_revision( $placements, $article_id ) : null;
 		$printer    = BambuPrinterRepository::find_by_printer_id( (string) $plate->printer_id );
 
 		if ( ! $revision || ! $printer ) {

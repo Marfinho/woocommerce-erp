@@ -214,7 +214,7 @@ class OrderSupply {
 			$slot = isset( $slots[ (int) $run['id'] ] ) ? $slots[ (int) $run['id'] ] : null;
 
 			foreach ( (array) $run['items'] as $item ) {
-				if ( empty( $item['article_id'] ) || (float) ( $item['qty'] ?? 0 ) <= 0 ) {
+				if ( empty( $item['article_id'] ) || ! empty( $item['no_stock'] ) || (float) ( $item['qty'] ?? 0 ) <= 0 ) {
 					continue;
 				}
 

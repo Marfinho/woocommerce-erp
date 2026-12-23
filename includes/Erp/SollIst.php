@@ -155,6 +155,11 @@ class SollIst {
 			$plan = array();
 
 			foreach ( $items as $item ) {
+				// Testdruck einer anderen Revision: kein Maß für die aktive Druckzeit.
+				if ( ! empty( $item['revision'] ) ) {
+					continue;
+				}
+
 				$revision = RevisionRepository::active_for_article( (int) $item['article_id'] );
 
 				if ( $revision ) {

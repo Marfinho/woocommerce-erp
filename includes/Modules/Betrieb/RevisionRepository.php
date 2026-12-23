@@ -83,12 +83,51 @@ class RevisionRepository {
 	}
 
 	/**
+	 * Für einen Testdruck: Artikel => Revision, die statt der aktiven gilt.
+	 *
+	 * @var array<int,array>
+	 */
+	protected static $overrides = array();
+
+	/**
+	 * Bis clear_override() gilt für den Artikel diese Revision, auch wenn sie
+	 * nicht aktiv ist. So lässt sich eine neue Revision testen, ohne sie vorher
+	 * aktiv zu setzen. Nur innerhalb der laufenden Anfrage.
+	 *
+	 * @param int $article_id  Artikel.
+	 * @param int $revision_id Revision dieses Artikels.
+	 * @return bool False, wenn die Revision nicht zum Artikel gehört.
+	 */
+	public static function override_for_article( $article_id, $revision_id ) {
+		$revision = self::find( (int) $revision_id );
+
+		if ( ! $revision || (int) $revision['article_id'] !== (int) $article_id ) {
+			return false;
+		}
+
+		self::$overrides[ (int) $article_id ] = $revision;
+
+		return true;
+	}
+
+	/**
+	 * Testrevisionen wieder vergessen.
+	 */
+	public static function clear_override() {
+		self::$overrides = array();
+	}
+
+	/**
 	 * Aktive Revision eines Artikels.
 	 *
 	 * @param int $article_id Artikel.
 	 * @return array|null
 	 */
 	public static function active_for_article( $article_id ) {
+		if ( isset( self::$overrides[ (int) $article_id ] ) ) {
+			return self::$overrides[ (int) $article_id ];
+		}
+
 		global $wpdb;
 		$table = self::table();
 		return $wpdb->get_row(

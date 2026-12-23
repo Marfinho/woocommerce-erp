@@ -1523,7 +1523,18 @@ class Workflow {
 				break;
 
 			case 'melden':
-				return self::report( $run, $input, $user_id );
+				// Testdruck einer bestimmten Revision: Gewicht und Journal nehmen diese.
+				foreach ( (array) $run['items'] as $item ) {
+					if ( ! empty( $item['revision'] ) ) {
+						RevisionRepository::override_for_article( (int) $item['article_id'], (int) $item['revision'] );
+					}
+				}
+
+				try {
+					return self::report( $run, $input, $user_id );
+				} finally {
+					RevisionRepository::clear_override();
+				}
 		}
 
 		return array( 'ok' => true, 'status' => 200, 'message' => '', 'run' => self::view_by_id( $run['id'] ) );
@@ -1772,6 +1783,15 @@ class Workflow {
 			}
 
 			$jobs[ $index ] = $validated['data'];
+
+			// Testdruck einer inaktiven Revision: Filament und Druckzeit zählen,
+			// aber keine Menge – also kein Lagerzugang, keine Charge, keine Quote.
+			if ( self::is_sample( $run, $item['article_id'] ) ) {
+				$jobs[ $index ]['parts_planned']  = 0;
+				$jobs[ $index ]['parts_ok']       = 0;
+				$jobs[ $index ]['failure_reason'] = 'keine';
+				$bin_of[ $index ]                 = 0;
+			}
 		}
 
 		if ( $errors ) {
@@ -1878,7 +1898,7 @@ class Workflow {
 		return array(
 			'ok'      => true,
 			'status'  => 200,
-			'message' => __( 'Gemeldet und eingelagert.', 'lindenweg16' ) . self::overuse_note( $overuse ),
+			'message' => ( self::is_sample( $run, (int) $run['items'][0]['article_id'] ) ? __( 'Testdruck gemeldet. Nichts eingelagert.', 'lindenweg16' ) : __( 'Gemeldet und eingelagert.', 'lindenweg16' ) ) . self::overuse_note( $overuse ),
 			'run'     => self::view_by_id( $run['id'] ),
 			'summary' => array(
 				'material'     => $material_summary,
@@ -1893,6 +1913,23 @@ class Workflow {
 				'overuse'      => $overuse,
 			),
 		);
+	}
+
+	/**
+	 * Muster? Testdruck einer inaktiven Revision (ein Artikel je Testplatte).
+	 *
+	 * @param array $run        Platte.
+	 * @param int   $article_id Artikel.
+	 * @return bool
+	 */
+	protected static function is_sample( array $run, $article_id ) {
+		foreach ( (array) $run['items'] as $item ) {
+			if ( (int) $item['article_id'] === (int) $article_id && ! empty( $item['no_stock'] ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

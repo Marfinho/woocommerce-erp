@@ -466,6 +466,10 @@ class SupplyDemand {
 			}
 
 			foreach ( (array) $run['items'] as $item ) {
+				if ( ! empty( $item['no_stock'] ) ) {
+					continue; // Muster aus einem Testdruck, kein Nachschub.
+				}
+
 				$color = isset( $item['stock_color'] ) ? (string) $item['stock_color'] : '';
 
 				if ( $laeuft ) {
