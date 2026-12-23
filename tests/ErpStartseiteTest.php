@@ -1,6 +1,6 @@
 <?php
 /**
- * Startseite: feste Reihenfolge der Karten und erhaltene Knöpfe.
+ * „Heute“: feste Reihenfolge der Gruppen, Zahlen und Handgriffe.
  *
  * @package Lindenweg16
  */
@@ -16,20 +16,20 @@ class ErpStartseiteTest extends TestCase {
 		return substr( $js, $a, $b - $a );
 	}
 
-	public function test_reihenfolge_der_karten() {
-		$s = $this->start();
-		$m = array();
-		preg_match( "/class: 'today' \}, (.+?)\n/", $s, $m );
-		$this->assertSame( 'pills, ordersSec, printerSec, montageSec, calCard, hintsSec,', trim( $m[1] ) );
+	public function test_reihenfolge_der_gruppen() {
+		preg_match_all( "/groups\.appendChild\(group\('[a-z]+', '([^']+)'/", $this->start(), $m );
+		$this->assertSame( array( 'Versenden', 'Drucker', 'Montage' ), $m[1] );
+		$this->assertStringContainsString( "group('geld', 'Büro'", $this->start() );
 	}
 
-	public function test_produktion_heisst_drucker_und_funktionen_bleiben() {
+	public function test_sechs_handgriffe_und_vier_zahlen() {
 		$s = $this->start();
-		$this->assertStringContainsString( "secHead('Drucker'", $s );
-		$this->assertStringNotContainsString( "'Produktion'", $s );
-		$this->assertStringContainsString( 'Dein Nächstes', $s );
-		$this->assertStringContainsString( 'm.slice(0, 3)', $s );
-		$this->assertStringContainsString( "' weitere'", $s );
-		$this->assertStringContainsString( "'melden', 'ruesten', 'platte_raeumen'", $s );
+
+		foreach ( array( 'Platte frei', 'Druck starten', 'Etikett drucken', 'Montage melden', 'Spule scannen', 'Beleg fotografieren' ) as $label ) {
+			$this->assertStringContainsString( "add('" . $label . "'", $s );
+		}
+		foreach ( array( 'offene Aufträge', 'Restdruckzeit', 'Umsatz Monat', 'Kontostand' ) as $label ) {
+			$this->assertStringContainsString( "'" . $label . "'", $s );
+		}
 	}
 }

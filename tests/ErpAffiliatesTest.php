@@ -25,12 +25,12 @@ class ErpAffiliatesTest extends TestCase {
 		$this->assertSame( array( 'verkauf.affiliates' ), $catalog['verkauf.affiliates.auszahlen']['requires'] );
 	}
 
-	public function test_navigation_fuehrt_die_native_seite_unter_marketing() {
+	public function test_navigation_fuehrt_die_native_seite_unter_kunden() {
 		$items = Navigation::items();
 
 		$this->assertSame( 'native', $items['affiliates']['kind'] );
 		$this->assertSame( 'verkauf.affiliates', $items['affiliates']['perm'] );
-		$this->assertSame( array( 'verkauf', 'Marketing' ), Navigation::place( 'affiliates' ) );
+		$this->assertSame( array( 'verkauf', 'Kunden' ), Navigation::place( 'affiliates' ) );
 	}
 
 	public function test_rolle_ambassador_hat_nur_lesen() {

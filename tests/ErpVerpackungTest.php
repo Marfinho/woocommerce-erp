@@ -19,7 +19,7 @@ class ErpVerpackungTest extends TestCase {
 
 		$this->assertSame( 'native', $items['verpackung']['kind'] );
 		$this->assertSame( 'fertigung.verpackung', $items['verpackung']['perm'] );
-		$this->assertSame( 'katalog', Navigation::place( 'verpackung' )[0] );
+		$this->assertSame( 'produkte', Navigation::place( 'verpackung' )[0] );
 
 		$js = file_get_contents( dirname( __DIR__ ) . '/assets/erp/pages/verpackung.js' );
 		$this->assertStringContainsString( "UI.pages['verpackung']", $js );

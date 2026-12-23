@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.197.0">
+<meta name="anleitung-stand" content="0.198.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.197.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.198.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.197.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.198.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -433,10 +433,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="sb-kopf">Schaubild · Der Weg zu jeder Seite</div>
 <ol class="fluss c5">
 	<li class="du"><b>Anmelden</b><span>Adresse der Website + /erp</span></li>
-	<li class="erp"><b>Sechs Plätze links</b><span>Heute · Produktion · Verkauf · Lager · Katalog · Zahlen</span><ul class="alt"><li>sichtbar je nach Rechten</li></ul></li>
-	<li class="du"><b>Reiter wählen</b><span>oben auf der Seite</span></li>
-	<li class="du"><b>Runden Knopf wählen</b><span>darunter, falls es mehrere Seiten gibt</span></li>
-	<li class="ok"><b>Seite offen</b><span>Weg in der Anleitung: Platz → Reiter → Auswahl</span></li>
+	<li class="erp"><b>Fünf Bereiche oben</b><span>Heute · Verkauf · Werkstatt · Produkte · Geld</span><ul class="alt"><li>sichtbar je nach Rechten</li></ul></li>
+	<li class="du"><b>Ansicht wählen</b><span>unter dem Menü</span></li>
+	<li class="du"><b>Knopf wählen</b><span>falls die Ansicht mehrere Seiten hat</span></li>
+	<li class="ok"><b>Seite offen</b><span>Weg in der Anleitung: Bereich → Ansicht → Seite</span></li>
 </ol>
 <p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ok">Ergebnis</span></p>
 <p class="sb-unter">Abkürzung: Strg+K (Mac ⌘+K) öffnet die Seitensuche.</p>
@@ -447,104 +447,61 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Das Plugin hat eine eigene Oberfläche: <strong>das ERP</strong>. Du erreichst sie unter der Adresse der Website mit <code>/erp</code> dahinter, zum Beispiel <code>lindenweg16.de/erp</code>, und meldest dich mit deinem WordPress-Konto an. Die klassischen Seiten im WordPress-Verwaltungsbereich (<code>wp-admin</code>) gibt es weiterhin, du brauchst sie aber im Alltag nicht. Auf fast jeder Seite führt der Knopf <strong>Klassische Ansicht</strong> dorthin, falls du doch einmal etwas dort suchen musst.</p>
 
 <figure>
-	<img src="bilder/heute.png" alt="Die Startseite Heute mit Seitenleiste links, Suchfeld und Zeit-Knopf oben, einer dunklen Karte „4 Bestellungen kommissionieren“, Hinweiskarten und Kennzahlen">
-	<figcaption>Die Startseite <strong>Heute</strong>. Links die Seitenleiste mit den Bereichen, oben die Suche und der Zeit-Knopf.</figcaption>
+	<img src="bilder/heute.png" alt="Die Startseite Heute mit der Menüzeile oben, vier Zahlen, sechs Knöpfen und den Gruppen Versenden, Drucker und Montage">
+	<figcaption>Die Startseite <strong>Heute</strong> mit Beispielzahlen. Oben steht das Menü.</figcaption>
 </figure>
 
-<h3>Die Seitenleiste: sechs Plätze</h3>
+<h3>Das Menü oben: fünf Bereiche</h3>
 
-<p>Links in der dunklen Leiste stehen sechs Plätze. Sie sind nach Aufgabe geordnet:</p>
+<p>Oben stehen fünf Bereiche. Jeder Bereich hat eine eigene Farbe.</p>
 
 <div class="tabelle">
 <table>
-<thead><tr><th>Platz</th><th>Wofür</th><th>Wer arbeitet dort</th></tr></thead>
+<thead><tr><th>Bereich</th><th>Farbe</th><th>Ansichten</th></tr></thead>
 <tbody>
-<tr><td><strong>Heute</strong></td><td>Dein Start in den Tag: was als Nächstes dran ist, was Aufmerksamkeit braucht, wie der Tag im Shop läuft</td><td>alle</td></tr>
-<tr><td><strong>Produktion</strong></td><td>Plan und Board, Drucker und Wartung, Tagesplan und Nachtschicht, Soll gegen Ist, Kapazität, Druckjournal, Qualität</td><td>Werkstatt, Betriebsleitung</td></tr>
-<tr><td><strong>Verkauf</strong></td><td>Versand, Aufträge, Picklisten, Shop-Bestellungen, Angebote, Kunden (Kontakte / B2B, Loyalty, Reklamationen, Nachkauf), Kasse, Marketing</td><td>Versand, Betriebsleitung</td></tr>
-<tr><td><strong>Lager</strong></td><td>Bestand, Lagerplätze und Picklisten, Scannen, Inventur, Material, Einkauf, Bedarf, Bestellungen an Lieferanten</td><td>Werkstatt, Versand, Betriebsleitung</td></tr>
-<tr><td><strong>Katalog</strong></td><td>Alle Produkte mit Stammdaten, Revisionen, Stückliste, Kalkulation; Konfigurator; AR-Ansicht</td><td>Fertigung, Betriebsleitung</td></tr>
-<tr><td><strong>Zahlen</strong></td><td>Übersicht und Wochenrückblick, Berichte und Stundenlohn, Prognose und Liquidität, Buchhaltung, Bankabgleich und Offene Posten, Steuer und DATEV</td><td>Verwaltung</td></tr>
+<tr><td><strong>Heute</strong></td><td>Petrol</td><td>Aufgaben · Woche</td></tr>
+<tr><td><strong>Verkauf</strong></td><td>Blau</td><td>Aufträge · Sendungen · Angebote · Kunden · Service · Werbung</td></tr>
+<tr><td><strong>Werkstatt</strong></td><td>Orange</td><td>Drucker · Plan · Lager · Einkauf · Protokoll</td></tr>
+<tr><td><strong>Produkte</strong></td><td>Violett</td><td>Alle · Konfigurator</td></tr>
+<tr><td><strong>Geld</strong></td><td>Grün</td><td>Übersicht · Belege · Bank · Abschluss</td></tr>
 </tbody>
 </table>
 </div>
 
-<figure class="schmal">
-	<img src="bilder/seitenleiste.png" alt="Die dunkle Seitenleiste mit den Plätzen Heute, Produktion, Verkauf, Lager, Katalog und Zahlen">
-	<figcaption>Die Seitenleiste. Der Platz, in dem du gerade bist, ist hell hinterlegt.</figcaption>
-</figure>
-
-<p>Unten in der Leiste liegen zwei weitere Knöpfe: der <strong>Briefumschlag</strong> öffnet die <strong>Mailbox</strong> (mit einer Zahl für ungelesene Mails), das <strong>Bild</strong> darunter öffnet das <strong>Profilmenü</strong>.</p>
-
-<figure class="schmal">
-	<img src="bilder/profilmenue.png" alt="Das Profilmenü mit Etikettendrucker, Benutzer und Rechte, Löhne und Protokoll, Einstellungen, Import und Doku, Support, Anleitungen, Dunkle Ansicht, Zum Shop, WordPress-Verwaltung und Abmelden">
-	<figcaption>Das Profilmenü. Hier liegt, was man selten braucht: Einstellungen, Rechte, Löhne, Import und diese Anleitung.</figcaption>
-</figure>
-
-<h3>Reiter und Auswahl innerhalb eines Platzes</h3>
-
-<p>Jeder Platz hat oben <strong>Reiter</strong>, darunter bei Bedarf eine <strong>Auswahl</strong> aus kleinen runden Knöpfen. Beides zusammen bildet den Weg zu einer Seite. In dieser Anleitung steht er so:</p>
-
-<p><span class="weg">Produktion → Drucker → 3D-Drucker &amp; Wartung</span></p>
-
-<p>Das heißt: Klicke links auf <strong>Produktion</strong>, oben auf den Reiter <strong>Drucker</strong> und darunter auf den runden Knopf <strong>3D-Drucker &amp; Wartung</strong>. Das erste Wort ist immer einer der Plätze, das zweite der Reiter, das dritte die Auswahl. Hat ein Reiter nur eine Seite, entfällt der dritte Teil.</p>
-
-<div class="tabelle">
-<table>
-<thead><tr><th>Platz</th><th>Reiter</th><th>Auswahl</th></tr></thead>
-<tbody>
-<tr><td rowspan="6"><strong>Produktion</strong></td><td>Plan und Board</td><td>Workflow · Produktion</td></tr>
-<tr><td>Drucker</td><td>Druckfarm · 3D-Drucker &amp; Wartung · Bambu-Lab-Drucker</td></tr>
-<tr><td>Tagesplan</td><td>Tagesplan · Nachtschicht</td></tr>
-<tr><td>Kalender</td><td>Kalender</td></tr>
-<tr><td>Soll gegen Ist</td><td>Soll gegen Ist · Kapazität</td></tr>
-<tr><td>Journal</td><td>Druckjournal · Qualität</td></tr>
-<tr><td rowspan="5"><strong>Verkauf</strong></td><td>Bestellungen</td><td>Versand · Aufträge · Picklisten · Shop-Bestellungen</td></tr>
-<tr><td>Kunden</td><td>Kontakte / B2B · Loyalty · Reklamationen · Nachkauf</td></tr>
-<tr><td>Kasse</td><td>–</td></tr>
-<tr><td>Marketing</td><td>Marketing · Kurzlinks · Affiliates</td></tr>
-<tr><td>Angebote</td><td>–</td></tr>
-<tr><td rowspan="3"><strong>Lager</strong></td><td>Bestand</td><td>Lager · Lagerplätze &amp; Picklisten · Scannen · Inventur</td></tr>
-<tr><td>Material</td><td>–</td></tr>
-<tr><td>Einkauf</td><td>Einkauf · Bedarf · Bestellungen an Lieferanten</td></tr>
-<tr><td rowspan="3"><strong>Katalog</strong></td><td>Produkte</td><td>Alle Produkte · Shop-Produkte</td></tr>
-<tr><td>Konfigurator</td><td>–</td></tr>
-<tr><td>AR-Ansicht</td><td>–</td></tr>
-<tr><td rowspan="6"><strong>Zahlen</strong></td><td>Übersicht</td><td>Dashboard Finanzen · Wochenrückblick</td></tr>
-<tr><td>Berichte</td><td>Berichte · Reporting · Stundenlohn</td></tr>
-<tr><td>Prognose</td><td>Prognose &amp; Planung · Liquidität</td></tr>
-<tr><td>Buchhaltung</td><td>Belege · Rechnungen · Kasse · Journal · Dauerbuchungen · Anlagen · EÜR · GoBD-Prüfung · Export · Jahresabschluss</td></tr>
-<tr><td>Bank &amp; Posten</td><td>Bankabgleich · Offene Posten</td></tr>
-<tr><td>Steuer</td><td>Steuer &amp; DATEV</td></tr>
-</tbody>
-</table>
-</div>
-
-<p>Dazu kommen die Seiten, die oben, unten oder im Profilmenü liegen:</p>
+<p>Rechts daneben stehen vier weitere Knöpfe:</p>
 
 <ul>
-	<li><strong>Zeit</strong> (oben rechts, mit Uhrsymbol): die Zeiterfassung mit Stempeluhr (Teil C). Läuft die Uhr, zählt der Knopf mit.</li>
-	<li><strong>Mailbox</strong> (Briefumschlag unten in der Leiste): <span class="weg">Mailbox → Mailbox</span> und <span class="weg">Mailbox → Postfächer</span> (Kapitel D.25).</li>
-	<li><strong>Profilmenü</strong> (Bild unten in der Leiste): Etikettendrucker, Benutzer &amp; Rechte, Löhne &amp; Protokoll, Urlaub &amp; Abwesenheit, Claude-Zugang (nur Administratoren, Kapitel D.26), Einstellungen, Import &amp; Doku, Support, Anleitungen.</li>
+	<li><strong>Suchen</strong> findet jede Seite. Drücke dafür auch <kbd>Strg</kbd>+<kbd>K</kbd> oder am Mac <kbd>⌘</kbd>+<kbd>K</kbd>.</li>
+	<li><strong>Zeit</strong> öffnet die Stoppuhr und <span class="weg">Zeit → Urlaub</span>. Läuft die Uhr, zählt der Knopf mit.</li>
+	<li><strong>Post</strong> öffnet die Mailbox. Eine Zahl zeigt ungelesene Mails.</li>
+	<li><strong>Mehr</strong> enthält Einstellungen, Automatik, Rechte, Löhne, Import und diese Anleitung.</li>
 </ul>
 
-<h3>Suche, Dunkelmodus und das Handy</h3>
+<h3>Ansichten und Seiten</h3>
+
+<p>Unter dem Menü stehen die Ansichten des Bereichs. Hat eine Ansicht mehrere Seiten, stehen rechts Knöpfe für die weiteren Seiten.</p>
+
+<p><span class="weg">Werkstatt → Drucker → 3D-Drucker &amp; Wartung</span></p>
+
+<p>Klicke oben auf <strong>Werkstatt</strong>. Klicke dann auf die Ansicht <strong>Drucker</strong>. Klicke zuletzt auf den Knopf <strong>3D-Drucker &amp; Wartung</strong>.</p>
+
+<h3>Farben, Werkstatt-Bildschirm und Handy</h3>
 
 <ul>
-	<li><strong>Seitensuche:</strong> Drücke <kbd>Strg</kbd>+<kbd>K</kbd> (am Mac <kbd>⌘</kbd>+<kbd>K</kbd>) oder klicke oben in das Suchfeld, tippe ein paar Buchstaben des Seitennamens und bestätige mit Enter. So springst du ohne Umweg zu jeder Seite, zum Beispiel „Lager“ oder „Druckjournal“. Gesucht werden Seiten, keine Artikel oder Bestellungen.</li>
-	<li><strong>Dunkle Ansicht:</strong> Das ERP startet dunkel (Cockpit-Look). Über das Profilmenü schaltest du auf die helle Ansicht um; die Wahl bleibt auf diesem Gerät gespeichert.</li>
-	<li><strong>Tastatur-Kürzel:</strong> <kbd>G</kbd>, dann ein Buchstabe, springt in einen Platz: <kbd>H</kbd> Heute, <kbd>V</kbd> Verkauf, <kbd>F</kbd> Fertigung, <kbd>L</kbd> Lager, <kbd>Z</kbd> Finanzen, <kbd>W</kbd> Verwaltung, <kbd>M</kbd> Mailbox. In Listen wählst du mit <kbd>J</kbd> (nächste) und <kbd>K</kbd> (vorige) eine Zeile, <kbd>Enter</kbd> öffnet sie. <kbd>/</kbd> öffnet die Suche, <kbd>?</kbd> zeigt alle Kürzel. Die Buchstaben stehen auch klein an den Symbolen der Seitenleiste. In Eingabefeldern sind die Kürzel aus.</li>
-	<li><strong>Am Handy</strong> sieht die Oberfläche anders aus: unten steht eine Leiste mit <strong>Heute, Produktion, Verkauf, Lager</strong> und <strong>Mehr</strong>. Unter <em>Mehr</em> liegt alles andere.</li>
+	<li><strong>Hell und dunkel:</strong> Das ERP folgt der Einstellung deines Geräts. Unter <em>Mehr</em> schaltest du um.</li>
+	<li><strong>Werkstatt-Bildschirm:</strong> Schalte ihn unter <em>Mehr</em> ein. Die Knöpfe werden groß, und die Büro-Gruppe verschwindet.</li>
+	<li><strong>Tastatur:</strong> Drücke <kbd>G</kbd> und dann <kbd>H</kbd> Heute, <kbd>V</kbd> Verkauf, <kbd>W</kbd> Werkstatt, <kbd>P</kbd> Produkte, <kbd>G</kbd> Geld, <kbd>Z</kbd> Zeit oder <kbd>M</kbd> Post. <kbd>?</kbd> zeigt alle Kürzel.</li>
+	<li><strong>Am Handy</strong> steht das Menü mit den fünf Bereichen unten.</li>
 </ul>
 
 <figure class="handy">
-	<img src="bilder/m-erp-menue.png" alt="Das ERP am Handy mit der Mailbox und der unteren Leiste Heute, Produktion, Verkauf, Lager, Mehr">
-	<figcaption>Das ERP am Handy: unten die Leiste, oben Suche und Mailbox.</figcaption>
+	<img src="bilder/m-erp-menue.png" alt="Das ERP am Handy mit den fünf Bereichen in der unteren Leiste">
+	<figcaption>Das ERP am Handy, mit Beispielzahlen.</figcaption>
 </figure>
 
 <div class="kasten merke">
 	<span class="titel">Grundregel</span>
-	<p>Was du nicht siehst, darfst du nicht. Fehlt dir ein Platz, ein Reiter oder eine Auswahl aus deiner Anleitung, fehlt dir das passende Recht. Das ist kein Defekt, sondern eine Einstellung – frag die Person, die im Plugin Vollzugriff hat (Kapitel C.10).</p>
+	<p>Was du nicht siehst, darfst du nicht. Fehlt dir ein Bereich, eine Ansicht oder ein Knopf aus deiner Anleitung, fehlt dir das passende Recht. Das ist kein Defekt, sondern eine Einstellung – frag die Person, die im Plugin Vollzugriff hat (Kapitel C.10).</p>
 </div>
 
 <div class="kasten info">
@@ -557,7 +514,7 @@ svg.sv{display:block;width:100%;height:auto}
 <figure class="schaubild" role="group" aria-label="Schaubild: Eine Tour: das ERP zeigt es dir">
 <div class="sb-kopf">Schaubild · Eine Tour: das ERP zeigt es dir</div>
 <ol class="fluss c5">
-	<li class="du"><b>Tour starten</b><span>Vorschlag unten rechts, Profil → Geführte Touren oder Anleitungen</span></li>
+	<li class="du"><b>Tour starten</b><span>Vorschlag unten rechts, Mehr → Geführte Touren oder Anleitungen</span></li>
 	<li class="erp"><b>Markiert ein Element</b><span>alles andere wird abgedunkelt, daneben die Erklärung</span></li>
 	<li class="du"><b>Weiter oder selbst klicken</b><span>„Jetzt du“: die Tour wartet auf deinen Klick</span></li>
 	<li class="warn"><b>Nur gezeigt</b><span>Label und „Versendet“ bleiben in der Tour gesperrt</span></li>
@@ -576,9 +533,9 @@ svg.sv{display:block;width:100%;height:auto}
 <table>
 <thead><tr><th>Tour</th><th>Worum es geht</th><th>Wo sie beginnt</th></tr></thead>
 <tbody>
-<tr><td><strong>Die Oberfläche kennenlernen</strong></td><td>Bereiche, Seitensuche, „Dein Nächstes“, Stempeluhr und Profil (Kapitel 2)</td><td>Heute · für alle</td></tr>
-<tr><td><strong>Bestellung picken</strong></td><td>Eine Pickliste öffnen, scannen oder von Hand abhaken (Kapitel B.3 und B.4)</td><td><span class="weg">Verkauf → Bestellungen → Picklisten</span></td></tr>
-<tr><td><strong>Paket packen und versenden</strong></td><td>Versandboard, Kommissionieren, Beileger, Label, Lieferschein und „Versendet“ (Kapitel B.6 bis B.8)</td><td><span class="weg">Verkauf → Bestellungen → Versand</span></td></tr>
+<tr><td><strong>Die Oberfläche kennenlernen</strong></td><td>Bereiche, Seitensuche, „Heute“, Stempeluhr und das Menü „Mehr“ (Kapitel 2)</td><td>Heute · für alle</td></tr>
+<tr><td><strong>Bestellung picken</strong></td><td>Eine Pickliste öffnen, scannen oder von Hand abhaken (Kapitel B.3 und B.4)</td><td><span class="weg">Verkauf → Aufträge → Picklisten</span></td></tr>
+<tr><td><strong>Paket packen und versenden</strong></td><td>Versandboard, Kommissionieren, Beileger, Label, Lieferschein und „Versendet“ (Kapitel B.6 bis B.8)</td><td><span class="weg">Verkauf → Aufträge → Versand</span></td></tr>
 </tbody>
 </table>
 </div>
@@ -589,8 +546,8 @@ svg.sv{display:block;width:100%;height:auto}
 
 <ul>
 	<li><strong>Vorschlag beim ersten Besuch:</strong> Öffnest du eine Seite mit Tour zum ersten Mal, erscheint unten rechts ein kleiner Kasten „Neu hier?“. <strong>Zeig’s mir</strong> startet die Tour, <strong>Nicht mehr zeigen</strong> blendet den Vorschlag für immer aus.</li>
-	<li><strong>Profilmenü → Geführte Touren</strong> (am Handy unter <em>Mehr</em>): die Liste aller Touren mit deinem Stand – <em>Neu</em>, <em>Erledigt</em> mit Datum oder <em>Abgebrochen bei Schritt …</em>. Von hier startest du jede Tour, auch eine erledigte, noch einmal.</li>
-	<li><strong>Anleitungen:</strong> Dieselbe Liste steht oben auf der Seite <span class="weg">Verwaltung → Anleitungen</span>.</li>
+	<li><strong>Menü „Mehr“ → Geführte Touren</strong> (am Handy unter <em>Mehr</em>): die Liste aller Touren mit deinem Stand – <em>Neu</em>, <em>Erledigt</em> mit Datum oder <em>Abgebrochen bei Schritt …</em>. Von hier startest du jede Tour, auch eine erledigte, noch einmal.</li>
+	<li><strong>Anleitungen:</strong> Dieselbe Liste steht oben auf der Seite <span class="weg">Mehr → Anleitungen</span>.</li>
 </ul>
 
 <h3>Während der Tour</h3>
@@ -653,8 +610,8 @@ svg.sv{display:block;width:100%;height:auto}
 	<li class="du"><b>Adresse öffnen</b><span>lindenweg16.de/erp</span></li>
 	<li class="ext"><b>WordPress-Anmeldung</b><span>Benutzername und Passwort</span></li>
 	<li class="du"><b>„Angemeldet bleiben“?</b><span>nur am eigenen Rechner</span><ul class="alt"><li>ohne Haken: trotzdem mindestens 14 Tage</li></ul></li>
-	<li class="erp"><b>Landet auf „Heute“</b><span>deine Plätze links, je nach Rechteprofil</span></li>
-	<li class="ok"><b>Werkstatt: Produktion und Lager</b><span>die zwei Plätze, die du am meisten brauchst</span></li>
+	<li class="erp"><b>Landet auf „Heute“</b><span>dein Menü oben, je nach Rechteprofil</span></li>
+	<li class="ok"><b>Werkstatt</b><span>der Bereich, den du am meisten brauchst</span></li>
 </ol>
 <p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span> <span class="ok">Ergebnis</span></p>
 </figure>
@@ -672,7 +629,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <div class="kasten info">
 	<span class="titel">Wegangaben</span>
-	<p>Wenn irgendwo steht <span class="weg">Produktion → Journal → Druckjournal</span>, dann heißt das: links auf <strong>Produktion</strong>, oben auf den Reiter <strong>Journal</strong>, darunter auf den runden Knopf <strong>Druckjournal</strong>. Wie das genau aufgebaut ist, steht im Kapitel 2 ganz oben in dieser Anleitung.</p>
+	<p>Wenn irgendwo steht <span class="weg">Werkstatt → Protokoll</span>, dann heißt das: oben auf <strong>Werkstatt</strong>, dann auf die Ansicht <strong>Protokoll</strong>, dann auf den Knopf <strong>Druckjournal</strong>. Wie das genau aufgebaut ist, steht im Kapitel 2 ganz oben in dieser Anleitung.</p>
 </div>
 
 <div class="kasten merke">
@@ -687,52 +644,58 @@ svg.sv{display:block;width:100%;height:auto}
 <figure class="schaubild" role="group" aria-label="Schaubild: Was „Heute“ für dich zusammenträgt">
 <div class="sb-kopf">Schaubild · Was „Heute“ für dich zusammenträgt</div>
 <ol class="fluss c5">
-	<li class="erp"><b>Liest alle Seiten</b><span>Platten, Bestellungen, Wartung, Nachbestellung, Rechnungen, Mails</span></li>
-	<li class="erp"><b>„Dein Nächstes“</b><span>die wichtigste Aufgabe, mit großem Knopf</span></li>
-	<li class="erp"><b>Hinweiskarten</b><span>nur wenn etwas offen ist, farbiger Streifen + Knopf</span></li>
+	<li class="erp"><b>Liest alle Seiten</b><span>Aufträge, Drucker, Montage, Büro</span></li>
+	<li class="erp"><b>Zeigt vier Zahlen</b><span>Aufträge, Restdruckzeit, Umsatz, Kontostand</span></li>
+	<li class="erp"><b>Sortiert die Aufgaben</b><span>Versenden, Drucker, Montage, Büro</span></li>
 	<li class="du"><b>Knopf drücken</b><span>führt direkt zur richtigen Seite</span></li>
-	<li class="ok"><b>Erledigt = Karte weg</b><span>steht dort nichts, ist nichts zu tun</span></li>
+	<li class="ok"><b>Erledigt = Zeile weg</b><span>steht dort nichts, ist nichts zu tun</span></li>
 </ol>
 <p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ok">Ergebnis</span></p>
 </figure>
 <!-- /schaubild:prod-heute -->
 
 
-<p>Das ist dein Startpunkt. Die Seite beantwortet drei Fragen: Was ist als Nächstes dran? Was braucht Aufmerksamkeit? Wie läuft der Tag?</p>
+<p>Das ist dein Startpunkt. Die Seite zeigt, was du heute von Hand tun musst.</p>
 
 <figure>
-	<img src="bilder/heute.png" alt="Die Seite Heute: oben Kennzahlen als kleine Pillen, darunter untereinander die Karten Aufträge, Drucker, Montage, Kalender und Hinweise">
-	<figcaption>Oben die Zahlen des Tages, darunter die Bereiche in fester Reihenfolge.</figcaption>
+	<img src="bilder/heute.png" alt="Die Seite Heute mit vier Zahlen, sechs Knöpfen und den Gruppen Versenden, Drucker und Montage">
+	<figcaption>Die Seite Heute mit Beispielzahlen.</figcaption>
 </figure>
 
 <ul>
-	<li><strong>Die Pillen ganz oben</strong> zeigen Bestellungen in Bearbeitung, Bestellungen, die auf Zahlung warten, Umsatz heute und im Monat und ob Artikel nicht lieferbar sind.</li>
-	<li><strong>Aufträge</strong> zeigt offene Aufträge, offene Aufgaben zu Bestellungen und darunter die letzten Bestellungen.</li>
-	<li><strong>Drucker</strong> zeigt die Platten mit Zustand und Fortschritt. Die dunkle Karte „Dein Nächstes“ steht hier, zum Beispiel <em>Platte 2 rüsten</em> oder <em>Platte 3 melden</em>. Der große Knopf führt direkt dorthin.</li>
-	<li><strong>Montage</strong> zeigt die offenen Montageaufträge. Bei mehr als 3 stehen die ersten 3 da, dazu „+ n weitere“.</li>
-	<li><strong>Kalender</strong> zeigt den nächsten Plattenwechsel und die Termine.</li>
-	<li><strong>Hinweise</strong> ganz unten haben links einen farbigen Streifen und je einen Knopf, zum Beispiel Wartung oder fehlende Artikel. Sie erscheinen nur, wenn etwas offen ist.</li>
+	<li><strong>Vier Zahlen:</strong> offene Aufträge, Restdruckzeit, Umsatz im Monat und Kontostand. Du siehst nur, was dein Recht erlaubt.</li>
+	<li><strong>Sechs Knöpfe:</strong> Platte frei, Druck starten, Etikett drucken, Montage melden, Spule scannen und Beleg fotografieren.</li>
+	<li><strong>Vier Gruppen:</strong> Versenden, Drucker, Montage und Büro. Jede Zeile hat einen Knopf, der zur richtigen Seite führt.</li>
+	<li><strong>Leer heißt erledigt:</strong> Steht eine Zeile nicht mehr da, ist nichts mehr zu tun.</li>
 </ul>
 
-<div class="tabelle">
-<table>
-<thead><tr><th>Karte</th><th>Was sie bedeutet</th><th>Was du tust</th></tr></thead>
-<tbody>
-<tr><td>Platte … rüsten / melden</td><td>Eine freigegebene Platte wartet auf dich, oder ein fertiger Druck wartet auf die Mengenmeldung</td><td>Kapitel A.3</td></tr>
-<tr><td>… Bestellungen kommissionieren</td><td>Bestellungen sind bezahlt, die Ware muss geholt und gescannt werden</td><td>Teil B, Schritt 3</td></tr>
-<tr><td>… Pakete packen und versenden</td><td>Bestellungen sind kommissioniert und warten auf Packen und Label</td><td>Teil B, Schritt 4 bis 6</td></tr>
-<tr><td>… Drucker brauchen Wartung</td><td>Eine Wartung ist fällig oder wurde noch nie erfasst</td><td>Kapitel A.12</td></tr>
-<tr><td>… Artikel fehlen – Platten planen / Montage planen</td><td>Ein Artikel liegt unter seinem Sollbestand oder ist bestellt und nicht im Lager, und noch keine Platte und kein Auftrag deckt das ab</td><td>Kapitel A.3, <span class="weg">Fertigung → Workflow</span></td></tr>
-<tr><td>… Positionen nachbestellen</td><td>Filament oder ein Kleinteil reicht nicht mehr lange</td><td>Kapitel A.11, <span class="weg">Lager → Einkauf</span></td></tr>
-<tr><td>… Lieferungen überfällig</td><td>Bestelltes Material ist nicht pünktlich angekommen</td><td>Betriebsleitung, <span class="weg">Lager → Einkauf</span></td></tr>
-<tr><td>… Rechnungen überfällig</td><td>Ein Händler hat eine Rechnung nicht bezahlt</td><td>Betriebsleitung, Kundenakte (Kapitel B.17)</td></tr>
-<tr><td>… Wiedervorlagen fällig</td><td>Bei einem Händler sollte jemand nachfassen</td><td>Betriebsleitung</td></tr>
-<tr><td>… ungelesene Mails</td><td>Im Posteingang liegt etwas</td><td>Kapitel D.25</td></tr>
-<tr><td>… Affiliate-Auszahlungen angefordert</td><td>Ein Ambassador möchte sein Guthaben ausgezahlt haben; die Karte nennt Namen und Summe (an der Wand nur die Anzahl)</td><td>Kapitel B.21, nur mit dem Recht <em>Affiliate-Provision auszahlen</em></td></tr>
-<tr><td>Rechnung zur Dauerbuchung hochladen</td><td>Ein Vertrag (Telefon, Software, Strom) wartet auf die Rechnung dieses Monats</td><td>Buchhaltung, Kapitel D.10</td></tr>
-</tbody>
-</table>
-</div>
+<p>Termine und To-dos stehen unter <span class="weg">Heute → Woche</span>. Den Stand aller Drucker findest du unter <span class="weg">Werkstatt → Drucker</span>.</p>
+
+<h3>Automatik: was das ERP von selbst tut</h3>
+<!-- schaubild:prod-heute|Automatik: was das ERP von selbst tut -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Du wählst je Ablauf, wer handelt">
+<div class="sb-kopf">Schaubild · Du wählst je Ablauf, wer handelt</div>
+<ol class="fluss c4">
+	<li class="du"><b>„Mehr → Automatik“</b><span>je Ablauf ein Schalter</span></li>
+	<li class="du"><b>Von selbst oder ich selbst</b><span>jederzeit änderbar</span></li>
+	<li class="erp"><b>Plant, startet, druckt Etikett</b><span>nur die Abläufe auf „Von selbst“</span></li>
+	<li class="ok"><b>Du machst Handgriffe</b><span>zum Beispiel die Platte frei räumen</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ok">Ergebnis</span></p>
+</figure>
+<!-- /schaubild:prod-heute|Automatik: was das ERP von selbst tut -->
+
+<!-- schaubild:prod-heute|Automatik: was das ERP von selbst tut -->
+<!-- /schaubild:prod-heute -->
+
+<p><span class="weg">Mehr → Automatik</span></p>
+
+<ol>
+	<li>Öffne <strong>Mehr</strong> und dann <strong>Automatik</strong>.</li>
+	<li>Wähle je Ablauf <strong>Von selbst</strong> oder <strong>Ich selbst</strong>.</li>
+</ol>
+
+<p>Du schaltest dort das Planen der Platten, den Druckstart und das Plattenetikett. Den Schalter für die Zahlungszuordnung findest du unter <span class="weg">Geld → Bank</span>. Mails und Bestellungen an Lieferanten verschickt das ERP dadurch nicht von selbst.</p>
 
 <h3>Wenn etwas fehlt: Platte planen</h3>
 <!-- schaubild:prod-heute|Wenn etwas fehlt: Platte planen -->
@@ -786,14 +749,14 @@ svg.sv{display:block;width:100%;height:auto}
 <p><strong>Jeden Morgen ab 7 Uhr</strong> kommt diese Liste als <strong>Benachrichtigung</strong> aufs Handy, etwa <em>„Heute: 7 offene Punkte – 1 Paket packen · 1 Drucker braucht Wartung · +5 weitere“</em>. Ein Tipp darauf öffnet die Seite. Ist nichts offen, kommt nichts.</p>
 <ol class="schritte">
 	<li>Auf dem Handy das ERP als App installieren (iPhone: Teilen → „Zum Home-Bildschirm“, dann die App von dort öffnen).</li>
-	<li>Profilmenü → <strong>Benachrichtigungen</strong> → auf diesem Gerät einschalten.</li>
+	<li>Menü „Mehr“ → <strong>Benachrichtigungen</strong> → auf diesem Gerät einschalten.</li>
 	<li>Die Meldungsart <strong>Tagesüberblick am Morgen</strong> ist von selbst an. Auf der Seite „Überblick“ schickt <strong>Jetzt schicken</strong> ihn sofort zum Ausprobieren.</li>
 </ol>
 <p>Uhrzeit und Weg (Benachrichtigung, Mail oder beides) stellt die Betriebsleitung auf der Liquiditätsseite ein (Kapitel D.14). Hat noch niemand ein Gerät angemeldet, kommt der Überblick ersatzweise per Mail.</p>
 
 <h2 id="prod-workflow"><span class="nr">A.3</span> Workflow: vom Bedarf zur Platte zum Bestand</h2>
 
-<p><span class="weg">Produktion → Plan und Board → Workflow</span></p>
+<p><span class="weg">Werkstatt → Plan</span></p>
 <!-- schaubild:prod-workflow -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Vom Bedarf zur Platte zum Bestand">
 <div class="sb-kopf">Schaubild · Vom Bedarf zur Platte zum Bestand</div>
@@ -1001,7 +964,7 @@ svg.sv{display:block;width:100%;height:auto}
 <table>
 <thead><tr><th>Einstellung</th><th>Wirkung</th></tr></thead>
 <tbody>
-<tr><td><strong>Etikettendrucker, Rolle / Größe, Kopien</strong></td><td>Wohin die Plattenetiketten gehen und wie sie aussehen. Der Drucker muss vorher unter <span class="weg">Profilmenü → Etikettendrucker</span> angelegt sein.</td></tr>
+<tr><td><strong>Etikettendrucker, Rolle / Größe, Kopien</strong></td><td>Wohin die Plattenetiketten gehen und wie sie aussehen. Der Drucker muss vorher unter <span class="weg">Mehr → Etikettendrucker</span> angelegt sein.</td></tr>
 <tr><td><strong>Beim Freigeben des Plans automatisch drucken</strong></td><td>Setzt den Haken <em>Etiketten drucken</em> beim Freigeben vor.</td></tr>
 <tr><td><strong>Verkaufsverlauf (Wochen)</strong> und <strong>Bestand soll reichen für (Wochen)</strong></td><td>Wie weit der Bedarf aus dem Verkauf der letzten Wochen in die Zukunft gerechnet wird.</td></tr>
 <tr><td><strong>In der Kasse angelegte Produkte ausklammern</strong></td><td>Von selbst an. Produkte, die jemand in der Kasse schnell angelegt hat, erzeugen dann keinen Bedarf, keine Karte „Platte planen“ auf „Heute“ und keinen Nachbestell-Alarm im Einkauf, auch wenn ihr Bestand unter dem Soll liegt. Haken weg, wenn sie mitgeplant werden sollen.</td></tr>
@@ -1013,12 +976,12 @@ svg.sv{display:block;width:100%;height:auto}
 
 <div class="kasten info">
 	<span class="titel">Die Seite „Produktion“ daneben</span>
-	<p>Neben <em>Workflow</em> gibt es im Profilmenü unter <span class="weg">Produktion</span> die ältere Produktionsplanung mit Druckaufträgen des Produktionsmoduls. Für die tägliche Arbeit brauchst du sie nicht; der Workflow ersetzt sie.</p>
+	<p>Neben <em>Workflow</em> gibt es im Menü Mehr unter <span class="weg">Produktion</span> die ältere Produktionsplanung mit Druckaufträgen des Produktionsmoduls. Für die tägliche Arbeit brauchst du sie nicht; der Workflow ersetzt sie.</p>
 </div>
 
 <h2 id="prod-nachproduktion"><span class="nr">A.4</span> Nachproduktion: Mindestbestand, Bedarf und automatische Platten</h2>
 
-<p><span class="weg">Lager → Bestand → Soll · Heute → Arbeitslisten → Produktion · Produkte → Produktakte</span></p>
+<p><span class="weg">Werkstatt → Lager → Soll · Heute → Aufgaben → Drucker · Produkte → Alle → Produktakte</span></p>
 <!-- schaubild:prod-nachproduktion -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Nachproduktion: vom Bedarf zur automatischen Platte">
 <div class="sb-kopf">Schaubild · Nachproduktion: vom Bedarf zur automatischen Platte</div>
@@ -1124,7 +1087,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="prod-bedarf"><span class="nr">A.6</span> Bedarf: was heute entstehen muss</h2>
 
-<p><span class="weg">Lager → Einkauf → Bedarf</span></p>
+<p><span class="weg">Werkstatt → Plan → Bedarf</span></p>
 <!-- schaubild:prod-bedarf -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Woraus „Fehlt“ entsteht">
 <div class="sb-kopf">Schaubild · Woraus „Fehlt“ entsteht</div>
@@ -1172,7 +1135,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="prod-auftrag"><span class="nr">A.7</span> Fertigungsaufträge: Sets montieren und Aufträge anlegen</h2>
 
-<p><span class="weg">Lager → Bestand → Lagerplätze &amp; Picklisten → Fertigungsaufträge</span></p>
+<p><span class="weg">Werkstatt → Lager → Lagerplätze &amp; Picklisten → Fertigungsaufträge</span></p>
 <!-- schaubild:prod-auftrag -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Ein Fertigungsauftrag von Anfang bis Ende">
 <div class="sb-kopf">Schaubild · Ein Fertigungsauftrag von Anfang bis Ende</div>
@@ -1239,7 +1202,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="prod-drucken"><span class="nr">A.8</span> Druckjournal: einen Druck nachtragen</h2>
 
-<p><span class="weg">Produktion → Journal → Druckjournal</span></p>
+<p><span class="weg">Werkstatt → Protokoll</span></p>
 <!-- schaubild:prod-drucken -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Einen Druck von Hand nachtragen">
 <div class="sb-kopf">Schaubild · Einen Druck von Hand nachtragen</div>
@@ -1333,7 +1296,7 @@ svg.sv{display:block;width:100%;height:auto}
 <h3>Wie du sie öffnest</h3>
 <ul>
 	<li><strong>Am schnellsten:</strong> Am Drucker klebt ein Aufkleber mit QR-Code (Kapitel A.12). Handykamera drauf halten, auf den Hinweis tippen – die Seite öffnet sich mit dem richtigen Drucker schon eingestellt.</li>
-	<li><strong>Ohne Aufkleber:</strong> Am Computer unter <span class="weg">Produktion → Journal → Druckjournal</span> auf <strong>Mobile Schnellerfassung</strong> klicken, oder am Handy die Adresse der Website mit <code>/betrieb-erfassen/</code> eintippen. Leg sie dir einmal als Lesezeichen auf den Startbildschirm.</li>
+	<li><strong>Ohne Aufkleber:</strong> Am Computer unter <span class="weg">Werkstatt → Protokoll</span> auf <strong>Mobile Schnellerfassung</strong> klicken, oder am Handy die Adresse der Website mit <code>/betrieb-erfassen/</code> eintippen. Leg sie dir einmal als Lesezeichen auf den Startbildschirm.</li>
 </ul>
 
 <figure class="handy">
@@ -1379,7 +1342,7 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Ein Set kommt nicht aus dem Drucker – es wird aus Teilen zusammengebaut, die schon im Regal liegen. Der Ablauf:</p>
 
 <ol class="schritte">
-	<li>Auf <span class="weg">Lager → Bestand → Lagerplätze &amp; Picklisten → Fertigungsaufträge</span> den Auftrag suchen.</li>
+	<li>Auf <span class="weg">Werkstatt → Lager → Lagerplätze &amp; Picklisten → Fertigungsaufträge</span> den Auftrag suchen.</li>
 	<li>In der Zeile steht unter <strong>Material</strong>, was du brauchst. Hol es aus dem Regal. Die Lagerplätze stehen auf den Etiketten am Fach.</li>
 	<li>Auf <strong>Starten</strong> klicken, damit die Uhr läuft.</li>
 	<li>Zusammenbauen.</li>
@@ -1396,7 +1359,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="prod-material"><span class="nr">A.11</span> Material: Filament und Kleinteile</h2>
 
-<p><span class="weg">Lager → Material</span></p>
+<p><span class="weg">Werkstatt → Lager → Material</span></p>
 <!-- schaubild:prod-material -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Filament nachbestellen und einlagern">
 <div class="sb-kopf">Schaubild · Filament nachbestellen und einlagern</div>
@@ -1425,7 +1388,7 @@ svg.sv{display:block;width:100%;height:auto}
 <ol class="schritte">
 	<li>Klick auf der Karte der Farbe auf <strong>Nachbestellen</strong>. Darunter klappt ein Formular auf.</li>
 	<li>Trag die <strong>Menge</strong> (in kg), den <strong>Lieferanten</strong>, den <strong>Preis netto je kg</strong> und das <strong>erwartete Lieferdatum</strong> ein. Menge und Preis sind aus der letzten Bestellung vorbelegt.</li>
-	<li>Klick auf <strong>Bestellt ✓</strong>. Die Bestellung steht jetzt auf der Karte als <em>Unterwegs</em>. (Dasselbe siehst du auf <span class="weg">Lager → Einkauf → Einkauf</span> in der Spalte <strong>Unterwegs</strong>.)</li>
+	<li>Klick auf <strong>Bestellt ✓</strong>. Die Bestellung steht jetzt auf der Karte als <em>Unterwegs</em>. (Dasselbe siehst du auf <span class="weg">Werkstatt → Einkauf</span> in der Spalte <strong>Unterwegs</strong>.)</li>
 	<li>Kommt die Rolle an, trägst du bei der Bestellung die <strong>gelieferte Menge</strong> ein, wählst das <strong>Material</strong> und schreibst den <strong>Chargencode</strong> auf (leer lassen = das ERP vergibt einen). Dann klickst du auf <strong>Eingegangen ✓</strong>. Erst jetzt ändert sich der Bestand – und die Rolle entsteht als Charge. Ein zweiter Klick auf denselben Eingang wird abgewiesen.</li>
 </ol>
 
@@ -1439,7 +1402,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Wenn ein Kunde reklamiert, ist die erste Frage: aus welchem Material war das Teil? Über die Charge findest du in zwei Klicks alle Teile derselben Rolle und alle Bestellungen, in denen sie steckten (Kapitel A.19). Jede Rolle, die ins Haus kommt, braucht deshalb einen eindeutigen Code, den du mit Stift auf die Rolle schreibst. Bewährt hat sich <code>MATERIAL-FARBE-JAHR NUMMER</code>, zum Beispiel <code>PETG-ANT-2601</code>. Zweimal derselbe Code geht nicht.</p>
 </div>
 
-<p>Weiter unten im Lager, unter <span class="weg">Lager → Bestand → Lager → Kleinteile &amp; Kartons</span>, stehen Schrauben, Dübel, Kartons und Klebeband. Wareneingang und Verbrauch schreiben deren Bestand fort; Verbrauchsmaterial wie Karton und Füllstoff wird je Bestellung pauschal abgebucht. Wenn ein Vorrat zur Neige geht, meldet sich der Beschaffungsalarm von selbst.</p>
+<p>Weiter unten im Lager, unter <span class="weg">Werkstatt → Lager → Kleinteile &amp; Kartons</span>, stehen Schrauben, Dübel, Kartons und Klebeband. Wareneingang und Verbrauch schreiben deren Bestand fort; Verbrauchsmaterial wie Karton und Füllstoff wird je Bestellung pauschal abgebucht. Wenn ein Vorrat zur Neige geht, meldet sich der Beschaffungsalarm von selbst.</p>
 
 <h3>Welche Rolle zuerst leer wird: „Als aktiv setzen“</h3>
 
@@ -1449,7 +1412,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h3>Welche Rolle in welchem AMS-Fach steckt</h3>
 
-<p>Der Druckjob kennt seine Rolle nur über das AMS-Fach. Ohne Zuordnung bucht das ERP auf die aktive Rolle der Charge, und die AMS-Warnung (Restmenge weicht um mehr als 20 Prozentpunkte ab) fehlt. Die Karte <strong>Rolle im AMS-Fach</strong> steht oben auf <span class="weg">Lager → Material</span>.</p>
+<p>Der Druckjob kennt seine Rolle nur über das AMS-Fach. Ohne Zuordnung bucht das ERP auf die aktive Rolle der Charge, und die AMS-Warnung (Restmenge weicht um mehr als 20 Prozentpunkte ab) fehlt. Die Karte <strong>Rolle im AMS-Fach</strong> steht oben auf <span class="weg">Werkstatt → Lager → Material</span>.</p>
 
 <ol class="schritte">
 	<li>Such den Drucker und das Fach. Die Spalte <strong>Laut AMS</strong> zeigt Material, Farbe und Restmenge, wie der Drucker sie meldet.</li>
@@ -1461,7 +1424,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h3>Spule scannen: öffnen und ins Fach setzen</h3>
 
-<p>Du musst die Rolle nicht in der Liste suchen. Das Spulen-Etikett (Code <code>LW16R:…</code>) genügt. Die Karte <strong>Spule scannen</strong> steht auf <span class="weg">Lager → Material</span> über der Karte <strong>Rolle im AMS-Fach</strong>.</p>
+<p>Du musst die Rolle nicht in der Liste suchen. Das Spulen-Etikett (Code <code>LW16R:…</code>) genügt. Die Karte <strong>Spule scannen</strong> steht auf <span class="weg">Werkstatt → Lager → Material</span> über der Karte <strong>Rolle im AMS-Fach</strong>.</p>
 
 <ol class="schritte">
 	<li>Scanne das Etikett mit dem Handscanner oder tippe auf <strong>Kamera</strong>. Du kannst den Code auch eintippen.</li>
@@ -1485,13 +1448,13 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h3>AMS-Anzeige und Waage</h3>
 
-<p>Die Restmenge, die das AMS anzeigt, bucht nichts. Weicht der rechnerische Rest einer Rolle um mehr als die eingestellte Schwelle (Standard 20 Prozentpunkte, <span class="weg">Lager → Material → Rollen</span>) von der AMS-Anzeige ab, erscheint an der Rolle ein Hinweis. Dann lohnt sich das Wiegen: Gib das Gewicht samt Spule ein und klick auf <strong>Wiegen</strong>. Das ERP zeigt Waage, rechnerischen Rest und Abweichung. Erst wenn du bestätigst, wird der Rest übernommen.</p>
+<p>Die Restmenge, die das AMS anzeigt, bucht nichts. Weicht der rechnerische Rest einer Rolle um mehr als die eingestellte Schwelle (Standard 20 Prozentpunkte, <span class="weg">Werkstatt → Lager → Material → Rollen</span>) von der AMS-Anzeige ab, erscheint an der Rolle ein Hinweis. Dann lohnt sich das Wiegen: Gib das Gewicht samt Spule ein und klick auf <strong>Wiegen</strong>. Das ERP zeigt Waage, rechnerischen Rest und Abweichung. Erst wenn du bestätigst, wird der Rest übernommen.</p>
 
 <p>Pausen am Drucker zählen nicht als Druckzeit: Das ERP misst, wie lange der Drucker in Pause stand, und zieht es ab.</p>
 
 <h2 id="prod-drucker"><span class="nr">A.12</span> Drucker und Wartung</h2>
 
-<p><span class="weg">Produktion → Drucker → 3D-Drucker &amp; Wartung</span></p>
+<p><span class="weg">Werkstatt → Drucker → 3D-Drucker &amp; Wartung</span></p>
 <!-- schaubild:prod-drucker -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Eine Wartung erfassen">
 <div class="sb-kopf">Schaubild · Eine Wartung erfassen</div>
@@ -1566,7 +1529,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="prod-bambu"><span class="nr">A.13</span> Bambu-Lab-Drucker und Druckfarm</h2>
 
-<p><span class="weg">Produktion → Drucker → Druckfarm</span> · <span class="weg">Produktion → Drucker → Bambu-Lab-Drucker</span></p>
+<p><span class="weg">Werkstatt → Drucker</span> · <span class="weg">Werkstatt → Drucker → Bambu-Lab-Drucker</span></p>
 <!-- schaubild:prod-bambu -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Von der Platte bis zum laufenden Druck">
 <div class="sb-kopf">Schaubild · Von der Platte bis zum laufenden Druck</div>
@@ -1607,7 +1570,7 @@ svg.sv{display:block;width:100%;height:auto}
 </table>
 </div>
 
-<p>Dieselben Karten ohne Formulare drumherum zeigt <span class="weg">Produktion → Drucker → Druckfarm</span> – gedacht für einen Bildschirm in der Werkstatt. Mit <strong>Vollbild-Anzeige</strong> füllen sie den ganzen Schirm.</p>
+<p>Dieselben Karten ohne Formulare drumherum zeigt <span class="weg">Werkstatt → Drucker</span> – gedacht für einen Bildschirm in der Werkstatt. Mit <strong>Vollbild-Anzeige</strong> füllen sie den ganzen Schirm.</p>
 
 <figure>
 	<img src="bilder/druckfarm.png" alt="Die Druckfarm: zwei Karten mit Name, Zustand, Hinweis zur Wartung und Link zur Akte">
@@ -1655,7 +1618,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="prod-artikel"><span class="nr">A.14</span> Produkte: Stammdaten, Revisionen und Stückliste</h2>
 
-<p><span class="weg">Katalog → Produkte → Alle Produkte</span></p>
+<p><span class="weg">Produkte → Alle</span></p>
 <!-- schaubild:prod-artikel -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Ein Produkt bis zur Verkaufsreife">
 <div class="sb-kopf">Schaubild · Ein Produkt bis zur Verkaufsreife</div>
@@ -1789,7 +1752,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="prod-lager"><span class="nr">A.15</span> Lager: Bestand und Korrekturen</h2>
 
-<p><span class="weg">Lager → Bestand → Lager</span></p>
+<p><span class="weg">Werkstatt → Lager</span></p>
 <!-- schaubild:prod-lager -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Der Bestand ist eine Summe">
 <div class="sb-kopf">Schaubild · Der Bestand ist eine Summe</div>
@@ -1883,7 +1846,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="prod-setlager"><span class="nr">A.16</span> Sets: aus Modulen oder mit eigenem Bestand</h2>
 
-<p><span class="weg">Fertigung → Produkte → Set öffnen → Stückliste</span></p>
+<p><span class="weg">Produkte → Alle → Set öffnen → Stückliste</span></p>
 <!-- schaubild:prod-setlager -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Zwei Arten, ein Set zu lagern">
 <div class="sb-kopf">Schaubild · Zwei Arten, ein Set zu lagern</div>
@@ -1912,7 +1875,7 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 <h3>Sets im Lager finden</h3>
-<p>Ein Set „Aus Modulen“ hat keinen eigenen Bestand. In <span class="weg">Lager → Bestand → Lager</span> steht es deshalb nicht in der Bestandsliste, sondern darunter im Abschnitt <strong>Sets aus Modulen</strong>. Die große Zahl heißt <strong>packbar</strong>: So viele Sets lassen sich aus den freien Modulen packen. Frei heißt: im Lager und nicht schon für offene Bestellungen vorgesehen. Dieselbe Zahl steht im Shop.</p>
+<p>Ein Set „Aus Modulen“ hat keinen eigenen Bestand. In <span class="weg">Werkstatt → Lager</span> steht es deshalb nicht in der Bestandsliste, sondern darunter im Abschnitt <strong>Sets aus Modulen</strong>. Die große Zahl heißt <strong>packbar</strong>: So viele Sets lassen sich aus den freien Modulen packen. Frei heißt: im Lager und nicht schon für offene Bestellungen vorgesehen. Dieselbe Zahl steht im Shop.</p>
 <p>Unter dem Namen steht jedes Modul mit seiner freien Menge, bei mehr als einem Stück je Set auch „2 je Set“. Das Schild <strong>Engpass</strong> nennt das knappste Modul. Willst du mehr Sets verkaufen, produzierst du dieses Modul nach. Gesperrte Sets und Sets mit eigenem Bestand stehen nicht in diesem Abschnitt. Ein Set mit eigenem Bestand steht wie jeder Artikel in der Bestandsliste.</p>
 
 <h3>Lagerführung ändern</h3>
@@ -1944,7 +1907,7 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 <h2 id="prod-inventur"><span class="nr">A.17</span> Inventur und Bestandswert</h2>
-<p><span class="weg">Lager → Bestand → Inventur</span></p>
+<p><span class="weg">Werkstatt → Lager → Inventur</span></p>
 <!-- schaubild:prod-inventur -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Eine Inventur von der Zählliste bis zur Korrektur">
 <div class="sb-kopf">Schaubild · Eine Inventur von der Zählliste bis zur Korrektur</div>
@@ -1988,7 +1951,7 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 <h2 id="prod-einkauf"><span class="nr">A.18</span> Einkauf: Nachbestellen, Bestellscheine, Wareneingang</h2>
-<p><span class="weg">Lager → Einkauf → Einkauf</span> · <span class="weg">Lager → Einkauf → Bedarf</span> · <span class="weg">Lager → Einkauf → Bestellungen an Lieferanten</span></p>
+<p><span class="weg">Werkstatt → Einkauf</span> · <span class="weg">Werkstatt → Plan → Bedarf</span> · <span class="weg">Werkstatt → Einkauf → Bestellungen an Lieferanten</span></p>
 <!-- schaubild:prod-einkauf -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Vom Vorschlag zur Lieferung">
 <div class="sb-kopf">Schaubild · Vom Vorschlag zur Lieferung</div>
@@ -2031,7 +1994,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="prod-qualitaet"><span class="nr">A.19</span> Qualität: Chargen und Rückverfolgung</h2>
 
-<p><span class="weg">Produktion → Journal → Qualität</span></p>
+<p><span class="weg">Werkstatt → Protokoll → Qualität</span></p>
 <!-- schaubild:prod-qualitaet -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Rückverfolgung von der Rolle zum Kunden">
 <div class="sb-kopf">Schaubild · Rückverfolgung von der Rolle zum Kunden</div>
@@ -2073,7 +2036,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="prod-kapazitaet"><span class="nr">A.20</span> Kapazität und Soll gegen Ist: schaffe ich das?</h2>
 
-<p><span class="weg">Produktion → Soll gegen Ist → Kapazität</span></p>
+<p><span class="weg">Werkstatt → Protokoll → Kapazität</span></p>
 <!-- schaubild:prod-kapazitaet -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Schaffe ich das?">
 <div class="sb-kopf">Schaubild · Schaffe ich das?</div>
@@ -2111,7 +2074,7 @@ svg.sv{display:block;width:100%;height:auto}
 <!-- /schaubild:prod-kapazitaet|Soll gegen Ist -->
 
 
-<p><span class="weg">Produktion → Soll gegen Ist → Soll gegen Ist</span></p>
+<p><span class="weg">Werkstatt → Protokoll → Soll gegen Ist</span></p>
 
 <p>Hier siehst du, wie gut Plan und Wirklichkeit zusammenpassen: Die gestempelte Druck- und Rüstzeit gegen die Planzeit. Sobald Platten gemeldet sind, erscheinen sie in dieser Liste (die letzten 90 Tage). Wer das Recht <em>Stammdaten ändern</em> hat, kann dort die gemessene Zeit als neue Planzeit in die Revision übernehmen – dann folgen Plan und Kalkulation der Wirklichkeit.</p>
 
@@ -2126,7 +2089,7 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Für das Rüsten gibt es das <strong>Rüst-Soll</strong>: Die Einstellung <em>Geplante Rüstzeit je Platte</em> (Workflow → Einstellungen → Rüsten) steht neben dem Ist (Median) und der Abweichung, auch je Drucker. Alte Platten ohne Herkunftsangabe zählen für das Rüsten nicht.</p>
 
 <h2 id="prod-tagesplan"><span class="nr">A.21</span> Tagesplan und Nachtschicht</h2>
-<p><span class="weg">Produktion → Tagesplan → Tagesplan</span> · <span class="weg">Produktion → Tagesplan → Nachtschicht</span></p>
+<p><span class="weg">Werkstatt → Plan → Tagesplan</span> · <span class="weg">Werkstatt → Plan → Nachtschicht</span></p>
 <!-- schaubild:prod-tagesplan -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Wie der Plan für die Nacht entsteht">
 <div class="sb-kopf">Schaubild · Wie der Plan für die Nacht entsteht</div>
@@ -2165,7 +2128,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 
 <h2 id="prod-reihenfolge"><span class="nr">A.22</span> Reihenfolge der Druck-Warteschlange</h2>
-<p><span class="weg">Produktion → Workflow → Einstellungen → Plattenwechsel (Zeitfenster)</span></p>
+<p><span class="weg">Mehr → Einstellungen → Plattenwechsel (Zeitfenster)</span></p>
 <!-- schaubild:prod-reihenfolge -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Welche Platte als Nächstes druckt">
 <div class="sb-kopf">Schaubild · Welche Platte als Nächstes druckt</div>
@@ -2204,7 +2167,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 
 <h2 id="prod-kalender"><span class="nr">A.23</span> Kalender: To-dos, Wiedervorlagen und Druckplatten</h2>
-<p><span class="weg">Produktion → Kalender → Kalender</span></p>
+<p><span class="weg">Heute → Woche</span></p>
 <!-- schaubild:prod-kalender -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Was im Kalender steht und wie es aufs Handy kommt">
 <div class="sb-kopf">Schaubild · Was im Kalender steht und wie es aufs Handy kommt</div>
@@ -2315,7 +2278,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<span class="titel">Morgens</span>
 	<ol>
 		<li><span class="weg">Heute</span> öffnen, die Hinweiskarten anschauen.</li>
-		<li><span class="weg">Produktion → Plan und Board → Workflow</span> öffnen: Was fehlt in der Spalte <em>Bedarf</em>?</li>
+		<li><span class="weg">Werkstatt → Plan</span> öffnen: Was fehlt in der Spalte <em>Bedarf</em>?</li>
 		<li>Plan freigeben, Etiketten drucken, erste Platte rüsten.</li>
 		<li>Zeit-Uhr oben rechts starten (<strong>Zeit</strong> → <strong>Uhr starten</strong>).</li>
 	</ol>
@@ -2372,12 +2335,12 @@ svg.sv{display:block;width:100%;height:auto}
 <table>
 <thead><tr><th>#</th><th>Schritt</th><th>Wo</th><th>Ergebnis</th></tr></thead>
 <tbody>
-<tr><td>1</td><td>Pickliste öffnen (entsteht von selbst)</td><td>Handy oder Computer, <em>Verkauf → Bestellungen → Picklisten</em></td><td>Eine Liste je bezahlter Bestellung, sortiert nach Lagerplatz</td></tr>
-<tr><td>2</td><td>Picken</td><td>Handy oder Computer, <em>Verkauf → Bestellungen → Picklisten</em></td><td>Ware auf dem Packtisch</td></tr>
-<tr><td>3</td><td>Kommissionieren</td><td>Handy oder Computer, <em>Verkauf → Bestellungen → Versand</em></td><td>Jede Position gescannt, Bestellung ist <em>Kommissioniert</em>; der Lagerabgang ist gebucht</td></tr>
+<tr><td>1</td><td>Pickliste öffnen (entsteht von selbst)</td><td>Handy oder Computer, <em>Verkauf → Aufträge → Picklisten</em></td><td>Eine Liste je bezahlter Bestellung, sortiert nach Lagerplatz</td></tr>
+<tr><td>2</td><td>Picken</td><td>Handy oder Computer, <em>Verkauf → Aufträge → Picklisten</em></td><td>Ware auf dem Packtisch</td></tr>
+<tr><td>3</td><td>Kommissionieren</td><td>Handy oder Computer, <em>Verkauf → Aufträge → Versand</em></td><td>Jede Position gescannt, Bestellung ist <em>Kommissioniert</em>; der Lagerabgang ist gebucht</td></tr>
 <tr><td>4</td><td>Packen</td><td>Packtisch</td><td>Karton mit Ware und Beipackzettel</td></tr>
-<tr><td>5</td><td>Lieferschein drucken</td><td>Computer, <em>Verkauf → Bestellungen → Versand</em></td><td>PDF, kommt ins Paket</td></tr>
-<tr><td>6</td><td>Versandlabel, <em>Versendet ✓</em></td><td>Computer, <em>Verkauf → Bestellungen → Versand</em></td><td>Paket ist adressiert und frankiert, die Bestellung ist abgeschlossen</td></tr>
+<tr><td>5</td><td>Lieferschein drucken</td><td>Computer, <em>Verkauf → Aufträge → Versand</em></td><td>PDF, kommt ins Paket</td></tr>
+<tr><td>6</td><td>Versandlabel, <em>Versendet ✓</em></td><td>Computer, <em>Verkauf → Aufträge → Versand</em></td><td>Paket ist adressiert und frankiert, die Bestellung ist abgeschlossen</td></tr>
 </tbody>
 </table>
 </div>
@@ -2394,8 +2357,8 @@ svg.sv{display:block;width:100%;height:auto}
 <ol class="fluss c4">
 	<li class="du"><b>Adresse + /erp</b></li>
 	<li class="ext"><b>Anmeldung</b><span>Benutzername und Passwort</span></li>
-	<li class="erp"><b>Plätze links</b><span>Verkauf: Versand, Aufträge, Picklisten · Lager: Bestand, Plätze</span></li>
-	<li class="ok"><b>Weg lesen</b><span>Verkauf → Bestellungen → Versand = Platz → Reiter → Auswahl</span></li>
+	<li class="erp"><b>Menü oben</b><span>Verkauf: Aufträge und Versand · Werkstatt: Lager</span></li>
+	<li class="ok"><b>Weg lesen</b><span>Verkauf → Aufträge → Versand = Bereich → Ansicht → Seite</span></li>
 </ol>
 <p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span> <span class="ok">Ergebnis</span></p>
 </figure>
@@ -2408,11 +2371,11 @@ svg.sv{display:block;width:100%;height:auto}
 	<li>Links in der dunklen Leiste siehst du die Plätze. Für den Versand brauchst du vor allem zwei: <strong>Verkauf</strong> (Einkaufswagen) für Versand, Aufträge und Picklisten und <strong>Lager</strong> (Karton) für Bestand und Lagerplätze.</li>
 </ol>
 
-<p><span class="weg">Verkauf → Bestellungen → Versand</span> heißt: links auf <strong>Verkauf</strong>, oben auf den Reiter <strong>Bestellungen</strong>, darunter auf den runden Knopf <strong>Versand</strong> (Kapitel 2 erklärt die Wegangaben).</p>
+<p><span class="weg">Verkauf → Aufträge → Versand</span> heißt: oben auf <strong>Verkauf</strong>, dann auf die Ansicht <strong>Aufträge</strong>, dann auf den Knopf <strong>Versand</strong> (Kapitel 2 erklärt die Wegangaben).</p>
 
 <h2 id="vers-pickliste"><span class="nr">B.3</span> Schritt 1: Die Pickliste entsteht von selbst</h2>
 
-<p><span class="weg">Verkauf → Bestellungen → Picklisten</span></p>
+<p><span class="weg">Verkauf → Aufträge → Picklisten</span></p>
 <!-- schaubild:vers-pickliste -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Die Pickliste entsteht von selbst">
 <div class="sb-kopf">Schaubild · Die Pickliste entsteht von selbst</div>
@@ -2420,7 +2383,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<li class="ext"><b>Kunde bezahlt</b><span>Bestellung wechselt auf „In Bearbeitung“</span></li>
 	<li class="erp"><b>Pickliste je Bestellung</b><span>genau eine, sortiert nach Lagerplatz, Code PL…</span></li>
 	<li class="erp"><b>Aufkleber</b><span>je Stück ein Produktetikett, in Pickreihenfolge</span></li>
-	<li class="du"><b>Liste öffnen</b><span>Verkauf → Bestellungen → Picklisten</span></li>
+	<li class="du"><b>Liste öffnen</b><span>Verkauf → Aufträge → Picklisten</span></li>
 	<li class="warn"><b>Bestellung ohne Liste?</b><span>„Fehlende Pickliste anlegen“ – erscheint nur dann</span></li>
 </ol>
 <p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ext">Außerhalb (Drucker, Bank, Post, Lieferant)</span> <span class="warn">Pflicht oder Ausnahme</span></p>
@@ -2429,13 +2392,13 @@ svg.sv{display:block;width:100%;height:auto}
 
 <div class="kasten tipp">
 	<span class="titel">Lieber zeigen lassen?</span>
-	<p>Die Tour „Bestellung picken“ führt dich auf der echten Seite durch diesen Ablauf: <span class="weg">Profilmenü → Geführte Touren</span> (Kapitel 3).</p>
+	<p>Die Tour „Bestellung picken“ führt dich auf der echten Seite durch diesen Ablauf: <span class="weg">Mehr → Geführte Touren</span> (Kapitel 3).</p>
 </div>
 
 
 <ol class="schritte">
 	<li>Sobald eine Bestellung bezahlt ist (Status <em>In Bearbeitung</em>), legt das ERP für sie genau eine Pickliste an. Du musst nichts klicken.</li>
-	<li>Öffne <span class="weg">Verkauf → Bestellungen → Picklisten</span>. Jede Bestellung hat ihre eigene Liste mit einem Code wie <code>PL261020-01</code>. Die Liste ist nach der Spalte <strong>Platz</strong> sortiert – das ist deine Laufreihenfolge. In der Bestellung steht eine Notiz mit dem Code.</li>
+	<li>Öffne <span class="weg">Verkauf → Aufträge → Picklisten</span>. Jede Bestellung hat ihre eigene Liste mit einem Code wie <code>PL261020-01</code>. Die Liste ist nach der Spalte <strong>Platz</strong> sortiert – das ist deine Laufreihenfolge. In der Bestellung steht eine Notiz mit dem Code.</li>
 	<li>Zugleich gehen die Karton-Aufkleber an den Etikettendrucker, in der Reihenfolge der Liste (Kapitel B.24).</li>
 	<li>Hat eine offene Bestellung noch keine Liste, erscheint oben der Kasten <strong>Bestellungen ohne Pickliste</strong> mit dem Knopf <strong>Fehlende Pickliste anlegen</strong>. Das passiert bei Bestellungen von vor der Automatik und bei Bestellungen <em>In Wartestellung</em> (noch nicht bezahlt). Die neue Liste enthält nur diese Bestellungen, nie eine zweite Zeile für eine Bestellung mit Liste.</li>
 </ol>
@@ -2463,7 +2426,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="vers-picken"><span class="nr">B.4</span> Schritt 2: Picken</h2>
 
-<p><span class="weg">Verkauf → Bestellungen → Picklisten</span></p>
+<p><span class="weg">Verkauf → Aufträge → Picklisten</span></p>
 <!-- schaubild:vers-picken -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Picken: Handy oder Computer">
 <div class="sb-kopf">Schaubild · Picken: Handy oder Computer</div>
@@ -2525,12 +2488,12 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 <h2 id="vers-kommissionieren"><span class="nr">B.5</span> Schritt 3: Kommissionieren</h2>
-<p><span class="weg">Verkauf → Bestellungen → Versand</span></p>
+<p><span class="weg">Verkauf → Aufträge → Versand</span></p>
 <!-- schaubild:vers-kommissionieren -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Kommissionieren: scannen, dann „Kommissioniert ✓“">
 <div class="sb-kopf">Schaubild · Kommissionieren: scannen, dann „Kommissioniert ✓“</div>
 <ol class="fluss c4">
-	<li class="du"><b>Karte öffnen</b><span>Verkauf → Bestellungen → Versand, Spalte „Zu kommissionieren“</span></li>
+	<li class="du"><b>Karte öffnen</b><span>Verkauf → Aufträge → Versand, Spalte „Zu kommissionieren“</span></li>
 	<li class="du"><b>Jede Position scannen</b><span>Artikelnummer oder EAN; Handscanner oder Kamera</span></li>
 	<li class="erp"><b>Zählt mit</b><span>Passt · gehört nicht zur Bestellung · zu viel</span></li>
 	<li class="du"><b>Beileger abhaken</b><span>Danke-Zettel mit Freunde-Code, Anleitungen, Montageset</span></li>
@@ -2579,7 +2542,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Beim Umstellen auf Vorname plus Zahl bekamen alle vorhandenen Konten einen neuen Code. Der alte Code (acht Buchstaben und Ziffern) bleibt zusätzlich gültig: Schon verschickte Links und gedruckte Zettel funktionieren weiter. Auf neuen Zetteln steht der neue Code.</p>
 </div>
 
-<p>Einstellen kannst du das unter <span class="weg">Verkauf → Bestellungen → Versand</span> mit dem Knopf <strong>Beileger</strong> oben rechts. Pro Zeile legst du fest: den Namen, <em>wann</em> er dazugehört (immer, Basismodul dabei, Modul dabei oder eine Artikelnummer), ob er <em>einmal</em> oder <em>je Stück</em> zählt, ob er <strong>Pflicht</strong> ist (ohne Haken geht „Kommissioniert“ nicht) und ob der Freunde-Code mit angezeigt wird. Eine Änderung gilt sofort für alle. Dafür brauchst du das Recht <em>Beileger einstellen</em>; ansehen darf jeder mit Zugang zum Versand.</p>
+<p>Einstellen kannst du das unter <span class="weg">Verkauf → Aufträge → Versand</span> mit dem Knopf <strong>Beileger</strong> oben rechts. Pro Zeile legst du fest: den Namen, <em>wann</em> er dazugehört (immer, Basismodul dabei, Modul dabei oder eine Artikelnummer), ob er <em>einmal</em> oder <em>je Stück</em> zählt, ob er <strong>Pflicht</strong> ist (ohne Haken geht „Kommissioniert“ nicht) und ob der Freunde-Code mit angezeigt wird. Eine Änderung gilt sofort für alle. Dafür brauchst du das Recht <em>Beileger einstellen</em>; ansehen darf jeder mit Zugang zum Versand.</p>
 
 <div class="kasten info">
 	<span class="titel">Der Zählstand gehört zur Bestellung</span>
@@ -2610,11 +2573,11 @@ svg.sv{display:block;width:100%;height:auto}
 
 <div class="kasten tipp">
 	<span class="titel">Lieber zeigen lassen?</span>
-	<p>Die Tour „Paket packen und versenden“ führt dich auf der echten Seite durch diesen Ablauf: <span class="weg">Profilmenü → Geführte Touren</span> (Kapitel 3).</p>
+	<p>Die Tour „Paket packen und versenden“ führt dich auf der echten Seite durch diesen Ablauf: <span class="weg">Mehr → Geführte Touren</span> (Kapitel 3).</p>
 </div>
 
 
-<p>Am Packtisch verteilst du die gepickte Ware auf die Bestellungen. Die Spalte <strong>Bestellung</strong> auf der Pickliste sagt dir, was zusammengehört. Alternativ öffnest du die Bestellung im ERP: Auf <span class="weg">Verkauf → Bestellungen → Versand</span> klickst du auf den Namen der Bestellung. Dort steht eine <strong>Packliste</strong> mit Kästchen zum Abhaken.</p>
+<p>Am Packtisch verteilst du die gepickte Ware auf die Bestellungen. Die Spalte <strong>Bestellung</strong> auf der Pickliste sagt dir, was zusammengehört. Alternativ öffnest du die Bestellung im ERP: Auf <span class="weg">Verkauf → Aufträge → Versand</span> klickst du auf den Namen der Bestellung. Dort steht eine <strong>Packliste</strong> mit Kästchen zum Abhaken.</p>
 
 <figure>
 	<img src="bilder/bestellung-packen.png" alt="Die Bestellungsseite zum Packen: Name und Anschrift, Packliste mit Kästchen, Knöpfe Versendet und Lieferschein, Kundenangaben und Verlauf">
@@ -2631,17 +2594,17 @@ svg.sv{display:block;width:100%;height:auto}
 
 <div class="kasten tipp">
 	<span class="titel">Kartons und Füllmaterial werden automatisch abgebucht</span>
-	<p>Du musst nicht eintragen, dass du einen Karton verbraucht hast. Verbrauchsmaterial wird je Bestellung pauschal abgezogen. Wenn der Vorrat knapp wird, meldet sich das ERP von selbst auf <em>Heute</em> und im Beschaffungsalarm unter <span class="weg">Lager → Material</span>.</p>
+	<p>Du musst nicht eintragen, dass du einen Karton verbraucht hast. Verbrauchsmaterial wird je Bestellung pauschal abgezogen. Wenn der Vorrat knapp wird, meldet sich das ERP von selbst auf <em>Heute</em> und im Beschaffungsalarm unter <span class="weg">Werkstatt → Lager → Material</span>.</p>
 </div>
 
 <h2 id="vers-lieferschein"><span class="nr">B.7</span> Schritt 5: Lieferschein drucken</h2>
 
-<p><span class="weg">Verkauf → Bestellungen → Versand</span></p>
+<p><span class="weg">Verkauf → Aufträge → Versand</span></p>
 <!-- schaubild:vers-lieferschein -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Lieferschein">
 <div class="sb-kopf">Schaubild · Lieferschein</div>
 <ol class="fluss c5">
-	<li class="du"><b>Karte der Bestellung</b><span>Verkauf → Bestellungen → Versand</span></li>
+	<li class="du"><b>Karte der Bestellung</b><span>Verkauf → Aufträge → Versand</span></li>
 	<li class="du"><b>„Lieferschein“</b></li>
 	<li class="erp"><b>PDF</b><span>Lieferadresse + Artikelliste, keine Preise</span></li>
 	<li class="du"><b>Drucken, ins Paket</b><span>Strg+P</span></li>
@@ -2692,7 +2655,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <ul>
 	<li><strong>Reihenfolge:</strong> Das Label am Etikettendrucker wartet, bis der Lieferschein gedruckt ist. So liegen beide zusammen, wenn du packst. Ist der A4-Drucker aus, kommt das Label nach spätestens zehn Minuten trotzdem.</li>
-	<li><strong>Je Bestellung einmal:</strong> Brauchst du ihn noch einmal, nimm wie oben den Knopf <strong>Lieferschein</strong> auf der Karte – oder <span class="weg">Profilmenü → Etikettendrucker → Aufträge</span> → <strong>Erneut senden</strong>.</li>
+	<li><strong>Je Bestellung einmal:</strong> Brauchst du ihn noch einmal, nimm wie oben den Knopf <strong>Lieferschein</strong> auf der Karte – oder <span class="weg">Mehr → Etikettendrucker → Aufträge</span> → <strong>Erneut senden</strong>.</li>
 	<li><strong>Kein Papier, Drucker aus:</strong> Das ERP versucht es nach einer und nach zwei Minuten noch einmal. Klappt es dreimal nicht, steht der Auftrag dort auf <em>Fehler</em>, mit dem Grund. Papier nachlegen, Drucker an, dann <strong>Erneut senden</strong>.</li>
 </ul>
 
@@ -2726,7 +2689,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="vers-label"><span class="nr">B.8</span> Schritt 6: Versandlabel und „Versendet“</h2>
 
-<p><span class="weg">Verkauf → Bestellungen → Versand</span></p>
+<p><span class="weg">Verkauf → Aufträge → Versand</span></p>
 <!-- schaubild:vers-label -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Label erzeugen und „Versendet“">
 <div class="sb-kopf">Schaubild · Label erzeugen und „Versendet“</div>
@@ -2759,7 +2722,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h3>Zweispalten-Ansicht am Bildschirm</h3>
 
-<p>Ab etwa 1000 Pixel Breite zeigt <span class="weg">Verkauf → Versand</span> statt der vier Spalten links alle Bestellungen nach Schritt (zu kommissionieren, zu packen, zu versenden, heute versendet) und rechts die gewählte Bestellung mit ihren Aktionen, auch Label und Sendungsnummer. Klick oder <kbd>J</kbd>/<kbd>K</kbd> wechselt die Bestellung. Die Tasten hängen vom Schritt ab:</p>
+<p>Ab etwa 1000 Pixel Breite zeigt <span class="weg">Verkauf → Aufträge → Versand</span> statt der vier Spalten links alle Bestellungen nach Schritt (zu kommissionieren, zu packen, zu versenden, heute versendet) und rechts die gewählte Bestellung mit ihren Aktionen, auch Label und Sendungsnummer. Klick oder <kbd>J</kbd>/<kbd>K</kbd> wechselt die Bestellung. Die Tasten hängen vom Schritt ab:</p>
 
 <ul>
 	<li>Zu kommissionieren: <kbd>K</kbd> Kommissionieren, <kbd>M</kbd> für den Lagergang vormerken oder wieder entfernen, <kbd>R</kbd> Lagergang starten</li>
@@ -2801,7 +2764,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Die DHL nennt beim Erzeugen eines Labels <strong>keinen Preis</strong>; er steht erst auf der Monatsrechnung. Das ERP rechnet ihn deshalb aus Ihren Vertragspreisen nach und zeigt ihn an der Karte: <em>Porto ca. 5,38 € netto</em>. Bei mehreren Paketen steht zusätzlich die Summe. Die Summe landet auch in der Betriebsakte der Bestellung im Feld <em>tatsächliche Versandkosten</em>; wird ein Label storniert, rechnet das ERP neu. Sehen und einstellen darf das nur, wer das Recht <em>Preise, Kosten und Löhne sehen</em> hat.</p>
 
-<p>Eingerechnet sind die Preisstufe nach Gewicht (DHL Paket im Inland, DHL Europaket nach Zone des Ziellandes), Sperrgut, der Maut- und CO₂-Zuschlag, der Peakzuschlag in den eingetragenen Monaten, der Peak-in-Peak-Zuschlag im eingetragenen Zeitraum und der prozentuale Energiezuschlag. Voreingestellt sind die Preise aus Ihrem Vertrag (Anlage 1 und Länderpreisliste P01). Ändern können Sie sie unter <span class="weg">Verkauf → Bestellungen → Versand → Versandpreise</span>. Den aktuellen Satz des <strong>Energiezuschlags</strong> trägt man dort selbst ein; er steht unter dhl.de/energiezuschlag. Solange dort 0 steht, fehlt er in der Rechnung.</p>
+<p>Eingerechnet sind die Preisstufe nach Gewicht (DHL Paket im Inland, DHL Europaket nach Zone des Ziellandes), Sperrgut, der Maut- und CO₂-Zuschlag, der Peakzuschlag in den eingetragenen Monaten, der Peak-in-Peak-Zuschlag im eingetragenen Zeitraum und der prozentuale Energiezuschlag. Voreingestellt sind die Preise aus Ihrem Vertrag (Anlage 1 und Länderpreisliste P01). Ändern können Sie sie unter <span class="weg">Verkauf → Aufträge → Versand → Versandpreise</span>. Den aktuellen Satz des <strong>Energiezuschlags</strong> trägt man dort selbst ein; er steht unter dhl.de/energiezuschlag. Solange dort 0 steht, fehlt er in der Rechnung.</p>
 
 <div class="kasten info">
 	<span class="titel">Eine Schätzung, keine Rechnung</span>
@@ -3068,7 +3031,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="vers-versandmonitor"><span class="nr">B.13</span> Versandmonitor: Labels und Sendungsstatus im Blick</h2>
 
-<p><span class="weg">Verkauf → Bestellungen → Versandmonitor</span></p>
+<p><span class="weg">Verkauf → Sendungen</span></p>
 <!-- schaubild:vers-versandmonitor -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Versandmonitor: was ist mit den Paketen?">
 <div class="sb-kopf">Schaubild · Versandmonitor: was ist mit den Paketen?</div>
@@ -3076,7 +3039,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<li class="erp"><b>Label erzeugt</b><span>steht in der Liste „Erzeugte Labels“</span></li>
 	<li class="ext"><b>DHL</b><span>Sendungsverfolgung</span></li>
 	<li class="erp"><b>Tracking-Cache</b><span>Abruf alle drei Stunden oder von Hand – nicht live</span></li>
-	<li class="du"><b>Versandmonitor öffnen</b><span>Verkauf → Bestellungen → Versandmonitor</span></li>
+	<li class="du"><b>Versandmonitor öffnen</b><span>Verkauf → Sendungen</span></li>
 	<li class="warn"><b>Auffälligkeiten prüfen</b><span>kein Status · Abruf-Fehler · Shiptastic passt nicht</span></li>
 	<li class="ok"><b>Überblick ohne Klick in jede Bestellung</b><span>die Seite ändert nichts</span></li>
 </ol>
@@ -3134,11 +3097,11 @@ svg.sv{display:block;width:100%;height:auto}
 <!-- /schaubild:vers-bestellungen -->
 
 
-<p>Es gibt zwei Listen. Beide liegen unter <span class="weg">Verkauf → Bestellungen</span>:</p>
+<p>Es gibt zwei Listen. Beide liegen unter <span class="weg">Verkauf → Aufträge</span>:</p>
 
 <h3>Shop-Bestellungen</h3>
 
-<p><span class="weg">Verkauf → Bestellungen → Shop-Bestellungen</span></p>
+<p><span class="weg">Verkauf → Aufträge → Shop-Bestellungen</span></p>
 
 <figure>
 	<img src="bilder/shop-bestellungen.png" alt="Die Liste der Shop-Bestellungen mit Suchfeld, Filtern nach Status und je Bestellung Nummer, Name, Datum, Stückzahl, Zahlart, Betrag, Statusschild und den Knöpfen Versand und In WooCommerce öffnen">
@@ -3161,7 +3124,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h3>Aufträge</h3>
 
-<p><span class="weg">Verkauf → Bestellungen → Aufträge</span></p>
+<p><span class="weg">Verkauf → Aufträge</span></p>
 
 <figure>
 	<img src="bilder/auftraege.png" alt="Die Auftragsliste mit Filtern Alle, Entwürfe, Bestätigt und Storniert und je Auftrag Name, Nummer, Betrag und zwei Schildern für Status und Rechnung">
@@ -3190,7 +3153,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <div class="kasten tipp">
 	<span class="titel">Handlingzeit eintragen lohnt sich</span>
-	<p>Die Minuten, die das Packen einer Bestellung dauert, landen in der Kennzahl „Ø Handlingzeit“ unter <span class="weg">Zahlen → Berichte</span>. Aus ihr wird sichtbar, welche Bestellart wirklich Arbeit macht – und daran hängt später der Preis. Eingetragen wird sie in der klassischen Ansicht der Bestellungen; eine grobe Schätzung ist besser als ein leeres Feld.</p>
+	<p>Die Minuten, die das Packen einer Bestellung dauert, landen in der Kennzahl „Ø Handlingzeit“ unter <span class="weg">Geld → Übersicht → Berichte</span>. Aus ihr wird sichtbar, welche Bestellart wirklich Arbeit macht – und daran hängt später der Preis. Eingetragen wird sie in der klassischen Ansicht der Bestellungen; eine grobe Schätzung ist besser als ein leeres Feld.</p>
 </div>
 
 <h2 id="vers-manuell"><span class="nr">B.15</span> Verkauf ohne Shop: Barverkauf und manuelle Aufträge</h2>
@@ -3212,8 +3175,8 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Für Barverkauf am Markt, Abholung ab Werkstatt oder eine Bestellung, die per Telefon kam, gibt es zwei Wege:</p>
 
 <ul>
-	<li><strong>Am Markt:</strong> die <strong>Kasse</strong> (<span class="weg">Verkauf → Kasse</span>). Dort startest du einen Kassatag mit Anlass, Kostenstelle, Datum und Kassenbestand zu Beginn und buchst die Verkäufe. Die Kasse läuft im ERP, auch am Handy (Kapitel D.15).</li>
-	<li><strong>Telefon, Abholung, Händler ohne Link:</strong> ein <strong>manueller Auftrag</strong>. Den legst du in der klassischen Ansicht von <span class="weg">Verkauf → Bestellungen → Aufträge</span> an (<strong>Klassische Ansicht</strong>, unten das Formular <em>Bestellung manuell erfassen</em>): Kontakt wählen (bei Barverkauf <em>– ohne Kontakt –</em>), Datum prüfen, Kanal wählen und bei jedem Artikel die Menge eintragen.</li>
+	<li><strong>Am Markt:</strong> die <strong>Kasse</strong> (<span class="weg">Verkauf → Aufträge → Kasse</span>). Dort startest du einen Kassatag mit Anlass, Kostenstelle, Datum und Kassenbestand zu Beginn und buchst die Verkäufe. Die Kasse läuft im ERP, auch am Handy (Kapitel D.15).</li>
+	<li><strong>Telefon, Abholung, Händler ohne Link:</strong> ein <strong>manueller Auftrag</strong>. Den legst du in der klassischen Ansicht von <span class="weg">Verkauf → Aufträge</span> an (<strong>Klassische Ansicht</strong>, unten das Formular <em>Bestellung manuell erfassen</em>): Kontakt wählen (bei Barverkauf <em>– ohne Kontakt –</em>), Datum prüfen, Kanal wählen und bei jedem Artikel die Menge eintragen.</li>
 </ul>
 
 <p>Brauchst du für einen Verkauf vor Ort eine Rechnung, nimm den Weg über ein Angebot (<a href="#vers-direktverkauf">Kapitel B.30</a>).</p>
@@ -3242,11 +3205,11 @@ svg.sv{display:block;width:100%;height:auto}
 <!-- /schaubild:vers-nachbestellung -->
 
 
-<p>Händler bekommen eine Karte mit QR-Code. Wer sie scannt, landet auf einer schlichten Seite, wählt Mengen und schickt sie ab. Jeder Artikel zeigt dort wie die Preisliste drei Preise: <strong>UVP</strong>, <strong>Händlerpreis</strong> und <strong>Ihr Preis</strong> mit Händlerrabatt. Die Summe unten zeigt den Rabatt und den Gesamtpreis, sobald Mengen eingetragen sind. Bei uns erscheint das dann als <strong>Entwurf</strong> unter <span class="weg">Verkauf → Bestellungen → Aufträge</span> (Filter <strong>Entwürfe</strong>).</p>
+<p>Händler bekommen eine Karte mit QR-Code. Wer sie scannt, landet auf einer schlichten Seite, wählt Mengen und schickt sie ab. Jeder Artikel zeigt dort wie die Preisliste drei Preise: <strong>UVP</strong>, <strong>Händlerpreis</strong> und <strong>Ihr Preis</strong> mit Händlerrabatt. Die Summe unten zeigt den Rabatt und den Gesamtpreis, sobald Mengen eingetragen sind. Bei uns erscheint das dann als <strong>Entwurf</strong> unter <span class="weg">Verkauf → Aufträge</span> (Filter <strong>Entwürfe</strong>).</p>
 
 <ol class="schritte">
 	<li>Entwurf lesen: Wer, was, wie viel.</li>
-	<li>Prüfen, ob die Ware da ist – notfalls unter <span class="weg">Lager → Bestand → Lager</span> nachsehen.</li>
+	<li>Prüfen, ob die Ware da ist – notfalls unter <span class="weg">Werkstatt → Lager</span> nachsehen.</li>
 	<li>Auf <strong>Bestätigen</strong> klicken und die Rückfrage bestätigen.</li>
 </ol>
 
@@ -3261,7 +3224,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="vers-kunden"><span class="nr">B.17</span> Kunden und Händler: die Kundenakte</h2>
 
-<p><span class="weg">Verkauf → Kunden → Kontakte / B2B</span></p>
+<p><span class="weg">Verkauf → Kunden</span></p>
 <!-- schaubild:vers-kunden -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Die Kundenakte">
 <div class="sb-kopf">Schaubild · Die Kundenakte</div>
@@ -3321,7 +3284,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h3>Zweispalten-Ansicht am Bildschirm</h3>
 
-<p>Ab etwa 1000 Pixel Breite zeigt <span class="weg">Verkauf → Kontakte / B2B</span> links die Liste (fällige Wiedervorlagen zuerst) und rechts die Akte des gewählten Kontakts. Klick oder <kbd>J</kbd>/<kbd>K</kbd> wechselt den Kontakt. Tasten: <kbd>E</kbd> Stammdaten ändern, <kbd>P</kbd> Preisliste, <kbd>A</kbd> Akte auf einer eigenen Seite. Am Handy bleibt die Liste einspaltig.</p>
+<p>Ab etwa 1000 Pixel Breite zeigt <span class="weg">Verkauf → Kunden</span> links die Liste (fällige Wiedervorlagen zuerst) und rechts die Akte des gewählten Kontakts. Klick oder <kbd>J</kbd>/<kbd>K</kbd> wechselt den Kontakt. Tasten: <kbd>E</kbd> Stammdaten ändern, <kbd>P</kbd> Preisliste, <kbd>A</kbd> Akte auf einer eigenen Seite. Am Handy bleibt die Liste einspaltig.</p>
 
 <h2 id="vers-angebote"><span class="nr">B.18</span> Angebote schreiben und in Aufträge umwandeln</h2>
 <p><span class="weg">Verkauf → Angebote</span></p>
@@ -3354,7 +3317,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h3>„Angenommen → Auftrag“</h3>
 <p>Ein Angebot ohne Kontakt ist ein Verkauf an einen Endkunden. Mit <strong>Verkaufen + Rechnung</strong> entstehen Auftrag und Rechnung in einem Schritt (<a href="#vers-direktverkauf">Kapitel B.30</a>).</p>
-<p>Nimmt der Kunde an, legst du mit einem Klick einen <strong>bestätigten Auftrag</strong> an. Zahlungsziel kommt aus der Kondition, der Lagerabgang wird gebucht, der Auftrag erscheint unter <span class="weg">Verkauf → Bestellungen → Aufträge</span> (B.13). Die Angebotsnummer hat den Nummernkreis <code>AN-JJJJ-0001</code>.</p>
+<p>Nimmt der Kunde an, legst du mit einem Klick einen <strong>bestätigten Auftrag</strong> an. Zahlungsziel kommt aus der Kondition, der Lagerabgang wird gebucht, der Auftrag erscheint unter <span class="weg">Verkauf → Aufträge</span> (B.13). Die Angebotsnummer hat den Nummernkreis <code>AN-JJJJ-0001</code>.</p>
 
 <div class="kasten merke">
 	<span class="titel">Angebote, die auslaufen</span>
@@ -3362,7 +3325,7 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 <h2 id="vers-reklamation"><span class="nr">B.19</span> Reklamationen und Retouren</h2>
-<p><span class="weg">Verkauf → Kunden → Reklamationen</span></p>
+<p><span class="weg">Verkauf → Service</span></p>
 <!-- schaubild:vers-reklamation -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Eine Reklamation durchlaufen">
 <div class="sb-kopf">Schaubild · Eine Reklamation durchlaufen</div>
@@ -3431,7 +3394,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 
 <h2 id="vers-affiliates"><span class="nr">B.21</span> Affiliates: Influencer mit eigenem Rabattcode</h2>
-<p><span class="weg">Verkauf → Marketing → Affiliates</span></p>
+<p><span class="weg">Verkauf → Kunden → Affiliates</span></p>
 <!-- schaubild:vers-affiliates -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Vom Influencer zur Auszahlung">
 <div class="sb-kopf">Schaubild · Vom Influencer zur Auszahlung</div>
@@ -3520,7 +3483,7 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Auszahlungen werden nie geändert oder gelöscht. Hast du zu viel eingetragen, <strong>stornierst</strong> du die Auszahlung in der Liste darunter, mit einer Begründung: Das Guthaben des Affiliates steigt wieder, und ein gebuchter Beleg bekommt einen Gegenbeleg. Ein Minusbetrag lässt sich nicht eintragen. Auszahlen und Stornieren verlangen das Recht <em>Affiliate-Provision auszahlen</em>; es steht in keiner Vorlage, du vergibst es einzeln.</p>
 
 <h3>Automatisch gebucht</h3>
-<p>Jede festgehaltene Auszahlung bucht das ERP gleich als <strong>festgeschriebenen Eigenbeleg</strong> auf dem Konto <em>Werbekosten</em> (Händler „Affiliate-Provision: Name (Code)“). Du musst nichts abtippen. Beim ersten Mal legt das ERP außerdem eine <strong>Kostenstelle</strong> „Affiliate: Name“ an, trägt den Code als Gutscheincode ein und ordnet den Beleg ihr zu. Unter <span class="weg">Verkauf → Marketing</span> stehen dann Provision und Umsatz dieses Influencers nebeneinander (siehe <a href="#adm-kasse">Kapitel D.15</a>).</p>
+<p>Jede festgehaltene Auszahlung bucht das ERP gleich als <strong>festgeschriebenen Eigenbeleg</strong> auf dem Konto <em>Werbekosten</em> (Händler „Affiliate-Provision: Name (Code)“). Du musst nichts abtippen. Beim ersten Mal legt das ERP außerdem eine <strong>Kostenstelle</strong> „Affiliate: Name“ an, trägt den Code als Gutscheincode ein und ordnet den Beleg ihr zu. Unter <span class="weg">Verkauf → Werbung → Marketing</span> stehen dann Provision und Umsatz dieses Influencers nebeneinander (siehe <a href="#adm-kasse">Kapitel D.15</a>).</p>
 <p>Wer nicht buchen lassen möchte, nimmt unter <span class="weg">Einstellungen → Marketing</span> den Haken <em>Affiliate-Auszahlungen automatisch als Beleg buchen</em> heraus; das Festhalten funktioniert dann wie vorher.</p>
 
 <h3>Der Link mit Code</h3>
@@ -3596,7 +3559,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="vers-plaetze"><span class="nr">B.23</span> Lagerplätze, Etiketten und Scannen</h2>
 
-<p><span class="weg">Lager → Bestand → Lagerplätze &amp; Picklisten → Lagerplätze</span></p>
+<p><span class="weg">Werkstatt → Lager → Lagerplätze &amp; Picklisten → Lagerplätze</span></p>
 <!-- schaubild:vers-plaetze -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Lagerplätze und Etiketten">
 <div class="sb-kopf">Schaubild · Lagerplätze und Etiketten</div>
@@ -3647,11 +3610,11 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 <h3>Etiketten für die gelagerte Ware</h3>
-<p><span class="weg">Lager → Bestand</span></p>
+<p><span class="weg">Werkstatt → Lager</span></p>
 <p>Jeder Artikel – auch Bauteile und Kassenartikel – bekommt ein Etikett mit QR-Code im selben Format DK-11201. Klick in der Artikelkarte auf <strong>Etikett drucken</strong>: Das Etikett mit Name, Artikelnummer und QR-Code geht in die Druck-Warteschlange, und der Etikettendrucker druckt es von selbst. Mit <strong>Etiketten aller Artikel drucken</strong> über der Liste druckst du alle aktiven Artikel, je Artikel ein Etikett. Steht kein Etikettendrucker in den Einstellungen, öffnet sich stattdessen das PDF. Die Knöpfe siehst du nur mit dem Recht „Etikettendrucker“. Scannst du das Etikett, öffnet sich der Artikel mit Bestand und Buchung.</p>
 <h3>Scannen</h3>
 
-<p><span class="weg">Lager → Bestand → Scannen</span></p>
+<p><span class="weg">Werkstatt → Lager → Scannen</span></p>
 
 <figure>
 	<img src="bilder/scannen.png" alt="Die Seite Scannen mit einem Eingabefeld Code scannen oder eintippen und den Knöpfen Suchen und Kamera">
@@ -3662,7 +3625,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="vers-bestand"><span class="nr">B.24</span> Bestand prüfen und korrigieren</h2>
 
-<p><span class="weg">Lager → Bestand → Lager</span></p>
+<p><span class="weg">Werkstatt → Lager</span></p>
 <!-- schaubild:vers-bestand -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Bestand korrigieren">
 <div class="sb-kopf">Schaubild · Bestand korrigieren</div>
@@ -3681,7 +3644,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="vers-lagerhub"><span class="nr">B.25</span> Picken mit dem Lager-Hub (LED-Regal)</h2>
 
-<p><span class="weg">Lager → Lager-Hub</span></p>
+<p><span class="weg">Werkstatt → Lager → Lager-Hub</span></p>
 <!-- schaubild:vers-lagerhub -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Picken mit dem Lager-Hub (LED-Regal)">
 <div class="sb-kopf">Schaubild · Picken mit dem Lager-Hub (LED-Regal)</div>
@@ -3715,7 +3678,7 @@ svg.sv{display:block;width:100%;height:auto}
 </ol>
 
 <h3>Mehrere Bestellungen auf einmal: Sammelpickliste</h3>
-<p>Unter <span class="weg">Lager → Lager-Hub</span> stehen die Bestellungen, die gerade gepickt werden müssen. Markier mehrere und klick auf <strong>Sammelpickliste erstellen</strong>. Gleiche Teile werden addiert, jede Position weiß, zu welcher Bestellung sie gehört. Die einzelnen Listen dieser Bestellungen gehen in der Sammelliste auf. In der klassischen Bestellübersicht gibt es dieselbe Aktion im Menü „Mehrfachaktionen“.</p>
+<p>Unter <span class="weg">Werkstatt → Lager → Lager-Hub</span> stehen die Bestellungen, die gerade gepickt werden müssen. Markier mehrere und klick auf <strong>Sammelpickliste erstellen</strong>. Gleiche Teile werden addiert, jede Position weiß, zu welcher Bestellung sie gehört. Die einzelnen Listen dieser Bestellungen gehen in der Sammelliste auf. In der klassischen Bestellübersicht gibt es dieselbe Aktion im Menü „Mehrfachaktionen“.</p>
 
 <h3>Kein Hub erreichbar?</h3>
 <p>Jede Liste hat eine <strong>Druckansicht</strong>: eine einfache Seite zum Ausdrucken mit Lagerort, Artikel, Farbe, Menge und einem Kästchen zum Abhaken. Damit pickst du wie früher von Hand.</p>
@@ -3753,7 +3716,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<li>Der Druck läuft im Hintergrund. Die Bestellung und die Zahlung warten nicht darauf.</li>
 	<li>Jede Liste wird automatisch höchstens einmal bedruckt. Sammellisten werden nicht automatisch bedruckt, ihre Bestellungen hatten schon eigene Listen.</li>
 	<li>Halbzeuge und Teile ohne Shop-Produkt bekommen keinen Aufkleber. Mehr als 50 Stück druckst du von der Produktseite nach.</li>
-	<li>Ohne Etikettendrucker unter <span class="weg">Profilmenü → Etikettendrucker</span> entsteht kein Druckjob. Der Grund steht im Protokoll.</li>
+	<li>Ohne Etikettendrucker unter <span class="weg">Mehr → Etikettendrucker</span> entsteht kein Druckjob. Der Grund steht im Protokoll.</li>
 	<li><strong>Nachdrucken:</strong> <em>Lager → Lager-Hub</em>, in der Zeile der Liste oder in <em>Ansehen</em> auf <strong>Aufkleber drucken</strong>. Das druckt jedes Mal, auch ein zweites Mal.</li>
 	<li><strong>Abschalten:</strong> in den Einstellungen des Lager-Hubs der Haken „Karton-Aufkleber automatisch drucken“.</li>
 </ul>
@@ -3815,9 +3778,9 @@ svg.sv{display:block;width:100%;height:auto}
 	<span class="titel">Eine Runde Versand, kurz</span>
 	<ol>
 		<li>Die Picklisten sind schon da: je bezahlter Bestellung eine, dazu die Karton-Aufkleber im Etikettendrucker.</li>
-		<li>Handy: <code>/betrieb-erfassen/</code> → Reiter <strong>Picken</strong> → Zeile für Zeile abhaken, bis „0 offen“. (Oder am Computer: <span class="weg">Verkauf → Bestellungen → Picklisten</span>.)</li>
+		<li>Handy: <code>/betrieb-erfassen/</code> → Reiter <strong>Picken</strong> → Zeile für Zeile abhaken, bis „0 offen“. (Oder am Computer: <span class="weg">Verkauf → Aufträge → Picklisten</span>.)</li>
 		<li>Am Packtisch nach Bestellnummer sortieren und packen.</li>
-		<li><span class="weg">Verkauf → Bestellungen → Versand</span> → je Bestellung <strong>Lieferschein</strong> drucken, ins Paket.</li>
+		<li><span class="weg">Verkauf → Aufträge → Versand</span> → je Bestellung <strong>Lieferschein</strong> drucken, ins Paket.</li>
 		<li>Gleiche Karte: Gewicht prüfen → <strong>Label erzeugen</strong> → <strong>Label öffnen</strong> → drucken, aufkleben.</li>
 		<li>Paket weg? <strong>Versendet ✓</strong> klicken.</li>
 	</ol>
@@ -3832,7 +3795,7 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 <h2 id="vers-preisliste"><span class="nr">B.28</span> Preisliste an Händler: drucken, speichern, per Mail senden</h2>
 
-<p><span class="weg">Verkauf → Kunden → Kontakte / B2B → Kontakt → Preisliste</span></p>
+<p><span class="weg">Verkauf → Kunden → Kontakt → Preisliste</span></p>
 <!-- schaubild:vers-preisliste -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Eine Preisliste an den Händler geben">
 <div class="sb-kopf">Schaubild · Eine Preisliste an den Händler geben</div>
@@ -3893,7 +3856,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="vers-verpackung"><span class="nr">B.29</span> Verpackungsetiketten A6 drucken</h2>
 
-<p><span class="weg">Katalog → Produkte → Verpackungsetiketten</span></p>
+<p><span class="weg">Produkte → Alle → Verpackungsetiketten</span></p>
 <!-- schaubild:vers-verpackung -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Verpackungsetiketten auf A4-Bogen drucken">
 <div class="sb-kopf">Schaubild · Verpackungsetiketten auf A4-Bogen drucken</div>
@@ -3968,7 +3931,7 @@ svg.sv{display:block;width:100%;height:auto}
 <li><strong>Drucken, PDF öffnen oder per Mail senden.</strong> <em>Drucken</em> schickt die Rechnung als A4-Blatt an den ERP-Drucker. Alles geht auch später in der Auftragsliste.</li>
 </ol>
 
-<p>Das ERP legt dabei einen Auftrag an und bucht die Ware aus dem Lager aus. Der Auftrag steht unter <span class="weg">Verkauf → Bestellungen → Aufträge</span> (<a href="#vers-bestellungen">Kapitel B.14</a>). Es entsteht kein Kontakt und kein Benutzerkonto.</p>
+<p>Das ERP legt dabei einen Auftrag an und bucht die Ware aus dem Lager aus. Der Auftrag steht unter <span class="weg">Verkauf → Aufträge</span> (<a href="#vers-bestellungen">Kapitel B.14</a>). Es entsteht kein Kontakt und kein Benutzerkonto.</p>
 
 <h3>Zahlungsart</h3>
 <table>
@@ -3979,13 +3942,13 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h3>Die Rechnung</h3>
 <p>Unten auf der Rechnung steht die Bankverbindung: Kontoinhaber, Bank, IBAN und BIC. Die Werte kommen aus den Firmendaten (<a href="#adm-firmendaten">Kapitel D.4</a>). Ohne IBAN fehlt der Block, das ERP meldet das beim Anlegen.</p>
-<p>Die Rechnung bekommt die nächste Nummer aus demselben Nummernkreis wie die Shop-Rechnungen. Sie steht unter <span class="weg">Zahlen → Rechnungen</span> mit dem Bezug <code>A-</code> und der Auftragsnummer. Die Einnahme wird mit der Rechnung ins Journal gebucht.</p>
+<p>Die Rechnung bekommt die nächste Nummer aus demselben Nummernkreis wie die Shop-Rechnungen. Sie steht unter <span class="weg">Geld → Belege</span> mit dem Bezug <code>A-</code> und der Auftragsnummer. Die Einnahme wird mit der Rechnung ins Journal gebucht.</p>
 <p>Auch Händleraufträge ohne Rechnung zeigen in der Auftragsliste den Knopf <strong>Rechnung schreiben</strong>.</p>
 
 <div class="kasten achtung">
 	<span class="titel">Fehler in der Rechnung</span>
 	<p>Fehlte beim Anlegen nur etwas aus den Firmendaten, z. B. die Bankverbindung, drücke <strong>PDF neu erstellen</strong>. Nummer, Datum und Betrag bleiben gleich, das alte PDF bleibt als Kopie im Archiv.</p>
-	<p>Eine Rechnung lässt sich sonst nicht ändern. Storniere sie unter <span class="weg">Zahlen → Rechnungen</span>. Danach schreibst du in der Auftragsliste eine neue Rechnung.</p>
+	<p>Eine Rechnung lässt sich sonst nicht ändern. Storniere sie unter <span class="weg">Geld → Belege</span>. Danach schreibst du in der Auftragsliste eine neue Rechnung.</p>
 </div>
 
 <div class="kasten merke">
@@ -4243,7 +4206,7 @@ svg.sv{display:block;width:100%;height:auto}
 <!-- /schaubild:pers-auftragszeit -->
 
 
-<p>Wenn du unter <span class="weg">Lager → Bestand → Lagerplätze &amp; Picklisten → Fertigungsaufträge</span> bei einem Auftrag auf <strong>Starten</strong> klickst, läuft die Uhr <em>an diesem Auftrag</em>. In der Zeile steht danach die bisherige <em>Zeit</em>. Bei Platten läuft die <strong>Rüstzeit</strong> ab <em>Rüsten starten</em> und die <strong>Druckzeit</strong> ab <em>Druck gestartet</em> (Kapitel A.3).</p>
+<p>Wenn du unter <span class="weg">Werkstatt → Lager → Lagerplätze &amp; Picklisten → Fertigungsaufträge</span> bei einem Auftrag auf <strong>Starten</strong> klickst, läuft die Uhr <em>an diesem Auftrag</em>. In der Zeile steht danach die bisherige <em>Zeit</em>. Bei Platten läuft die <strong>Rüstzeit</strong> ab <em>Rüsten starten</em> und die <strong>Druckzeit</strong> ab <em>Druck gestartet</em> (Kapitel A.3).</p>
 
 <figure>
 	<img src="bilder/fertigungsauftraege.png" alt="Die Auftragsliste mit Knöpfen Starten, Fertigmelden und Stornieren und der Materialliste je Fertigungsauftrag">
@@ -4254,11 +4217,11 @@ svg.sv{display:block;width:100%;height:auto}
 
 <div class="kasten info">
 	<span class="titel">Ab hier geht es um Personalführung</span>
-	<p>Die folgenden Kapitel setzen das Recht für <strong>Benutzer &amp; Rechte</strong> und <strong>Löhne &amp; Protokoll</strong> voraus (Profil <em>Vollzugriff</em>). Beide Seiten liegen im Profilmenü (Bild unten in der Seitenleiste). Ohne dieses Recht siehst du sie nicht – dann ist diese Anleitung für dich hier zu Ende.</p>
+	<p>Die folgenden Kapitel setzen das Recht für <strong>Benutzer &amp; Rechte</strong> und <strong>Löhne &amp; Protokoll</strong> voraus (Profil <em>Vollzugriff</em>). Beide Seiten liegen im Menü „Mehr“ (oben rechts). Ohne dieses Recht siehst du sie nicht – dann ist diese Anleitung für dich hier zu Ende.</p>
 </div>
 
 <h2 id="pers-urlaub"><span class="nr">C.9</span> Urlaub und Abwesenheit</h2>
-<p><span class="weg">Profilmenü → Urlaub &amp; Abwesenheit</span></p>
+<p><span class="weg">Mehr → Urlaub &amp; Abwesenheit</span></p>
 <!-- schaubild:pers-urlaub -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Urlaub und Krankheit">
 <div class="sb-kopf">Schaubild · Urlaub und Krankheit</div>
@@ -4300,7 +4263,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="pers-benutzer"><span class="nr">C.10</span> Benutzer &amp; Rechte: die Übersicht</h2>
 
-<p><span class="weg">Profilmenü → Benutzer &amp; Rechte</span></p>
+<p><span class="weg">Mehr → Benutzer &amp; Rechte</span></p>
 <!-- schaubild:pers-benutzer -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Wer sieht was">
 <div class="sb-kopf">Schaubild · Wer sieht was</div>
@@ -4411,12 +4374,12 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="pers-lohn"><span class="nr">C.12</span> Stundenlöhne pflegen</h2>
 
-<p><span class="weg">Profilmenü → Löhne &amp; Protokoll</span></p>
+<p><span class="weg">Mehr → Löhne &amp; Protokoll</span></p>
 <!-- schaubild:pers-lohn -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Einen Stundenlohn festlegen">
 <div class="sb-kopf">Schaubild · Einen Stundenlohn festlegen</div>
 <ol class="fluss c5">
-	<li class="du"><b>Person öffnen</b><span>Profilmenü → Löhne &amp; Protokoll</span></li>
+	<li class="du"><b>Person öffnen</b><span>Mehr → Löhne &amp; Protokoll</span></li>
 	<li class="du"><b>€ je Stunde, Gilt ab, Bemerkung</b></li>
 	<li class="erp"><b>Neue Zeile mit Stichtag</b><span>nichts wird überschrieben</span></li>
 	<li class="erp"><b>Alte Stunden</b><span>bleiben mit dem damaligen Satz bewertet</span></li>
@@ -4503,7 +4466,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <div class="kasten info">
 	<span class="titel">Warum das ERP das nicht selbst anpasst</span>
-	<p>Der kalkulatorische Satz steckt in jedem Preis. Ein Preis, der sich jeden Monat von selbst verschiebt, ist keiner. Ändern kannst du ihn bewusst unter <span class="weg">Profilmenü → Einstellungen → Kalkulation</span> – mit einem Stichtag, sodass alte Kalkulationen bleiben, wie sie waren (Kapitel D.5).</p>
+	<p>Der kalkulatorische Satz steckt in jedem Preis. Ein Preis, der sich jeden Monat von selbst verschiebt, ist keiner. Ändern kannst du ihn bewusst unter <span class="weg">Mehr → Einstellungen → Kalkulation</span> – mit einem Stichtag, sodass alte Kalkulationen bleiben, wie sie waren (Kapitel D.5).</p>
 </div>
 
 <h2 id="pers-neuer"><span class="nr">C.15</span> Einen neuen Mitarbeiter anlegen</h2>
@@ -4525,9 +4488,9 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Das läuft in zwei Schritten, weil zwei Systeme beteiligt sind: WordPress kennt das Benutzerkonto, das ERP vergibt die Rechte.</p>
 
 <ol class="schritte">
-	<li><strong>Konto anlegen:</strong> Im Profilmenü auf <strong>WordPress-Verwaltung</strong>, dort links auf <strong>Benutzer → Neu hinzufügen</strong>. Benutzername, Vor- und Nachname und E-Mail-Adresse eintragen. Als Rolle genügt <em>Abonnent</em> – die ERP-Rechte kommen im nächsten Schritt. (Auf der Seite <em>Benutzer &amp; Rechte</em> steht dazu unter der Personenliste der Link „Konto in WordPress anlegen“.)</li>
+	<li><strong>Konto anlegen:</strong> Im Menü <strong>Mehr</strong> auf <strong>WordPress-Verwaltung</strong>, dort links auf <strong>Benutzer → Neu hinzufügen</strong>. Benutzername, Vor- und Nachname und E-Mail-Adresse eintragen. Als Rolle genügt <em>Abonnent</em> – die ERP-Rechte kommen im nächsten Schritt. (Auf der Seite <em>Benutzer &amp; Rechte</em> steht dazu unter der Personenliste der Link „Konto in WordPress anlegen“.)</li>
 	<li>Den Haken bei <strong>Benutzer benachrichtigen</strong> setzen, damit die Person eine Mail mit ihrem Zugang bekommt. Auf <strong>Neuen Benutzer hinzufügen</strong> klicken.</li>
-	<li><strong>Rechte vergeben:</strong> Auf <span class="weg">Profilmenü → Benutzer &amp; Rechte</span> gehen – die Person erscheint in der Liste sofort –, eine Vorlage wählen und <strong>Speichern</strong> (Kapitel C.11).</li>
+	<li><strong>Rechte vergeben:</strong> Auf <span class="weg">Mehr → Benutzer &amp; Rechte</span> gehen – die Person erscheint in der Liste sofort –, eine Vorlage wählen und <strong>Speichern</strong> (Kapitel C.11).</li>
 	<li><strong>Stundenlohn eintragen</strong>, falls die Person bezahlt wird (Kapitel C.12).</li>
 	<li>Der Person zeigen, wo die Uhr ist (<strong>Zeit</strong> oben rechts), und ihr diese Anleitung geben – Kapitel C.2 bis C.6 reichen für den Anfang.</li>
 </ol>
@@ -4590,12 +4553,12 @@ svg.sv{display:block;width:100%;height:auto}
 </table>
 </div>
 <h2 id="pers-geraete"><span class="nr">C.18</span> Angemeldete Geräte</h2>
-<p><span class="weg">Profilmenü → Angemeldete Geräte</span> (am Handy: Mehr → Angemeldete Geräte)</p>
+<p><span class="weg">Mehr → Angemeldete Geräte</span> (am Handy: Mehr → Angemeldete Geräte)</p>
 <!-- schaubild:pers-geraete -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Wo bin ich angemeldet?">
 <div class="sb-kopf">Schaubild · Wo bin ich angemeldet?</div>
 <ol class="fluss c5">
-	<li class="du"><b>Profilmenü öffnen</b><span>Bild unten in der Leiste, am Handy unter „Mehr“</span></li>
+	<li class="du"><b>„Mehr“ öffnen</b><span>oben rechts</span></li>
 	<li class="du"><b>„Angemeldete Geräte“</b><span>zeigt Gerät, Browser, Anmeldezeit und gültig bis</span></li>
 	<li class="erp"><b>Jedes Gerät hat seine Anmeldung</b><span>Browser und App vom Home-Bildschirm getrennt; 14 Tage gültig</span></li>
 	<li class="warn"><b>Gerät verloren oder fremd?</b><span>„Alle anderen abmelden“ – sofort</span></li>
@@ -4608,7 +4571,7 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Jedes Gerät und jeder Browser hat eine <strong>eigene Anmeldung</strong>. Auch die App vom Home-Bildschirm und Safari auf demselben Handy sind getrennt: Man meldet sich in jedem einmal an. Eine neue Anmeldung meldet die anderen <em>nicht</em> ab. Die Anmeldung gilt mindestens <strong>14 Tage</strong>, die Live-Anzeige ein Jahr.</p>
 
 <ol class="schritte">
-<li>Im Profilmenü auf <strong>Angemeldete Geräte</strong> tippen.</li>
+<li>Im Menü <strong>Mehr</strong> auf <strong>Angemeldete Geräte</strong> tippen.</li>
 <li>Die Liste zeigt je Anmeldung Gerät und Browser, Anmeldezeit, „gültig bis“ und die Adresse. Das Gerät, an dem du gerade sitzt, ist markiert.</li>
 <li>Ist ein Gerät dabei, das du nicht kennst, oder wurde eines verloren: <strong>Alle anderen abmelden</strong>. Nur dieses Gerät bleibt angemeldet.</li>
 </ol>
@@ -4664,12 +4627,12 @@ svg.sv{display:block;width:100%;height:auto}
 <table>
 <thead><tr><th>Aufgabe</th><th>Weg</th></tr></thead>
 <tbody>
-<tr><td>Firma, DHL, E-Mail-Vorlagen, Storno-Verhalten</td><td><span class="weg">Profilmenü → Einstellungen → Plugin</span></td></tr>
-<tr><td>Kalkulationsannahmen, Rabattstaffel, Farben und Lagerhoheit</td><td><span class="weg">Profilmenü → Einstellungen</span>, die übrigen Reiter</td></tr>
-<tr><td>Rechte und Löhne</td><td><span class="weg">Profilmenü → Benutzer &amp; Rechte</span> und <span class="weg">Löhne &amp; Protokoll</span> (Teil C)</td></tr>
-<tr><td>Artikel, Stücklisten, Preise</td><td><span class="weg">Katalog → Produkte → Alle Produkte</span></td></tr>
+<tr><td>Firma, DHL, E-Mail-Vorlagen, Storno-Verhalten</td><td><span class="weg">Mehr → Einstellungen → Plugin</span></td></tr>
+<tr><td>Kalkulationsannahmen, Rabattstaffel, Farben und Lagerhoheit</td><td><span class="weg">Mehr → Einstellungen</span>, die übrigen Reiter</td></tr>
+<tr><td>Rechte und Löhne</td><td><span class="weg">Mehr → Benutzer &amp; Rechte</span> und <span class="weg">Löhne &amp; Protokoll</span> (Teil C)</td></tr>
+<tr><td>Artikel, Stücklisten, Preise</td><td><span class="weg">Produkte → Alle</span></td></tr>
 <tr><td>Buchhaltung, Berichte, Reporting</td><td><span class="weg">Zahlen</span></td></tr>
-<tr><td>Drucker im Netz, Etikettendrucker, Import</td><td><span class="weg">Profilmenü</span> und <span class="weg">Produktion → Drucker</span></td></tr>
+<tr><td>Drucker im Netz, Etikettendrucker, Import</td><td><span class="weg">Mehr</span> und <span class="weg">Werkstatt → Drucker</span></td></tr>
 <tr><td>Livegang, Komponenten, Verbrauchsmaterial, erste Filamentcharge, manuelle Bestellung</td><td>nur in der <strong>Klassischen Ansicht</strong> (wp-admin)</td></tr>
 </tbody>
 </table>
@@ -4677,7 +4640,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <figure>
 	<img src="bilder/zahlen-uebersicht.png" alt="Die Seite Zahlen mit Übersicht der Kennzahlen des Betriebs">
-	<figcaption><span class="weg">Zahlen → Übersicht</span> – der kaufmännische Überblick. Die Steuer-Rücklage ist ein Richtwert und ersetzt keine steuerliche Beratung.</figcaption>
+	<figcaption><span class="weg">Geld → Übersicht</span> – der kaufmännische Überblick. Die Steuer-Rücklage ist ein Richtwert und ersetzt keine steuerliche Beratung.</figcaption>
 </figure>
 
 <h3>Vier Grundsätze, die das Verhalten erklären</h3>
@@ -4722,7 +4685,7 @@ svg.sv{display:block;width:100%;height:auto}
 <h3>Update</h3>
 <p>Das Plugin aktualisiert sich über die normale WordPress-Update-Funktion, direkt aus GitHub. WordPress fragt zweimal täglich (und unter <em>Dashboard → Aktualisierungen → Erneut prüfen</em>) nach neuen Versionen. Ist die Versionsnummer im Hauptzweig höher als die installierte, erscheint <strong>Jetzt aktualisieren</strong> wie bei jedem anderen Plugin. Herunterladen, Entpacken, Ersetzen und Reaktivieren erledigt WordPress selbst; beim ersten Aufruf danach läuft der Schema-Abgleich mit und ergänzt fehlende Tabellen und Spalten. Es geht dabei nichts verloren. Das Theme-Paket <code>lindenweg16.zip</code> (Block-Theme) ist ein eigenes Paket und wird auf demselben Weg, aber getrennt aktualisiert.</p>
 
-<p>Unter <span class="weg">Profilmenü → Einstellungen → Updates</span> wählst du den <strong>Update-Kanal</strong>: <em>Jeder Stand von main</em> (sofort) oder <em>Nur getaggte Veröffentlichungen</em> (Release), damit nicht jeder Zwischenstand sofort in den Shop geht. Vor jedem Update legt das System ein ZIP der bisherigen Programmdateien an; die letzten zwei bleiben liegen. Mit <strong>Zurück auf diese Fassung</strong> setzt du nur die Programmdateien zurück, nie deine Daten.</p>
+<p>Unter <span class="weg">Mehr → Einstellungen → Updates</span> wählst du den <strong>Update-Kanal</strong>: <em>Jeder Stand von main</em> (sofort) oder <em>Nur getaggte Veröffentlichungen</em> (Release), damit nicht jeder Zwischenstand sofort in den Shop geht. Vor jedem Update legt das System ein ZIP der bisherigen Programmdateien an; die letzten zwei bleiben liegen. Mit <strong>Zurück auf diese Fassung</strong> setzt du nur die Programmdateien zurück, nie deine Daten.</p>
 
 <div class="kasten merke">
 	<span class="titel">Vor jedem Update: Datenbanksicherung</span>
@@ -4757,15 +4720,15 @@ svg.sv{display:block;width:100%;height:auto}
 <table>
 <thead><tr><th>#</th><th>Was</th><th>Wo</th><th>Warum zuerst</th></tr></thead>
 <tbody>
-<tr><td>1</td><td>Firmendaten, Logo, Kleinunternehmer-Kennzeichen</td><td><span class="weg">Profilmenü → Einstellungen → Plugin</span></td><td>Steht auf Rechnungen und Lieferscheinen</td></tr>
+<tr><td>1</td><td>Firmendaten, Logo, Kleinunternehmer-Kennzeichen</td><td><span class="weg">Mehr → Einstellungen → Plugin</span></td><td>Steht auf Rechnungen und Lieferscheinen</td></tr>
 <tr><td>2</td><td>Kalkulationsannahmen</td><td><span class="weg">Einstellungen → Kalkulation</span></td><td>Ohne sie rechnet jede Kalkulation gegen Standardwerte</td></tr>
 <tr><td>3</td><td>Farbattribut und Standardfarbe</td><td><span class="weg">Einstellungen → Farben &amp; Lager</span></td><td>Jede Lagerbuchung braucht eine Farbe</td></tr>
-<tr><td>4</td><td>Lagerplätze</td><td><span class="weg">Lager → Bestand → Lagerplätze &amp; Picklisten</span></td><td>Artikel bekommen einen Standardplatz</td></tr>
-<tr><td>5</td><td>Drucker</td><td><span class="weg">Produktion → Drucker → 3D-Drucker &amp; Wartung</span></td><td>Aus Gerätedaten kommt der Maschinenstundensatz</td></tr>
-<tr><td>6</td><td>Komponenten (Kleinteile), Verbrauchsmaterial, erste Filamentcharge</td><td>Klassische Ansicht von <span class="weg">Katalog</span> bzw. <span class="weg">Lager → Material</span></td><td>Werden in Stücklisten und Aufträgen gebraucht</td></tr>
-<tr><td>7</td><td>Artikel, Revisionen, Stücklisten</td><td><span class="weg">Katalog → Produkte → Alle Produkte</span></td><td>Grundlage von allem Weiteren</td></tr>
+<tr><td>4</td><td>Lagerplätze</td><td><span class="weg">Werkstatt → Lager → Lagerplätze &amp; Picklisten</span></td><td>Artikel bekommen einen Standardplatz</td></tr>
+<tr><td>5</td><td>Drucker</td><td><span class="weg">Werkstatt → Drucker → 3D-Drucker &amp; Wartung</span></td><td>Aus Gerätedaten kommt der Maschinenstundensatz</td></tr>
+<tr><td>6</td><td>Komponenten (Kleinteile), Verbrauchsmaterial, erste Filamentcharge</td><td>Klassische Ansicht von <span class="weg">Katalog</span> bzw. <span class="weg">Werkstatt → Lager → Material</span></td><td>Werden in Stücklisten und Aufträgen gebraucht</td></tr>
+<tr><td>7</td><td>Artikel, Revisionen, Stücklisten</td><td><span class="weg">Produkte → Alle</span></td><td>Grundlage von allem Weiteren</td></tr>
 <tr><td>8</td><td>Rabattstaffel</td><td><span class="weg">Einstellungen → Rabattstaffel B2B</span></td><td>Wird bei jeder Händlerbestellung aufgelöst</td></tr>
-<tr><td>9</td><td>Benutzer und Rechte</td><td><span class="weg">Profilmenü → Benutzer &amp; Rechte</span></td><td>Damit alle arbeiten können</td></tr>
+<tr><td>9</td><td>Benutzer und Rechte</td><td><span class="weg">Mehr → Benutzer &amp; Rechte</span></td><td>Damit alle arbeiten können</td></tr>
 <tr><td>10</td><td>Livegang (Probedaten löschen)</td><td>wp-admin → Verwaltung → Livegang</td><td>Ganz zum Schluss, siehe Kapitel D.22</td></tr>
 </tbody>
 </table>
@@ -4773,12 +4736,12 @@ svg.sv{display:block;width:100%;height:auto}
 
 <div class="kasten info">
 	<span class="titel">Was nur in der Klassischen Ansicht geht</span>
-	<p>Drei Dinge legst du noch nicht in der ERP-Oberfläche an: <strong>Artikel</strong> in der Stückliste, die <strong>erste Filamentcharge</strong> und <strong>manuelle Bestellungen</strong>. Kleinteile und Kartons legst du im Lager an (Kapitel A.18). Du erreichst sie über den Knopf <strong>Klassische Ansicht</strong> auf den Seiten <span class="weg">Lager → Material</span> und <span class="weg">Verkauf → Bestellungen</span> (im wp-admin: <em>Lager → Material</em>, <em>Verkauf → Bestellungen</em>, <em>Fertigung → Artikel &amp; Revisionen</em>). Danach arbeitest du wieder im ERP weiter. Die Seite <em>Kleinteile &amp; Kartons</em> unter <span class="weg">Lager → Bestand → Lager</span> zeigt, was dort angelegt wurde.</p>
+	<p>Drei Dinge legst du noch nicht in der ERP-Oberfläche an: <strong>Artikel</strong> in der Stückliste, die <strong>erste Filamentcharge</strong> und <strong>manuelle Bestellungen</strong>. Kleinteile und Kartons legst du im Lager an (Kapitel A.18). Du erreichst sie über den Knopf <strong>Klassische Ansicht</strong> auf den Seiten <span class="weg">Werkstatt → Lager → Material</span> und <span class="weg">Verkauf → Aufträge</span> (im wp-admin: <em>Lager → Material</em>, <em>Verkauf → Bestellungen</em>, <em>Fertigung → Artikel &amp; Revisionen</em>). Danach arbeitest du wieder im ERP weiter. Die Seite <em>Kleinteile &amp; Kartons</em> unter <span class="weg">Werkstatt → Lager</span> zeigt, was dort angelegt wurde.</p>
 </div>
 
 <h2 id="adm-firmendaten"><span class="nr">D.4</span> Firmendaten und E-Mail-Vorlagen</h2>
 
-<p><span class="weg">Profilmenü → Einstellungen → Plugin (Firma, DHL, …)</span></p>
+<p><span class="weg">Mehr → Einstellungen → Plugin (Firma, DHL, …)</span></p>
 <!-- schaubild:adm-firmendaten -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Firmendaten, DHL und Mails">
 <div class="sb-kopf">Schaubild · Firmendaten, DHL und Mails</div>
@@ -4856,7 +4819,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <div class="kasten tipp">
 	<span class="titel">Erst prüfen, dann frankieren</span>
-	<p>Nach dem Speichern auf <span class="weg">Verkauf → Bestellungen → Versand</span> gehen und oben auf <strong>DHL-Zugang prüfen</strong> klicken. Der Knopf meldet sich einmal an, ohne ein Label zu erzeugen, und sagt im Klartext, was fehlt. Ohne ihn merkt man einen falschen Zugang erst beim ersten Paket – und liest dort eine Meldung, die nach einem Adressproblem aussieht.</p>
+	<p>Nach dem Speichern auf <span class="weg">Verkauf → Aufträge → Versand</span> gehen und oben auf <strong>DHL-Zugang prüfen</strong> klicken. Der Knopf meldet sich einmal an, ohne ein Label zu erzeugen, und sagt im Klartext, was fehlt. Ohne ihn merkt man einen falschen Zugang erst beim ersten Paket – und liest dort eine Meldung, die nach einem Adressproblem aussieht.</p>
 </div>
 
 <ul>
@@ -4876,7 +4839,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="adm-annahmen"><span class="nr">D.5</span> Kalkulationsannahmen</h2>
 
-<p><span class="weg">Profilmenü → Einstellungen → Kalkulation</span></p>
+<p><span class="weg">Mehr → Einstellungen → Kalkulation</span></p>
 <!-- schaubild:adm-annahmen -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Eine Annahme ändern">
 <div class="sb-kopf">Schaubild · Eine Annahme ändern</div>
@@ -4938,7 +4901,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="adm-farben"><span class="nr">D.6</span> Farben und Lagerhoheit</h2>
 
-<p><span class="weg">Profilmenü → Einstellungen → Farben &amp; Lager</span></p>
+<p><span class="weg">Mehr → Einstellungen → Farben &amp; Lager</span></p>
 <!-- schaubild:adm-farben -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Farben und Lagerhoheit">
 <div class="sb-kopf">Schaubild · Farben und Lagerhoheit</div>
@@ -5013,7 +4976,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="adm-staffel"><span class="nr">D.7</span> Rabattstaffel für Händler</h2>
 
-<p><span class="weg">Profilmenü → Einstellungen → Rabattstaffel B2B</span></p>
+<p><span class="weg">Mehr → Einstellungen → Rabattstaffel B2B</span></p>
 <!-- schaubild:adm-staffel -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Rabatte für Händler">
 <div class="sb-kopf">Schaubild · Rabatte für Händler</div>
@@ -5044,7 +5007,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h3>Händler pflegen: Kontakte / B2B</h3>
 
-<p><span class="weg">Verkauf → Kunden → Kontakte / B2B</span></p>
+<p><span class="weg">Verkauf → Kunden</span></p>
 
 <figure>
 	<img src="bilder/kontakte.png" alt="Kontaktliste mit fälligen Wiedervorlagen und allen Kontakten">
@@ -5131,7 +5094,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <figure>
 	<img src="bilder/produktakte.png" alt="Die Produktakte mit den Reitern Übersicht, Stammdaten, 3MF und Revisionen, Stückliste, Kalkulation, Beschaffung und Shop">
-	<figcaption><span class="weg">Katalog → Produkte → Alle Produkte</span>, ein Produkt öffnen: Die Reiter arbeiten alle am selben Artikel.</figcaption>
+	<figcaption><span class="weg">Produkte → Alle</span>, ein Produkt öffnen: Die Reiter arbeiten alle am selben Artikel.</figcaption>
 </figure>
 
 <div class="kasten merke">
@@ -5141,13 +5104,13 @@ svg.sv{display:block;width:100%;height:auto}
 	<strong>Standard-Lagerplatz</strong> – ohne ihn steht auf jeder Pickliste ein Strich statt eines Fachs.</p>
 </div>
 
-<p><strong>Komponenten</strong> (Kleinteile) werden im Gebinde gekauft und im Stück verbraucht. Du trägst <strong>Gebindegröße</strong> und <strong>Gebindepreis</strong> ein, der Stückpreis wird gerechnet, nicht gepflegt. Angelegt werden sie in der Klassischen Ansicht (<em>Fertigung → Artikel &amp; Revisionen → Komponenten</em>); im ERP siehst du sie unter <span class="weg">Lager → Bestand → Lager → Kleinteile &amp; Kartons</span>.</p>
+<p><strong>Komponenten</strong> (Kleinteile) werden im Gebinde gekauft und im Stück verbraucht. Du trägst <strong>Gebindegröße</strong> und <strong>Gebindepreis</strong> ein, der Stückpreis wird gerechnet, nicht gepflegt. Angelegt werden sie in der Klassischen Ansicht (<em>Fertigung → Artikel &amp; Revisionen → Komponenten</em>); im ERP siehst du sie unter <span class="weg">Werkstatt → Lager → Kleinteile &amp; Kartons</span>.</p>
 
 <p>Auf dem Reiter <strong>Beschaffung</strong> stehen Lieferant, Mindestmenge und Lieferzeit der Zukauf- und Hybridartikel. Ein Preiswechsel des Lieferanten erzeugt eine neue Zeile – alte Kalkulationen rechnen mit dem damaligen Preis weiter.</p>
 
 <h3>Konfigurator</h3>
 
-<p><span class="weg">Katalog → Konfigurator</span></p>
+<p><span class="weg">Produkte → Konfigurator</span></p>
 
 <figure>
 	<img src="bilder/konfigurator.png" alt="Die Konfiguratorseite mit Bausteinen, Teilen und Layout-Einstellungen">
@@ -5178,7 +5141,7 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Gepflegt wird dafür nichts Neues. Ein Set wird erkannt, wenn sein Artikel</p>
 <ul>
 	<li>aktiv und mit einem Shop-Produkt verknüpft ist, das gerade bestellbar ist,</li>
-	<li>eine Stückliste hat, deren Artikelzeilen <strong>alle</strong> Teile im Konfigurator sind (<span class="weg">Katalog → Konfigurator → Teile</span>), genau eines davon ein Basismodul,</li>
+	<li>eine Stückliste hat, deren Artikelzeilen <strong>alle</strong> Teile im Konfigurator sind (<span class="weg">Produkte → Konfigurator → Teile</span>), genau eines davon ein Basismodul,</li>
 	<li>nur ganze Stückzahlen enthält. Komponenten in der Stückliste (Schrauben, Beutel) zählen für den Vergleich nicht.</li>
 </ul>
 
@@ -5286,7 +5249,7 @@ svg.sv{display:block;width:100%;height:auto}
 <!-- /schaubild:adm-stammdaten|AR-Ansicht „An deiner Wand ansehen“ -->
 
 
-<p><span class="weg">Katalog → AR-Ansicht</span> und in WordPress <span class="weg">Produkte → Produkt bearbeiten → 3D-Modell (AR)</span></p>
+<p><span class="weg">Produkte → Alle → AR-Ansicht</span> und in WordPress <span class="weg">Produkte → Produkt bearbeiten → 3D-Modell (AR)</span></p>
 
 <figure>
 	<img src="bilder/arview.png" alt="Die ERP-Seite AR-Ansicht mit Einstellungen und der Auswertung je Produkt">
@@ -5332,7 +5295,7 @@ svg.sv{display:block;width:100%;height:auto}
 	<li>In WordPress <span class="weg">Seiten → Erstellen</span>: Titel zum Beispiel <em>An deiner Wand</em>, Adresse (Permalink) <em>an-deiner-wand</em>.</li>
 	<li>In den Inhalt den Shortcode <code>[l16_ar_ansicht]</code> einfügen (Block „Shortcode“ oder einfach als Text). Mehr gehört nicht auf die Seite.</li>
 	<li>Veröffentlichen.</li>
-	<li><span class="weg">Katalog → AR-Ansicht</span>: bei <strong>Ziel-Seite</strong> diese Seite wählen und speichern. Ohne Ziel-Seite erscheint der Hinweis auf keiner Produktseite; die Einstellungsseite warnt dann.</li>
+	<li><span class="weg">Produkte → Alle → AR-Ansicht</span>: bei <strong>Ziel-Seite</strong> diese Seite wählen und speichern. Ohne Ziel-Seite erscheint der Hinweis auf keiner Produktseite; die Einstellungsseite warnt dann.</li>
 </ol>
 
 <p>Die Seite liest <code>?produkt=123</code> aus der Adresse, prüft Produkt und Modell und zeigt den Viewer mit dem Knopf <strong>An meiner Wand platzieren</strong>, einer kurzen Anleitung, Produktname, Preis, <em>In den Warenkorb</em> und <em>Zurück zum Produkt</em>. Ohne oder mit ungültiger Produktnummer zeigt sie stattdessen eine Auswahl aller Produkte mit Modell.</p>
@@ -5389,7 +5352,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h3>Die Kalkulation eines Artikels ansehen</h3>
 
-<p><span class="weg">Katalog → Produkte → Alle Produkte → Produkt öffnen → Reiter „Kalkulation“</span></p>
+<p><span class="weg">Produkte → Alle → Produkt öffnen → Reiter „Kalkulation“</span></p>
 
 <figure>
 	<img src="bilder/pa-kalkulation.png" alt="Reiter Kalkulation der Produktakte mit Kostenanteilen, Herstellkosten und Preisebenen">
@@ -5420,12 +5383,12 @@ svg.sv{display:block;width:100%;height:auto}
 
 <div class="kasten info">
 	<span class="titel">Die Annahmen werden hier nicht gepflegt</span>
-	<p>Sie liegen historisiert unter <span class="weg">Profilmenü → Einstellungen → Kalkulation</span> (Kapitel D.5). Diese Seite rechnet nur mit ihnen.</p>
+	<p>Sie liegen historisiert unter <span class="weg">Mehr → Einstellungen → Kalkulation</span> (Kapitel D.5). Diese Seite rechnet nur mit ihnen.</p>
 </div>
 
 <h2 id="adm-buchhaltung"><span class="nr">D.10</span> Buchhaltung</h2>
 
-<p><span class="weg">Zahlen → Buchhaltung</span></p>
+<p><span class="weg">Geld → Belege</span></p>
 <!-- schaubild:adm-buchhaltung -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Von der Rechnung zur EÜR">
 <div class="sb-kopf">Schaubild · Von der Rechnung zur EÜR</div>
@@ -5443,7 +5406,7 @@ svg.sv{display:block;width:100%;height:auto}
 <!-- /schaubild:adm-buchhaltung -->
 
 
-<p>Die Seite hat eine Auswahl aus runden Knöpfen: <em>Belege</em>, <em>Rechnungen</em>, <em>Journal</em>, <em>EÜR</em>, <em>GoBD-Prüfung</em>, <em>Betriebsprüfung</em> und <em>Erfassen &amp; ändern</em>. Das Kassenbuch (<em>Kasse</em>), die <em>Dauerbuchungen</em>, die <em>Anlagen</em>, der <em>Export</em> und der <em>Jahresabschluss</em> haben ebenfalls einen eigenen Reiter. Bank, Mahnungen und Steuer liegen daneben unter <span class="weg">Zahlen → Bank &amp; Posten</span> und <span class="weg">Zahlen → Steuer</span> (Kapitel D.11 bis D.13).</p>
+<p>Die Seite hat eine Auswahl aus runden Knöpfen: <em>Belege</em>, <em>Rechnungen</em>, <em>Journal</em>, <em>EÜR</em>, <em>GoBD-Prüfung</em>, <em>Betriebsprüfung</em> und <em>Erfassen &amp; ändern</em>. Das Kassenbuch (<em>Kasse</em>), die <em>Dauerbuchungen</em>, die <em>Anlagen</em>, der <em>Export</em> und der <em>Jahresabschluss</em> haben ebenfalls einen eigenen Reiter. Bank, Mahnungen und Steuer liegen daneben unter <span class="weg">Geld → Bank</span> und <span class="weg">Geld → Abschluss</span> (Kapitel D.11 bis D.13).</p>
 
 <figure>
 	<img src="bilder/buchhaltung-belege.png" alt="Buchhaltung mit der Auswahl Belege, Rechnungen, Journal, EÜR, GoBD-Prüfung, Betriebsprüfung und Erfassen und der Belegliste">
@@ -5454,7 +5417,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <figure>
 	<img src="bilder/buchhaltung-erfassen.png" alt="Formular zum Erfassen eines Belegs mit Datum, Händler, Betrag, Kategorie und Datei-Upload">
-	<figcaption><span class="weg">Zahlen → Buchhaltung → Erfassen &amp; ändern</span>. Das Plugin liest PDF-Belege aus und schlägt Datum, Händler und Betrag vor – die Vorschläge <em>müssen</em> geprüft werden.</figcaption>
+	<figcaption><span class="weg">Geld → Belege → Erfassen &amp; ändern</span>. Das Plugin liest PDF-Belege aus und schlägt Datum, Händler und Betrag vor – die Vorschläge <em>müssen</em> geprüft werden.</figcaption>
 </figure>
 
 <ol class="schritte">
@@ -5483,7 +5446,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <figure>
 	<img src="bilder/buchhaltung-rechnungen.png" alt="Die Rechnungsliste mit Nummer, Bestellung, Betrag und Status">
-	<figcaption><span class="weg">Zahlen → Buchhaltung → Rechnungen</span>.</figcaption>
+	<figcaption><span class="weg">Geld → Belege → Rechnungen</span>.</figcaption>
 </figure>
 
 <p><strong>Wann eine Rechnung ins Journal kommt:</strong> Eine Rechnung zu einem ERP-Auftrag bucht die Einnahme erst am Zahltag. Bar und PayPal gelten mit dem Rechnungsdatum als bezahlt. Bei Überweisung entsteht die Buchung, sobald der Auftrag als bezahlt gilt: über den Bankabgleich, über <em>Offene Posten</em> oder von Hand. Eine Teilerstattung im Shop mindert die Einnahme als eigene Buchung auf dem Erlöskonto. Wird die Bestellung danach ganz erstattet, storniert das Plugin Rechnung und Teilerstattungen zusammen. Der Tagesabschluss der Marktkasse schreibt seinen Beleg gleich fest.</p>
@@ -5544,7 +5507,7 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 <h2 id="adm-bank"><span class="nr">D.11</span> Bankabgleich und Überweisungen: Kontoauszug, Vivid und FinTS</h2>
-<p><span class="weg">Zahlen → Bank &amp; Posten → Bankabgleich</span></p>
+<p><span class="weg">Geld → Bank</span></p>
 <!-- schaubild:adm-bank -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Vom Konto zur Zuordnung">
 <div class="sb-kopf">Schaubild · Vom Konto zur Zuordnung</div>
@@ -5669,7 +5632,7 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 <h2 id="adm-mahnwesen"><span class="nr">D.12</span> Offene Posten und Mahnungen</h2>
-<p><span class="weg">Zahlen → Bank &amp; Posten → Offene Posten</span></p>
+<p><span class="weg">Geld → Bank → Offene Posten</span></p>
 <!-- schaubild:adm-mahnwesen -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Von der Erinnerung zur letzten Mahnung">
 <div class="sb-kopf">Schaubild · Von der Erinnerung zur letzten Mahnung</div>
@@ -5721,7 +5684,7 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 <h2 id="adm-steuer"><span class="nr">D.13</span> Steuer und DATEV</h2>
-<p><span class="weg">Zahlen → Steuer → Steuer &amp; DATEV</span></p>
+<p><span class="weg">Geld → Abschluss</span></p>
 <!-- schaubild:adm-steuer -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Von den Belegen zur Voranmeldung">
 <div class="sb-kopf">Schaubild · Von den Belegen zur Voranmeldung</div>
@@ -5764,7 +5727,7 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 <h2 id="adm-liquiditaet"><span class="nr">D.14</span> Liquidität, Was wäre wenn und der tägliche Überblick</h2>
-<p><span class="weg">Zahlen → Prognose → Liquidität</span></p>
+<p><span class="weg">Geld → Übersicht → Liquidität</span></p>
 <!-- schaubild:adm-liquiditaet -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Wie die Kurve entsteht">
 <div class="sb-kopf">Schaubild · Wie die Kurve entsteht</div>
@@ -5837,7 +5800,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 
 <h3>Marktkasse</h3>
-<p><span class="weg">Verkauf → Kasse</span></p>
+<p><span class="weg">Verkauf → Aufträge → Kasse</span></p>
 
 <ol class="schritte">
 	<li><strong>Markt / Anlass</strong> eintragen.</li>
@@ -5881,7 +5844,7 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 <h3>Shop-Bestellung ansehen, ändern, erstatten</h3>
-<p><span class="weg">Verkauf → Shop-Bestellungen → Ansehen</span></p>
+<p><span class="weg">Verkauf → Aufträge → Shop-Bestellungen → Ansehen</span></p>
 
 <p>Die Bestellansicht zeigt Adressen, Positionen, Summe, bisherige Erstattungen und Notizen. Mit dem passenden Recht kannst du hier auch:</p>
 <ul>
@@ -5902,7 +5865,7 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 <h3>Marketing</h3>
-<p><span class="weg">Verkauf → Marketing</span></p>
+<p><span class="weg">Verkauf → Werbung → Marketing</span></p>
 
 <figure>
 	<img src="bilder/marketing.png" alt="Marketingseite mit Kampagnenliste und Kennzahlen">
@@ -5926,7 +5889,7 @@ svg.sv{display:block;width:100%;height:auto}
 </figure>
 <!-- /schaubild:adm-kasse|Weihnachts-Leiste im Shop -->
 
-<p><span class="weg">Profilmenü → Einstellungen → Plugin → Marketing</span></p>
+<p><span class="weg">Mehr → Einstellungen → Plugin → Marketing</span></p>
 
 <p>Vom <strong>1. November</strong> bis zum Stichtag steht über dem Kopf jeder Shop-Seite eine schmale Leiste: <em>„Weihnachten: Bestellt bis 14.12. – rechtzeitig unterm Baum.“</em> mit einem Link in den Shop. Nach dem Stichtag wechselt sie bis einschließlich 23. Dezember zu <em>„Zu knapp für die Post? Ein Gutschein passt immer.“</em> mit Link zum Gutschein. Ab dem 24. Dezember erscheint nichts mehr, im nächsten Jahr beginnt sie von selbst wieder. In der Kasse steht die Leiste nie.</p>
 
@@ -6027,7 +5990,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Über denselben Link sagt der Teilnehmer später wieder ab. Wird dadurch ein Platz frei, rückt der Erste von der Warteliste automatisch nach und bekommt sofort eine E-Mail. Dasselbe passiert, wenn du die maximale Teilnehmerzahl nachträglich erhöhst. Eine Gruppe rückt nur <strong>geschlossen</strong> nach, und aufgefüllt wird streng der Reihe nach: Wird ein Platz frei, während vorne eine Dreiergruppe wartet, rückt niemand nach – auch kein Einzelner weiter hinten. Das ist Absicht, sonst käme die Gruppe nie an die Reihe. Willst du es im Einzelfall anders, setzt du den Status in der Anmeldeliste von Hand.</p>
 
-<p>In der Anmeldeliste am Event änderst du jeden Status per Klick und lädst die <strong>Teilnehmerliste als CSV</strong> – eine Zeile je Person, mit dem Vermerk, wer sie angemeldet hat. Die Texte der vier Event-Mails stehen unter <span class="weg">Profilmenü → Einstellungen → Plugin → E-Mail</span>.</p>
+<p>In der Anmeldeliste am Event änderst du jeden Status per Klick und lädst die <strong>Teilnehmerliste als CSV</strong> – eine Zeile je Person, mit dem Vermerk, wer sie angemeldet hat. Die Texte der vier Event-Mails stehen unter <span class="weg">Mehr → Einstellungen → Plugin → E-Mail</span>.</p>
 
 <h4>Die Terminreihe auf der Startseite</h4>
 
@@ -6054,7 +6017,7 @@ svg.sv{display:block;width:100%;height:auto}
 </figure>
 
 <h3>Support</h3>
-<p><span class="weg">Profilmenü → Support</span></p>
+<p><span class="weg">Mehr → Support</span></p>
 <figure>
 	<img src="bilder/support.png" alt="Supportseite mit Ticketliste">
 	<figcaption>Kundenanfragen aus dem Formular auf der Website. Jede Statusänderung wird protokolliert.</figcaption>
@@ -6062,7 +6025,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="adm-berichte"><span class="nr">D.16</span> Berichte, Ziele und Monatsabschluss</h2>
 
-<p><span class="weg">Zahlen → Berichte → Berichte</span></p>
+<p><span class="weg">Geld → Übersicht → Berichte</span></p>
 <!-- schaubild:adm-berichte -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Ziele, Rückblick und Abschluss">
 <div class="sb-kopf">Schaubild · Ziele, Rückblick und Abschluss</div>
@@ -6100,11 +6063,11 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Der Knopf <strong>Auszug herunterladen (ohne Kundennamen)</strong> lädt den Betriebszustand als Textdatei herunter: Artikel mit Kalkulation und Bestand, Stücklisten, Kennzahlen, Druckjournal, Arbeitszeit. Namen von Geschäftskunden bleiben draußen; die Kunden sind durchnummeriert. Den Auszug sieht nur, wer das Recht für Kosten hat.</p>
 
 <h3>Ehrlicher Stundenlohn</h3>
-<p><span class="weg">Zahlen → Berichte → Stundenlohn</span></p>
+<p><span class="weg">Geld → Übersicht → Stundenlohn</span></p>
 <p>Was bleibt pro gearbeiteter Stunde – je Produkt, Kanal und Markt? Der Deckungsbeitrag (Erlös minus Material, Maschine, Komponenten, Stand- und Kampagnenkosten) wird durch die Stunden geteilt: Nachbearbeitung laut Kalkulation (hochgerechnet auf die erfassten Produktionsstunden), Packen und Versand je Bestellung, Vertriebszeit für Händler, Standzeit auf dem Markt. Zwei Werte stehen nebeneinander: <strong>je Stunde an Produkt und Kunde</strong> und <strong>„alles“</strong>, geteilt durch sämtliche erfassten Stunden inklusive Verwaltung und Marketing. Dazu ein paar Sätze: bestes und schwächstes Produkt, Kanal, Anteil Gemeinzeit. Voraussetzung: das Recht Stundenlohn und „Preise, Kosten und Löhne sehen“.</p>
 
 <h3>Wochenrückblick</h3>
-<p><span class="weg">Zahlen → Übersicht → Wochenrückblick</span></p>
+<p><span class="weg">Geld → Übersicht → Wochenrückblick</span></p>
 <p>Die Woche als kurze Geschichte: Umsatz und Trend, Bestseller, Markt oder Kanal der Woche, Stundenlohn, Platten und Sorgenkind-Drucker, Lager, wer bald nachbestellt, Kontostand in vier Wochen – und <strong>genau ein Tipp</strong> für die nächste Woche. Freitags um 16 Uhr kommt er per Mail (einstellbar); frühere Wochen lassen sich ansehen.</p>
 
 <h2 id="adm-live"><span class="nr">D.17</span> Live-Bildschirm für die Werkstattwand</h2>
@@ -6155,7 +6118,7 @@ svg.sv{display:block;width:100%;height:auto}
 </figure>
 <!-- /schaubild:adm-live|Besucher -->
 
-<p><span class="weg">Verkauf → Marketing → Besucher</span></p>
+<p><span class="weg">Verkauf → Werbung → Besucher</span></p>
 <p>Die Seite zeigt, wie viele Seiten der Website <strong>gerade</strong> offen sind und wo: die beliebtesten Seiten mit Titel und Pfad, wie viele Personen im <strong>Warenkorb</strong> oder in der <strong>Kasse</strong> sind, Handy oder Rechner, seit wann eine Seite offen ist und woher der Besucher kam (nur der Name der Verweisseite, z. B. Suchmaschine oder Instagram). Die Zahlen aktualisieren sich jede Minute, solange der Tab sichtbar ist; im Live-Bildschirm steht <strong>jetzt online</strong> auf der Karte Website. Voraussetzung: das Recht <em>Besucher jetzt</em>.</p>
 <p><strong>Reiter „Produkte“, „Kampagnen“, „Suche“ und „Fehlerseiten“:</strong> Vier Auswertungen, ebenfalls ohne Cookie und ohne Kennung – es sind Tageszähler, die nicht festhalten, wer es war (Aufbewahrung 90 Tage).</p>
 <ul>
@@ -6170,7 +6133,7 @@ svg.sv{display:block;width:100%;height:auto}
 <li><strong>Offene Seiten, keine Menschen:</strong> Wer zwei Tabs offen hat, zählt doppelt. Ein Tab im Hintergrund oder ohne Bedienung seit 10 Minuten zählt nicht mehr mit; eine Seite ohne Meldung seit 150 Sekunden auch nicht. Ohne Live-Takt bleibt eine Seite deshalb nur gut zwei Minuten nach dem Öffnen in der Anzeige – „Besucher jetzt“ zeigt dann die Seiten, die gerade aufgerufen wurden.</li>
 <li><strong>Nicht gezählt</strong> werden angemeldete Personen (auch du selbst – zum Testen ein privates Fenster nehmen), Suchmaschinen und Browser mit „Do Not Track“.</li>
 <li><strong>Zwischengespeicherte Seiten</strong> stören nicht: Die Meldung kommt aus einem kleinen Skript am Seitenende, nicht aus PHP.</li>
-<li><strong>Live-Takt nur bei Bedarf:</strong> Jede Meldung ist auf dem Server eine eigene Anfrage, die kurz einen PHP-Prozess belegt. Deshalb ist der <em>Live-Takt</em> unter <span class="weg">Verwaltung → Einstellungen → Plugin (Firma, DHL, …) → Besucherzählung (Live-Dashboard)</span> von selbst aus; eingeschaltet meldet sich jede offene Seite jede Minute, und die Systemprüfung erinnert daran, dass er an ist. Erwartest du einen Ansturm, lass ihn aus. Reicht das nicht, schalte auch <em>„Seitenaufrufe zählen“</em> aus; dann gibt es kein Skript mehr, und die Live-Zahlen bleiben stehen. Nach dem Ansturm beide Häkchen wieder setzen.</li>
+<li><strong>Live-Takt nur bei Bedarf:</strong> Jede Meldung ist auf dem Server eine eigene Anfrage, die kurz einen PHP-Prozess belegt. Deshalb ist der <em>Live-Takt</em> unter <span class="weg">Mehr → Einstellungen → Plugin (Firma, DHL, …) → Besucherzählung (Live-Dashboard)</span> von selbst aus; eingeschaltet meldet sich jede offene Seite jede Minute, und die Systemprüfung erinnert daran, dass er an ist. Erwartest du einen Ansturm, lass ihn aus. Reicht das nicht, schalte auch <em>„Seitenaufrufe zählen“</em> aus; dann gibt es kein Skript mehr, und die Live-Zahlen bleiben stehen. Nach dem Ansturm beide Häkchen wieder setzen.</li>
 <li>Die Datenschutzerklärung der Website sollte die Anzeige kurz erwähnen (berechtigtes Interesse, keine Cookies, keine IP-Speicherung). Wer es rechtlich prüfen lassen will: Das Konzept entspricht den cookielosen Zählern gängiger Statistikdienste, nur ohne Weitergabe an Dritte.</li>
 </ul>
 <p><strong>Reiter „Verlauf“:</strong> Wann ist auf der Website viel los? Du siehst die <strong>Seitenaufrufe pro Tag</strong> (7 Tage, 30 Tage, 90 Tage oder ein Jahr), den <strong>Durchschnitt je Wochentag</strong>, den <strong>Durchschnitt je Stunde</strong> und eine Übersicht <strong>Wochentag mal Uhrzeit</strong>, in der dunklere Felder mehr Aufrufe bedeuten. Oben stehen Aufrufe gesamt, Ø pro Tag, bester Tag, stärkster Wochentag und stärkste Stunde. Damit lässt sich zum Beispiel entscheiden, wann ein Post, ein Newsletter oder eine Aktion online gehen sollte.</p>
@@ -6199,7 +6162,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h2 id="adm-pruefung"><span class="nr">D.18</span> Systemprüfung und Protokollkette</h2>
 
-<p><span class="weg">Profilmenü → Einstellungen → Systemprüfung</span> und <span class="weg">… → Protokoll</span></p>
+<p><span class="weg">Mehr → Einstellungen → Systemprüfung</span> und <span class="weg">… → Protokoll</span></p>
 <!-- schaubild:adm-pruefung -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Zwei Prüfungen">
 <div class="sb-kopf">Schaubild · Zwei Prüfungen</div>
@@ -6252,12 +6215,12 @@ svg.sv{display:block;width:100%;height:auto}
 </ul>
 
 <h3>Das Ereignisprotokoll</h3>
-<p><span class="weg">Profilmenü → Einstellungen → Ereignisprotokoll</span></p>
+<p><span class="weg">Mehr → Einstellungen → Ereignisprotokoll</span></p>
 <p>Neben dem Protokoll der Geschäftsvorgänge gibt es das Ereignisprotokoll der Technik: Es sammelt Meldungen nach Stufe und Bereich, durchsuchbar, seitenweise. Schlägt zum Beispiel ein Bankabruf fehl oder lehnt eine Schnittstelle ab, steht hier der Satz dazu.</p>
 
 <h2 id="adm-import"><span class="nr">D.19</span> Import und Verfahrensdokumentation</h2>
 
-<p><span class="weg">Profilmenü → Import &amp; Doku</span></p>
+<p><span class="weg">Mehr → Import &amp; Doku</span></p>
 <!-- schaubild:adm-import -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Daten aus einer Tabelle übernehmen">
 <div class="sb-kopf">Schaubild · Daten aus einer Tabelle übernehmen</div>
@@ -6292,7 +6255,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h3>Händler per CSV hochladen</h3>
 
-<p><span class="weg">Verkauf → Kontakte / B2B → Händler per CSV</span> führt zum Import. Dort das Blatt <strong>Händler (Adressliste)</strong> wählen und wie oben vorgehen. Mögliche Spalten: Firma (Pflicht), Straße, PLZ, Ort, Ansprechpartner, Telefon, E-Mail, Typ, Status, Quelle, Wiedervorlage, Notizen.</p>
+<p><span class="weg">Verkauf → Kunden → Händler per CSV</span> führt zum Import. Dort das Blatt <strong>Händler (Adressliste)</strong> wählen und wie oben vorgehen. Mögliche Spalten: Firma (Pflicht), Straße, PLZ, Ort, Ansprechpartner, Telefon, E-Mail, Typ, Status, Quelle, Wiedervorlage, Notizen.</p>
 <ul>
 	<li>Ist keine Typ-Spalte da oder die Zelle leer, wird der Kontakt als <strong>Händler</strong> angelegt.</li>
 	<li>Wer schon da ist (gleiche E-Mail, sonst gleiche Firma am gleichen Ort), wird <strong>aktualisiert</strong> statt doppelt angelegt. Leere Zellen überschreiben nichts. Die Vorschau zeigt solche Zeilen als „vorhandener Händler wird aktualisiert“.</li>
@@ -6367,7 +6330,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h3>Etikettendrucker am Packtisch</h3>
 
-<p><span class="weg">Profilmenü → Etikettendrucker</span></p>
+<p><span class="weg">Mehr → Etikettendrucker</span></p>
 
 <figure>
 	<img src="bilder/etikettendrucker.png" alt="Die Seite Etikettendrucker mit Druckern und Druckjobs">
@@ -6389,7 +6352,7 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="sb-kopf">Schaubild · Den A4-Drucker für Lieferscheine einrichten</div>
 <ol class="fluss c3">
 	<li class="ext"><b>setup-samsung.sh auf dem Pi</b><span>CUPS-Queue samsung_a4, A4, 600 dpi</span></li>
-	<li class="du"><b>Drucker „a4“ anlegen</b><span>Profilmenü → Etikettendrucker, Token kopieren</span></li>
+	<li class="du"><b>Drucker „a4“ anlegen</b><span>Mehr → Etikettendrucker, Token kopieren</span></li>
 	<li class="ext"><b>Instanz haster-print@a4</b><span>a4.env mit Token und Queue</span></li>
 	<li class="du"><b>Testseite „A4-Blatt“</b></li>
 	<li class="du"><b>Einstellung einschalten</b><span>„Lieferschein automatisch drucken“</span></li>
@@ -6403,7 +6366,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <ol class="schritte">
 	<li>Drucker per USB an den Pi, einschalten. Auf dem Pi im Ordner <code>raspberry-pi</code>: <code>sudo ./setup-samsung.sh</code>. Das Skript installiert den Treiber, legt die Druckerwarteschlange <code>samsung_a4</code> an (A4, 600 dpi, einseitig, nicht Standarddrucker) und darf beliebig oft laufen.</li>
-	<li><span class="weg">Profilmenü → Etikettendrucker</span>: Drucker mit der Drucker-ID <code>a4</code> anlegen. Das Token sofort kopieren – es wird nur einmal angezeigt und gilt nur für diesen Drucker.</li>
+	<li><span class="weg">Mehr → Etikettendrucker</span>: Drucker mit der Drucker-ID <code>a4</code> anlegen. Das Token sofort kopieren – es wird nur einmal angezeigt und gilt nur für diesen Drucker.</li>
 	<li>Auf dem Pi die Datei <code>/opt/haster-print/a4.env</code> aus <code>.env.a4.example</code> anlegen (Adresse, Token, <code>PRINTER_ID=a4</code>, <code>PRINTER_NAME=samsung_a4</code>) und den Dienst <code>haster-print@a4</code> starten. Der Drucker steht danach auf <em>Online</em>.</li>
 	<li>Beim Drucker <code>a4</code> das Format <strong>A4-Blatt</strong> wählen und <strong>Testetikett drucken</strong>.</li>
 	<li><span class="weg">Einstellungen → Plugin</span>, Bereich „Automatischer DHL-Druck“: <strong>Lieferschein automatisch drucken</strong> anhaken, Drucker-ID <code>a4</code> lassen.</li>
@@ -6433,7 +6396,7 @@ svg.sv{display:block;width:100%;height:auto}
 <!-- /schaubild:adm-pi|Bambu-Lab-Drucker anbinden -->
 
 
-<p><span class="weg">Produktion → Drucker → Bambu-Lab-Drucker</span></p>
+<p><span class="weg">Werkstatt → Drucker → Bambu-Lab-Drucker</span></p>
 
 <figure>
 	<img src="bilder/bambu-drucker.png" alt="Die Seite Bambu-Lab-Drucker mit Druckerkarten und dem Formular Neuen Bambu-Drucker anlegen">
@@ -6488,7 +6451,7 @@ svg.sv{display:block;width:100%;height:auto}
 <!-- /schaubild:adm-pi|Slicing-Worker für die Plattenanordnung -->
 
 
-<p><span class="weg">Produktion → Drucker → Bambu-Lab-Drucker → Slicing-Profile</span></p>
+<p><span class="weg">Werkstatt → Drucker → Bambu-Lab-Drucker → Slicing-Profile</span></p>
 
 <figure>
 	<img src="bilder/bambu-profile.png" alt="Der Bereich Slicing-Profile mit Token und Profilliste">
@@ -6523,7 +6486,7 @@ svg.sv{display:block;width:100%;height:auto}
 </figure>
 <!-- /schaubild:adm-pi|Slicer-Einstellungen im ERP -->
 
-<p><span class="weg">Produktion → Drucker → Bambu-Lab-Drucker → Slicing-Profile → Slicer-Einstellungen</span></p>
+<p><span class="weg">Werkstatt → Drucker → Bambu-Lab-Drucker → Slicing-Profile → Slicer-Einstellungen</span></p>
 
 <p>Die wichtigsten Werte des Prozessprofils stellst du direkt im ERP ein. Du musst dafür kein neues Profil exportieren. Die hochgeladene Profildatei bleibt unverändert. Das ERP setzt deine Werte ein, wenn der Slicing-Worker das Prozessprofil abholt.</p>
 
@@ -6590,7 +6553,7 @@ svg.sv{display:block;width:100%;height:auto}
 </figure>
 <!-- /schaubild:adm-pi|Slicing-Worker fernsteuern -->
 
-<p><span class="weg">Produktion → Drucker → Bambu-Lab-Drucker → Slicing-Worker</span></p>
+<p><span class="weg">Werkstatt → Drucker → Bambu-Lab-Drucker → Slicing-Worker</span></p>
 
 <p>Der Slicing-Worker steht meist im Heimnetz. Das ERP kommt nicht an ihn heran. Deshalb meldet sich der Worker jede Minute selbst beim ERP. Dabei holt er Einstellungen und Befehle ab. Du brauchst dafür keinen Zugang zum Pi.</p>
 
@@ -6639,7 +6602,7 @@ svg.sv{display:block;width:100%;height:auto}
 <li><strong>Kein Long-Polling mehr:</strong> In den <code>.env</code>-Dateien gehört <code>LONG_POLL_ENABLED=false</code>. Ein Pi-Programm, das noch auf die Website wartet, meldet die Systemprüfung (Kapitel D.18).</li>
 <li><strong>Die Klingel:</strong> WordPress klingelt, wenn es etwas gibt – bei einem neuen Bambu-Druck, Slicing- oder Etikettenauftrag, wenn hängende Aufträge wieder freigegeben werden, bei „Etikett erneut drucken“ und wenn jemand das Kamerabild öffnet. Sie ist ein kurzer HTTPS-Aufruf an einen <strong>Webhook von Home Assistant</strong> (zum Beispiel über Nabu Casa), ohne auf die Antwort zu warten. Home Assistant gibt sie per MQTT (Mosquitto) an den Pi weiter. Sie enthält nur Kanal und Drucker-ID, keine Auftragsdaten.</li>
 </ul>
-<p>Eingestellt wird sie unter <span class="weg">Produktion → Drucker → Bambu-Lab-Drucker</span> → <em>Türklingel über Home Assistant</em>, mit Testklingel; nur HTTPS-Adressen. Mit verbundener Klingel startet ein Auftrag nach ein bis zwei Sekunden, nachgefragt wird dann nur noch alle fünf Minuten; ohne Klingel läuft alles wie zuvor, nur langsamer. Die Einstellungen der Pi-Programme (<code>DOORBELL_MQTT_HOST</code> und weitere) und eine fertige Automation stehen in <code>raspberry-pi/README.md</code>, Abschnitt „Türklingel“.</p>
+<p>Eingestellt wird sie unter <span class="weg">Werkstatt → Drucker → Bambu-Lab-Drucker</span> → <em>Türklingel über Home Assistant</em>, mit Testklingel; nur HTTPS-Adressen. Mit verbundener Klingel startet ein Auftrag nach ein bis zwei Sekunden, nachgefragt wird dann nur noch alle fünf Minuten; ohne Klingel läuft alles wie zuvor, nur langsamer. Die Einstellungen der Pi-Programme (<code>DOORBELL_MQTT_HOST</code> und weitere) und eine fertige Automation stehen in <code>raspberry-pi/README.md</code>, Abschnitt „Türklingel“.</p>
 <div class="kasten achtung">
 	<span class="titel">Die Pi-Programme aktualisieren sich nicht selbst</span>
 	<p>Neue Versionen von <code>bambu_bridge.py</code>, <code>slicing_worker.py</code> und <code>haster_print_client.py</code> müssen auf dem Pi eingespielt werden. Das Plugin-Update über WordPress ändert daran nichts.</p>
@@ -6717,13 +6680,13 @@ svg.sv{display:block;width:100%;height:auto}
 <tr><td>Dankeschön- und Bewertungsmails</td><td>Nach 2 bzw. 12 Tagen</td><td><span class="weg">Einstellungen → Plugin</span></td></tr>
 <tr><td>„Wieder verfügbar“ an die Warteliste</td><td>Beim Übergang von leer auf vorhanden, nur an Adressen, die ihre Anmeldung per Link in der Bestätigungsmail bestätigt haben</td><td>Text der Mails: <span class="weg">Einstellungen → Plugin</span></td></tr>
 <tr><td>Täglicher Bestandsreport</td><td>Täglich</td><td><span class="weg">Einstellungen → Plugin</span></td></tr>
-<tr><td>Wöchentlicher Datenexport per Mail</td><td>Wöchentlich</td><td><span class="weg">Zahlen → Berichte → Reporting</span></td></tr>
+<tr><td>Wöchentlicher Datenexport per Mail</td><td>Wöchentlich</td><td><span class="weg">Geld → Übersicht → Reporting</span></td></tr>
 <tr><td>Beschaffungsalarm</td><td>Laufend berechnet</td><td>Vorlaufzeiten je Komponente</td></tr>
 <tr><td>DHL-Sendungsverfolgung</td><td>Alle 3 Stunden, bis zu 50 offene Sendungen je Lauf</td><td><span class="weg">Einstellungen → Plugin</span></td></tr>
 <tr><td>Wartung der Warteschlangen (Etikettendrucker, Bambu, Slicing)</td><td>Alle 5 Minuten, jede Warteschlange in einer eigenen Minute: liegengebliebene Aufträge freigeben, alte Einträge aufräumen</td><td>—</td></tr>
-<tr><td>Postfächer der Mailbox abrufen</td><td>Alle 30 Minuten (10, 15, 30, 60 oder 120 Minuten), höchstens 25 Sekunden je Lauf, der Rest im nächsten; zusätzlich beim Öffnen der Mailbox und mit „Jetzt abrufen“</td><td><span class="weg">Mailbox → Postfächer</span>, Feld „Abruf alle“ (Kapitel D.25)</td></tr>
+<tr><td>Postfächer der Mailbox abrufen</td><td>Alle 30 Minuten (10, 15, 30, 60 oder 120 Minuten), höchstens 25 Sekunden je Lauf, der Rest im nächsten; zusätzlich beim Öffnen der Mailbox und mit „Jetzt abrufen“</td><td><span class="weg">Post → Postfächer</span>, Feld „Abruf alle“ (Kapitel D.25)</td></tr>
 <tr><td>Datenbank aufräumen</td><td>Fehlgeschlagene Hintergrundaufgaben nach 30 Tagen löschen (mit der regelmäßigen Bereinigung des Action Schedulers); einmalig auch die Aufgaben des entfernten Pinterest-Plugins</td><td>—</td></tr>
-<tr><td>Bankumsätze von Vivid abrufen</td><td>Stündlich (<code>lw16_erp_bank_sync</code>), zusätzlich auf Knopfdruck</td><td><span class="weg">Zahlen → Bank &amp; Posten</span> (Kapitel D.11)</td></tr>
+<tr><td>Bankumsätze von Vivid abrufen</td><td>Stündlich (<code>lw16_erp_bank_sync</code>), zusätzlich auf Knopfdruck</td><td><span class="weg">Geld → Bank</span> (Kapitel D.11)</td></tr>
 <tr><td>Basiszinssatz von der Bundesbank holen</td><td>Wöchentlich und auf Knopfdruck</td><td>Kapitel D.12</td></tr>
 <tr><td>Täglicher Überblick (Benachrichtigung oder Mail)</td><td>Einmal am Tag ab der eingestellten Stunde (Vorgabe 7 Uhr, im stündlichen Lauf <code>lw16_erp_bank_sync</code>), nur wenn etwas zu tun ist</td><td>Einstellungen der Liquiditätsseite (Kapitel D.14), Meldungsart „Tagesüberblick am Morgen“</td></tr>
 <tr><td>Wochenrückblick per Mail</td><td>Freitag, 16 Uhr</td><td>Kapitel D.16</td></tr>
@@ -6753,7 +6716,7 @@ svg.sv{display:block;width:100%;height:auto}
 <!-- /schaubild:adm-livegang -->
 
 
-<p>Nur in WordPress: <span class="weg">Verwaltung → Livegang</span> (ein Menüpunkt im wp-admin, nur für Administratoren). Das Werkzeug gibt es bewusst nicht im ERP.</p>
+<p>Nur in WordPress: <span class="weg">Mehr → Anleitungen → Livegang</span> (ein Menüpunkt im wp-admin, nur für Administratoren). Das Werkzeug gibt es bewusst nicht im ERP.</p>
 
 <p>Beim Einrichten entstehen Probedaten: Testbestellungen, Probebuchungen, Druckjobs zum Ausprobieren. Vor dem echten Start werden die weggeräumt – sonst stehen sie für immer in jeder Auswertung. Die Seite führt zwei Listen: <strong>Was bleibt</strong> (Stammdaten wie Artikel, Revisionen, Stücklisten, Drucker, Lagerplätze, Kontakte, Einstellungen – Arbeit, die niemand zweimal machen will) und <strong>Was gelöscht wird</strong> (Bewegungsdaten wie Druckjobs, Lagerbewegungen, Chargen, Zeiten, Belege – unwiderruflich).</p>
 
@@ -6797,7 +6760,7 @@ svg.sv{display:block;width:100%;height:auto}
 </table>
 </div>
 
-<p>Unter <span class="weg">Zahlen → Berichte → Reporting</span> gibt es zusätzlich einen Datenexport, den du dir per E-Mail schicken lassen kannst – wöchentlich automatisch oder auf Knopfdruck. Der ersetzt keine Sicherung des Servers, ist aber eine Kopie der Zahlen außer Haus.</p>
+<p>Unter <span class="weg">Geld → Übersicht → Reporting</span> gibt es zusätzlich einen Datenexport, den du dir per E-Mail schicken lassen kannst – wöchentlich automatisch oder auf Knopfdruck. Der ersetzt keine Sicherung des Servers, ist aber eine Kopie der Zahlen außer Haus.</p>
 
 <h2 id="adm-fehler"><span class="nr">D.24</span> Wenn etwas nicht geht</h2>
 <!-- schaubild:adm-fehler -->
@@ -6820,7 +6783,7 @@ svg.sv{display:block;width:100%;height:auto}
 <tbody>
 <tr><td>„Lindenweg16 ERP benötigt ein aktives WooCommerce“</td><td>WooCommerce fehlt oder ist deaktiviert</td><td>WooCommerce aktivieren, dann das Plugin erneut</td></tr>
 <tr><td>Das Plugin ist aktiv, aber <code>/erp</code> zeigt „Seite nicht gefunden“</td><td>Die Adressen sind nach dem Update nicht neu registriert, oder die Permalinks stehen auf „Einfach“</td><td>In WordPress unter <em>Einstellungen → Permalinks</em> einmal speichern</td></tr>
-<tr><td>Ein Platz, ein Reiter oder eine Seite fehlt</td><td>Das Recht fehlt</td><td><span class="weg">Profilmenü → Benutzer &amp; Rechte</span> (Kapitel C.11)</td></tr>
+<tr><td>Ein Platz, ein Reiter oder eine Seite fehlt</td><td>Das Recht fehlt</td><td><span class="weg">Mehr → Benutzer &amp; Rechte</span> (Kapitel C.11)</td></tr>
 <tr><td>„Das Attribut pa_farbe existiert noch nicht“</td><td>Das globale Farbattribut fehlt</td><td>In WooCommerce unter <strong>Produkte → Attribute</strong> anlegen (Kapitel D.6)</td></tr>
 <tr><td>Verkäufe erzeugen keine Lagerbewegung</td><td>Lagerhoheit abgeschaltet oder Produkt nicht mit einem Artikel verknüpft</td><td>Kapitel D.6 und Kapitel D.8</td></tr>
 <tr><td>Bestand doppelt abgezogen</td><td>Beide Lagermodelle buchen</td><td>Lagerhoheit eindeutig einstellen</td></tr>
@@ -6868,19 +6831,19 @@ svg.sv{display:block;width:100%;height:auto}
 
 <figure>
 	<img src="bilder/mailbox.png" alt="Die Mailbox mit Ordnern links, der Mailliste in der Mitte und der geöffneten Mail rechts">
-	<figcaption><span class="weg">Mailbox</span> (Briefumschlag unten in der Seitenleiste): Ordner, Liste und Lesefenster.</figcaption>
+	<figcaption><span class="weg">Post</span> (oben rechts): Ordner, Liste und Lesefenster.</figcaption>
 </figure>
 
 <h3 id="adm-mailbox-einrichten">Ein Postfach einrichten</h3>
 
 <figure>
 	<img src="bilder/postfaecher.png" alt="Die Seite Postfächer mit der Liste der Postfächer und dem Formular zum Hinzufügen">
-	<figcaption><span class="weg">Mailbox → Postfächer</span> (Briefumschlag → Postfächer): Liste der Postfächer und Formular.</figcaption>
+	<figcaption><span class="weg">Post → Postfächer</span> (Briefumschlag → Postfächer): Liste der Postfächer und Formular.</figcaption>
 </figure>
 
 <ol class="schritte">
 	<li>Lege bei IONOS (Kundenbereich → E-Mail) für den Mitarbeiter ein Postfach an, falls es noch keins gibt, und notiere das Passwort.</li>
-	<li>Öffne <span class="weg">Mailbox → Postfächer</span> und klicke <strong>Postfach hinzufügen</strong>.</li>
+	<li>Öffne <span class="weg">Post → Postfächer</span> und klicke <strong>Postfach hinzufügen</strong>.</li>
 	<li>Trage <strong>Bezeichnung</strong>, <strong>E-Mail-Adresse</strong>, <strong>Absendername</strong> und das <strong>Passwort</strong> ein. Server und Ports sind für IONOS vorbelegt: Eingang <code>imap.ionos.de</code>, Port 993, SSL/TLS – Ausgang <code>smtp.ionos.de</code>, Port 587, STARTTLS. Der Benutzername ist bei IONOS die vollständige Adresse (leer lassen genügt).</li>
 	<li>Wähle den <strong>Besitzer</strong> – der Mitarbeiter, dem das Postfach gehört. Er darf es lesen und senden.</li>
 	<li>Klicke <strong>Verbindung testen</strong>. Beide Zeilen (Eingang, Ausgang) müssen ein Häkchen haben.</li>
@@ -6909,7 +6872,7 @@ svg.sv{display:block;width:100%;height:auto}
 <h3 id="adm-mailbox-nutzen">Mails lesen und schreiben</h3>
 
 <ul>
-	<li><strong>Posteingang und Ordner</strong> links, die Liste in der Mitte, die Mail rechts. <strong>Jetzt abrufen</strong> holt sofort neue Mails; sonst läuft der Abruf im Hintergrund (Vorgabe alle 30 Minuten, unter <span class="weg">Mailbox → Postfächer</span> mit „Abruf alle“ einstellbar) und beim Öffnen der Seite.</li>
+	<li><strong>Posteingang und Ordner</strong> links, die Liste in der Mitte, die Mail rechts. <strong>Jetzt abrufen</strong> holt sofort neue Mails; sonst läuft der Abruf im Hintergrund (Vorgabe alle 30 Minuten, unter <span class="weg">Post → Postfächer</span> mit „Abruf alle“ einstellbar) und beim Öffnen der Seite.</li>
 	<li><strong>HTML-Mails</strong> erscheinen in einem abgeschotteten Rahmen. Fremde Bilder werden blockiert, damit Absender (Newsletter, Spam) nicht sehen, dass du die Mail geöffnet hast – <strong>Bilder laden</strong> erlaubt sie für diese Mail.</li>
 	<li><strong>Anhänge</strong> werden immer als Download angeboten, nie im Browser geöffnet.</li>
 	<li><strong>Antworten</strong>, <strong>Allen antworten</strong> und <strong>Weiterleiten</strong> füllen Empfänger, Betreff und Zitat vor. Die Signatur kommt automatisch zwischen deinen Text und das Zitat.</li>
@@ -6943,7 +6906,7 @@ svg.sv{display:block;width:100%;height:auto}
 </div>
 
 <h2 id="adm-shopmails"><span class="nr">D.26</span> Shop-Mails über ein ERP-Postfach senden</h2>
-<p><span class="weg">Verkauf → Newsletter → Shop-Mails</span></p>
+<p><span class="weg">Mehr → Shop-Mails</span></p>
 <!-- schaubild:adm-shopmails -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Wie der Shop seine Mails sendet">
 <div class="sb-kopf">Schaubild · Wie der Shop seine Mails sendet</div>
@@ -6962,7 +6925,7 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Alle Mails, die der Shop selbst versendet, gehen über denselben Weg: Bestellmails, Passwort-Reset, Rechnungen, Mahnungen, Angebote und das Kontaktformular. Bisher übernahm das Plugin WP Mail SMTP diesen Weg. Jetzt kann das ERP ihn mit dem Zugang eines <strong>ERP-Postfachs</strong> selbst übernehmen. Das Passwort steht dann nur im Postfach.</p>
 
 <ol class="schritte">
-	<li>Öffne <span class="weg">Verkauf → Newsletter → Shop-Mails</span>.</li>
+	<li>Öffne <span class="weg">Mehr → Shop-Mails</span>.</li>
 	<li>Wähle das Postfach, zum Beispiel <em>Sven</em>.</li>
 	<li>Klicke <strong>Verbindung testen</strong>. Wenn der Test grün ist, dann gehe weiter.</li>
 	<li>Setze das Häkchen <em>Alle Shop-Mails über dieses Postfach senden</em> und klicke <strong>Speichern</strong>.</li>
@@ -6976,7 +6939,7 @@ svg.sv{display:block;width:100%;height:auto}
 <table>
 <thead><tr><th>Wenn</th><th>Dann</th></tr></thead>
 <tbody>
-<tr><td>„Passwort nicht lesbar“ beim Postfach</td><td>Gib das Passwort unter <span class="weg">Mailbox → Postfächer</span> neu ein.</td></tr>
+<tr><td>„Passwort nicht lesbar“ beim Postfach</td><td>Gib das Passwort unter <span class="weg">Post → Postfächer</span> neu ein.</td></tr>
 <tr><td>Fehler 451 „MAIL FROM command failed“</td><td>IONOS lehnt den Absender ab. Prüfe Sperre und Versandlimit im IONOS-Kundenbereich.</td></tr>
 <tr><td>WP Mail SMTP ist noch aktiv</td><td>Das ERP gewinnt. Deaktiviere das Plugin nach einer Woche ohne Fehler.</td></tr>
 </tbody>
@@ -7012,7 +6975,7 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Ein Produkt fehlt im Feed, wenn es kein Bild, keinen Preis oder keine Beschreibung hat. Gutscheine fehlen immer. Nachzufertigende Artikel nennen das Datum, ab dem du versendest.</p>
 
 <h2 id="adm-kontakt"><span class="nr">D.28</span> Kontaktformular und Kontaktanfragen</h2>
-<p><span class="weg">Verkauf → Kunden → Kontaktanfragen</span></p>
+<p><span class="weg">Verkauf → Service → Kontaktanfragen</span></p>
 <!-- schaubild:adm-kontakt -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Vom Kontaktformular ins ERP">
 <div class="sb-kopf">Schaubild · Vom Kontaktformular ins ERP</div>
@@ -7030,10 +6993,10 @@ svg.sv{display:block;width:100%;height:auto}
 
 <p>Das Kontaktformular der Website ist eine eigene Funktion des Shops. Ein Zusatz-Plugin wie WPForms ist nicht nötig. Besucher geben Name, E-Mail und Nachricht ein und stimmen der Speicherung zu. Das Formular steht mit dem Shortcode <code>[lw16_kontakt]</code> auf einer Seite.</p>
 
-<p>Jede Anfrage steht unter <span class="weg">Verkauf → Kunden → Kontaktanfragen</span> und geht zusätzlich als Mail an die Firmenadresse. Die Absenderadresse des Besuchers ist die Antwortadresse der Mail.</p>
+<p>Jede Anfrage steht unter <span class="weg">Verkauf → Service → Kontaktanfragen</span> und geht zusätzlich als Mail an die Firmenadresse. Die Absenderadresse des Besuchers ist die Antwortadresse der Mail.</p>
 
 <ol class="schritte">
-	<li>Öffne <span class="weg">Verkauf → Kunden → Kontaktanfragen</span>.</li>
+	<li>Öffne <span class="weg">Verkauf → Service → Kontaktanfragen</span>.</li>
 	<li>Lies die neuen Anfragen. Neue stehen oben.</li>
 	<li>Klicke auf die Adresse oder antworte auf die Mail.</li>
 	<li>Klicke danach <strong>Erledigt</strong>.</li>
@@ -7048,19 +7011,19 @@ svg.sv{display:block;width:100%;height:auto}
 <table>
 <thead><tr><th>Wenn</th><th>Dann</th></tr></thead>
 <tbody>
-<tr><td>Bei einer Anfrage steht „Mail an dich fehlgeschlagen“</td><td>Die Anfrage ist gespeichert. Prüfe <span class="weg">Verkauf → Newsletter → Shop-Mails</span>.</td></tr>
+<tr><td>Bei einer Anfrage steht „Mail an dich fehlgeschlagen“</td><td>Die Anfrage ist gespeichert. Prüfe <span class="weg">Mehr → Shop-Mails</span>.</td></tr>
 <tr><td>Das Formular fehlt auf der Seite</td><td>Setze den Shortcode <code>[lw16_kontakt]</code> in einen Shortcode-Block der Seite „Kontakt“.</td></tr>
 </tbody>
 </table>
 </div>
 
 <h2 id="adm-claude"><span class="nr">D.29</span> Claude-Zugang (MCP)</h2>
-<p><span class="weg">Profilmenü → Claude-Zugang</span> (nur Vollzugriff und WordPress-Rolle Administrator)</p>
+<p><span class="weg">Mehr → Claude-Zugang</span> (nur Vollzugriff und WordPress-Rolle Administrator)</p>
 <!-- schaubild:adm-claude -->
 <figure class="schaubild" role="group" aria-label="Schaubild: Wie Claude Shop und ERP liest">
 <div class="sb-kopf">Schaubild · Wie Claude Shop und ERP liest</div>
 <ol class="fluss c3">
-	<li class="du"><b>Schlüssel anlegen</b><span>ERP → Profilmenü → Claude-Zugang</span></li>
+	<li class="du"><b>Schlüssel anlegen</b><span>ERP → Mehr → Claude-Zugang</span></li>
 	<li class="du"><b>Adresse mit Schlüssel</b><span>in claude.ai als Connector eintragen</span></li>
 	<li class="ext"><b>Claude fragt</b><span>Tagesüberblick, Bestellungen, Routen, Datenbank (lesend)</span></li>
 	<li class="erp"><b>Prüft und begrenzt</b><span>nur SHA-256 gespeichert · SQL nur lesend · Drosselung</span></li>
@@ -7076,7 +7039,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <h3>Schlüssel anlegen und verbinden</h3>
 <ol class="schritte">
-<li>Im ERP unter <span class="weg">Profilmenü → Claude-Zugang</span> einen Schlüssel „nur lesen“ anlegen. Den Schlüssel selbst siehst du nur einmal.</li>
+<li>Im ERP unter <span class="weg">Mehr → Claude-Zugang</span> einen Schlüssel „nur lesen“ anlegen. Den Schlüssel selbst siehst du nur einmal.</li>
 <li>Die angezeigte <strong>Adresse mit Schlüssel</strong> für claude.ai kopieren oder den fertigen Befehl für Claude Code.</li>
 <li>In claude.ai unter Connectors den eigenen Connector hinzufügen, Adresse einfügen. Fertig.</li>
 </ol>
@@ -7160,7 +7123,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 <figure>
 	<img src="bilder/einst-plugin-storno.png" alt="Die Gruppe Storno und Erstattung mit den beiden Haken für Rechnung und Lagerrückbuchung">
-	<figcaption><span class="weg">Profilmenü → Einstellungen → Plugin → Storno und Erstattung</span>: beide Automatiken lassen sich einzeln abschalten.</figcaption>
+	<figcaption><span class="weg">Mehr → Einstellungen → Plugin → Storno und Erstattung</span>: beide Automatiken lassen sich einzeln abschalten.</figcaption>
 </figure>
 
 <p><strong>Wichtig:</strong> Ist die Ware schon beim Kunden, solltest du die automatische Lagerrückbuchung ausschalten und erst bei Eingang der Retoure buchen.</p>
@@ -7223,7 +7186,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.197.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.198.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

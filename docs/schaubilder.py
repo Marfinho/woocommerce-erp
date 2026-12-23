@@ -59,14 +59,14 @@ sb('wer', 'Welche Anleitung ist meine?',
 
 sb('oberflaeche', 'Der Weg zu jeder Seite',
    du('Anmelden', 'Adresse der Website + /erp'),
-   erp('Sechs Plätze links', 'Heute · Produktion · Verkauf · Lager · Katalog · Zahlen', ['sichtbar je nach Rechten']),
-   du('Reiter wählen', 'oben auf der Seite'),
-   du('Runden Knopf wählen', 'darunter, falls es mehrere Seiten gibt'),
-   ok('Seite offen', 'Weg in der Anleitung: Platz → Reiter → Auswahl'),
+   erp('Fünf Bereiche oben', 'Heute · Verkauf · Werkstatt · Produkte · Geld', ['sichtbar je nach Rechten']),
+   du('Ansicht wählen', 'unter dem Menü'),
+   du('Knopf wählen', 'falls die Ansicht mehrere Seiten hat'),
+   ok('Seite offen', 'Weg in der Anleitung: Bereich → Ansicht → Seite'),
    hinweis='Abkürzung: Strg+K (Mac ⌘+K) öffnet die Seitensuche.')
 
 sb('touren', 'Eine Tour: das ERP zeigt es dir',
-   du('Tour starten', 'Vorschlag unten rechts, Profil → Geführte Touren oder Anleitungen'),
+   du('Tour starten', 'Vorschlag unten rechts, Mehr → Geführte Touren oder Anleitungen'),
    erp('Markiert ein Element', 'alles andere wird abgedunkelt, daneben die Erklärung'),
    du('Weiter oder selbst klicken', '„Jetzt du“: die Tour wartet auf deinen Klick'),
    warn('Nur gezeigt', 'Label und „Versendet“ bleiben in der Tour gesperrt'),
@@ -85,15 +85,21 @@ sb('prod-anmelden', 'Anmelden und ankommen',
    du('Adresse öffnen', 'lindenweg16.de/erp'),
    ext('WordPress-Anmeldung', 'Benutzername und Passwort'),
    du('„Angemeldet bleiben“?', 'nur am eigenen Rechner', ['ohne Haken: trotzdem mindestens 14 Tage']),
-   erp('Landet auf „Heute“', 'deine Plätze links, je nach Rechteprofil'),
-   ok('Werkstatt: Produktion und Lager', 'die zwei Plätze, die du am meisten brauchst'))
+   erp('Landet auf „Heute“', 'dein Menü oben, je nach Rechteprofil'),
+   ok('Werkstatt', 'der Bereich, den du am meisten brauchst'))
 
 sb('prod-heute', 'Was „Heute“ für dich zusammenträgt',
-   erp('Liest alle Seiten', 'Platten, Bestellungen, Wartung, Nachbestellung, Rechnungen, Mails'),
-   erp('„Dein Nächstes“', 'die wichtigste Aufgabe, mit großem Knopf'),
-   erp('Hinweiskarten', 'nur wenn etwas offen ist, farbiger Streifen + Knopf'),
+   erp('Liest alle Seiten', 'Aufträge, Drucker, Montage, Büro'),
+   erp('Zeigt vier Zahlen', 'Aufträge, Restdruckzeit, Umsatz, Kontostand'),
+   erp('Sortiert die Aufgaben', 'Versenden, Drucker, Montage, Büro'),
    du('Knopf drücken', 'führt direkt zur richtigen Seite'),
-   ok('Erledigt = Karte weg', 'steht dort nichts, ist nichts zu tun'))
+   ok('Erledigt = Zeile weg', 'steht dort nichts, ist nichts zu tun'))
+
+sb('prod-heute|Automatik: was das ERP von selbst tut', 'Du wählst je Ablauf, wer handelt',
+   du('„Mehr → Automatik“', 'je Ablauf ein Schalter'),
+   du('Von selbst oder ich selbst', 'jederzeit änderbar'),
+   erp('Plant, startet, druckt Etikett', 'nur die Abläufe auf „Von selbst“'),
+   ok('Du machst Handgriffe', 'zum Beispiel die Platte frei räumen'))
 
 sb('prod-heute|Der Überblick am Morgen aufs Handy', 'Vom offenen Punkt zur Benachrichtigung',
    erp('Sammelt alle offenen Punkte', 'Heute-Karten plus Mahnungen, Angebote, Reklamationen, Support …', ['nur was du laut Rechten bearbeiten darfst']),
@@ -317,14 +323,14 @@ sb('vers-ablauf', 'Ein Paket in sechs Schritten',
 sb('vers-anmelden', 'Anmelden und den Weg finden',
    du('Adresse + /erp', ''),
    ext('Anmeldung', 'Benutzername und Passwort'),
-   erp('Plätze links', 'Verkauf: Versand, Aufträge, Picklisten · Lager: Bestand, Plätze'),
-   ok('Weg lesen', 'Verkauf → Bestellungen → Versand = Platz → Reiter → Auswahl'))
+   erp('Menü oben', 'Verkauf: Aufträge und Versand · Werkstatt: Lager'),
+   ok('Weg lesen', 'Verkauf → Aufträge → Versand = Bereich → Ansicht → Seite'))
 
 sb('vers-pickliste', 'Die Pickliste entsteht von selbst',
    ext('Kunde bezahlt', 'Bestellung wechselt auf „In Bearbeitung“'),
    erp('Pickliste je Bestellung', 'genau eine, sortiert nach Lagerplatz, Code PL…'),
    erp('Aufkleber', 'je Stück ein Produktetikett, in Pickreihenfolge'),
-   du('Liste öffnen', 'Verkauf → Bestellungen → Picklisten'),
+   du('Liste öffnen', 'Verkauf → Aufträge → Picklisten'),
    warn('Bestellung ohne Liste?', '„Fehlende Pickliste anlegen“ – erscheint nur dann'))
 
 sb('vers-picken', 'Picken: Handy oder Computer',
@@ -351,7 +357,7 @@ sb('vers-lagerhub|Karton-Aufkleber automatisch', 'Vom Anlegen der Pickliste zum 
    warn('Nachdrucken?', 'Lager → Lager-Hub → „Aufkleber drucken“ – das druckt immer, auch ein zweites Mal'))
 
 sb('vers-kommissionieren', 'Kommissionieren: scannen, dann „Kommissioniert ✓“',
-   du('Karte öffnen', 'Verkauf → Bestellungen → Versand, Spalte „Zu kommissionieren“'),
+   du('Karte öffnen', 'Verkauf → Aufträge → Versand, Spalte „Zu kommissionieren“'),
    du('Jede Position scannen', 'Artikelnummer oder EAN; Handscanner oder Kamera'),
    erp('Zählt mit', 'Passt · gehört nicht zur Bestellung · zu viel'),
    du('Beileger abhaken', 'Danke-Zettel mit Freunde-Code, Anleitungen, Montageset'),
@@ -367,7 +373,7 @@ sb('vers-packen', 'Packen',
    erp('Karton + Füllstoff', 'werden je Bestellung automatisch abgebucht'))
 
 sb('vers-lieferschein', 'Lieferschein',
-   du('Karte der Bestellung', 'Verkauf → Bestellungen → Versand'),
+   du('Karte der Bestellung', 'Verkauf → Aufträge → Versand'),
    du('„Lieferschein“', ''),
    erp('PDF', 'Lieferadresse + Artikelliste, keine Preise'),
    du('Drucken, ins Paket', 'Strg+P'),
@@ -473,7 +479,7 @@ sb('vers-versandmonitor', 'Versandmonitor: was ist mit den Paketen?',
    erp('Label erzeugt', 'steht in der Liste „Erzeugte Labels“'),
    ext('DHL', 'Sendungsverfolgung'),
    erp('Tracking-Cache', 'Abruf alle drei Stunden oder von Hand – nicht live'),
-   du('Versandmonitor öffnen', 'Verkauf → Bestellungen → Versandmonitor'),
+   du('Versandmonitor öffnen', 'Verkauf → Sendungen'),
    warn('Auffälligkeiten prüfen', 'kein Status · Abruf-Fehler · Shiptastic passt nicht'),
    ok('Überblick ohne Klick in jede Bestellung', 'die Seite ändert nichts'))
 
@@ -614,7 +620,7 @@ sb('pers-anmelden', 'Zur Zeiterfassung',
    ok('Zeitseite', 'Uhr, Nachtragen, Meine Woche'))
 
 sb('pers-geraete', 'Wo bin ich angemeldet?',
-   du('Profilmenü öffnen', 'Bild unten in der Leiste, am Handy unter „Mehr“'),
+   du('„Mehr“ öffnen', 'oben rechts'),
    du('„Angemeldete Geräte“', 'zeigt Gerät, Browser, Anmeldezeit und gültig bis'),
    erp('Jedes Gerät hat seine Anmeldung', 'Browser und App vom Home-Bildschirm getrennt; 14 Tage gültig'),
    warn('Gerät verloren oder fremd?', '„Alle anderen abmelden“ – sofort'),
@@ -684,7 +690,7 @@ sb('pers-profile', 'Rechte vergeben',
    ok('Rechte hängen am Menschen', 'nicht an der WordPress-Rolle'))
 
 sb('pers-lohn', 'Einen Stundenlohn festlegen',
-   du('Person öffnen', 'Profilmenü → Löhne & Protokoll'),
+   du('Person öffnen', 'Mehr → Löhne & Protokoll'),
    du('€ je Stunde, Gilt ab, Bemerkung', ''),
    erp('Neue Zeile mit Stichtag', 'nichts wird überschrieben'),
    erp('Alte Stunden', 'bleiben mit dem damaligen Satz bewertet'),
@@ -1008,7 +1014,7 @@ svg('adm-pi', 'Die Dienste holen ab – nichts wird hineingeschickt', '''
 
 sb('adm-pi|Lieferschein-Drucker (A4) einrichten', 'Den A4-Drucker für Lieferscheine einrichten',
    ext('setup-samsung.sh auf dem Pi', 'CUPS-Queue samsung_a4, A4, 600 dpi'),
-   du('Drucker „a4“ anlegen', 'Profilmenü → Etikettendrucker, Token kopieren'),
+   du('Drucker „a4“ anlegen', 'Mehr → Etikettendrucker, Token kopieren'),
    ext('Instanz haster-print@a4', 'a4.env mit Token und Queue'),
    du('Testseite „A4-Blatt“', ''),
    du('Einstellung einschalten', '„Lieferschein automatisch drucken“'),
@@ -1122,7 +1128,7 @@ sb('adm-kontakt', 'Vom Kontaktformular ins ERP',
    ok('Als erledigt markieren', 'oder löschen, wenn nicht mehr nötig'))
 
 sb('adm-claude', 'Wie Claude Shop und ERP liest',
-   du('Schlüssel anlegen', 'ERP → Profilmenü → Claude-Zugang'),
+   du('Schlüssel anlegen', 'ERP → Mehr → Claude-Zugang'),
    du('Adresse mit Schlüssel', 'in claude.ai als Connector eintragen'),
    ext('Claude fragt', 'Tagesüberblick, Bestellungen, Routen, Datenbank (lesend)'),
    erp('Prüft und begrenzt', 'nur SHA-256 gespeichert · SQL nur lesend · Drosselung'),

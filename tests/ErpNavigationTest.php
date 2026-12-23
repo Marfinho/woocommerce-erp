@@ -219,7 +219,7 @@ class ErpNavigationTest extends TestCase {
 		}
 
 		$this->assertSame( array_unique( $labels ), $labels, 'Jeder Reiter nur einmal' );
-		$this->assertContains( 'Bestellungen', $labels );
+		$this->assertContains( 'Aufträge', $labels );
 	}
 
 	public function test_keine_seite_ist_doppelt_eingetragen() {
