@@ -1523,7 +1523,18 @@ class Workflow {
 				break;
 
 			case 'melden':
-				return self::report( $run, $input, $user_id );
+				// Testdruck einer bestimmten Revision: Gewicht und Journal nehmen diese.
+				foreach ( (array) $run['items'] as $item ) {
+					if ( ! empty( $item['revision'] ) ) {
+						RevisionRepository::override_for_article( (int) $item['article_id'], (int) $item['revision'] );
+					}
+				}
+
+				try {
+					return self::report( $run, $input, $user_id );
+				} finally {
+					RevisionRepository::clear_override();
+				}
 		}
 
 		return array( 'ok' => true, 'status' => 200, 'message' => '', 'run' => self::view_by_id( $run['id'] ) );

@@ -741,9 +741,10 @@ class Produkt {
 	}
 
 	/**
-	 * Testdruck: ein Stück des Artikels mit den eingegebenen (noch nicht
-	 * gespeicherten) Slicer-Werten anordnen, slicen und in die Warteschlange
-	 * legen. Gemeldet wird er wie jede Platte; ob das Stück ins Lager geht,
+	 * Testdruck: ein Stück des Artikels drucken – mit der gewählten Revision,
+	 * auch wenn sie noch nicht aktiv ist. Ohne Angabe gilt die aktive. Slicer-
+	 * Werte aus dem (noch nicht gespeicherten) Formular gehen vor denen der
+	 * Revision. Gemeldet wird er wie jede Platte; ob das Stück ins Lager geht,
 	 * entscheidest du beim Melden (Gut oder Ausschuss).
 	 *
 	 * @param WP_REST_Request $request Anfrage.
@@ -758,14 +759,39 @@ class Produkt {
 
 		$id     = (int) $article['id'];
 		$params = (array) $request->get_json_params();
-		$clean  = \Lindenweg16\Modules\Betrieb\Nesting\ProcessSettings::clean_revision( isset( $params['slicer_settings'] ) ? $params['slicer_settings'] : '' );
+		$rid    = isset( $params['revision'] ) && is_scalar( $params['revision'] ) ? (int) $params['revision'] : 0;
+
+		if ( $rid && ! RevisionRepository::override_for_article( $id, $rid ) ) {
+			return self::no_revision();
+		}
+
+		try {
+			return self::run_test_print( $id, $params, $rid );
+		} finally {
+			RevisionRepository::clear_override();
+		}
+	}
+
+	/**
+	 * Testdruck anordnen, freigeben und slicen.
+	 *
+	 * @param int   $id     Artikel.
+	 * @param array $params Anfragewerte.
+	 * @param int   $rid    Gewählte Revision, 0 = aktive.
+	 * @return WP_REST_Response
+	 */
+	protected static function run_test_print( $id, array $params, $rid ) {
+		$revision = RevisionRepository::active_for_article( $id );
+		$stored   = $revision && isset( $revision['slicer_settings'] ) ? (string) $revision['slicer_settings'] : '';
+		$clean    = \Lindenweg16\Modules\Betrieb\Nesting\ProcessSettings::clean_revision( isset( $params['slicer_settings'] ) ? $params['slicer_settings'] : $stored );
 
 		if ( $clean['errors'] ) {
 			return self::fail( implode( ' ', $clean['errors'] ) );
 		}
 
 		$values  = \Lindenweg16\Modules\Betrieb\Nesting\ProcessSettings::decode_revision( $clean['json'] );
-		$quality = \Lindenweg16\Modules\Betrieb\Nesting\ProcessSettings::clean_quality( isset( $params['print_quality'] ) ? $params['print_quality'] : '' );
+		$quality = isset( $params['print_quality'] ) ? $params['print_quality'] : ( $revision && isset( $revision['print_quality'] ) ? $revision['print_quality'] : '' );
+		$quality = \Lindenweg16\Modules\Betrieb\Nesting\ProcessSettings::clean_quality( $quality );
 		$data    = \Lindenweg16\Modules\Betrieb\AutoPlanner::master_data( $id );
 
 		if ( $data['blockers'] || empty( $data['printers'] ) ) {
@@ -784,7 +810,7 @@ class Produkt {
 
 		$plate_id = (int) $preview['plates'][0]['plate_id'];
 
-		\Lindenweg16\Modules\Betrieb\Nesting\PlateJobRepository::merge_placements( $plate_id, array( 'process_overrides' => $values, 'test_quality' => $quality, 'test' => 1 ) );
+		\Lindenweg16\Modules\Betrieb\Nesting\PlateJobRepository::merge_placements( $plate_id, array( 'process_overrides' => $values, 'test_quality' => $quality, 'test' => 1, 'test_revision' => $rid ) );
 
 		$released = \Lindenweg16\Erp\Workflow::release( array( $plate_id ), false, true );
 
@@ -796,8 +822,11 @@ class Produkt {
 
 		if ( $run ) {
 			$items = array_map(
-				static function ( $item ) {
+				static function ( $item ) use ( $rid ) {
 					$item['test'] = 1;
+					if ( $rid ) {
+						$item['revision'] = $rid;
+					}
 					return $item;
 				},
 				(array) $run['items']
@@ -805,7 +834,7 @@ class Produkt {
 			\Lindenweg16\Erp\RunRepository::update( (int) $run['id'], array( 'items' => $items ) );
 		}
 
-		AuditLog::record( 'testdruck_angelegt', 'run', $run ? (int) $run['id'] : 0, array( 'artikel' => $id, 'platte' => $plate_id, 'werte' => $values, 'stufe' => $quality ) );
+		AuditLog::record( 'testdruck_angelegt', 'run', $run ? (int) $run['id'] : 0, array( 'artikel' => $id, 'revision' => $rid, 'platte' => $plate_id, 'werte' => $values, 'stufe' => $quality ) );
 
 		return self::done(
 			/* translators: %d: Plattennummer. */

@@ -458,7 +458,7 @@
 		var testMsg = h('p', { class: 'muted', role: 'status' });
 		testBtn.addEventListener('click', function () {
 			kit.run(testBtn, testMsg, function () {
-				return kit.post('produkte/' + r.article.id + '/testdruck', { slicer_settings: JSON.stringify(slicerValues()), print_quality: f.quality.value });
+				return kit.post('produkte/' + r.article.id + '/testdruck', { revision: v.id, slicer_settings: JSON.stringify(slicerValues()), print_quality: f.quality.value });
 			}, 'Wird angelegt …').then(function (res) { if (res) { kit.say(testMsg, res.message, false); } });
 		});
 		f.reason = kit.text('', { placeholder: 'z. B. Plattenzeit nach Messung korrigiert' });
@@ -500,7 +500,7 @@
 				kit.field('Orientierung', f.note, 'z. B. Last quer zur Z-Achse')),
 			(r.slicer_fields || []).length ? h('details', { class: 'pf-more' },
 				h('summary', null, 'Eigene Slicer-Einstellungen (nur dieser Artikel)'),
-				h('p', { class: 'muted' }, 'Leere Felder nehmen den Wert aus Slicing-Profil, Drucker und Qualitätsstufe. Artikel mit unterschiedlichen Werten kommen auf eigene Platten. Der Testdruck nutzt die aktive Revision mit den Werten hier, auch ungespeichert.'),
+				h('p', { class: 'muted' }, 'Leere Felder nehmen den Wert aus Slicing-Profil, Drucker und Qualitätsstufe. Artikel mit unterschiedlichen Werten kommen auf eigene Platten. Der Testdruck nutzt diese Revision mit den Werten hier, auch ungespeichert.'),
 				slicerGrid,
 				isNew ? null : h('div', { class: 'pf-actions' }, testBtn),
 				testMsg) : null,
@@ -657,6 +657,17 @@
 
 				var actions = h('div', { class: 'pf-actions' });
 				if (canEdit) {
+					// Testdruck auch für inaktive Revisionen: erst ausprobieren, dann aktiv setzen.
+					if (m && m.kind === 'modell') {
+						var test = h('button', { class: 'btn', type: 'button' }, 'Testdruck (1 Stück)');
+						test.addEventListener('click', function () {
+							confirmDlg(ui, 'Testdruck starten?', 'Von Revision ' + rev.version + ' wird 1 Stück geslict und in die Warteschlange des Druckers gelegt. Die aktive Revision bleibt unverändert.', 'Testdruck starten', function () {
+								kit.run(test, msg, function () { return kit.post('produkte/' + d.id + '/testdruck', { revision: rev.id }); }, 'Wird angelegt …')
+									.then(function (res) { if (res) { kit.say(msg, res.message, false); } });
+							});
+						});
+						actions.appendChild(test);
+					}
 					actions.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () { openForm(r, rev); } }, 'Bearbeiten'));
 					if (!rev.active) {
 						var act = h('button', { class: 'btn primary', type: 'button' }, 'Aktiv setzen');

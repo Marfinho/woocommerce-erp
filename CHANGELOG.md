@@ -7,6 +7,12 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.197.0] – 2026-12-23
+
+### Neu
+
+- **Testdruck je Revision:** Im Reiter Revisionen hat jede Revision mit Projekt-3MF den Knopf „Testdruck (1 Stück)“, auch wenn sie nicht aktiv ist. Datei, Material, Farbe, Slicer-Werte und Filamentgewicht kommen aus dieser Revision. Die aktive Revision bleibt unverändert.
+
 ## [0.196.1] – 2026-12-22
 
 ### Behoben
