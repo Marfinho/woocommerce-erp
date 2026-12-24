@@ -967,8 +967,19 @@ class Produkt {
 		}
 
 		$files = $request->get_file_params();
-		$file  = isset( $files['model'] ) ? $files['model'] : null;
-		$max   = min( ModelFile::MAX_BYTES, (int) wp_max_upload_size() );
+
+		return self::store_model( $revision, isset( $files['model'] ) ? $files['model'] : null );
+	}
+
+	/**
+	 * Hochgeladene 3MF prüfen und an die Revision hängen (Rechte prüft der Aufrufer).
+	 *
+	 * @param array      $revision Revision.
+	 * @param array|null $file     Eintrag aus $_FILES.
+	 * @return WP_REST_Response
+	 */
+	public static function store_model( array $revision, $file ) {
+		$max = min( ModelFile::MAX_BYTES, (int) wp_max_upload_size() );
 
 		// Übersteigt die Anfrage post_max_size, kommt gar kein Feld an.
 		if ( ! $file || ( empty( $file['name'] ) && empty( $file['error'] ) ) ) {

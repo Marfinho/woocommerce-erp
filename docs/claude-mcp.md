@@ -46,6 +46,20 @@ anbietet. Neue ERP-Seiten und -Routen sind ohne Änderung am MCP-Server sofort m
 - Antwort: `attachment_id`, `url`, `bereits_vorhanden` (gleiche SHA-1 → kein Doppelgänger).
 - Produkten zuordnen: `PUT /wc/v3/products/<id>` mit `{"images":[{"id":<attachment_id>}, …]}` – das erste Bild ist das Hauptbild.
 
+### 3MF an eine Revision
+
+Eine 3MF ist für Base64 im Gespräch zu groß. Deshalb zwei Schritte:
+
+1. `POST /lw16/v1/erp/produkte/<id>/revisionen/<rid>/upload-link` über `rest_schreiben`. Hängt schon eine Datei an der
+   Revision, `{"ersetzen": true}` mitschicken. Antwort: `url`, `kopfzeile`, `schluessel`, `feld`, `gueltig_sek`.
+2. Die Datei direkt schicken, ohne Anmeldung:
+   `curl -H "X-LW16-Upload: <schluessel>" -F "model=@halter.3mf" <url>`
+
+Der Schlüssel gilt einmal und 10 Minuten, nur für diese Revision. Gespeichert wird nur seine SHA-256-Prüfsumme. Er steht
+in der Kopfzeile und nicht in der Adresse, damit er nicht im Zugriffsprotokoll landet. Aktive Revisionen sind gesperrt.
+
+Beim Anlegen einer Revision `slicer_settings` als JSON-**Text** schicken, nicht als Objekt.
+
 ## Sicherheit
 
 - Ein Schlüssel arbeitet mit den **Rechten des Kontos, das ihn angelegt hat** (Administrator). Gespeichert
