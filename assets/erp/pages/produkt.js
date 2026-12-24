@@ -476,6 +476,7 @@
 
 		var msg = kit.msg();
 		var save = h('button', { class: 'btn primary', type: 'submit' }, isNew ? 'Revision anlegen' : 'Speichern');
+		var copyFrom = v.copy_from || 0;
 
 		var form = h('form', { class: 'pf-form', novalidate: true },
 			h('div', { class: 'pf-grid' }, kit.field('Version', f.version, 'Pflicht, je Artikel nur einmal.'), kit.field('Material', f.material)),
@@ -485,25 +486,26 @@
 				kit.field('Teile je Platte', f.parts, 'Mindestens 1.'),
 				kit.field('Druckzeit je Platte (h)', f.plate_h, 'z. B. 2,5 für 2 h 30 min.')),
 			h('p', { class: 'muted pf-per' }, 'Druckzeit je Teil: ', per),
-			isNew ? h('div', { class: 'pf-filebox' },
+			copyFrom ? h('p', { class: 'muted' }, v.copy_file ? 'Die 3MF „' + v.copy_file + '“ wird mitkopiert.' : 'Die Vorlage hat keine 3MF.') : null,
+			isNew && !(copyFrom && v.copy_file) ? h('div', { class: 'pf-filebox' },
 				h('b', null, 'Projekt-3MF (optional, geht auch später)'),
 				h('p', { class: 'muted' }, 'Die ungeslicte Projektdatei aus Bambu Studio („Projekt speichern“), mit Modell und allen Druckeinstellungen.'),
 				f.file) : null,
-			h('details', { class: 'pf-more' },
-				h('summary', null, 'Weitere Druckeinstellungen'),
-				h('div', { class: 'pf-grid3' },
-					kit.field('Düse (mm)', f.nozzle), kit.field('Schichthöhe (mm)', f.layer), kit.field('Perimeter', f.perimeters),
-					kit.field('Infill (Anteil, z. B. 0,35)', f.infill), kit.field('Infill-Muster', f.pattern), kit.field('Kühlung (%)', f.cooling),
-					kit.field('Düsentemperatur (°C)', f.nozzle_temp), kit.field('Betttemperatur (°C)', f.bed_temp),
-					kit.field('Qualitätsstufe', f.quality, 'Fein = eigene Platte mit feinerer Schichthöhe, z. B. für Überhänge. Werte unter Bambu-Druck → Slicing-Profile.')),
-				h('div', { class: 'pf-checks' }, f.supports),
-				kit.field('Orientierung', f.note, 'z. B. Last quer zur Z-Achse')),
-			(r.slicer_fields || []).length ? h('details', { class: 'pf-more' },
-				h('summary', null, 'Eigene Slicer-Einstellungen (nur dieser Artikel)'),
-				h('p', { class: 'muted' }, 'Leere Felder nehmen den Wert aus Slicing-Profil, Drucker und Qualitätsstufe. Artikel mit unterschiedlichen Werten kommen auf eigene Platten. Der Testdruck nutzt diese Revision mit den Werten hier, auch ungespeichert.'),
+			(r.slicer_fields || []).length ? h('details', { class: 'pf-more', open: true },
+				h('summary', null, 'Slicer-Einstellungen dieser Revision'),
+				h('p', { class: 'muted' }, 'Diese Werte ändern das Slicen. Leere Felder nehmen den Wert aus Slicing-Profil, Drucker und Qualitätsstufe. Artikel mit unterschiedlichen Werten kommen auf eigene Platten. Der Testdruck nutzt diese Revision mit den Werten hier, auch ungespeichert.'),
+				kit.field('Qualitätsstufe', f.quality, 'Fein = eigene Platte mit feinerer Schichthöhe, z. B. für Überhänge. Werte unter Bambu-Druck → Slicing-Profile.'),
 				slicerGrid,
 				isNew ? null : h('div', { class: 'pf-actions' }, testBtn),
 				testMsg) : null,
+			h('details', { class: 'pf-more' },
+				h('summary', null, 'Angaben zur Dokumentation (ändern das Slicen nicht)'),
+				h('div', { class: 'pf-grid3' },
+					kit.field('Düse (mm)', f.nozzle), kit.field('Schichthöhe (mm)', f.layer), kit.field('Perimeter', f.perimeters),
+					kit.field('Infill (Anteil, z. B. 0,35)', f.infill), kit.field('Infill-Muster', f.pattern), kit.field('Kühlung (%)', f.cooling),
+					kit.field('Düsentemperatur (°C)', f.nozzle_temp), kit.field('Betttemperatur (°C)', f.bed_temp)),
+				h('div', { class: 'pf-checks' }, f.supports),
+				kit.field('Orientierung', f.note, 'z. B. Last quer zur Z-Achse')),
 			isNew ? null : kit.field('Begründung der Änderung', f.reason, 'Erscheint im Protokoll.'),
 			msg,
 			h('div', { class: 'pf-actions' }, save)
@@ -523,6 +525,7 @@
 				bed_temp: f.bed_temp.value, cooling_pct: f.cooling.value, supports: f.supports.input.checked, print_quality: f.quality.value, slicer_settings: JSON.stringify(slicerValues()), orientation_note: f.note.value
 			};
 			if (!isNew) { body.reason = f.reason.value; }
+			if (copyFrom) { body.copy_from = copyFrom; }
 
 			kit.run(save, msg, function () {
 				return kit.post('produkte/' + r.article.id + '/revisionen' + (isNew ? '' : '/' + v.id), body).then(function (res) {
@@ -595,6 +598,23 @@
 				s.paint(out);
 			}
 
+			// Eigene Werte der Revision als Text, damit sich Versuche vergleichen lassen.
+			function slicerText(r, rev) {
+				var own = rev.slicer_settings || {};
+				var out = [];
+				function label(list, value) {
+					var hit = (list || []).filter(function (o) { return o.value === value; })[0];
+					return hit ? hit.label : value;
+				}
+				if (rev.print_quality) { out.push('Stufe ' + label(r.qualities, rev.print_quality)); }
+				(r.slicer_fields || []).forEach(function (sf) {
+					if (own[sf.key] === undefined) { return; }
+					var value = sf.type === 'enum' ? label(sf.options, String(own[sf.key])) : String(own[sf.key]).replace('.', ',');
+					out.push(sf.label + ': ' + value + (sf.unit ? ' ' + sf.unit : ''));
+				});
+				return out.join(' · ') || 'wie im Profil';
+			}
+
 			function revisionCard(r, rev) {
 				var msg = kit.msg();
 				var tag = h('span', { class: 'tag ' + (rev.active ? 'now' : 'later') }, rev.active ? 'aktiv' : 'inaktiv');
@@ -604,7 +624,8 @@
 					h('span', null, 'Gewicht'), h('b', null, dec(rev.weight_g, 1) + ' g'),
 					h('span', null, 'Teile je Platte'), h('b', null, dec(rev.parts_per_plate, 0)),
 					h('span', null, 'Druckzeit Platte'), h('b', null, hoursTxt(rev.print_time_plate_h)),
-					h('span', null, 'Druckzeit je Teil'), h('b', null, dec(rev.per_part_h, 3) + ' h'));
+					h('span', null, 'Druckzeit je Teil'), h('b', null, dec(rev.per_part_h, 3) + ' h'),
+					h('span', null, 'Slicer-Werte'), h('b', null, slicerText(r, rev)));
 
 				var fileBox = h('div', { class: 'pf-model' });
 				var m = rev.model;
@@ -669,6 +690,7 @@
 						actions.appendChild(test);
 					}
 					actions.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () { openForm(r, rev); } }, 'Bearbeiten'));
+					actions.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () { openForm(r, rev, true); } }, 'Als neue Revision kopieren'));
 					if (!rev.active) {
 						var act = h('button', { class: 'btn primary', type: 'button' }, 'Aktiv setzen');
 						act.addEventListener('click', function () {
@@ -707,19 +729,36 @@
 				});
 			}
 
-			function openForm(r, rev) {
+			// Nächste freie Bezeichnung: letzte Zahl hochzählen (v1.1 → v1.2).
+			function nextVersion(r, version) {
+				var used = r.revisions.map(function (x) { return x.version; });
+				var next = String(version);
+				do {
+					next = /\d+$/.test(next) ? next.replace(/\d+$/, function (n) { return String(Number(n) + 1); }) : next + '.1';
+				} while (used.indexOf(next) !== -1);
+				return next;
+			}
+
+			function openForm(r, rev, copy) {
 				var dlg;
-				var form = revisionForm(ui, kit, rev ? {
+				var values = rev ? {
 					id: rev.id, version: rev.version, material: rev.material, color: rev.color, weight_g: rev.weight_g,
 					parts_per_plate: rev.parts_per_plate, print_time_plate_h: rev.print_time_plate_h, nozzle_mm: rev.nozzle_mm, layer_mm: rev.layer_mm,
 					perimeters: rev.perimeters, infill_pct: rev.infill_pct, infill_pattern: rev.infill_pattern, nozzle_temp: rev.nozzle_temp,
 					bed_temp: rev.bed_temp, cooling_pct: rev.cooling_pct, supports: rev.supports, print_quality: rev.print_quality, slicer_settings: rev.slicer_settings, orientation_note: rev.orientation_note
-				} : BLANK_REVISION, r, !rev, function (res) {
+				} : BLANK_REVISION;
+				if (copy) {
+					values.copy_from = rev.id;
+					values.copy_file = rev.model ? rev.model.name : '';
+					values.id = 0;
+					values.version = nextVersion(r, rev.version);
+				}
+				var form = revisionForm(ui, kit, values, r, !rev || !!copy, function (res) {
 					dlg.close();
 					ui.toast(res.message, !!res.warn);
 					load(res.message, !!res.warn);
 				});
-				dlg = ui.dlg(rev ? 'Revision ' + rev.version + ' bearbeiten' : 'Revision anlegen', h('div', { class: 'sheet-body' }, form), true);
+				dlg = ui.dlg(copy ? 'Revision ' + rev.version + ' kopieren' : rev ? 'Revision ' + rev.version + ' bearbeiten' : 'Revision anlegen', h('div', { class: 'sheet-body' }, form), true);
 			}
 
 			load();

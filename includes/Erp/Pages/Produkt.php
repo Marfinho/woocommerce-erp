@@ -705,9 +705,40 @@ class Produkt {
 			return self::fail( implode( ' ', $result['errors'] ) );
 		}
 
-		$new = RevisionRepository::insert( $result['data'] );
+		$data   = $result['data'];
+		$params = (array) $request->get_json_params();
+		$source = isset( $params['copy_from'] ) && is_scalar( $params['copy_from'] ) ? (int) $params['copy_from'] : 0;
+
+		if ( $source ) {
+			$source = RevisionRepository::find( $source );
+
+			if ( ! $source || (int) $source['article_id'] !== (int) $article['id'] ) {
+				return self::no_revision();
+			}
+
+			if ( ! empty( $source['model_file'] ) ) {
+				$file = ModelFile::copy( (string) $source['model_file'] );
+
+				if ( '' === $file ) {
+					return self::fail( __( 'Die 3MF der Vorlage konnte nicht kopiert werden. Es wurde keine Revision angelegt.', 'lindenweg16' ), 500 );
+				}
+
+				$data['model_file']        = $file;
+				$data['model_uploaded_at'] = current_time( 'mysql', true );
+
+				foreach ( array( 'model_name', 'model_kind', 'model_sha1', 'model_bytes', 'print_tilt_x', 'print_tilt_y', 'orientation_image_id' ) as $key ) {
+					$data[ $key ] = isset( $source[ $key ] ) ? $source[ $key ] : null;
+				}
+			}
+		}
+
+		$new = RevisionRepository::insert( $data );
 
 		if ( ! $new ) {
+			if ( ! empty( $data['model_file'] ) ) {
+				ModelFile::delete( $data['model_file'] );
+			}
+
 			return self::fail( __( 'Die Revision konnte nicht angelegt werden. Bitte noch einmal versuchen.', 'lindenweg16' ), 500 );
 		}
 

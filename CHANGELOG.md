@@ -7,6 +7,18 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.200.0] – 2026-12-24
+
+### Neu
+
+- Revisionen: Knopf „Als neue Revision kopieren“. Er übernimmt alle Werte und die 3MF.
+- Jede Revisionskarte zeigt ihre eigenen Slicer-Werte.
+
+### Geändert
+
+- Die Slicer-Einstellungen der Revision stehen offen oben in der Maske, samt Qualitätsstufe.
+- Schichthöhe, Infill, Temperaturen und Co. heißen jetzt „Angaben zur Dokumentation“. Sie ändern das Slicen nicht.
+
 ## [0.199.0] – 2026-12-23
 
 ### Neu
