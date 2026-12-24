@@ -7,6 +7,12 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.201.0] – 2026-12-24
+
+### Neu
+
+- Claude-Zugang: Claude kann die 3MF einer Revision selbst hochladen. Dafür holt es einen Upload-Link, der einmal und 10 Minuten lang gilt. Aktive Revisionen bleiben gesperrt.
+
 ## [0.200.0] – 2026-12-24
 
 ### Neu
