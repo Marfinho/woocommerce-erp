@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.199.0">
+<meta name="anleitung-stand" content="0.200.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.199.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.200.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.199.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.200.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -1048,7 +1048,7 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Auf der Startseite steht in der Karte <em>Drucker</em> je Drucker eine Zeile: der nächste Druck („Platte 12 – startet nach ‚Platte frei‘“) oder der Grund, warum nichts startet (zum Beispiel Fehlercode, pausiert, Wartung überfällig, noch nicht frei gemeldet).</p>
 
 <h3>Qualitätsstufe „Fein“ für Artikel mit Überhängen</h3>
-<p>Öffne die Revision des Artikels, dann <em>Weitere Druckeinstellungen</em>, und wähle bei <em>Qualitätsstufe</em> „Fein (Überhänge)“. Das ERP druckt diese Artikel auf <strong>eigenen Platten</strong>, weil ein Prozessprofil nur eine Schichthöhe kennt. Bei Platten, die du von Hand berechnest, trennt es die Stufen von selbst.</p>
+<p>Öffne die Revision des Artikels, dann <em>Slicer-Einstellungen dieser Revision</em>, und wähle bei <em>Qualitätsstufe</em> „Fein (Überhänge)“. Das ERP druckt diese Artikel auf <strong>eigenen Platten</strong>, weil ein Prozessprofil nur eine Schichthöhe kennt. Bei Platten, die du von Hand berechnest, trennt es die Stufen von selbst.</p>
 <p>Die Werte der Stufe pflegst du unter <em>Produktion → Drucker → Bambu-Lab-Drucker → Slicing-Profile → Qualitätsstufen</em>. Voreingestellt ist die Schichthöhe 0,12 mm. Dort stellst du auch Stützen, das Tempo an Überhängen und das Brückentempo ein. Die Stufe gewinnt gegen Profil und Drucker. Rechne mit etwa 60 % mehr Druckzeit je Platte.</p>
 
 <h3>Testdruck einer Revision</h3>
@@ -1056,9 +1056,20 @@ svg.sv{display:block;width:100%;height:auto}
 <p>Der Testdruck einer <strong>inaktiven</strong> Revision ist ein Muster. Er zählt nicht als Menge: kein Nachschub in der Planung, kein Lagerzugang, keine Ausschussquote. Filament und Druckzeit bucht das ERP trotzdem.</p>
 <p>Beim Testdruck der <strong>aktiven</strong> Revision wählst du beim Melden <em>Gut</em> (zählt zum Bestand) oder <em>Ausschuss</em>.</p>
 
-<h3>Eigene Slicer-Einstellungen je Artikel</h3>
-<p>Öffne die Revision des Artikels, dann <em>Eigene Slicer-Einstellungen (nur dieser Artikel)</em>. Dort setzt du zum Beispiel die Schichthöhe, die Wände oder das Tempo an Überhängen. Ein leeres Feld nimmt den Wert aus Slicing-Profil, Drucker und Qualitätsstufe. Artikel mit unterschiedlichen Werten kommen auf eigene Platten.</p>
+<h3>Eigene Slicer-Einstellungen je Revision</h3>
+<p>Öffne die Revision des Artikels, dann <em>Slicer-Einstellungen dieser Revision</em>. Dort setzt du zum Beispiel die Schichthöhe, die Wände oder das Tempo an Überhängen. Ein leeres Feld nimmt den Wert aus Slicing-Profil, Drucker und Qualitätsstufe. Artikel mit unterschiedlichen Werten kommen auf eigene Platten.</p>
 <p>Mit <em>Testdruck (1 Stück) mit diesen Einstellungen</em> legst du eine Platte mit einem Stück an. Die Werte gelten auch, wenn du sie noch nicht gespeichert hast. Der Testdruck nutzt die Revision, die du gerade bearbeitest, das ERP slict ihn und er startet nach den üblichen Regeln. Bei der aktiven Revision wählst du beim Melden, ob das Stück Gut (geht ins Lager) oder Ausschuss ist. Gefällt dir das Ergebnis, speichere die Werte in der Revision.</p>
+<p>Die Felder unter <em>Angaben zur Dokumentation</em> (zum Beispiel Schichthöhe, Infill, Temperaturen) ändern das Slicen nicht.</p>
+
+<h3>Einstellungen Schritt für Schritt testen</h3>
+<ol>
+<li>Öffne im Artikel den Reiter <em>Revisionen</em>.</li>
+<li>Klicke bei der besten Revision auf <em>Als neue Revision kopieren</em>.</li>
+<li>Ändere die Slicer-Einstellungen und speichere. Das ERP kopiert die 3MF mit.</li>
+<li>Klicke auf <em>Testdruck (1 Stück)</em>.</li>
+<li>Wenn das Ergebnis gut ist, klicke auf <em>Aktiv setzen</em>.</li>
+</ol>
+<p>Jede Revisionskarte zeigt ihre Werte in der Zeile <em>Slicer-Werte</em>.</p>
 
 <h3>Arbeitsliste „Produktion“</h3>
 <p>Je Platte stehen dort der Inhalt, die Priorität (mit den betroffenen Aufträgen), der Zustand (geplant, slicing, Slice-Fehler, bereit, druckt, unklar …) und der nächste Schritt. Artikel, die nicht planbar sind, erscheinen als Zeile „Nicht planbar“ mit der Blockade, zum Beispiel „Keine Druckdatei hinterlegt“. Beheben, dann plant das ERP beim nächsten Lauf von selbst.</p>
@@ -7207,7 +7218,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.199.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.200.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

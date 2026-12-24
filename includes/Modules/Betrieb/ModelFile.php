@@ -297,6 +297,24 @@ class ModelFile {
 	}
 
 	/**
+	 * Abgelegte Datei unter neuem Namen kopieren. Jede Revision braucht ihre
+	 * eigene Datei, weil Ersetzen und Entfernen die Datei löschen.
+	 *
+	 * @param string $name Dateiname der Vorlage.
+	 * @return string Neuer Dateiname oder leer, wenn das Kopieren scheitert.
+	 */
+	public static function copy( $name ) {
+		$source = self::safe_path( $name );
+		if ( '' === $source ) {
+			return '';
+		}
+
+		$new = 'modell-' . gmdate( 'Ymd' ) . '-' . wp_generate_password( 12, false ) . '.3mf';
+
+		return copy( $source, self::path( $new ) ) ? $new : '';
+	}
+
+	/**
 	 * Abgelegte Datei entfernen.
 	 *
 	 * @param string $name Dateiname.
