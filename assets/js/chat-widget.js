@@ -32,6 +32,7 @@
 	var close = el('button', { type: 'button', class: 'lw16-chat__zu', 'aria-label': 'Chat schließen' }, '×');
 	var intro = el('p', { class: 'lw16-chat__info' });
 	var log = el('div', { class: 'lw16-chat__verlauf', 'aria-live': 'polite' });
+	var topics = el('div', { class: 'lw16-chat__themen', hidden: '' });
 	var error = el('p', { class: 'lw16-chat__fehler', role: 'alert', hidden: '' });
 	var name = el('input', { type: 'text', placeholder: 'Name', maxlength: '100', autocomplete: 'name', 'aria-label': 'Name' });
 	var mail = el('input', { type: 'email', placeholder: 'E-Mail', maxlength: '190', autocomplete: 'email', 'aria-label': 'E-Mail' });
@@ -42,7 +43,7 @@
 		el('label', {}, [consent, ' Meine Angaben dürfen zur Beantwortung gespeichert werden. ', privacy])]);
 	var input = el('textarea', { rows: '2', maxlength: '2000', placeholder: 'Deine Nachricht', 'aria-label': 'Deine Nachricht' });
 	var send = el('button', { type: 'submit' }, 'Senden');
-	var form = el('form', { novalidate: '' }, [start, error, input, send]);
+	var form = el('form', { novalidate: '' }, [topics, start, error, input, send]);
 	var panel = el('div', { class: 'lw16-chat__fenster', role: 'dialog', 'aria-label': 'Chat', hidden: '' },
 		[el('div', { class: 'lw16-chat__kopf' }, [el('strong', {}, 'Chat'), close]), intro, log, form]);
 	document.body.appendChild(el('div', { class: 'lw16-chat' }, [panel, bubble]));
@@ -54,7 +55,16 @@
 		try { localStorage.removeItem(KEY); } catch (e) {}
 	}
 	function hint() {
-		if (info) { intro.textContent = info.online ? info.begruessung : info.abwesend; }
+		if (!info) { return; }
+		intro.textContent = info.online ? info.begruessung : info.abwesend;
+		topics.textContent = '';
+		(info.themen || []).forEach(function (t) {
+			var b = el('button', { type: 'button' }, t);
+			// Füllt das Feld und sendet; vor dem Start gelten die Pflichtangaben wie sonst.
+			b.addEventListener('click', function () { input.value = t; form.requestSubmit(); });
+			topics.appendChild(b);
+		});
+		topics.hidden = !topics.firstChild;
 	}
 
 	function load() {
@@ -68,8 +78,8 @@
 			var fresh = 0;
 			d.nachrichten.forEach(function (m) {
 				var id = Number(m.id);
-				log.appendChild(el('div', { class: 'lw16-chat__msg lw16-chat__msg--' + (m.von === 'team' ? 'team' : 'kunde') }, m.text));
-				if (m.von === 'team' && id > d.gelesen) { fresh++; }
+				log.appendChild(el('div', { class: 'lw16-chat__msg lw16-chat__msg--' + (m.von === 'kunde' ? 'kunde' : 'team') }, m.text));
+				if (m.von !== 'kunde' && id > d.gelesen) { fresh++; }
 				last = id;
 			});
 			// Geschlossen: nur zählen und beim Öffnen erneut laden, damit „gelesen“ ankommt.

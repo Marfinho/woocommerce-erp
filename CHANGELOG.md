@@ -10,7 +10,7 @@ und im Abschnitt „Umsetzungsstand“ der README.
 ## [0.202.0] – 2026-12-27
 
 ### Neu
-- **Kunden-Chat auf der Website** (wie Chatwoot, ohne Fremddienst): Sprechblase für Besucher, Posteingang unter Verkauf → Service → Chat mit Textbausteinen, internen Notizen, Gelesen-Anzeige und Bestellungen zur Adresse. Chat-Zeiten mit Abwesenheitstext, Push, Hinweis auf der Startseite. Ungelesene Antworten gehen nach 3 Minuten per Mail an den Besucher. Ab Werk ausgeschaltet. DSGVO-Auskunft und -Löschung; erledigte Chats werden nach 12 Monaten gelöscht.
+- **Kunden-Chat auf der Website** (wie Chatwoot, ohne Fremddienst): Sprechblase für Besucher, Posteingang unter Verkauf → Service → Chat mit Textbausteinen, internen Notizen, Gelesen-Anzeige und Bestellungen zur Adresse. Chat-Zeiten mit Abwesenheitstext, Push, Hinweis auf der Startseite. Ungelesene Antworten gehen nach 3 Minuten per Mail an den Besucher. Chatbot mit festen Antworten (Versand, Montage, eigene Themen) und Bestellstatus bei passender Nummer und Adresse, ohne KI. Ab Werk ausgeschaltet. DSGVO-Auskunft und -Löschung; erledigte Chats werden nach 12 Monaten gelöscht.
 
 ## [0.201.0] – 2026-12-24
 

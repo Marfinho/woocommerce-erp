@@ -31,6 +31,8 @@ class Rules {
 			'von'         => '09:00',
 			'bis'         => '18:00',
 			'bausteine'   => array(),
+			'bot'         => true,
+			'themen'      => Bot::defaults(),
 		);
 	}
 
@@ -45,6 +47,12 @@ class Rules {
 		$out = array_merge( self::defaults(), $alt );
 		if ( array_key_exists( 'aktiv', $in ) ) {
 			$out['aktiv'] = (bool) $in['aktiv'];
+		}
+		if ( array_key_exists( 'bot', $in ) ) {
+			$out['bot'] = (bool) $in['bot'];
+		}
+		if ( isset( $in['themen'] ) && is_array( $in['themen'] ) ) {
+			$out['themen'] = Bot::clean( $in['themen'] );
 		}
 		foreach ( array( 'begruessung', 'abwesend' ) as $k ) {
 			if ( isset( $in[ $k ] ) && '' !== trim( (string) $in[ $k ] ) ) {

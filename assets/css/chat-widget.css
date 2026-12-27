@@ -13,6 +13,8 @@
 .lw16-chat__msg--kunde{align-self:flex-end;background:#1d1d1f;color:#fff}
 .lw16-chat__msg--team{align-self:flex-start;background:#ececef}
 .lw16-chat form{margin:0;padding:.7rem .9rem;border-top:1px solid #e5e5e9;display:flex;flex-direction:column;gap:.45rem;max-height:75%;overflow-y:auto}
+.lw16-chat__themen{display:flex;flex-wrap:wrap;gap:.35rem}
+.lw16-chat .lw16-chat__themen button{background:#fff;color:#1d1d1f;border:1px solid #c9c9ce;padding:.3rem .7rem;font-size:13px}
 .lw16-chat__start{display:flex;flex-direction:column;gap:.45rem}
 .lw16-chat__start label{font-size:12.5px;margin:0}
 .lw16-chat input[type=text],.lw16-chat input[type=email],.lw16-chat textarea{width:100%;box-sizing:border-box;border:1px solid #c9c9ce;border-radius:8px;padding:.45rem .6rem;font:inherit;font-size:16px;background:#fff;color:#1d1d1f;margin:0}

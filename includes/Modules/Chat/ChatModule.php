@@ -173,6 +173,7 @@ class ChatModule {
 				'online'      => self::online(),
 				'begruessung' => $s['begruessung'],
 				'abwesend'    => $s['abwesend'],
+				'themen'      => $s['bot'] ? array_merge( array_column( $s['themen'], 'titel' ), array( Bot::STATUS_TITEL ) ) : array(),
 			)
 		);
 	}
@@ -244,6 +245,7 @@ class ChatModule {
 			Log::attention( 'chat', 'Chat #' . $id . ' gespeichert, aber die Benachrichtigung per Mail ging nicht raus.' );
 		}
 		do_action( 'lw16_chat_message', $id, $name, $text );
+		$this->bot( $id, $email, $text, $ip );
 
 		return $this->reply( array( 'token' => $token ) );
 	}
@@ -269,8 +271,75 @@ class ChatModule {
 		}
 		self::add( (int) $chat['id'], 'kunde', $text );
 		do_action( 'lw16_chat_message', (int) $chat['id'], (string) $chat['name'], $text );
+		$this->bot( (int) $chat['id'], (string) $chat['email'], $text, isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : '' ); // phpcs:ignore
 
 		return $this->reply( array( 'ok' => true ) );
+	}
+
+	/**
+	 * Feste Antwort des Chatbots, falls eine passt.
+	 *
+	 * @param int    $chat_id Chat.
+	 * @param string $email   Adresse aus dem Chat.
+	 * @param string $text    Nachricht des Besuchers.
+	 * @param string $ip      IP für die Begrenzung der Abfragen.
+	 */
+	protected function bot( $chat_id, $email, $text, $ip ) {
+		global $wpdb;
+		$s = self::settings();
+		if ( ! $s['bot'] ) {
+			return;
+		}
+		$m = self::messages_table();
+		// Sobald ein Mensch geantwortet hat, schweigt der Bot.
+		if ( $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$m} WHERE chat_id = %d AND von = 'team' LIMIT 1", $chat_id ) ) ) { // phpcs:ignore WordPress.DB
+			return;
+		}
+		$last  = (string) $wpdb->get_var( $wpdb->prepare( "SELECT text FROM {$m} WHERE chat_id = %d AND von = 'bot' ORDER BY id DESC LIMIT 1", $chat_id ) ); // phpcs:ignore WordPress.DB
+		$nummer = Bot::order_number( $text );
+		$mail   = Bot::email( $text );
+		$folge  = 0 === strpos( $last, Bot::FRAGE ) || Bot::NICHT === $last;
+
+		if ( Bot::asks_status( $text ) || Bot::matches( $text, Bot::STATUS_TITEL ) || ( $folge && ( $nummer || $mail ) ) ) {
+			// Nummer und Adresse dürfen aus früheren Nachrichten dieses Chats kommen.
+			$alle = (array) $wpdb->get_col( $wpdb->prepare( "SELECT text FROM {$m} WHERE chat_id = %d AND von = 'kunde' ORDER BY id DESC LIMIT 6", $chat_id ) ); // phpcs:ignore WordPress.DB
+			foreach ( $alle as $alt ) {
+				$nummer = $nummer ? $nummer : Bot::order_number( $alt );
+				$mail   = $mail ? $mail : Bot::email( $alt );
+			}
+			$mail = $mail ? $mail : $email;
+			if ( ! $nummer || ! $mail ) {
+				self::add( $chat_id, 'bot', Bot::FRAGE . ( $mail ? '.' : ' und die E-Mail-Adresse der Bestellung.' ) );
+				return;
+			}
+			if ( ! $this->allow( 'status' . $ip, 10, HOUR_IN_SECONDS ) ) {
+				return;
+			}
+			self::add( $chat_id, 'bot', self::order_status( $nummer, $mail ) );
+			return;
+		}
+
+		$antwort = Bot::answer( $text, $s['themen'] );
+		// Dieselbe Antwort nicht zweimal: dann hat sie nicht geholfen.
+		if ( '' !== $antwort && ! $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$m} WHERE chat_id = %d AND von = 'bot' AND text = %s LIMIT 1", $chat_id, $antwort ) ) ) { // phpcs:ignore WordPress.DB
+			self::add( $chat_id, 'bot', $antwort );
+		}
+	}
+
+	/**
+	 * Stand einer Bestellung, nur wenn Nummer und Adresse zusammenpassen.
+	 *
+	 * @param int    $nummer Bestellnummer.
+	 * @param string $email  Rechnungsadresse.
+	 * @return string
+	 */
+	protected static function order_status( $nummer, $email ) {
+		$order = function_exists( 'wc_get_order' ) ? wc_get_order( $nummer ) : false;
+		if ( ! $order || ! method_exists( $order, 'get_billing_email' ) || 0 !== strcasecmp( (string) $order->get_billing_email(), $email ) ) {
+			return Bot::NICHT;
+		}
+
+		return sprintf( 'Deine Bestellung #%1$s hat den Status „%2$s“. Wenn du mehr wissen willst, schreib einfach weiter.', $order->get_order_number(), wc_get_order_status_name( $order->get_status() ) );
 	}
 
 	/**

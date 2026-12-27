@@ -1130,6 +1130,7 @@ sb('adm-kontakt', 'Vom Kontaktformular ins ERP',
 sb('adm-chat', 'Vom Chat auf der Website zur Antwort',
    ext('Besucher schreibt', 'Sprechblase unten rechts'),
    erp('Speichert und meldet', 'Verkauf → Chat · Push · Mail beim neuen Chat'),
+   erp('Chatbot antwortet', 'nur bei erkanntem Stichwort: Versand, Montage, Bestellstatus'),
    du('Antworten', 'im ERP, auch mit Textbaustein'),
    erp('Zeigt die Antwort im Chat', 'ungelesen nach 3 Minuten: zusätzlich per Mail'),
    ok('Als erledigt markieren', 'nach 12 Monaten löscht das ERP den Chat'))

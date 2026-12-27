@@ -56,7 +56,7 @@
 				return h('tr', null,
 					h('td', null, when(c.geaendert_am)),
 					h('td', null, h('strong', null, c.name || c.email || 'Besucher #' + c.id), neu ? h('div', null, c.neu + ' neu') : ''),
-					h('td', null, (c.von === 'team' ? 'Du: ' : '') + String(c.text || '').slice(0, 90)),
+					h('td', null, (c.von === 'team' ? 'Du: ' : (c.von === 'bot' ? 'Bot: ' : '')) + String(c.text || '').slice(0, 90)),
 					h('td', null, button('Öffnen', function () { current = Number(c.id); sig = ''; listSig = ''; draft = ''; refresh(); })));
 			});
 			list.appendChild(h('div', { class: 'card' }, rows.length
@@ -74,7 +74,7 @@
 			thread.textContent = '';
 			var c = d.chat;
 			var msgs = d.nachrichten.map(function (m) {
-				var wer = m.von === 'team' ? 'Du' : (m.von === 'notiz' ? 'Interne Notiz' : (c.name || 'Besucher'));
+				var wer = m.von === 'team' ? 'Du' : (m.von === 'notiz' ? 'Interne Notiz' : (m.von === 'bot' ? 'Chatbot' : (c.name || 'Besucher')));
 				var gelesen = m.von === 'team' && Number(c.kunde_gelesen) >= Number(m.id) ? ' · gelesen' : '';
 				return h('div', { style: 'margin:0 0 10px' },
 					h('div', { class: 'muted' }, wer + ' · ' + when(m.erstellt_am) + gelesen),
@@ -126,6 +126,9 @@
 				return { n: i + 1, input: c, node: h('label', { style: 'margin-right:10px' }, c, ' ' + label) };
 			});
 			var blocks = h('textarea', { rows: '4', style: 'width:100%' }); blocks.value = s.bausteine.join('\n');
+			var bot = h('input', { type: 'checkbox' }); bot.checked = !!s.bot;
+			var themen = h('textarea', { rows: '6', style: 'width:100%' });
+			themen.value = s.themen.map(function (t) { return [t.titel, t.stichworte, t.antwort].join(' | '); }).join('\n');
 			config.appendChild(h('details', { class: 'card' }, h('summary', null, 'Einstellungen' + (s.aktiv ? '' : ' (Chat ist ausgeschaltet)')),
 				h('p', null, h('label', null, aktiv, ' Chat auf der Website anzeigen')),
 				h('p', null, 'Begrüßung', begruessung),
@@ -133,11 +136,14 @@
 				h('p', null, days.map(function (x) { return x.node; })),
 				h('p', null, 'Von ', von, ' bis ', bis),
 				h('p', null, 'Textbausteine, einer je Zeile', blocks),
+				h('p', null, h('label', null, bot, ' Chatbot mit festen Antworten (Themen unten und Bestellstatus)')),
+				h('p', null, 'Themen, eins je Zeile: Titel | Stichworte, mit Komma | Antwort', themen),
 				button('Speichern', function () {
 					act({ aktion: 'einstellungen', einstellungen: {
 						aktiv: aktiv.checked, begruessung: begruessung.value, abwesend: abwesend.value, von: von.value, bis: bis.value,
 						tage: days.filter(function (x) { return x.input.checked; }).map(function (x) { return x.n; }),
-						bausteine: blocks.value.split('\n')
+						bausteine: blocks.value.split('\n'), bot: bot.checked,
+						themen: themen.value.split('\n').map(function (l) { var p = l.split('|'); return { titel: p[0], stichworte: p[1] || '', antwort: p.slice(2).join('|') }; })
 					} }).then(function () { config.textContent = ''; return refresh(); });
 				})));
 		}
