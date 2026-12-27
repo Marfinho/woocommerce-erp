@@ -20,10 +20,10 @@ defined( 'ABSPATH' ) || exit;
  */
 function lindenweg16_wand_ebenen(): array {
 	return array(
-		'hmhr' => array( 'x' => 462, 'y' => 306, 'w' => 294, 'h' => 594, 'cy' => 420 ),
+		'hmhr' => array( 'x' => 462, 'y' => 227, 'w' => 294, 'h' => 672, 'cy' => 420 ),
 		'bhr'  => array( 'x' => 193, 'y' => 690, 'w' => 829, 'h' => 594, 'cy' => 804 ),
 		'fhr'  => array( 'x' => 364, 'y' => 1074, 'w' => 495, 'h' => 594, 'cy' => 1188 ),
-		'mfa'  => array( 'x' => 146, 'y' => 1458, 'w' => 942, 'h' => 594, 'cy' => 1572 ),
+		'mfa'  => array( 'x' => 146, 'y' => 1458, 'w' => 945, 'h' => 594, 'cy' => 1572 ),
 		'shr'  => array( 'x' => 277, 'y' => 1842, 'w' => 670, 'h' => 594, 'cy' => 1956 ),
 	);
 }
