@@ -217,7 +217,7 @@ class Installer {
 	 * DB_VERSION 87: article_revisions um print_quality (Qualitätsstufe, z. B. „fein“ = 0,12 mm) und slicer_settings (eigene Slicer-Werte je Revision, JSON).
 	 * DB_VERSION 86: Filamentbuchung (Spalten an print_jobs, filament_rolls, bambu_jobs, runs).
 	 */
-	const DB_VERSION = '87';
+	const DB_VERSION = '88';
 
 	/**
 	 * Aktivierungsroutine.
@@ -1193,6 +1193,9 @@ class Installer {
 
 		// --- Modul Newsletter ---------------------------------------------
 		$tables = array_merge( $tables, \Lindenweg16\Modules\Newsletter\Schema::tables( $p, $charset_collate ) );
+
+		// --- Modul Chat ----------------------------------------------------
+		$tables = array_merge( $tables, \Lindenweg16\Modules\Chat\Schema::tables( $p, $charset_collate ) );
 
 		// --- Modul Kontakt ------------------------------------------------
 		$tables = array_merge( $tables, \Lindenweg16\Modules\Kontakt\Schema::tables( $p, $charset_collate ) );

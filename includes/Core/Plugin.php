@@ -34,6 +34,7 @@ use Lindenweg16\Modules\Mailbox\MailboxModule;
 use Lindenweg16\Modules\Gutschein\GutscheinModule;
 use Lindenweg16\Modules\Kurzlinks\KurzlinksModule;
 use Lindenweg16\Modules\Kontakt\KontaktModule;
+use Lindenweg16\Modules\Chat\ChatModule;
 use Lindenweg16\Modules\Newsletter\NewsletterModule;
 use Lindenweg16\Modules\Affiliate\AffiliateModule;
 use Lindenweg16\Modules\Lager\LagerModule;
@@ -146,6 +147,7 @@ class Plugin {
 			'newsletter'   => NewsletterModule::class,
 			'kontakt'      => KontaktModule::class,
 			'affiliate'    => AffiliateModule::class,
+			'chat'         => ChatModule::class,
 			// Google-Produktfeed und strukturierte Daten.
 			'feed'         => \Lindenweg16\Modules\Feed\FeedModule::class,
 			// Lager-Hub: lädt REST-Teile nur unter /lw16/v1/lager/, schaltbar im ERP.
