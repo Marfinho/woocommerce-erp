@@ -13,7 +13,8 @@
 $lindenweg16_schritte = lindenweg16_wand_schritte();
 $lindenweg16_ebenen   = lindenweg16_wand_ebenen();
 $lindenweg16_ende     = end( $lindenweg16_schritte );
-$lindenweg16_bild     = static fn ( string $datei ): string => get_theme_file_uri( 'assets/images/wand/' . $datei );
+// Version an der Adresse: sonst zeigt der Browser nach einem Update das alte Foto.
+$lindenweg16_bild     = static fn ( string $datei ): string => add_query_arg( 'ver', wp_get_theme()->get( 'Version' ), get_theme_file_uri( 'assets/images/wand/' . $datei ) );
 $lindenweg16_szene_w  = 1200;
 $lindenweg16_szene_h  = 3000;
 $lindenweg16_prozent  = static fn ( float $wert, int $gesamt ): string => rtrim( rtrim( number_format( $wert / $gesamt * 100, 4, '.', '' ), '0' ), '.' ) . '%';
