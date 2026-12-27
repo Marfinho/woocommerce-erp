@@ -62,6 +62,7 @@ class Push {
 			'bewertung'       => array( __( 'Neue Produktbewertung', 'lindenweg16' ), 'verkauf.shop_products', 'verkauf', false ),
 			'warteliste'      => array( __( 'Kunde trägt sich in die Warteliste eines Artikels ein', 'lindenweg16' ), 'verkauf.shop_products', 'verkauf', false ),
 			'nachfassen'      => array( __( 'Wiedervorlage bei einem Kontakt fällig – nachfassen (morgens)', 'lindenweg16' ), 'verkauf.kontakte', 'verkauf', false ),
+			'chat'            => array( __( 'Neue Chat-Nachricht auf der Website', 'lindenweg16' ), 'verkauf.chat', 'verkauf', true ),
 			'etikett_fehler'  => array( __( 'Etikettendruck fehlgeschlagen', 'lindenweg16' ), 'verkauf.versand', 'verkauf', false ),
 			// Fertigung.
 			'druck_fertig'    => array( __( 'Bambu-Druck fertig – Platte abräumen', 'lindenweg16' ), 'fertigung.bambu', 'fertigung', false ),
@@ -97,6 +98,7 @@ class Push {
 		add_action( 'lw16_stock_replenished', array( __CLASS__, 'on_product_replenished' ), 20, 1 );
 		add_action( 'lw16_betrieb_stock_replenished', array( __CLASS__, 'on_article_replenished' ), 20, 1 );
 		add_action( 'lw16_waitlist_signup', array( __CLASS__, 'on_waitlist' ), 20, 2 );
+		add_action( 'lw16_chat_message', array( __CLASS__, 'on_chat' ), 20, 3 );
 		add_action( 'lw16_support_ticket_created', array( __CLASS__, 'on_ticket' ), 20, 2 );
 		add_action( 'lw16_audit_written', array( __CLASS__, 'on_audit' ), 20, 1 );
 		add_action( Scheduler::HOOK_SHOP_STOCK, array( __CLASS__, 'morning_check' ), 20, 0 );
@@ -586,6 +588,21 @@ class Push {
 			return wp_strip_all_tags( html_entity_decode( wc_price( $amount ) ) );
 		}
 		return number_format_i18n( (float) $amount, 2 ) . ' €';
+	}
+
+	/**
+	 * Nachricht im Kunden-Chat.
+	 *
+	 * @param int    $chat_id Chat.
+	 * @param string $name    Name des Besuchers.
+	 * @param string $text    Nachricht.
+	 */
+	public static function on_chat( $chat_id, $name, $text ) {
+		self::safely(
+			function () use ( $name, $text ) {
+				self::notify( 'chat', $name ? sprintf( __( 'Chat: %s', 'lindenweg16' ), $name ) : __( 'Neue Chat-Nachricht', 'lindenweg16' ), \Lindenweg16\Modules\Chat\Rules::cut( $text, 120 ), '#/seite/chat' );
+			}
+		);
 	}
 
 	/**

@@ -53,6 +53,7 @@ class Tasks {
 			'rechnung'  => 8,
 			'auszahlung' => 8,
 			'dauerbeleg' => 9,
+			'chat'      => 3.4,
 			'kontakt'   => 3.5,
 			'nachfassen' => 10,
 			'mail'      => 11,
@@ -335,6 +336,23 @@ class Tasks {
 			$task = self::auszahlung_task( $open, ! $everything );
 			if ( $task ) {
 				$tasks[] = $task;
+			}
+		}
+
+		// Chats, in denen die letzte Nachricht vom Besucher kommt.
+		if ( ! $everything && Access::can( 'verkauf.chat' ) ) {
+			global $wpdb;
+			$c = \Lindenweg16\Modules\Chat\ChatModule::table();
+			$m = \Lindenweg16\Modules\Chat\ChatModule::messages_table();
+			$n = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$c} c WHERE c.status = 'offen' AND (SELECT von FROM {$m} x WHERE x.chat_id = c.id AND x.von <> 'notiz' ORDER BY x.id DESC LIMIT 1) = 'kunde'" ); // phpcs:ignore WordPress.DB
+			if ( $n > 0 ) {
+				$tasks[] = array(
+					'kind'  => 'chat',
+					'title' => self::count_text( $n, __( '%d Chat wartet auf Antwort', 'lindenweg16' ), __( '%d Chats warten auf Antwort', 'lindenweg16' ) ),
+					'sub'   => __( 'Chat der Website', 'lindenweg16' ),
+					'cta'   => __( 'Zum Chat', 'lindenweg16' ),
+					'href'  => '#/seite/chat',
+				);
 			}
 		}
 

@@ -1127,6 +1127,13 @@ sb('adm-kontakt', 'Vom Kontaktformular ins ERP',
    du('Antworten', 'per Mail oder über den Link in der Liste'),
    ok('Als erledigt markieren', 'oder löschen, wenn nicht mehr nötig'))
 
+sb('adm-chat', 'Vom Chat auf der Website zur Antwort',
+   ext('Besucher schreibt', 'Sprechblase unten rechts'),
+   erp('Speichert und meldet', 'Verkauf → Chat · Push · Mail beim neuen Chat'),
+   du('Antworten', 'im ERP, auch mit Textbaustein'),
+   erp('Zeigt die Antwort im Chat', 'ungelesen nach 3 Minuten: zusätzlich per Mail'),
+   ok('Als erledigt markieren', 'nach 12 Monaten löscht das ERP den Chat'))
+
 sb('adm-claude', 'Wie Claude Shop und ERP liest',
    du('Schlüssel anlegen', 'ERP → Mehr → Claude-Zugang'),
    du('Adresse mit Schlüssel', 'in claude.ai als Connector eintragen'),

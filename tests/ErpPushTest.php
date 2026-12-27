@@ -94,7 +94,7 @@ class ErpPushTest extends TestCase {
 	public function test_meldungsarten_sind_vollstaendig() {
 		$cats  = Push::categories();
 		$areas = \Lindenweg16\Erp\Navigation::areas();
-		$this->assertCount( 21, $cats );
+		$this->assertCount( 22, $cats );
 		$an = array();
 		foreach ( $cats as $key => $def ) {
 			$this->assertMatchesRegularExpression( '/^[a-z_]+$/', $key );
@@ -104,9 +104,9 @@ class ErpPushTest extends TestCase {
 				$an[] = $key;
 			}
 		}
-		// Von selbst an: die beiden alten Arten und der Tagesüberblick (ersetzt die
+		// Von selbst an: der Kunden-Chat, die beiden alten Arten und der Tagesüberblick (ersetzt die
 		// Mail, die vorher ebenfalls von selbst kam). Alles Neue wählt jede Person selbst.
-		$this->assertSame( array( 'tagesueberblick', 'bestellung', 'lager' ), $an );
+		$this->assertSame( array( 'tagesueberblick', 'bestellung', 'chat', 'lager' ), $an );
 	}
 
 	public function test_morgens_nur_neues_melden() {
