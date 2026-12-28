@@ -224,6 +224,10 @@ class ProcessSettings {
 					'solid'      => __( 'Alle festen Schichten', 'lindenweg16' ),
 				),
 			),
+			'ironing_flow'          => array( 'type' => 'percent', 'label' => __( 'Glätten: Materialmenge', 'lindenweg16' ), 'unit' => '%', 'min' => 0, 'max' => 100 ),
+			'ironing_spacing'       => array( 'type' => 'float', 'label' => __( 'Glätten: Linienabstand', 'lindenweg16' ), 'unit' => 'mm', 'min' => 0.05, 'max' => 1 ),
+			'ironing_speed'         => array( 'type' => 'float', 'label' => __( 'Glätten: Tempo', 'lindenweg16' ), 'unit' => 'mm/s', 'min' => 5, 'max' => 200 ),
+			'ironing_angle'         => array( 'type' => 'float', 'label' => __( 'Glätten: Winkel zur Deckschicht', 'lindenweg16' ), 'unit' => '°', 'min' => 0, 'max' => 359 ),
 			'seam_position'         => array(
 				'type'    => 'enum',
 				'label'   => __( 'Nahtposition', 'lindenweg16' ),

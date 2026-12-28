@@ -261,10 +261,11 @@ class PlateComposer {
 		// Studio sie erzeugt, muss nicht neu erfunden werden. Ausgenommen
 		// sind die Slicing-ERGEBNISSE der Quelldatei (siehe
 		// is_stale_slicing_entry()): Die gehören zum einzelnen Bauteil,
-		// nicht zur neuen, noch ungeslicten Platte.
+		// nicht zur neuen, noch ungeslicten Platte. Auch feste Schichthöhen
+		// der Quelldatei bleiben weg (siehe is_layer_range_entry()).
 		for ( $i = 0; $i < $base_zip->numFiles; $i++ ) {
 			$name = $base_zip->getNameIndex( $i );
-			if ( ThreeMf::MODEL_PATH === $name || ThreeMf::PROJECT_MARKER === $name || self::is_stale_slicing_entry( $name ) ) {
+			if ( ThreeMf::MODEL_PATH === $name || ThreeMf::PROJECT_MARKER === $name || self::is_stale_slicing_entry( $name ) || self::is_layer_range_entry( $name ) ) {
 				continue;
 			}
 			$out->addFromString( $name, $base_zip->getFromIndex( $i ) );
@@ -433,6 +434,22 @@ class PlateComposer {
 		}
 
 		return (bool) preg_match( '~^Metadata/plate_\d+\.(gcode|gcode\.md5|json)$~', $name );
+	}
+
+	/**
+	 * Legt dieser ZIP-Eintrag Druckwerte für Höhenbereiche fest?
+	 *
+	 * Metadata/layer_config_ranges.xml kann Schichthöhe, Wände und Infill
+	 * je Höhenbereich enthalten. OrcaSlicer stellt diese Werte über das
+	 * Prozessprofil. Eine 3MF mit 0,2 mm für die ganze Höhe druckte deshalb
+	 * trotz Qualitätsstufe „Fein“ (0,12 mm) mit 0,2 mm. Es gelten nur die
+	 * Werte aus dem ERP und dem Prozessprofil.
+	 *
+	 * @param string $name Pfad des ZIP-Eintrags.
+	 * @return bool
+	 */
+	public static function is_layer_range_entry( $name ) {
+		return 'Metadata/layer_config_ranges.xml' === ltrim( (string) $name, '/' );
 	}
 
 	/**
