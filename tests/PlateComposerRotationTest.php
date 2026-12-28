@@ -32,6 +32,31 @@ class PlateComposerRotationTest extends TestCase {
 		$zip->close();
 	}
 
+	/**
+	 * Feste Druckwerte je Höhenbereich der Quelldatei gehören nicht auf die Platte.
+	 */
+	public function test_feste_schichthoehen_der_quelldatei_bleiben_weg() {
+		$src = tempnam( sys_get_temp_dir(), 'lw16-range-' );
+		$out = $src . '-platte.3mf';
+		$this->write_cuboid( $src, 47, 36, 0, 0 );
+
+		$zip = new \ZipArchive();
+		$zip->open( $src );
+		$zip->addFromString( 'Metadata/layer_config_ranges.xml', '<objects><object id="1"><range min_z="0" max_z="20"><option opt_key="layer_height">0.2</option></range></object></objects>' );
+		$zip->addFromString( 'Metadata/thumbnail.png', 'bild' );
+		$zip->close();
+
+		$result = PlateComposer::compose( array( array( 'source_path' => $src, 'x' => 5, 'y' => 5 ) ), $out );
+		$this->assertTrue( $result['ok'], $result['error'] );
+
+		$zip->open( $out );
+		$this->assertFalse( $zip->locateName( 'Metadata/layer_config_ranges.xml' ) );
+		$this->assertNotFalse( $zip->locateName( 'Metadata/thumbnail.png' ) );
+		$zip->close();
+		unlink( $src );
+		unlink( $out );
+	}
+
 	public function angles() {
 		return array( array( 0 ), array( 90 ), array( 180 ), array( 270 ), array( 45 ), array( 30 ) );
 	}

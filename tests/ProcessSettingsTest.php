@@ -51,6 +51,28 @@ class ProcessSettingsTest extends TestCase {
 		);
 	}
 
+	public function test_glaetten_werte_in_textform() {
+		$r = ProcessSettings::clean(
+			array(
+				'ironing_flow'    => '15 %',
+				'ironing_spacing' => '0,10',
+				'ironing_speed'   => '30',
+				'ironing_angle'   => '90',
+			)
+		);
+
+		$this->assertSame( array(), $r['errors'] );
+		$this->assertEquals(
+			array(
+				'ironing_flow'    => '15%',
+				'ironing_spacing' => '0.1',
+				'ironing_speed'   => '30',
+				'ironing_angle'   => '90',
+			),
+			$r['values']
+		);
+	}
+
 	public function test_lehnt_falsche_werte_ab() {
 		$r = ProcessSettings::clean(
 			array(

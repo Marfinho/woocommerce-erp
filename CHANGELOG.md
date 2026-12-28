@@ -7,6 +7,14 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.203.0] – 2026-12-28
+
+### Neu
+- Slicer-Einstellungen: Für das Glätten gibt es vier neue Felder. Materialmenge, Linienabstand, Tempo und Winkel zur Deckschicht lassen sich je Profil, Drucker, Revision und Testdruck einstellen.
+
+### Behoben
+- Eine 3MF mit fest eingetragener Schichthöhe überschrieb die Schichthöhe aus dem ERP. Eine solche Datei wurde mit 0,2 mm statt 0,12 mm geslict. Die Platte übernimmt diese Werte nicht mehr.
+
 ## [0.202.0] – 2026-12-27
 
 ### Neu
