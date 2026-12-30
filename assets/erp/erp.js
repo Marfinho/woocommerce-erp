@@ -2105,7 +2105,7 @@
 				var full = it.scanned >= it.qty;
 				var line = h('div', { class: 'pick-line' + (full ? ' done' : '') },
 					h('span', { class: 'pick-qty' }, it.scanned + ' / ' + it.qty),
-					h('div', { class: 'pick-txt', style: 'flex:1;min-width:0' }, h('b', null, it.name), it.sku ? h('small', null, it.sku) : null));
+					h('div', { class: 'pick-txt', style: 'flex:1;min-width:0' }, h('b', null, it.name), it.sku ? h('small', null, it.sku + (it.set ? ' · aus ' + it.set : '')) : null));
 				if (full) { line.appendChild(h('span', { class: 'tag now' }, 'ok')); }
 				else if (!it.scannable) {
 					line.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () { send({ item_id: it.id }); } }, 'Abhaken'));

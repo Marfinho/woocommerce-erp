@@ -618,7 +618,7 @@ class Screens {
 				$orders[ $id ]['remaining']++;
 				$mapped = $snapshot[ (int) $line['id'] ] ?? array();
 				$part = reset( $mapped );
-				if ( count( $mapped ) > 1 || ( $part && ( empty( $part['exact'] ) || abs( (float) $part['qty'] - $line['qty'] ) > 0.0005 || ColorRegistry::UNRESOLVED === $part['color'] ) ) ) {
+				if ( ! empty( $line['parts'] ) || count( $mapped ) > 1 || ( $part && ( empty( $part['exact'] ) || abs( (float) $part['qty'] - $line['qty'] ) > 0.0005 || ColorRegistry::UNRESOLVED === $part['color'] ) ) ) {
 					$orders[ $id ]['individual'] = true;
 					continue;
 				}
@@ -657,9 +657,10 @@ class Screens {
 		$entry = self::ship_entry( $order, $dhl );
 		$items = array();
 
-		foreach ( OrderPicking::lines( $order ) as $line ) {
+		foreach ( OrderPicking::pick_lines( OrderPicking::lines( $order ), OrderPicking::scans( $order ) ) as $line ) {
 			$items[] = array(
 				'id'        => $line['id'],
+				'set'       => $line['set'] ?? '',
 				'name'      => $line['name'],
 				'qty'       => $line['qty'],
 				'sku'       => $line['sku'],
@@ -1192,9 +1193,10 @@ class Screens {
 		}
 
 		$lines = OrderPicking::lines( $order );
-		$scans = OrderPicking::scans( $order );
+		$scans = OrderPicking::part_scans( $lines, OrderPicking::scans( $order ) );
+		$lines = OrderPicking::pick_lines( $lines, $scans );
 
-		if ( (int) $item_id > 0 ) {
+		if ( 0 !== (int) $item_id ) {
 			$res    = OrderPicking::confirm_manual( $lines, $scans, (int) $item_id );
 			$result = $res['ok'] ? 'ok' : 'unknown';
 			$msg    = $res['ok'] ? __( 'Abgehakt.', 'lindenweg16' ) : __( 'Diese Position hat einen Code und muss gescannt werden.', 'lindenweg16' );
@@ -1218,6 +1220,7 @@ class Screens {
 		}
 
 		$items = OrderPicking::lines( $order );
+		$parts = OrderPicking::pick_lines( $items, OrderPicking::scans( $order ) );
 
 		return array(
 			'ok'      => true,
@@ -1227,7 +1230,7 @@ class Screens {
 				static function ( $l ) {
 					return array( 'id' => $l['id'], 'scanned' => $l['scanned'] );
 				},
-				$items
+				$parts
 			),
 			'picked'  => OrderPicking::is_complete( $items, OrderPicking::scans( $order ) ) && ! OrderInserts::missing( OrderInserts::for_order( $order ), OrderInserts::checked( $order ) ),
 		);

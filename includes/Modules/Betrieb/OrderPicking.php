@@ -7,6 +7,10 @@
  * Position für Position gescannt, und der Lagerabgang ist gebucht. Der
  * Status ist ein eigener Bestellstatus des Shops („wc-kommissioniert“).
  *
+ * Sets: Eine Set-Position wird in ihre Module aufgelöst (aus dem Snapshot beim
+ * Bestelleingang, also mit der bestellten Holz- und Schuhsystem-Variante).
+ * Gescannt wird jedes Modul; Teile haben eine negative Positions-ID.
+ *
  * Die Regeln (Codes abgleichen, Zählstand fortschreiben, „ist alles da?“)
  * sind reine Funktionen ohne WooCommerce und damit testbar. Der Zählstand
  * liegt an der Bestellung, nicht im Browser – so sehen Handy und Packtisch
@@ -121,6 +125,92 @@ class OrderPicking {
 	}
 
 	/**
+	 * Positionen so, wie sie geholt werden: Set-Positionen als ihre Module.
+	 *
+	 * Teile eines Sets liegen unter „parts“ der Position: id (negativ), name,
+	 * sku, codes, per (Stück je Set). Reine Regel.
+	 *
+	 * @param array $lines Positionen.
+	 * @param array $scans Zählstand (für das Feld „scanned“).
+	 * @return array
+	 */
+	public static function pick_lines( array $lines, array $scans = array() ) {
+		$scans = self::part_scans( $lines, $scans );
+		$out   = array();
+
+		foreach ( $lines as $line ) {
+			if ( empty( $line['parts'] ) ) {
+				$out[] = $line;
+				continue;
+			}
+
+			foreach ( $line['parts'] as $part ) {
+				$qty             = self::part_qty( $part, (int) $line['qty'] );
+				$part['qty']     = $qty;
+				$part['set']     = (string) ( $line['name'] ?? '' );
+				$part['scanned'] = min( $qty, (int) ( $scans[ $part['id'] ] ?? 0 ) );
+				$out[]           = $part;
+			}
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Zählstand der Teile. Wurde ein ganzes Set gezählt (Fehlmenge, alter
+	 * Zählstand), gelten dessen Teile mit.
+	 *
+	 * @param array $lines Positionen.
+	 * @param array $scans Zählstand.
+	 * @return array
+	 */
+	public static function part_scans( array $lines, array $scans ) {
+		foreach ( $lines as $line ) {
+			$sets = (int) ( $scans[ $line['id'] ] ?? 0 );
+
+			if ( empty( $line['parts'] ) || $sets <= 0 ) {
+				continue;
+			}
+
+			foreach ( $line['parts'] as $part ) {
+				$scans[ $part['id'] ] = max( (int) ( $scans[ $part['id'] ] ?? 0 ), self::part_qty( $part, $sets ) );
+			}
+		}
+
+		return $scans;
+	}
+
+	/**
+	 * Wie viele ganze Sets sind vollständig geholt?
+	 *
+	 * @param array $line  Position mit „parts“.
+	 * @param array $scans Zählstand.
+	 * @return int
+	 */
+	public static function sets_scanned( array $line, array $scans ) {
+		$sets = (int) $line['qty'];
+
+		foreach ( (array) ( $line['parts'] ?? array() ) as $part ) {
+			if ( (float) $part['per'] > 0 ) {
+				$sets = min( $sets, (int) floor( (int) ( $scans[ $part['id'] ] ?? 0 ) / (float) $part['per'] + 0.0005 ) );
+			}
+		}
+
+		return $sets;
+	}
+
+	/**
+	 * Stückzahl eines Teils für eine Anzahl Sets.
+	 *
+	 * @param array $part Teil.
+	 * @param int   $sets Sets.
+	 * @return int
+	 */
+	private static function part_qty( array $part, $sets ) {
+		return (int) ceil( (float) $part['per'] * $sets - 0.0005 );
+	}
+
+	/**
 	 * Einen Scan gegen die Positionen halten – reine Regel.
 	 *
 	 * Gesucht wird die erste Position mit diesem Code, die noch nicht
@@ -133,7 +223,9 @@ class OrderPicking {
 	 * @return array {result: ok|unknown|too_many, id: int, scans: array}
 	 */
 	public static function apply_scan( array $lines, array $scans, $code ) {
-		$code = strtoupper( trim( (string) $code ) );
+		// Eigene Etiketten tragen „LW16A:<Nummer>“ oder einen Link mit dem Code.
+		$split = ScanResolver::split( ScanResolver::clean( $code ) );
+		$code  = strtoupper( trim( (string) $split['value'] ) );
 
 		if ( '' === $code ) {
 			return array( 'result' => 'unknown', 'id' => 0, 'scans' => $scans );
@@ -205,7 +297,9 @@ class OrderPicking {
 			return false;
 		}
 
-		foreach ( $lines as $line ) {
+		$scans = self::part_scans( $lines, $scans );
+
+		foreach ( self::pick_lines( $lines ) as $line ) {
 			if ( (int) ( $scans[ $line['id'] ] ?? 0 ) < (int) $line['qty'] ) {
 				return false;
 			}
@@ -221,8 +315,13 @@ class OrderPicking {
 	 * @return array Liste aus id, name, sku, qty, codes, scanned.
 	 */
 	public static function lines( $order ) {
-		$scans = self::scans( $order );
-		$out   = array();
+		$scans    = self::scans( $order );
+		$out      = array();
+		$snapshot = array();
+
+		foreach ( OrderLineRepository::lines_for_order( $order ) as $snap ) {
+			$snapshot[ (int) $snap['item_id'] ][] = $snap;
+		}
 
 		foreach ( $order->get_items() as $item ) {
 			$product = $item->get_product();
@@ -238,8 +337,20 @@ class OrderPicking {
 				}
 			}
 
-			$id    = (int) $item->get_id();
-			$out[] = array(
+			$id     = (int) $item->get_id();
+			$mapped = $snapshot[ $id ] ?? array();
+			$parts  = array();
+
+			if ( array_filter( array_column( $mapped, 'set_id' ) ) ) {
+				$parts = self::parts( $id, $mapped, (int) $item->get_quantity() );
+			} elseif ( 1 === count( $mapped ) && ! empty( $mapped[0]['exact'] ) ) {
+				// Einzelnes Modul: Auch sein Modulcode gilt.
+				$article = ArticleRepository::find( (int) $mapped[0]['article_id'] );
+				$codes[] = (string) ( $article['sku'] ?? '' );
+				$codes[] = (string) ( $article['barcode'] ?? '' );
+			}
+
+			$line = array(
 				'id'      => $id,
 				'name'    => (string) $item->get_name(),
 				'sku'     => $sku,
@@ -247,10 +358,50 @@ class OrderPicking {
 				'codes'   => self::normalize_codes( $codes ),
 				'scanned' => min( (int) $item->get_quantity(), (int) ( $scans[ $id ] ?? 0 ) ),
 			);
+
+			if ( $parts ) {
+				$line['parts']   = $parts;
+				$line['scanned'] = self::sets_scanned( $line, self::part_scans( array( $line ), $scans ) );
+			}
+
+			$out[] = $line;
 		}
 
 		// Teillieferung: Was schon versendet ist, steht nicht mehr auf der Pickliste.
 		return \Lindenweg16\Erp\OrderPartial::reduce_items( $out, \Lindenweg16\Erp\OrderPartialService::records( $order ) );
+	}
+
+	/**
+	 * Die Module einer Set-Position.
+	 *
+	 * @param int   $item_id Positions-ID.
+	 * @param array $mapped  Snapshot-Zeilen der Position.
+	 * @param int   $sets    Bestellte Sets.
+	 * @return array
+	 */
+	private static function parts( $item_id, array $mapped, $sets ) {
+		$parts = array();
+
+		foreach ( array_values( $mapped ) as $n => $snap ) {
+			$article = ArticleRepository::find( (int) $snap['article_id'] );
+			$sku     = (string) ( $article['sku'] ?? '' );
+			$color   = (string) $snap['color'];
+			$name    = (string) ( $article['name'] ?? '#' . (int) $snap['article_id'] );
+
+			if ( '' !== $color && ColorRegistry::UNRESOLVED !== $color ) {
+				$name .= ' · ' . ColorRegistry::label( $color );
+			}
+
+			$parts[] = array(
+				'id'    => -( (int) $item_id * 100 + $n + 1 ),
+				'name'  => $name,
+				'sku'   => $sku,
+				'codes' => self::normalize_codes( array( $sku, (string) ( $article['barcode'] ?? '' ) ) ),
+				'per'   => (float) $snap['qty'] / max( 1, (int) $sets ),
+			);
+		}
+
+		return $parts;
 	}
 
 	/**

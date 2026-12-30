@@ -95,4 +95,50 @@ class BetriebOrderPickingTest extends TestCase {
 		$this->assertContains( 'kommissioniert', OrderPicking::add_paid( array( 'processing', 'completed' ) ) );
 		$this->assertCount( 3, OrderPicking::add_paid( OrderPicking::add_paid( array( 'processing', 'completed' ) ) ) );
 	}
+
+	/** Ein Set mit zwei Modulen, zweimal bestellt. */
+	protected function set_lines() {
+		return array(
+			array(
+				'id'    => 73,
+				'name'  => 'FULL STACK',
+				'qty'   => 2,
+				'codes' => array(),
+				'parts' => array(
+					array( 'id' => -7301, 'name' => 'Basismodul Buche', 'codes' => array( 'M-BSM' ), 'per' => 1.0 ),
+					array( 'id' => -7302, 'name' => 'Schuhhalter SPD-SL', 'codes' => array( 'M-SHR-SPDSL' ), 'per' => 1.0 ),
+				),
+			),
+		);
+	}
+
+	public function test_set_wird_in_module_aufgeloest() {
+		$parts = OrderPicking::pick_lines( $this->set_lines() );
+
+		$this->assertSame( array( -7301, -7302 ), array_column( $parts, 'id' ) );
+		$this->assertSame( array( 2, 2 ), array_column( $parts, 'qty' ) );
+		$this->assertSame( 'FULL STACK', $parts[0]['set'] );
+	}
+
+	public function test_modulcode_zaehlt_das_teil() {
+		$flat = OrderPicking::pick_lines( $this->set_lines() );
+		$r    = OrderPicking::apply_scan( $flat, array(), 'LW16A:m-shr-spdsl' );
+
+		$this->assertSame( 'ok', $r['result'] );
+		$this->assertSame( -7302, $r['id'] );
+	}
+
+	public function test_set_ist_erst_mit_allen_modulen_vollstaendig() {
+		$lines = $this->set_lines();
+
+		$this->assertFalse( OrderPicking::is_complete( $lines, array( -7301 => 2, -7302 => 1 ) ) );
+		$this->assertTrue( OrderPicking::is_complete( $lines, array( -7301 => 2, -7302 => 2 ) ) );
+		$this->assertSame( 1, OrderPicking::sets_scanned( $lines[0], array( -7301 => 2, -7302 => 1 ) ) );
+	}
+
+	public function test_ganze_sets_gelten_fuer_die_teile() {
+		$parts = OrderPicking::pick_lines( $this->set_lines(), array( 73 => 1 ) );
+
+		$this->assertSame( array( 1, 1 ), array_column( $parts, 'scanned' ) );
+	}
 }
