@@ -7,6 +7,12 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.203.2] – 2026-12-30
+
+### Behoben
+- Kommissionieren und Packliste zeigen bei Sets die einzelnen Module statt nur der Set-Position. Jedes Modul wird mit seinem Modulcode gescannt. Holzart, Farbe und Schuhhalter-Variante stammen aus der Bestellung.
+- Beim Kommissionieren gelten auch Etiketten mit dem Vorsatz `LW16A:` und Links mit Code.
+
 ## [0.203.1] – 2026-12-30
 
 ### Geändert
