@@ -30,7 +30,7 @@ class BetriebVariantsTest extends TestCase {
 			10 => array( 'id' => 10, 'sku' => 'M-SHR-SPD', 'wc_product_id' => 95, 'wc_variant' => 'pa_schuhsystem=spd', 'status' => 'aktiv' ),
 			11 => array( 'id' => 11, 'sku' => 'M-SHR-SPDSL', 'wc_product_id' => 95, 'wc_variant' => 'pa_schuhsystem=spd-sl', 'status' => 'aktiv' ),
 			23 => array( 'id' => 23, 'sku' => 'S-GARAGE', 'wc_product_id' => 485, 'wc_variant' => '', 'status' => 'aktiv' ),
-			27 => array( 'id' => 27, 'sku' => 'HZ-SHRG', 'wc_product_id' => null, 'wc_variant' => '', 'status' => 'aktiv' ),
+			27 => array( 'id' => 27, 'sku' => 'HZ-SHR-SPD', 'wc_product_id' => null, 'wc_variant' => '', 'status' => 'aktiv' ),
 		);
 		$bom = array(
 			23 => array(

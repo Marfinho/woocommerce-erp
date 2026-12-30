@@ -122,7 +122,7 @@ class PackageLabel {
 			'M-BHR'        => array( 'name' => 'Brillenhalter', 'kind' => 'modul', 'line' => 'Brille sicher geparkt, Gläser ohne Kratzer.', 'load' => 'max. 0,5 kg', 'content' => $modul ),
 			'M-FHR'        => array( 'name' => 'Flaschenhalter', 'kind' => 'modul', 'line' => 'Trinkflasche trocknet hängend und kopfüber.', 'load' => 'max. 0,8 kg', 'content' => $modul ),
 			'M-MFA'        => array( 'name' => 'Multifunktionsablage', 'kind' => 'modul', 'line' => 'Ablage für Handschuhe, Licht, Schlüssel.', 'load' => 'max. 0,5 kg', 'content' => $modul ),
-			'M-SHRG'       => array( 'name' => 'Schuhhalter SPD', 'kind' => 'modul', 'line' => 'Für Gravel- und MTB-Schuhe mit Zwei-Loch-Cleats.', 'load' => 'max. 1,0 kg', 'content' => $modul ),
+			'M-SHR-SPD'    => array( 'name' => 'Schuhhalter SPD', 'kind' => 'modul', 'line' => 'Für Gravel- und MTB-Schuhe mit Zwei-Loch-Cleats.', 'load' => 'max. 1,0 kg', 'content' => $modul ),
 			'M-SHR-SPDSL'  => array( 'name' => 'Schuhhalter SPD-SL', 'kind' => 'modul', 'line' => 'Für Rennradschuhe mit Drei-Loch-Cleats.', 'load' => 'max. 1,0 kg', 'content' => $modul ),
 			'M-BSM'        => array( 'name' => 'Basismodul', 'kind' => 'basis', 'line' => 'Die Leiste für alle Module. Buche, 1 m, Ø 20 mm.', 'load' => $set, 'content' => 'Leiste mit 2 Haltern, 2 Wandanker, 4 Dübel, 4 Schrauben, 2 Anzeichen-Clips' ),
 			'S-BASE'       => array( 'name' => 'BASE', 'kind' => 'set', 'line' => 'Der Einstieg: Leiste und Brillenhalter.', 'load' => $set, 'content' => 'Basismodul, Brillenhalter, 2er Inbus' ),

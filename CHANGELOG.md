@@ -7,6 +7,12 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.203.1] – 2026-12-30
+
+### Geändert
+
+- Schuhhalter einheitlich benannt: `M-SHRG` heißt jetzt `M-SHR-SPD`. Die Etikett-Vorgabe für die Verpackung folgt der neuen Artikelnummer.
+
 ## [0.203.0] – 2026-12-28
 
 ### Neu

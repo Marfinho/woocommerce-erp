@@ -87,7 +87,7 @@ Lagerrelevante Artikel, die sich seit `seit` geändert haben. `limit` max. 500, 
       "set_komponenten": [
         { "artikel_id": 800, "sku": "BSM", "menge": 1 },
         { "artikel_id": 805, "sku": "HMHR", "menge": 1 },
-        { "artikel_id": 806, "sku": "SHRG", "menge": 1 },
+        { "artikel_id": 806, "sku": "SHR-SPD", "menge": 1 },
         { "artikel_id": 812, "sku": "MFA", "menge": 1 }
       ],
       "geaendert": "2026-10-14T18:40:00Z"

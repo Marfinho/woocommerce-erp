@@ -50,7 +50,7 @@ class ErpVerpackungTest extends TestCase {
 	public function test_vorgaben_decken_alle_elf_artikel() {
 		$presets = PackageLabel::presets();
 
-		foreach ( array( 'M-HMHR', 'M-BHR', 'M-FHR', 'M-MFA', 'M-SHRG', 'M-SHR-SPDSL', 'M-BSM', 'S-BASE', 'S-DAILY', 'S-GARAGE', 'S-FULL-STACK' ) as $sku ) {
+		foreach ( array( 'M-HMHR', 'M-BHR', 'M-FHR', 'M-MFA', 'M-SHR-SPD', 'M-SHR-SPDSL', 'M-BSM', 'S-BASE', 'S-DAILY', 'S-GARAGE', 'S-FULL-STACK' ) as $sku ) {
 			$this->assertArrayHasKey( $sku, $presets );
 		}
 
