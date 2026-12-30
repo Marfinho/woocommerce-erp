@@ -42,7 +42,7 @@ class KonfiguratorSetMatcherTest extends TestCase {
 			1  => $a( 1, 'M-BHR', 'Brillenhalter', 97 ),
 			4  => $a( 4, 'M-FHR', 'Flaschenhalter', 96 ),
 			5  => $a( 5, 'M-HMHR', 'Helmhalter', 94 ),
-			10 => $a( 10, 'M-SHRG', 'Schuhhalter', 95 ),
+			10 => $a( 10, 'M-SHR-SPD', 'Schuhhalter', 95 ),
 			20 => $a( 20, 'S-BASE', 'BASE', 482 ),
 			22 => $a( 22, 'S-DOPPEL', 'DOPPEL', 490 ),
 			23 => $a( 23, 'S-GARAGE', 'GARAGE', 485 ),

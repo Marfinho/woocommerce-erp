@@ -260,7 +260,7 @@ class LagerHubTest extends TestCase {
 			10 => $a( 10, 'M-SHR-SPD', 'Schuhhalter SPD', 95, 'pa_schuhsystem=spd', 1, 'montage' ),
 			11 => $a( 11, 'M-SHR-SPDSL', 'Schuhhalter SPD-SL', 95, 'pa_schuhsystem=spd-sl', 1, 'montage' ),
 			23 => $a( 23, 'S-GARAGE', 'GARAGE', 485, '', 1, 'zukauf' ),
-			27 => $a( 27, 'HZ-SHRG', 'Schuhhalter-Grundkörper', null, '', 0, 'druck' ),
+			27 => $a( 27, 'HZ-SHR-SPD', 'Schuhhalter-Grundkörper', null, '', 0, 'druck' ),
 			30 => $a( 30, 'S-DOPPEL', 'DOPPEL', 490, '', 1, 'zukauf' ),
 		);
 		$bom = array(
