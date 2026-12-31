@@ -39,6 +39,9 @@ class Scheduler {
 	// Newsletter: nächstes Paket einer laufenden Sendung (alle 5 Minuten).
 	const HOOK_NEWSLETTER_TICK = 'lw16_newsletter_tick';
 
+	// Redaktionsplan: fällige Beiträge veröffentlichen (alle 5 Minuten).
+	const HOOK_REDAKTION_TICK = 'lw16_redaktion_tick';
+
 	// Modul Betrieb.
 	const HOOK_BETRIEB_WEEKLY = 'lw16_betrieb_weekly_mail';
 
@@ -143,6 +146,7 @@ class Scheduler {
 			self::HOOK_ERP_DAILY,
 			self::HOOK_HOUSEKEEPING,
 			self::HOOK_NEWSLETTER_TICK,
+			self::HOOK_REDAKTION_TICK,
 		);
 	}
 
@@ -214,6 +218,7 @@ class Scheduler {
 			self::HOOK_ERP_BANK_SYNC         => HOUR_IN_SECONDS,
 			self::HOOK_ERP_DAILY             => DAY_IN_SECONDS,
 			self::HOOK_NEWSLETTER_TICK       => 5 * MINUTE_IN_SECONDS,
+			self::HOOK_REDAKTION_TICK        => 5 * MINUTE_IN_SECONDS,
 		);
 	}
 

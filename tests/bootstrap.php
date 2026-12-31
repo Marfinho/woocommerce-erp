@@ -501,3 +501,4 @@ if ( ! defined( 'LW16_MENU_SLUG' ) ) {
 }
 require $lw16_root . '/includes/Admin/MenuGroups.php';
 require $lw16_root . '/includes/Admin/Menu.php';
+require_once dirname( __DIR__ ) . '/includes/Modules/Redaktion/Rules.php';

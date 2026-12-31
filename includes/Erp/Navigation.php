@@ -107,6 +107,7 @@ class Navigation {
 			'marketing' => array( 'verkauf', __( 'Werbung', 'lindenweg16' ) ),
 			'besucher' => array( 'verkauf', __( 'Werbung', 'lindenweg16' ) ),
 			'kurzlinks' => array( 'verkauf', __( 'Werbung', 'lindenweg16' ) ),
+			'redaktion' => array( 'verkauf', __( 'Werbung', 'lindenweg16' ) ),
 
 			'druckfarm' => array( 'werkstatt', __( 'Drucker', 'lindenweg16' ) ),
 			'drucker' => array( 'werkstatt', __( 'Drucker', 'lindenweg16' ) ),
@@ -266,6 +267,7 @@ class Navigation {
 			self::item( 'marketing', 'verkauf', __( 'Marketing', 'lindenweg16' ), 'verkauf.marketing', '', 'native', '', 'lw16-marketing' ),
 			self::item( 'besucher', 'verkauf', __( 'Besucher', 'lindenweg16' ), 'verkauf.besucher', '', 'native' ),
 			self::item( 'kurzlinks', 'verkauf', __( 'Kurzlinks', 'lindenweg16' ), 'verkauf.kurzlinks', '', 'native', '', 'lw16-kurzlinks' ),
+			self::item( 'redaktion', 'verkauf', __( 'Redaktionsplan', 'lindenweg16' ), 'verkauf.redaktion', '', 'native' ),
 			self::item( 'newsletter', 'verkauf', __( 'Sendungen', 'lindenweg16' ), 'verkauf.newsletter', '', 'native', '', 'lw16-newsletter' ),
 			self::item( 'newsletter-neu', 'verkauf', __( 'Neue Sendung', 'lindenweg16' ), 'verkauf.newsletter.neu', '', 'native' ),
 			self::item( 'newsletter-empfaenger', 'verkauf', __( 'Empfänger', 'lindenweg16' ), 'verkauf.newsletter.empfaenger', '', 'native' ),
