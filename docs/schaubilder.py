@@ -580,6 +580,14 @@ sb('vers-newsletter', 'Vom Entwurf zur Auswertung',
    ok('Sendungen', 'Status und Fortschritt, nächstes Paket auf Knopfdruck'),
    erp('Auswertung', 'gesendet, Fehler, abgemeldet, Bestellungen und Umsatz je Sendung'))
 
+sb('vers-redaktion', 'Vom Entwurf zum Beitrag auf Instagram',
+   du('Instagram verbinden', 'einmal, mit dem Schlüssel aus deiner Meta-App'),
+   du('Beitrag anlegen', 'Datei, Text, Termin; oder Claude legt ihn an'),
+   du('Freigeben', 'ohne Freigabe erscheint nichts'),
+   erp('Zum Termin hochladen', 'alle 5 Minuten geprüft'),
+   ok('Veröffentlicht', 'auf deinem Instagram-Konto'),
+   erp('Zahlen holen', '1-mal am Tag, 30 Tage lang'))
+
 sb('vers-plaetze', 'Lagerplätze und Etiketten',
    du('Lagerplatz anlegen', 'Code, Bezeichnung, Art'),
    erp('Etikett als PDF', 'QR-Code + Klartext, Format DK-11201'),

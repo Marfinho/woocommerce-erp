@@ -7,6 +7,12 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.204.0] – 2026-12-31
+
+### Neu
+- Redaktionsplan (Verkauf → Werbung): Reels, Fotos, Karussells und Stories mit Termin planen und freigeben. Das ERP veröffentlicht sie über die Instagram-Schnittstelle und holt die Zahlen ab. Ohne Freigabe im Browser erscheint nichts.
+- Datenbank-Stand 89 (Tabelle `redaktion_beitraege`).
+
 ## [0.203.2] – 2026-12-30
 
 ### Behoben

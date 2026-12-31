@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="anleitung-stand" content="0.203.0">
+<meta name="anleitung-stand" content="0.204.0">
 <title>Betriebsanleitung · Lindenweg16 ERP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -255,10 +255,10 @@ svg.sv{display:block;width:100%;height:auto}
 <div class="seite">
 
 <header class="kopf" id="einstieg">
-	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.203.0</span></div>
+	<div class="marke">Lindenweg16 ERP · Version <span data-stand>0.204.0</span></div>
 	<h1>Betriebsanleitung</h1>
 	<p class="unter">Eine Anleitung in vier Teilen – je einer für eine Aufgabe. Lies den Teil, der zu deiner Arbeit passt; die anderen musst du nicht gelesen haben.</p>
-	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.203.0</span>.</div>
+	<div class="meta">Jedes Kapitel beginnt mit einem <strong>Schaubild</strong>: was passiert, auf einen Blick. Darunter steht, wie es im Einzelnen funktioniert. Die Bildschirmfotos zeigen die Oberfläche unter /erp in einer Testinstallation mit Beispieldaten (Namen, Zahlen und Adressen sind erfunden); einzelne Seiten sehen heute etwas anders aus. Neuere Kapitel kommen ohne Fotos aus. Stand: Plugin-Version <span data-stand>0.204.0</span>.</div>
 	<nav class="wegweiser">
 		<a href="#einstieg" class="hier">Einstieg</a>
 		<a href="#teil-produktion">A · Produktion</a>
@@ -337,6 +337,7 @@ svg.sv{display:block;width:100%;height:auto}
 		<li><a href="#vers-preisliste"><span class="nr">B.28</span> Preisliste an Händler: drucken, speichern, per Mail senden</a></li>
 		<li><a href="#vers-verpackung"><span class="nr">B.29</span> Verpackungsetiketten A6 drucken</a></li>
 		<li><a href="#vers-direktverkauf"><span class="nr">B.30</span> Verkauf vor Ort mit Rechnung</a></li>
+		<li><a href="#vers-redaktion"><span class="nr">B.31</span> Redaktionsplan: Beiträge für Instagram</a></li>
 	</ol>
 	<p class="teilkopf"><a href="#teil-personal">Teil C – Personal</a> <span class="fuer">Für Personal &amp; Zeit</span></p>
 	<ol class="flach">
@@ -3989,6 +3990,58 @@ svg.sv{display:block;width:100%;height:auto}
 	<p>Ein Barverkauf hier steht nicht im Kassenbuch. Verkaufst du auf einem Markt, nimm die Kasse (<a href="#adm-kasse">Kapitel D.15</a>).</p>
 </div>
 
+<h2 id="vers-redaktion"><span class="nr">B.31</span> Redaktionsplan: Beiträge für Instagram</h2>
+<p><span class="weg">Verkauf → Werbung → Redaktionsplan</span></p>
+<!-- schaubild:vers-redaktion -->
+<figure class="schaubild" role="group" aria-label="Schaubild: Vom Entwurf zum Beitrag auf Instagram">
+<div class="sb-kopf">Schaubild · Vom Entwurf zum Beitrag auf Instagram</div>
+<ol class="fluss c3">
+	<li class="du"><b>Instagram verbinden</b><span>einmal, mit dem Schlüssel aus deiner Meta-App</span></li>
+	<li class="du"><b>Beitrag anlegen</b><span>Datei, Text, Termin; oder Claude legt ihn an</span></li>
+	<li class="du"><b>Freigeben</b><span>ohne Freigabe erscheint nichts</span></li>
+	<li class="erp"><b>Zum Termin hochladen</b><span>alle 5 Minuten geprüft</span></li>
+	<li class="ok"><b>Veröffentlicht</b><span>auf deinem Instagram-Konto</span></li>
+	<li class="erp"><b>Zahlen holen</b><span>1-mal am Tag, 30 Tage lang</span></li>
+</ol>
+<p class="sb-leg"><span class="du">Das tust du</span> <span class="erp">Das macht das ERP</span> <span class="ok">Ergebnis</span></p>
+</figure>
+<!-- /schaubild:vers-redaktion -->
+
+<p>Im Redaktionsplan stehen alle Beiträge mit Datei, Text und Termin. Das ERP veröffentlicht sie zum Termin auf Instagram. Es veröffentlicht nur, was du freigegeben hast.</p>
+
+<h3>Einmal einrichten</h3>
+<ol class="schritte">
+	<li>Stelle dein Instagram-Konto auf <strong>Firmenkonto</strong> oder <strong>Creator-Konto</strong> um.</li>
+	<li>Lege unter <code>developers.facebook.com</code> eine App vom Typ <strong>Business</strong> an.</li>
+	<li>Füge das Produkt <strong>Instagram</strong> hinzu.</li>
+	<li>Öffne <strong>API setup with Instagram business login</strong>.</li>
+	<li>Klicke bei deinem Konto auf <strong>Generate token</strong> und kopiere den Schlüssel.</li>
+	<li>Füge den Schlüssel im Redaktionsplan unter <strong>Instagram verbinden</strong> ein.</li>
+</ol>
+<div class="kasten info">
+	<p>Der Schlüssel gilt 60 Tage. Das ERP erneuert ihn selbst und speichert ihn verschlüsselt. War der Shop länger nicht erreichbar, verbinde Instagram neu. Für dein eigenes Konto verlangt Meta keine App-Prüfung.</p>
+</div>
+
+<h3>Einen Beitrag planen</h3>
+<ol class="schritte">
+	<li>Klicke <strong>Neuer Beitrag</strong>.</li>
+	<li>Wähle die Art: <strong>Reel</strong>, <strong>Fotobeitrag</strong>, <strong>Karussell</strong> oder <strong>Story</strong>.</li>
+	<li>Trage Titel und Termin ein.</li>
+	<li>Wähle die Datei. Bilder müssen JPEG sein, Videos MP4 oder MOV.</li>
+	<li>Schreibe die Bildunterschrift mit höchstens 5 Hashtags.</li>
+	<li>Klicke <strong>Speichern</strong>.</li>
+	<li>Prüfe den Beitrag und klicke <strong>Freigeben</strong>.</li>
+</ol>
+<p>Änderst du einen freigegebenen Beitrag, dann musst du ihn neu freigeben. Claude kann Beiträge anlegen und ändern, aber nicht freigeben.</p>
+
+<h3>Wenn etwas nicht klappt</h3>
+<ul>
+	<li><strong>Fehler</strong>: Lies die Meldung am Beitrag, behebe die Ursache und gib ihn neu frei.</li>
+	<li><strong>Veröffentlichen ohne Antwort</strong>: Prüfe zuerst auf Instagram, ob der Beitrag erschienen ist. Sonst erscheint er doppelt.</li>
+	<li><strong>Termin verpasst</strong>: Liegt der Termin mehr als 1 Tag zurück, dann veröffentlicht das ERP nicht mehr von selbst.</li>
+</ul>
+<p>Umfragen und Abstimmungen in Stories kann das ERP nicht setzen. Poste solche Stories selbst. Facebook ist nicht angeschlossen.</p>
+
 </section>
 
 <section class="teil" id="teil-personal">
@@ -7288,7 +7341,7 @@ svg.sv{display:block;width:100%;height:auto}
 
 </section>
 
-<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.203.0</span> ·
+<p class="fuss">Lindenweg16 ERP · Betriebsanleitung · Stand: Plugin-Version <span data-stand>0.204.0</span> ·
 <a href="#einstieg">Einstieg</a> ·
 <a href="#teil-produktion">Produktion</a> ·
 <a href="#teil-versand">Versand</a> ·

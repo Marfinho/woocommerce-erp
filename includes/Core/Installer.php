@@ -214,10 +214,12 @@ class Installer {
 	 * DB_VERSION 85: Pausenzeit des Drucks (Erp\PauseClock): runs um print_paused_s/print_pause_at,
 	 * bambu_jobs um paused_s/pause_at, bambu_printers um pause_s/pause_since.
 	 *
+	 * DB_VERSION 89: neue Tabelle redaktion_beitraege (Redaktionsplan, siehe Modules\Redaktion).
+	 *
 	 * DB_VERSION 87: article_revisions um print_quality (Qualitätsstufe, z. B. „fein“ = 0,12 mm) und slicer_settings (eigene Slicer-Werte je Revision, JSON).
 	 * DB_VERSION 86: Filamentbuchung (Spalten an print_jobs, filament_rolls, bambu_jobs, runs).
 	 */
-	const DB_VERSION = '88';
+	const DB_VERSION = '89';
 
 	/**
 	 * Aktivierungsroutine.
@@ -1193,6 +1195,9 @@ class Installer {
 
 		// --- Modul Newsletter ---------------------------------------------
 		$tables = array_merge( $tables, \Lindenweg16\Modules\Newsletter\Schema::tables( $p, $charset_collate ) );
+
+		// --- Modul Redaktionsplan -----------------------------------------
+		$tables = array_merge( $tables, \Lindenweg16\Modules\Redaktion\Schema::tables( $p, $charset_collate ) );
 
 		// --- Modul Chat ----------------------------------------------------
 		$tables = array_merge( $tables, \Lindenweg16\Modules\Chat\Schema::tables( $p, $charset_collate ) );
