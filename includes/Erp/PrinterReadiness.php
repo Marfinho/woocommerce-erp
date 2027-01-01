@@ -125,26 +125,40 @@ class PrinterReadiness {
 	/**
 	 * Zu alte wartende Jobs aussortieren.
 	 *
-	 * @param array $jobs  Job-Datensätze (created_at in GMT).
-	 * @param int   $now   Zeitpunkt (Unix).
-	 * @param int   $max_h Höchstalter in Stunden, 0 = kein Limit.
+	 * @param array $jobs     Job-Datensätze (created_at in GMT).
+	 * @param int   $now      Zeitpunkt (Unix).
+	 * @param int   $max_h    Höchstalter in Stunden, 0 = kein Limit.
+	 * @param int[] $released Jobs, die trotz Alter starten sollen.
 	 * @return array
 	 */
-	public static function fresh_jobs( array $jobs, $now, $max_h ) {
-		if ( $max_h <= 0 ) {
-			return $jobs;
-		}
-
+	public static function fresh_jobs( array $jobs, $now, $max_h, array $released = array() ) {
 		return array_values(
 			array_filter(
 				$jobs,
-				static function ( $job ) use ( $now, $max_h ) {
-					$created = isset( $job->created_at ) ? strtotime( $job->created_at . ' UTC' ) : 0;
-
-					return ! $created || ( $now - $created ) <= $max_h * 3600;
+				static function ( $job ) use ( $now, $max_h, $released ) {
+					return ! self::is_stale( $job, $now, $max_h, $released );
 				}
 			)
 		);
+	}
+
+	/**
+	 * Reine Regel: Wartet der Job zu lange, um noch von selbst zu starten?
+	 *
+	 * @param object $job      Job-Datensatz (created_at in GMT).
+	 * @param int    $now      Zeitpunkt (Unix).
+	 * @param int    $max_h    Höchstalter in Stunden, 0 = kein Limit.
+	 * @param int[]  $released Jobs, die trotz Alter starten sollen.
+	 * @return bool
+	 */
+	public static function is_stale( $job, $now, $max_h, array $released = array() ) {
+		if ( $max_h <= 0 || ( isset( $job->id ) && in_array( (int) $job->id, $released, true ) ) ) {
+			return false;
+		}
+
+		$created = isset( $job->created_at ) ? strtotime( $job->created_at . ' UTC' ) : 0;
+
+		return $created && ( $now - $created ) > $max_h * 3600;
 	}
 
 	/**
@@ -242,8 +256,15 @@ class PrinterReadiness {
 				}
 			}
 
+			$job   = $open && ! empty( $open['plate_job_id'] ) ? PlateQueue::queued_job_for_plate( (string) $printer->printer_id, (int) $open['plate_job_id'] ) : null;
+			$stale = $job && PlateQueue::job_is_stale( $job );
+
 			if ( $health ) {
 				$text = sprintf( /* translators: %s: Gründe. */ __( 'Automatischer Start gesperrt: %s', 'lindenweg16' ), implode( ' ', $health ) );
+				$tone = 'warn';
+			} elseif ( $stale ) {
+				/* translators: 1: Plattennummer, 2: Stunden. */
+				$text = sprintf( __( 'Platte %1$d wartet länger als %2$d Stunden und startet nicht von selbst. Öffne die Platte und tippe „Trotzdem starten“.', 'lindenweg16' ), (int) $open['id'], PlateQueue::max_age_hours() );
 				$tone = 'warn';
 			} elseif ( $open ) {
 				$text = BambuPrinterRepository::bed_is_clear( $printer )

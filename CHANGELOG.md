@@ -7,6 +7,11 @@ steht in `lindenweg16.php` (`Version` und `LW16_VERSION`).
 Versionen vor 0.120.0 stehen in `docs/changelog-archiv.md`. Noch frühere sind nicht nachgetragen; der Stand davor steht in der Git-Historie
 und im Abschnitt „Umsetzungsstand“ der README.
 
+## [0.205.0] – 2027-01-01
+
+### Neu
+- Wartet ein Druckauftrag länger als erlaubt, zeigt die Seite der Platte den Grund und den Knopf „Trotzdem starten“. Die Übersicht der Drucker nennt den Grund ebenfalls.
+
 ## [0.204.0] – 2026-12-31
 
 ### Neu

@@ -620,7 +620,7 @@ class RestApi {
 
 		register_rest_route(
 			self::NAMESPACE_V1,
-			'/erp/runs/(?P<id>\d+)/(?P<action>ruesten|ruestzeit|pause|weiter|druckstart|druckende|melden|abbrechen|etikett|platte-frei|slicen|erneut|als-naechstes)',
+			'/erp/runs/(?P<id>\d+)/(?P<action>ruesten|ruestzeit|pause|weiter|druckstart|druckende|melden|abbrechen|etikett|platte-frei|slicen|erneut|als-naechstes|trotzdem-starten)',
 			array(
 				'methods'             => 'POST',
 				'callback'            => array( $this, 'run_act' ),
@@ -1497,6 +1497,16 @@ class RestApi {
 
 		if ( 'platte-frei' === $action ) {
 			$result = Workflow::clear_bed( $id );
+
+			return new WP_REST_Response( $result, $result['ok'] ? 200 : $result['status'] );
+		}
+
+		if ( 'trotzdem-starten' === $action ) {
+			if ( ! Access::can( 'fertigung.workflow.plan' ) ) {
+				return new WP_Error( 'lw16_forbidden', __( 'Trotzdem starten darf nur, wer Pläne freigeben darf.', 'lindenweg16' ), array( 'status' => 403 ) );
+			}
+
+			$result = Workflow::force_start( $id );
 
 			return new WP_REST_Response( $result, $result['ok'] ? 200 : $result['status'] );
 		}
