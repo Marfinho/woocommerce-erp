@@ -182,7 +182,7 @@ class ErpPlateScheduleTest extends TestCase {
 		$rest = file_get_contents( $root . '/includes/Erp/RestApi.php' );
 
 		$this->assertStringContainsString( 'PlateQueue::next_job( $printer->printer_id )', $api );
-		$this->assertStringContainsString( '|als-naechstes)', $rest );
+		$this->assertStringContainsString( '|als-naechstes|trotzdem-starten)', $rest );
 	}
 
 	/**

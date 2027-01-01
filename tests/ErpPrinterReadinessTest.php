@@ -103,4 +103,14 @@ class ErpPrinterReadinessTest extends TestCase {
 		$this->assertFalse( $this->gate( array( 'bed_clear' => true, 'health' => array( 'Drucker meldet Fehlercode 50364419.' ) ) )['go'] );
 		$this->assertFalse( $this->gate( array( 'bed_clear' => true, 'open' => 1 ) )['go'] );
 	}
+
+	public function test_freigegebener_alter_job_startet_wieder() {
+		$job = (object) array( 'id' => '48', 'created_at' => '2026-12-31 00:05:03' );
+		$now = strtotime( '2027-01-01 22:00:00 UTC' );
+
+		$this->assertTrue( PrinterReadiness::is_stale( $job, $now, 24 ) );
+		$this->assertFalse( PrinterReadiness::is_stale( $job, $now, 0 ) );
+		$this->assertFalse( PrinterReadiness::is_stale( $job, $now, 24, array( 48 ) ) );
+		$this->assertCount( 1, PrinterReadiness::fresh_jobs( array( $job ), $now, 24, array( 48 ) ) );
+	}
 }

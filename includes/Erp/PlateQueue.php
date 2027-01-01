@@ -33,6 +33,9 @@ class PlateQueue {
 	/** Option: Bambu-Drucker => Job, der als Nächstes druckt. */
 	const PIN_OPTION = 'lw16_platte_als_naechstes';
 
+	/** Option: Jobs, die trotz Höchstalter starten dürfen. */
+	const RELEASE_OPTION = 'lw16_job_trotzdem_starten';
+
 	/** Druckdauer, wenn weder G-Code noch Schätzung etwas sagen. */
 	const FALLBACK_MINUTES = 60;
 
@@ -56,7 +59,8 @@ class PlateQueue {
 		$jobs = PrinterReadiness::fresh_jobs(
 			BambuJobRepository::queued_for_printer( $printer_id, 100 ),
 			time(),
-			(int) Workflow::settings()['auto_start_max_age_h']
+			self::max_age_hours(),
+			self::released_jobs()
 		);
 
 		if ( count( $jobs ) <= 1 ) {
@@ -80,6 +84,64 @@ class PlateQueue {
 		}
 
 		return array( $jobs[0] );
+	}
+
+	/**
+	 * Höchstalter wartender Jobs in Stunden (0 = kein Limit).
+	 *
+	 * @return int
+	 */
+	public static function max_age_hours() {
+		return (int) Workflow::settings()['auto_start_max_age_h'];
+	}
+
+	/**
+	 * Jobs, die trotz Höchstalter starten dürfen.
+	 *
+	 * @return int[]
+	 */
+	public static function released_jobs() {
+		return array_map( 'intval', (array) get_option( self::RELEASE_OPTION, array() ) );
+	}
+
+	/**
+	 * Einen alten Job für den Start freigeben.
+	 *
+	 * @param int $job_id Bambu-Job.
+	 */
+	public static function release_job( $job_id ) {
+		$ids   = array_diff( self::released_jobs(), array( (int) $job_id ) );
+		$ids[] = (int) $job_id;
+
+		// Nur die letzten 50 merken; ältere Jobs sind längst gedruckt.
+		update_option( self::RELEASE_OPTION, array_values( array_slice( $ids, -50 ) ), false );
+	}
+
+	/**
+	 * Startet dieser wartende Job wegen seines Alters nicht mehr?
+	 *
+	 * @param object $job Job-Datensatz.
+	 * @return bool
+	 */
+	public static function job_is_stale( $job ) {
+		return PrinterReadiness::is_stale( $job, time(), self::max_age_hours(), self::released_jobs() );
+	}
+
+	/**
+	 * Wartender Job einer Platte auf einem Drucker.
+	 *
+	 * @param string $printer_id Drucker.
+	 * @param int    $plate_id   Plattenauftrag.
+	 * @return object|null
+	 */
+	public static function queued_job_for_plate( $printer_id, $plate_id ) {
+		foreach ( (array) BambuJobRepository::queued_for_printer( $printer_id, 100 ) as $job ) {
+			if ( ! empty( $job->plate_job_id ) && (int) $job->plate_job_id === (int) $plate_id ) {
+				return $job;
+			}
+		}
+
+		return null;
 	}
 
 	/**
@@ -158,6 +220,7 @@ class PlateQueue {
 					'order'   => (bool) $row['order'],
 					'pinned'  => (bool) $row['pinned'],
 					'printer' => (string) $printer->printer_id,
+					'stale'   => ! empty( $row['stale'] ),
 				);
 			}
 		}
@@ -200,6 +263,7 @@ class PlateQueue {
 				'run_id'  => $run ? (int) $run['id'] : 0,
 				'minutes' => $duration['minutes'],
 				'source'  => $duration['source'],
+				'stale'   => self::job_is_stale( $job ),
 			);
 
 			$total += $duration['minutes'];

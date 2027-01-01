@@ -1175,6 +1175,35 @@ class Workflow {
 	}
 
 	/**
+	 * Eine zu alte wartende Platte trotzdem starten: Job freigeben und an die
+	 * Spitze der Warteschlange setzen. Alle anderen Sperren gelten weiter.
+	 *
+	 * @param int $id Werkstatt-Platte.
+	 * @return array {ok, status, message, run}
+	 */
+	public static function force_start( $id ) {
+		$run   = RunRepository::find( (int) $id );
+		$plate = $run && ! empty( $run['plate_job_id'] ) ? PlateJobRepository::find( (int) $run['plate_job_id'] ) : null;
+		$job   = $plate && ! empty( $plate->bambu_job_id ) ? BambuJobRepository::find( (int) $plate->bambu_job_id ) : null;
+
+		if ( ! $job || 'queued' !== $job->status ) {
+			return array( 'ok' => false, 'status' => 409, 'message' => __( 'Das geht nur bei einer Platte, die in der Druck-Warteschlange wartet.', 'lindenweg16' ) );
+		}
+
+		PlateQueue::release_job( (int) $job->id );
+		PlateQueue::set_pin( $job->printer_id, (int) $job->id );
+
+		AuditLog::record( 'erp_platte_trotzdem_starten', 'run', (int) $id, array( 'job' => (int) $job->id, 'drucker' => (string) $job->printer_id ) );
+
+		return array(
+			'ok'      => true,
+			'status'  => 200,
+			'message' => __( 'Freigegeben. Die Platte startet, sobald der Drucker bereit ist.', 'lindenweg16' ),
+			'run'     => self::view_by_id( (int) $id ),
+		);
+	}
+
+	/**
 	 * Jetzt in Minuten seit Mitternacht, in der Zeit des Shops.
 	 *
 	 * @return int

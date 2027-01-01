@@ -3540,6 +3540,7 @@
 
 	function slotChips(slot) {
 		if (!slot) { return []; }
+		if (slot.stale) { return ['Startet nicht: wartet zu lange']; }
 		var out = ['Nr. ' + slot.pos + ' im Plan · fertig ca. ' + planTime(slot.end)];
 		if (slot.pinned) { out.push('als Nächstes (von Hand)'); }
 		else if (slot.order) { out.push('für Bestellung'); }
@@ -4315,6 +4316,7 @@
 		function slotCard() {
 			var slot = run.slot;
 			if (!slot) { return null; }
+			if (slot.stale) { return staleCard(); }
 			var src = slot.source === 'gcode' ? 'Dauer aus dem G-Code' : (slot.source === 'schaetzung' ? 'Dauer geschätzt aus den Artikeldaten' : 'Dauer unbekannt, mit 1 h gerechnet');
 			var card = h('div', { class: 'card', style: 'margin-bottom:12px' },
 				h('b', null, 'Nr. ' + slot.pos + ' im Druckplan'),
@@ -4326,6 +4328,23 @@
 					b.disabled = true;
 					api('runs/' + id + '/als-naechstes', { method: 'POST' }).then(function (r) { toast(r.message); if (r.run) { run = r.run; run.fetched = Math.floor(Date.now() / 1000); } paint(); }).catch(function (e) { b.disabled = false; toast(e.message, true); });
 				} }, slot.pinned ? 'Wahl „als Nächstes“ aufheben' : 'Als Nächstes drucken');
+				card.appendChild(b);
+			}
+			return card;
+		}
+
+		// Der Auftrag wartet länger als das Höchstalter und startet nicht von selbst.
+		function staleCard() {
+			var card = h('div', { class: 'notice warn', style: 'margin-bottom:12px' },
+				h('b', null, 'Diese Platte startet nicht von selbst'),
+				h('div', { class: 'small', style: 'margin-top:4px' }, 'Der Druckauftrag wartet länger, als unter Planung → Einstellungen erlaubt ist.')
+			);
+			if (canPlan) {
+				var b = h('button', { class: 'btn', type: 'button', style: 'margin-top:8px', onclick: function () {
+					if (!window.confirm('Ist die Druckplatte leer und das Filament richtig? Der Druck kann sofort starten.')) { return; }
+					b.disabled = true;
+					api('runs/' + id + '/trotzdem-starten', { method: 'POST' }).then(function (r) { toast(r.message); if (r.run) { run = r.run; run.fetched = Math.floor(Date.now() / 1000); } paint(); }).catch(function (e) { b.disabled = false; toast(e.message, true); });
+				} }, 'Trotzdem starten');
 				card.appendChild(b);
 			}
 			return card;
